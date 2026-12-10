@@ -1,0 +1,213 @@
+{
+  "schemaVersion": "0.1",
+  "id": "code-markdown",
+  "title": "Markdown files are formatted in the Code tab",
+  "summary": "A component whose file is markdown (README, a spec) showed as raw text in the Code tab even though the viewer already had a markdown renderer. Now it opens as a formatted document with a toggle to the numbered source, and blocks changed by the feature carry the same accent bar as changed lines. Designed first (OpenSpec change merged as PR #4 before any code). Building it exposed a bug nobody had planned for: whole-file components never had blame, so the marks could not have shown.",
+  "status": "implemented",
+  "spec": { "tool": "openspec", "root": "openspec/changes/code-markdown" },
+  "commits": {
+    "head": "17102a9",
+    "items": [
+      { "sha": "54450fd", "note": "Fix found on the way: the final newline counted as an extra line, so blame silently failed for every whole-file component" },
+      { "sha": "17102a9", "note": "Formatted markdown in the Code tab, block-level change marks, toggle to source; parser records block line ranges" }
+    ]
+  },
+  "groups": [
+    { "id": "parse", "label": "Parser and data" },
+    { "id": "viewer", "label": "Viewer" },
+    { "id": "quality", "label": "Tests & docs" },
+    { "id": "later", "label": "Later" }
+  ],
+
+  "components": [
+    {
+      "id": "md-blocks", "name": "parseBlocks", "kind": "function", "group": "parse",
+      "path": "viewer/markdown.cjs", "symbol": "parseBlocks", "planned": "modified",
+      "role": "Now also reports, for each top-level block, the source lines it came from (line, end). Nested blocks carry none.",
+      "refs": [{ "doc": "openspec/changes/code-markdown/design.md", "heading": "Line ranges come from the parser, not from re-scanning" }]
+    },
+    {
+      "id": "source-of", "name": "sourceOf", "kind": "function", "group": "parse",
+      "path": "lib/refresh.mjs", "symbol": "sourceOf", "planned": "untouched",
+      "role": "Embeds a component's code and blame. Not in the design: a final newline made the file one line longer than git thinks, so git blame failed and the component had no blame at all. One line fixes it.",
+      "refs": []
+    },
+
+    {
+      "id": "code-view", "name": "codeView", "kind": "function", "group": "viewer",
+      "path": "viewer/viewer.js", "symbol": "codeView", "planned": "modified",
+      "role": "The Code tab. Chooses the formatted document or the numbered source for markdown files and offers the toggle; other files are unchanged.",
+      "refs": [{ "doc": "openspec/changes/code-markdown/design.md", "heading": "Formatted by default, with a toggle to source" }]
+    },
+    {
+      "id": "markdown-code", "name": "markdownCode", "kind": "function", "group": "viewer",
+      "path": "viewer/viewer.js", "symbol": "markdownCode", "planned": "new",
+      "role": "Draws the document block by block and puts the accent bar on every block that contains a line last changed by a feature commit; the bar opens the newest such commit.",
+      "refs": [{ "doc": "openspec/changes/code-markdown/design.md", "heading": "Keep blame at block level in the formatted view" }]
+    },
+    {
+      "id": "viewer-css", "name": "viewer.css", "kind": "ui", "group": "viewer",
+      "path": "viewer/viewer.css", "planned": "modified",
+      "role": "Frame, change bar and spacing for the formatted document.",
+      "refs": [{ "doc": "openspec/changes/code-markdown/proposal.md", "heading": "Impact" }]
+    },
+
+    {
+      "id": "md-tests", "name": "markdown.test.mjs", "kind": "test", "group": "quality",
+      "path": "test/markdown.test.mjs", "planned": "modified",
+      "role": "Block line ranges, an unclosed fence, trailing blank lines, nested blocks without ranges.",
+      "refs": [{ "doc": "openspec/changes/code-markdown/tasks.md", "quote": "Top-level blocks carry" }]
+    },
+    {
+      "id": "core-tests", "name": "core.test.mjs", "kind": "test", "group": "quality",
+      "path": "test/core.test.mjs", "planned": "untouched",
+      "role": "Gained a regression test for whole-file blame. Not planned, because the bug was not known when the design was written.",
+      "refs": []
+    },
+    {
+      "id": "readme", "name": "README", "kind": "config", "group": "quality",
+      "path": "README.md", "planned": "modified",
+      "role": "Describes the formatted Code tab, the toggle and the block marks.",
+      "refs": [{ "doc": "openspec/changes/code-markdown/tasks.md", "quote": "README updated" }]
+    },
+
+    {
+      "id": "remember-choice", "name": "Remember formatted or source", "kind": "concept", "group": "later",
+      "planned": "new", "deferred": true,
+      "role": "Keep the reader's choice across visits instead of only for the session. Left as an open question in the design.",
+      "refs": [{ "doc": "openspec/changes/code-markdown/design.md", "heading": "Open Questions" }]
+    }
+  ],
+
+  "edges": [
+    { "from": "code-view", "to": "markdown-code", "type": "calls", "note": "when the file is markdown and the reader has not chosen source" },
+    { "from": "markdown-code", "to": "md-blocks", "type": "calls", "note": "MapoMarkdown.parse" },
+    { "from": "markdown-code", "to": "source-of", "type": "reads", "note": "blame and commit table embedded by refresh" },
+    { "from": "code-view", "to": "source-of", "type": "reads" },
+    { "from": "markdown-code", "to": "viewer-css", "type": "depends_on", "note": ".mdview, .mdb" },
+    { "from": "md-tests", "to": "md-blocks", "type": "tests" },
+    { "from": "core-tests", "to": "source-of", "type": "tests", "note": "whole-file blame" },
+    { "from": "remember-choice", "to": "code-view", "type": "depends_on", "note": "planned" }
+  ],
+
+  "requirements": [
+    {
+      "id": "R-formatted", "text": "Markdown files are formatted in the Code tab",
+      "refs": [{ "doc": "openspec/changes/code-markdown/specs/code-markdown/spec.md", "heading": "Requirement: Markdown files are formatted in the Code tab" }],
+      "satisfiedBy": ["code-view", "markdown-code", "viewer-css"],
+      "verifiedBy": []
+    },
+    {
+      "id": "R-source", "text": "The source view keeps line numbers and blame",
+      "refs": [{ "doc": "openspec/changes/code-markdown/specs/code-markdown/spec.md", "heading": "Requirement: The source view keeps line numbers and blame" }],
+      "satisfiedBy": ["code-view", "source-of"],
+      "verifiedBy": ["core-tests"]
+    },
+    {
+      "id": "R-block-marks", "text": "The formatted view marks blocks changed by the feature",
+      "refs": [{ "doc": "openspec/changes/code-markdown/specs/code-markdown/spec.md", "heading": "Requirement: The formatted view marks blocks changed by the feature" }],
+      "satisfiedBy": ["markdown-code", "md-blocks", "source-of"],
+      "verifiedBy": ["md-tests", "core-tests"]
+    },
+    {
+      "id": "R-cut", "text": "Cut documents say so",
+      "refs": [{ "doc": "openspec/changes/code-markdown/specs/code-markdown/spec.md", "heading": "Requirement: Cut documents say so" }],
+      "satisfiedBy": ["code-view"],
+      "verifiedBy": []
+    }
+  ],
+
+  "flows": [
+    {
+      "id": "F-open-md", "title": "Reader opens the Code tab of a markdown component",
+      "summary": "From the saved blame to a document with change bars.",
+      "steps": [
+        { "id": "s1", "component": "source-of", "label": "At refresh time: the file's lines and one commit per line, from git blame", "data": "source { lines, blame, shas }" },
+        { "id": "s2", "component": "code-view", "label": "The reader opens the Code tab; the file is markdown and source was not chosen" },
+        { "id": "s3", "component": "md-blocks", "label": "The lines are parsed into blocks, each with the lines it spans", "data": "blocks { line, end }" },
+        { "id": "s4", "component": "markdown-code", "label": "For each block, the newest feature commit among its lines decides whether it gets the bar" },
+        { "id": "s5", "component": "viewer-css", "label": "Frame, bar and spacing" }
+      ]
+    },
+    {
+      "id": "F-to-source", "title": "Reader switches to the numbered source",
+      "steps": [
+        { "id": "s1", "component": "code-view", "label": "The 'source' button sets the choice and redraws the panel; the same button, labelled 'formatted', goes back" }
+      ]
+    }
+  ],
+
+  "questions": [
+    {
+      "id": "Q-remember", "status": "deferred",
+      "text": "Should the choice between formatted and source be remembered across visits?",
+      "affects": ["remember-choice"],
+      "refs": [{ "doc": "openspec/changes/code-markdown/design.md", "heading": "Open Questions" }]
+    },
+    {
+      "id": "Q-silent-blame", "status": "open",
+      "text": "When git blame fails, the map shows no marks, which looks exactly like 'nothing here was changed by the feature'. That hid the trailing-newline bug in every earlier map. Should refresh warn when a component that exists has no blame?",
+      "affects": ["source-of"],
+      "refs": []
+    },
+    {
+      "id": "Q-browser-test", "status": "open",
+      "text": "Again verified with a script in a real browser that lives outside the repository (8 checks). Same question as in the sidebar-fit map: add a browser smoke test to CI without adding a dependency?",
+      "affects": ["code-view", "markdown-code"],
+      "refs": []
+    }
+  ],
+
+  "risks": [
+    {
+      "id": "RK-blame-missing", "severity": "high", "status": "mitigated",
+      "text": "The block marks depend on blame, and whole-file components had none. The design assumed blame worked everywhere.",
+      "mitigation": "Found while checking the feature in the browser (zero marks on a README that the feature had changed). Fixed in refresh with a regression test, and every existing map was refreshed.",
+      "affects": ["source-of", "markdown-code"],
+      "mitigatedBy": ["source-of", "core-tests"],
+      "refs": []
+    },
+    {
+      "id": "RK-cut-split", "severity": "low", "status": "accepted",
+      "text": "A cut can split a block, for example an open code fence. The parser reads an unclosed fence as running to the end.",
+      "mitigation": "Accepted: the note above the document states the range and says the file is cut; there is a test for the unclosed fence.",
+      "affects": ["markdown-code", "md-blocks"],
+      "mitigatedBy": ["md-tests"],
+      "refs": [{ "doc": "openspec/changes/code-markdown/design.md", "heading": "Risks / Trade-offs" }]
+    },
+    {
+      "id": "RK-md-subset", "severity": "low", "status": "accepted",
+      "text": "The parser supports a subset of markdown (no images, reference links, setext headings). Such syntax shows as text in the formatted view.",
+      "mitigation": "Accepted: the source toggle is one click away and the limits are documented in the parser header.",
+      "affects": ["markdown-code", "md-blocks"],
+      "refs": [{ "doc": "openspec/changes/code-markdown/design.md", "heading": "Risks / Trade-offs" }]
+    }
+  ],
+
+  "decisions": [
+    {
+      "id": "D-formatted-default", "date": "2026-12-10",
+      "text": "Show markdown files formatted by default, with a toggle to source that lasts for the session.",
+      "rationale": "The spec excerpt view already starts formatted with a raw toggle, and the reported problem is that the default looked broken. A per-file habit is not worth a stored preference.",
+      "refs": [{ "doc": "openspec/changes/code-markdown/design.md", "heading": "Formatted by default, with a toggle to source" }]
+    },
+    {
+      "id": "D-block-marks", "date": "2026-12-10",
+      "text": "Keep the 'changed by this feature' information in the formatted view as a bar on each top-level block, opening the newest feature commit among its lines.",
+      "rationale": "Per-line marks make no sense on rendered text, but 'what changed in this document' is the main question a reader has. Nested blocks would need line tracking inside every nested parser for little gain.",
+      "refs": [{ "doc": "openspec/changes/code-markdown/design.md", "heading": "Keep blame at block level in the formatted view" }]
+    },
+    {
+      "id": "D-parser-ranges", "date": "2026-12-10",
+      "text": "The parser reports each top-level block's line range instead of the viewer re-scanning the text.",
+      "rationale": "The parser already walks the lines with an index, so it costs nothing and keeps one source of truth.",
+      "refs": [{ "doc": "openspec/changes/code-markdown/design.md", "heading": "Line ranges come from the parser, not from re-scanning" }]
+    },
+    {
+      "id": "D-trailing-newline", "date": "2026-12-10",
+      "text": "A final newline ends the last line; it does not start another one.",
+      "rationale": "The extra empty line made the requested blame range run past the end of the file, git refused, and the failure was swallowed. This affected every whole-file component in every map.",
+      "refs": []
+    }
+  ]
+}
