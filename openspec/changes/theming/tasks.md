@@ -1,30 +1,30 @@
 ## Phase 1: tokens, brand, presets light and dark, split of data and display
 
 ### 1. Theme core
-- [ ] 1.1 `lib/theme.mjs`: token table (colours incl. status and signal, dimensions, syntax, fonts, brand, graph), load from config and feature, layers and merge, tests
-- [ ] 1.2 Value validation: colours, font stacks, enumerations, `depth`, `helpUrl`; unknown names; tests with hostile values
-- [ ] 1.3 `theme.css` scan (`@import`, remote `url()`, `</style`, `<!--`, `<script`, `expression(`); tests
-- [ ] 1.4 Brand images: read, type and size checks, embed as data URIs; text glyph logo; tests
-- [ ] 1.5 Contrast check (hex, rgb, hsl) for both palettes, text and status colours; tests
-- [ ] 1.6 Presets: `themes/light.json` and `themes/dark.json`; lookup of `<data>/themes/<name>.json`; name rule; tests
+- [x] 1.1 `lib/theme.mjs`: token table (colours incl. status and signal, dimensions, syntax, fonts, brand, graph), load from config and feature, layers and merge, tests
+- [x] 1.2 Value validation: colours, font stacks, enumerations, `depth`, `helpUrl`; unknown names; tests with hostile values
+- [x] 1.3 `theme.css` scan (`@import`, remote `url()`, `</style`, `<!--`, `<script`, `expression(`); tests
+- [x] 1.4 Brand images: read, type and size checks, embed as data URIs; text glyph logo; tests
+- [x] 1.5 Contrast check (hex, rgb, hsl) for both palettes, text and status colours; tests
+- [x] 1.6 Presets: `themes/light.json` and `themes/dark.json`; lookup of `<data>/themes/<name>.json`; name rule; tests
 
 ### 2. Data and display apart
-- [ ] 2.1 `viewer/scene.cjs`: `buildScene` (the current `layout` and `edgePath`, moved), tests written first against today's positions and paths
-- [ ] 2.2 The renderer draws only from a scene; look comes from custom properties and `data-graph`
-- [ ] 2.3 Move the hard-coded colours (badges, fallbacks) to tokens; add the `missing` token; test that none are left outside an allow-list
-- [ ] 2.4 Test: the embedded model is byte-identical across themes
+- [x] 2.1 `viewer/scene.cjs`: `buildScene` (the current `layout` and `edgePath`, moved), tests written first against today's positions and paths
+- [x] 2.2 The renderer draws only from a scene; look comes from custom properties and `data-graph`
+- [x] 2.3 Move the hard-coded colours (badges, fallbacks) to tokens; add the `missing` token; test that none are left outside an allow-list
+- [x] 2.4 Test: the embedded model is byte-identical across themes
 
 ### 3. Build and viewer
-- [ ] 3.1 `build.mjs`: render the theme `<style>` and favicon `<link>` after the built-in CSS; tab title from the brand name
-- [ ] 3.2 Header: brand name, logo image or glyph; foot of the left panel: the fixed powered-by line and the optional help link
-- [ ] 3.3 `validate` reports theme errors and warnings; `--strict` fails on warnings
-- [ ] 3.4 `graph` options accepted and validated; only `flat` available, others warn and fall back
+- [x] 3.1 `build.mjs`: render the theme `<style>` and favicon `<link>` after the built-in CSS; tab title from the brand name
+- [x] 3.2 Header: brand name, logo image or glyph; foot of the left panel: the fixed powered-by line and the optional help link
+- [x] 3.3 `validate` reports theme errors and warnings; `--strict` fails on warnings
+- [x] 3.4 `graph` options accepted and validated; only `flat` available, others warn and fall back
 
 ### 4. Docs and quality
-- [ ] 4.1 Theming page: every token, precedence, presets, examples (a house palette, a feature override)
-- [ ] 4.2 `schema/` describes `theme` in config and in a feature
-- [ ] 4.3 README and ROADMAP updated
-- [ ] 4.4 Checked in a real browser: default, `light`, `dark`, a branded folder theme, a feature override, both palettes
+- [x] 4.1 Theming page: every token, precedence, presets, examples (a house palette, a feature override)
+- [x] 4.2 `schema/` describes `theme` in config and in a feature
+- [x] 4.3 README and ROADMAP updated
+- [x] 4.4 Checked in a real browser: default, `light`, `dark`, a branded folder theme, a feature override, both palettes
 
 ## Phase 2: graph styles
 

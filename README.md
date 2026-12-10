@@ -128,11 +128,16 @@ The resolved text is embedded, so reviewers read it next to the component withou
 `schema/vocabulary.default.json` defines dimensions (control flow, data flow, dependency, traceability, risk/decision, history...), component kinds and edge types.
 A repository extends it in `<dir>/vocabulary.json` (entries merge by id). Unknown edge types are accepted with a warning and shown as "Unclassified". Inverse edges are derived, not stored.
 
+## Theming and branding
+
+A `theme` in `config.json` (for every map in the folder) or in a `feature.json` (for one map) changes how maps look: colour tokens for the light and dark palettes (including every status colour and the edge colours), fonts, a logo, favicon and tab title, and a link to your own instructions for using Mapo. Presets `light` and `dark` start the page in that palette; your own presets go in `<dir>/themes/<name>.json`. An optional `theme.css` covers the rest. A theme never changes what a map says, and a page never fetches anything: images are embedded, and values and CSS are checked by `mapo validate` (including contrast). Every page keeps a small "Powered by Mapo" line. See [docs/theming.md](docs/theming.md).
+
 ## Layout
 
 ```
-bin/ lib/ viewer/       CLI, logic, HTML viewer sources (viewer.js, viewer.css, highlight.cjs)
-schema/                 feature.schema.json, vocabulary.default.json
+bin/ lib/ viewer/       CLI, logic, HTML viewer sources (viewer.js, viewer.css, scene.cjs, highlight.cjs)
+themes/                 shipped presets (light, dark)
+schema/                 feature.schema.json, theme.schema.json, vocabulary.default.json
 skill/SKILL.md          instructions for an assistant: how to author and update feature.json
 openspec/               this project's own design documents (OpenSpec layout)
 .mapo/            this project's own feature map (the example)
