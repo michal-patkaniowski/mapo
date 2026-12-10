@@ -40,13 +40,7 @@ Status: `[ ]` open, `[x]` done.
 ## Viewer
 - [x] Resizable left panel; the tab bar wraps instead of scrolling; double-click fits the tabs; both panels share one width rule (OpenSpec change `sidebar-fit`)
 - [ ] Collapse the left panel to a thin strip (left out of `sidebar-fit` on purpose)
-- [ ] **Theming and branding: every Mapo can be styled as its owner wants.** Needs agreement before building. Proposal to discuss:
-  - a `theme` section in `config.json` with design tokens (colours for light and dark, accent, fonts, radius, graph lane colours, syntax colours) and a brand block (title, logo, favicon);
-  - and/or a `theme.css` override file in the data folder that the build inlines after the defaults;
-  - precedence: built-in defaults, then `theme` JSON, then `theme.css`;
-  - which tokens count as public API (kept stable across versions), and a contrast check at build time that warns when a theme makes text unreadable;
-  - the theme is authored by the map's owner, never derived from spec or git data, so it is not an injection path; CSS `url()` fetches would be refused or warned about so a map stays self-contained and offline;
-  - per-feature override on top of a project-wide theme, and a ready-made example theme.
+- [ ] **Theming and branding: every Mapo can be styled as its owner wants.** Agreed: JSON tokens plus an optional `theme.css`, one theme per data folder with a per-feature override, configurable logo/favicon/title and a small "powered by Mapo" line. Design: `openspec/changes/theming/` (in review); implementation follows the design PR.
 - [ ] Automated browser smoke test (without making the project depend on a browser library)
 - [ ] Show uncommitted working-tree changes as a pseudo-commit for work in progress
 - [ ] Cache the expensive git work per (path, head) so `refresh` stays fast on large repositories
