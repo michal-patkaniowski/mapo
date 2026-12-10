@@ -5,6 +5,7 @@
   --q: #7a4cd8; --risk: #d64545; --ok: #1f9d55; --warn: #c98a00;
   --shadow: 0 1px 2px rgba(20, 30, 50, .08), 0 4px 14px rgba(20, 30, 50, .06);
   --detail-w: 380px;
+  --tk-k: #cf222e; --tk-s: #0a3069; --tk-c: #5b6572; --tk-n: #0550ae; --tk-f: #8250df; --tk-t: #953800; --tk-v: #0550ae; --tk-a: #116329;
   --font: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
   --mono: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
 }
@@ -15,6 +16,7 @@
     --new: #3fb97a; --modified: #e0a526; --deleted: #f06a6a; --untouched: #8793a3; --unbuilt: #8793a3;
     --q: #a98bff; --risk: #f06a6a; --ok: #3fb97a; --warn: #e0a526;
     --shadow: 0 1px 2px rgba(0, 0, 0, .4), 0 4px 14px rgba(0, 0, 0, .3);
+    --tk-k: #ff7b72; --tk-s: #a5d6ff; --tk-c: #8b949e; --tk-n: #79c0ff; --tk-f: #d2a8ff; --tk-t: #ffa657; --tk-v: #79c0ff; --tk-a: #7ee787;
   }
 }
 :root[data-theme="dark"] {
@@ -23,6 +25,7 @@
   --new: #3fb97a; --modified: #e0a526; --deleted: #f06a6a; --untouched: #8793a3; --unbuilt: #8793a3;
   --q: #a98bff; --risk: #f06a6a; --ok: #3fb97a; --warn: #e0a526;
   --shadow: 0 1px 2px rgba(0, 0, 0, .4), 0 4px 14px rgba(0, 0, 0, .3);
+  --tk-k: #ff7b72; --tk-s: #a5d6ff; --tk-c: #8b949e; --tk-n: #79c0ff; --tk-f: #d2a8ff; --tk-t: #ffa657; --tk-v: #79c0ff; --tk-a: #7ee787;
 }
 
 * { box-sizing: border-box; }
@@ -203,6 +206,14 @@ body.dragging iframe { pointer-events: none; }
 .cl .mark { width: 6px; flex: none; margin-right: 8px; padding: 0; border: 0; background: transparent; }
 .cl .mark.feat { background: var(--accent); cursor: pointer; }
 .cl .tx { white-space: pre; padding-right: 12px; }
+.tk-k { color: var(--tk-k); }
+.tk-s { color: var(--tk-s); }
+.tk-c { color: var(--tk-c); font-style: italic; }
+.tk-n { color: var(--tk-n); }
+.tk-f { color: var(--tk-f); }
+.tk-t { color: var(--tk-t); }
+.tk-v { color: var(--tk-v); }
+.tk-a { color: var(--tk-a); }
 .legend-mark { display: inline-block; width: 6px; height: 12px; background: var(--accent); vertical-align: -2px; border-radius: 1px; }
 
 details.hist { border-bottom: 1px dashed var(--line); padding: 4px 0; }
