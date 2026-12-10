@@ -1,0 +1,581 @@
+{
+  "schemaVersion": "0.1",
+  "id": "graph-styles",
+  "title": "Graph styles: modern, spectacular and immersive",
+  "summary": "Maps can now be drawn in four styles. flat is the plain chart (the default); modern draws cards; spectacular adds depth and motion over the same chart (layered lanes, a tilting camera, lights, glow, a floor); immersive draws orbs, and nothing moves when you interact: hovering an orb or giving it keyboard focus enlarges it, keeps its neighbours in colour, greys the rest and names its connections. Every effect is its own setting, a gear in the toolbar lets the reader choose and remembers the choice, and the side panels respond when another item is chosen (and only fade on a change of their own tab). Designed first from prototypes tried on four real maps (design merged as PR #13), then built in three steps (A: rules, picker, modern, panels; B: spectacular; C: immersive).",
+  "status": "implemented",
+  "spec": { "tool": "openspec", "root": "openspec/changes/graph-styles" },
+  "commits": {
+    "head": "36f8a2b",
+    "items": [
+      { "sha": "a5b97e8", "note": "Step A: the pure rules and settings, the interface to the viewer, the picker with a remembered choice, the modern style, colour-keyed legend, side-panel motion" },
+      { "sha": "d491f47", "note": "Step B: the spectacular style (layered chart, camera, effects), its preset, this repository's maps use it" },
+      { "sha": "36f8a2b", "note": "Step C: the immersive style (orbs, nothing moves on interaction), orb options, size limit, preset; layout, captions and emphasis as tested pure functions" }
+    ]
+  },
+  "groups": [
+    { "id": "rules", "label": "Rules (pure)" },
+    { "id": "settings", "label": "Settings and build" },
+    { "id": "viewer", "label": "Viewer" },
+    { "id": "styles", "label": "Styles" },
+    { "id": "quality", "label": "Tests & docs" },
+    { "id": "later", "label": "Later" }
+  ],
+
+  "components": [
+    {
+      "id": "resolve-graph", "name": "resolveGraph", "kind": "function", "group": "rules",
+      "path": "viewer/style-rules.cjs", "symbol": "resolveGraph", "planned": "new",
+      "role": "Works out the style and effects in force: the reader's remembered choice (if the picker is on and the value is valid), then the theme, then the style's own defaults; applies the immersive size limit and the motion rules.",
+      "refs": [{ "doc": "openspec/changes/graph-styles/design.md", "heading": "Resolving what is shown" }]
+    },
+    {
+      "id": "motion-allowed", "name": "motionAllowed", "kind": "function", "group": "rules",
+      "path": "viewer/style-rules.cjs", "symbol": "motionAllowed", "planned": "new",
+      "role": "May anything animate or move the camera? Not with reduced motion, in print, with motion off, or on auto for a map of more than 150 components.",
+      "refs": [{ "doc": "openspec/changes/graph-styles/design.md", "heading": "Motion rules" }]
+    },
+    {
+      "id": "normalize-choice", "name": "normalizeChoice", "kind": "function", "group": "rules",
+      "path": "viewer/style-rules.cjs", "symbol": "normalizeChoice", "planned": "new",
+      "role": "Keeps only what a stored reader's choice may validly say; unknown names, wrong types and garbage are dropped.",
+      "refs": [{ "doc": "openspec/changes/graph-styles/design.md", "heading": "Resolving what is shown" }]
+    },
+    {
+      "id": "orb-layout", "name": "orbLayout", "kind": "function", "group": "rules",
+      "path": "viewer/style-rules.cjs", "symbol": "orbLayout", "planned": "new",
+      "role": "Where the orbs go: lanes in their order left to right, a long lane wrapped into columns, the middle lane nearest, centred on zero; returns the slabs and the extent as well.",
+      "refs": [{ "doc": "openspec/changes/graph-styles/design.md", "heading": "Immersive" }]
+    },
+    {
+      "id": "name-lines", "name": "nameLines", "kind": "function", "group": "rules",
+      "path": "viewer/style-rules.cjs", "symbol": "nameLines", "planned": "new",
+      "role": "Breaks a name into at most three short lines for a caption inside an orb: after spaces, dots, dashes and slashes and between camelCase words; marks a cut with an ellipsis.",
+      "refs": [{ "doc": "openspec/changes/graph-styles/specs/graph-styles/spec.md", "heading": "Requirement: Orb appearance is configurable" }]
+    },
+    {
+      "id": "emphasis-of", "name": "emphasisOf", "kind": "function", "group": "rules",
+      "path": "viewer/style-rules.cjs", "symbol": "emphasisOf", "planned": "new",
+      "role": "Which orbs are emphasised: the one under the pointer or with keyboard focus and what it connects to, else what is selected (a component with its connections, or the components a question, risk, flow or commit concerns), else what a filter leaves.",
+      "refs": [{ "doc": "openspec/changes/graph-styles/design.md", "heading": "Immersive" }]
+    },
+    {
+      "id": "project-rule", "name": "project", "kind": "function", "group": "rules",
+      "path": "viewer/style-rules.cjs", "symbol": "project", "planned": "new",
+      "role": "Perspective projection of a point in the orbs' space for the camera (look-at point, pan, zoom, yaw, pitch); flags points behind the camera.",
+      "refs": [{ "doc": "openspec/changes/graph-styles/design.md", "heading": "Pure rules apart from drawing" }]
+    },
+
+    {
+      "id": "normalize-theme", "name": "normalizeTheme", "kind": "function", "group": "settings",
+      "path": "lib/theme.mjs", "symbol": "normalizeTheme", "planned": "modified",
+      "role": "Now also validates graph.effects (the ten switches) and graph.orbs (caption, look, size, orbit) like every other setting; unknown names are reported.",
+      "refs": [{ "doc": "openspec/changes/graph-styles/design.md", "heading": "Settings, validation and presets" }]
+    },
+    {
+      "id": "check-graph", "name": "checkGraph", "kind": "function", "group": "settings",
+      "path": "lib/theme.mjs", "symbol": "checkGraph", "planned": "modified",
+      "role": "Warns about settings that cannot apply to the chosen style (depth outside spectacular, orbs outside immersive, effects with flat) and about a style this version cannot draw.",
+      "refs": [{ "doc": "openspec/changes/graph-styles/specs/graph-styles/spec.md", "heading": "Requirement: The graph style is a parameter" }]
+    },
+    {
+      "id": "check-graph-size", "name": "checkGraphSize", "kind": "function", "group": "settings",
+      "path": "lib/theme.mjs", "symbol": "checkGraphSize", "planned": "new",
+      "role": "Reports a theme that asks for the immersive style on a map of more than 120 components; the page falls back by itself.",
+      "refs": [{ "doc": "openspec/changes/graph-styles/specs/graph-styles/spec.md", "heading": "Requirement: The immersive style has a size limit" }]
+    },
+    {
+      "id": "render-theme", "name": "renderTheme", "kind": "function", "group": "settings",
+      "path": "lib/theme.mjs", "symbol": "renderTheme", "planned": "modified",
+      "role": "Writes the theme's graph settings into the page as one escaped JSON attribute, which styles.js reads.",
+      "refs": [{ "doc": "openspec/changes/graph-styles/design.md", "heading": "Settings, validation and presets" }]
+    },
+    {
+      "id": "render-html", "name": "renderHtml", "kind": "function", "group": "settings",
+      "path": "lib/build.mjs", "symbol": "renderHtml", "planned": "modified",
+      "role": "Inlines the four new scripts (rules, styles, spectacular, immersive) and the styles' css. Its placeholder pattern did not allow an underscore, so one slot was silently never filled until a test was added.",
+      "refs": []
+    },
+    {
+      "id": "cli", "name": "mapo.mjs", "kind": "script", "group": "settings",
+      "path": "bin/mapo.mjs", "planned": "untouched",
+      "role": "validate and build also check the immersive size limit for the map they are given. The design did not mention the CLI.",
+      "refs": []
+    },
+    {
+      "id": "preset-modern", "name": "modern preset", "kind": "config", "group": "settings",
+      "path": "themes/modern.json", "planned": "new",
+      "role": "Chooses the modern style.",
+      "refs": [{ "doc": "openspec/changes/graph-styles/design.md", "heading": "Settings, validation and presets" }]
+    },
+    {
+      "id": "preset-spectacular", "name": "spectacular preset", "kind": "config", "group": "settings",
+      "path": "themes/spectacular.json", "planned": "new",
+      "role": "Chooses the spectacular style (every effect on, depth 90 by the style's own defaults).",
+      "refs": [{ "doc": "openspec/changes/graph-styles/design.md", "heading": "Settings, validation and presets" }]
+    },
+    {
+      "id": "preset-immersive", "name": "immersive preset", "kind": "config", "group": "settings",
+      "path": "themes/immersive.json", "planned": "new",
+      "role": "Chooses the immersive style.",
+      "refs": [{ "doc": "openspec/changes/graph-styles/design.md", "heading": "Settings, validation and presets" }]
+    },
+    {
+      "id": "theme-schema", "name": "theme.schema.json", "kind": "type", "group": "settings",
+      "path": "schema/theme.schema.json", "planned": "modified",
+      "role": "The four style names, the effects and the orb options.",
+      "refs": [{ "doc": "openspec/changes/graph-styles/proposal.md", "heading": "Impact" }]
+    },
+
+    {
+      "id": "render-toolbar", "name": "renderToolbar", "kind": "function", "group": "viewer",
+      "path": "viewer/viewer.js", "symbol": "renderToolbar", "planned": "modified",
+      "role": "Each legend item now carries the colour of the edge kind it switches, so the checkbox is not the browser's blue.",
+      "refs": [{ "doc": "openspec/changes/graph-styles/specs/graph-styles/spec.md", "heading": "Requirement: Legend items carry the colour of what they switch" }]
+    },
+    {
+      "id": "render-graph", "name": "renderGraph", "kind": "function", "group": "viewer",
+      "path": "viewer/viewer.js", "symbol": "renderGraph", "planned": "modified",
+      "role": "Keeps the lane elements so a style can lay the chart out in layers.",
+      "refs": [{ "doc": "openspec/changes/graph-styles/design.md", "heading": "The styles get an interface, not the page" }]
+    },
+    {
+      "id": "set-zoom", "name": "setZoom", "kind": "function", "group": "viewer",
+      "path": "viewer/viewer.js", "symbol": "setZoom", "planned": "untouched",
+      "role": "Tells the styles when the drawing's size changes, so the camera and the orbs follow the toolbar's zoom buttons. Not in the design.",
+      "refs": []
+    },
+    {
+      "id": "apply-state", "name": "applyState", "kind": "function", "group": "viewer",
+      "path": "viewer/viewer.js", "symbol": "applyState", "planned": "modified",
+      "role": "Tells the styles when the highlight or a filter changes.",
+      "refs": [{ "doc": "openspec/changes/graph-styles/design.md", "heading": "The styles get an interface, not the page" }]
+    },
+    {
+      "id": "styles-css", "name": "styles.css", "kind": "ui", "group": "viewer",
+      "path": "viewer/styles.css", "planned": "new",
+      "role": "Everything visual about the styles from tokens only: the legend, the picker, cards, the side-panel motion, the camera, floor, glow and flow, the orbs, slabs, connections and the grey layer.",
+      "refs": [{ "doc": "openspec/changes/graph-styles/proposal.md", "heading": "Impact" }]
+    },
+    {
+      "id": "viewer-css", "name": "viewer.css", "kind": "ui", "group": "viewer",
+      "path": "viewer/viewer.css", "planned": "modified",
+      "role": "The design listed it as changing; the styles went into their own file, so it stayed as it was.",
+      "refs": [{ "doc": "openspec/changes/graph-styles/proposal.md", "heading": "Impact" }]
+    },
+    {
+      "id": "viewer-html", "name": "viewer.html", "kind": "ui", "group": "viewer",
+      "path": "viewer/viewer.html", "planned": "modified",
+      "role": "Slots for the four new scripts, in the order they need.",
+      "refs": [{ "doc": "openspec/changes/graph-styles/proposal.md", "heading": "Impact" }]
+    },
+
+    {
+      "id": "styles-js", "name": "styles.js", "kind": "module", "group": "styles",
+      "path": "viewer/styles.js", "planned": "new",
+      "role": "Resolves the style from the theme and the remembered choice, puts the classes on the page, starts and stops the styles that draw something of their own, offers the picker and gives the side panels their motion.",
+      "refs": [{ "doc": "openspec/changes/graph-styles/design.md", "heading": "The styles get an interface, not the page" }]
+    },
+    {
+      "id": "picker", "name": "buildPicker", "kind": "function", "group": "styles",
+      "path": "viewer/styles.js", "symbol": "buildPicker", "planned": "new",
+      "role": "The gear in the toolbar and its panel: style, motion and, under Details, every effect, the depth and the orb options; shows why motion is off or the immersive style is not offered; one button returns to the map's own settings.",
+      "refs": [{ "doc": "openspec/changes/graph-styles/design.md", "heading": "The picker" }]
+    },
+    {
+      "id": "choice-storage", "name": "readChoice", "kind": "function", "group": "styles",
+      "path": "viewer/styles.js", "symbol": "readChoice", "planned": "new",
+      "role": "Reads the remembered choice inside try/catch: blocked storage or unreadable text means no choice, never a failure.",
+      "refs": [{ "doc": "openspec/changes/graph-styles/specs/graph-styles/spec.md", "heading": "Requirement: Readers can choose the graph style" }]
+    },
+    {
+      "id": "panel-motion", "name": "panelMotion", "kind": "function", "group": "styles",
+      "path": "viewer/styles.js", "symbol": "panelMotion", "planned": "new",
+      "role": "Staggered arrival and a light sweep over the detail panel when another item is chosen; only a fade when the same item is redrawn (told by its heading); the left list animates on its own tab change; slide-in and count-up at load.",
+      "refs": [{ "doc": "openspec/changes/graph-styles/specs/graph-styles/spec.md", "heading": "Requirement: The side panels respond to a change of selection, not to every redraw" }]
+    },
+    {
+      "id": "spectacular-js", "name": "spectacular.js", "kind": "module", "group": "styles",
+      "path": "viewer/spectacular.js", "planned": "new",
+      "role": "The spectacular style: the chart in layers inside a 3D camera, tilt and parallax, pan, wheel, reset, fly-to, entrance, lights, with every layer scaled to 1 or less; stopping puts the plain chart back.",
+      "refs": [{ "doc": "openspec/changes/graph-styles/design.md", "heading": "Spectacular" }]
+    },
+    {
+      "id": "lights", "name": "refreshLights", "kind": "function", "group": "styles",
+      "path": "viewer/spectacular.js", "symbol": "refreshLights", "planned": "new",
+      "role": "At most 14 small lights travelling along a spread of the connections; flow along the selection is a css rule, so no connection animates until something is selected.",
+      "refs": [{ "doc": "openspec/changes/graph-styles/specs/graph-styles/spec.md", "heading": "Requirement: Animation is limited to what is being looked at" }]
+    },
+    {
+      "id": "immersive-js", "name": "immersive.js", "kind": "module", "group": "styles",
+      "path": "viewer/immersive.js", "planned": "new",
+      "role": "The immersive style: orbs, glass lane slabs, curves, the grey layer, the picker's options, keyboard focus, the legend and zoom; hides the chart and forwards choices to it.",
+      "refs": [{ "doc": "openspec/changes/graph-styles/design.md", "heading": "Immersive" }]
+    },
+    {
+      "id": "orb-frame", "name": "frame", "kind": "function", "group": "styles",
+      "path": "viewer/immersive.js", "symbol": "frame", "planned": "new",
+      "role": "One frame of the orbs: the camera's sway, the arrival at load, scale and greying towards the emphasis, painting order without moving a focused element, curves lit and named, lights; only changed values are written to the page.",
+      "refs": [{ "doc": "openspec/changes/graph-styles/specs/graph-styles/spec.md", "heading": "Requirement: The immersive style draws orbs and nothing moves when the reader interacts" }]
+    },
+
+    {
+      "id": "rules-tests", "name": "style-rules.test.mjs", "kind": "test", "group": "quality",
+      "path": "test/style-rules.test.mjs", "planned": "new",
+      "role": "The resolution order, bad stored values, motion, effect sets, the orb layout invariants, caption breaking, emphasis for hover, selection, groups and filters, the projection, the size limit, and that the rules file knows nothing about the page.",
+      "refs": [{ "doc": "openspec/changes/graph-styles/tasks.md", "quote": "Rules (pure, unit tested)" }]
+    },
+    {
+      "id": "theme-tests", "name": "theme.test.mjs", "kind": "test", "group": "quality",
+      "path": "test/theme.test.mjs", "planned": "modified",
+      "role": "Effects and orbs validation, settings that cannot apply, the size warning, the embedded settings attribute, and the no-colour-literal guard extended to the new scripts and styles.css.",
+      "refs": [{ "doc": "openspec/changes/graph-styles/tasks.md", "quote": "validation" }]
+    },
+    {
+      "id": "core-tests", "name": "core.test.mjs", "kind": "test", "group": "quality",
+      "path": "test/core.test.mjs", "planned": "untouched",
+      "role": "Counts the script blocks and now checks that no template placeholder survives a build.",
+      "refs": []
+    },
+    {
+      "id": "highlight-tests", "name": "highlight.test.mjs", "kind": "test", "group": "quality",
+      "path": "test/highlight.test.mjs", "planned": "untouched",
+      "role": "Lists the template's placeholders; needed the four new slots.",
+      "refs": []
+    },
+    {
+      "id": "theming-doc", "name": "docs/theming.md", "kind": "doc", "group": "quality",
+      "path": "docs/theming.md", "planned": "modified",
+      "role": "The styles, effects, depth, orb options, presets, the picker, the motion and size rules.",
+      "refs": [{ "doc": "openspec/changes/graph-styles/tasks.md", "quote": "styles, effects, orb options" }]
+    },
+    {
+      "id": "readme", "name": "README", "kind": "doc", "group": "quality",
+      "path": "README.md", "planned": "modified",
+      "role": "Mentions the styles and the picker.",
+      "refs": [{ "doc": "openspec/changes/graph-styles/tasks.md", "quote": "README and ROADMAP updated" }]
+    },
+
+    {
+      "id": "canvas-renderer", "name": "Canvas renderer for big maps", "kind": "concept", "group": "later",
+      "planned": "new", "deferred": true,
+      "role": "A canvas or WebGL drawing so immersive can serve maps above 120 components. Its own design.",
+      "refs": [{ "doc": "openspec/changes/graph-styles/tasks.md", "quote": "A canvas or WebGL renderer" }]
+    },
+    {
+      "id": "picker-palette", "name": "Palette in the picker", "kind": "concept", "group": "later",
+      "planned": "new", "deferred": true,
+      "role": "Light, dark and system in the same panel as the graph style.",
+      "refs": [{ "doc": "openspec/changes/graph-styles/tasks.md", "quote": "The palette (light, dark, system) in the same picker" }]
+    }
+  ],
+
+  "edges": [
+    { "from": "resolve-graph", "to": "motion-allowed", "type": "calls" },
+    { "from": "resolve-graph", "to": "normalize-choice", "type": "calls" },
+    { "from": "emphasis-of", "to": "orb-layout", "type": "depends_on", "note": "both work on the same set of orbs; neither calls the other" },
+    { "from": "styles-js", "to": "resolve-graph", "type": "calls", "note": "on start and on every change" },
+    { "from": "styles-js", "to": "picker", "type": "calls" },
+    { "from": "styles-js", "to": "choice-storage", "type": "calls" },
+    { "from": "styles-js", "to": "panel-motion", "type": "calls" },
+    { "from": "styles-js", "to": "spectacular-js", "type": "calls", "note": "starts and stops it through the registry" },
+    { "from": "styles-js", "to": "immersive-js", "type": "calls", "note": "starts and stops it through the registry" },
+    { "from": "spectacular-js", "to": "lights", "type": "calls" },
+    { "from": "spectacular-js", "to": "styles-css", "type": "depends_on", "note": "the camera, floor, glow and flow rules" },
+    { "from": "immersive-js", "to": "orb-frame", "type": "calls" },
+    { "from": "immersive-js", "to": "orb-layout", "type": "calls" },
+    { "from": "immersive-js", "to": "name-lines", "type": "calls" },
+    { "from": "orb-frame", "to": "emphasis-of", "type": "calls" },
+    { "from": "orb-frame", "to": "project-rule", "type": "calls" },
+    { "from": "immersive-js", "to": "styles-css", "type": "depends_on", "note": "the orb rules" },
+    { "from": "render-toolbar", "to": "styles-css", "type": "writes", "note": "the --c custom property the legend rules read" },
+    { "from": "render-graph", "to": "spectacular-js", "type": "passes_to", "note": "lane elements, through the interface" },
+    { "from": "set-zoom", "to": "spectacular-js", "type": "passes_to", "note": "zoom changes" },
+    { "from": "set-zoom", "to": "immersive-js", "type": "passes_to", "note": "zoom changes" },
+    { "from": "apply-state", "to": "immersive-js", "type": "passes_to", "note": "highlight and filter changes" },
+    { "from": "apply-state", "to": "spectacular-js", "type": "passes_to", "note": "highlight changes (fly-to)" },
+    { "from": "render-theme", "to": "styles-js", "type": "passes_to", "note": "the graph settings, as one escaped attribute" },
+    { "from": "normalize-theme", "to": "render-theme", "type": "passes_to" },
+    { "from": "check-graph-size", "to": "cli", "type": "depends_on", "note": "called by validate and build" },
+    { "from": "render-html", "to": "viewer-html", "type": "depends_on", "note": "fills the new slots" },
+    { "from": "preset-modern", "to": "normalize-theme", "type": "depends_on" },
+    { "from": "preset-spectacular", "to": "normalize-theme", "type": "depends_on" },
+    { "from": "preset-immersive", "to": "normalize-theme", "type": "depends_on" },
+    { "from": "rules-tests", "to": "resolve-graph", "type": "tests" },
+    { "from": "rules-tests", "to": "motion-allowed", "type": "tests" },
+    { "from": "rules-tests", "to": "normalize-choice", "type": "tests" },
+    { "from": "rules-tests", "to": "orb-layout", "type": "tests" },
+    { "from": "rules-tests", "to": "name-lines", "type": "tests" },
+    { "from": "rules-tests", "to": "emphasis-of", "type": "tests" },
+    { "from": "rules-tests", "to": "project-rule", "type": "tests" },
+    { "from": "theme-tests", "to": "normalize-theme", "type": "tests" },
+    { "from": "theme-tests", "to": "check-graph", "type": "tests" },
+    { "from": "theme-tests", "to": "check-graph-size", "type": "tests" },
+    { "from": "theme-tests", "to": "styles-css", "type": "tests", "note": "no colour literal" },
+    { "from": "core-tests", "to": "render-html", "type": "tests", "note": "script count; no placeholder survives" },
+    { "from": "highlight-tests", "to": "viewer-html", "type": "tests", "note": "placeholders" },
+    { "from": "canvas-renderer", "to": "immersive-js", "type": "depends_on", "note": "planned" },
+    { "from": "picker-palette", "to": "picker", "type": "depends_on", "note": "planned" }
+  ],
+
+  "requirements": [
+    {
+      "id": "R-no-data-change", "text": "The look never changes the data (same geometry in the chart styles; immersive keeps lane order and content)",
+      "refs": [{ "doc": "openspec/changes/graph-styles/specs/graph-styles/spec.md", "heading": "Requirement: The look never changes the data" }],
+      "satisfiedBy": ["render-html", "spectacular-js", "immersive-js", "orb-layout"],
+      "verifiedBy": ["rules-tests", "theme-tests"]
+    },
+    {
+      "id": "R-style-param", "text": "The graph style is a parameter",
+      "refs": [{ "doc": "openspec/changes/graph-styles/specs/graph-styles/spec.md", "heading": "Requirement: The graph style is a parameter" }],
+      "satisfiedBy": ["normalize-theme", "check-graph", "resolve-graph", "render-theme"],
+      "verifiedBy": ["rules-tests", "theme-tests"]
+    },
+    {
+      "id": "R-picker", "text": "Readers can choose the graph style",
+      "refs": [{ "doc": "openspec/changes/graph-styles/specs/graph-styles/spec.md", "heading": "Requirement: Readers can choose the graph style" }],
+      "satisfiedBy": ["picker", "choice-storage", "normalize-choice", "resolve-graph", "styles-js"],
+      "verifiedBy": ["rules-tests"]
+    },
+    {
+      "id": "R-spectacular", "text": "The spectacular style adds depth and motion to the chart",
+      "refs": [{ "doc": "openspec/changes/graph-styles/specs/graph-styles/spec.md", "heading": "Requirement: The spectacular style adds depth and motion to the chart" }],
+      "satisfiedBy": ["spectacular-js", "styles-css", "preset-spectacular"],
+      "verifiedBy": ["rules-tests"]
+    },
+    {
+      "id": "R-modern", "text": "The modern style draws cards",
+      "refs": [{ "doc": "openspec/changes/graph-styles/specs/graph-styles/spec.md", "heading": "Requirement: The modern style draws cards" }],
+      "satisfiedBy": ["styles-css", "preset-modern"],
+      "verifiedBy": []
+    },
+    {
+      "id": "R-effects", "text": "Every effect can be switched on its own",
+      "refs": [{ "doc": "openspec/changes/graph-styles/specs/graph-styles/spec.md", "heading": "Requirement: Every effect can be switched on its own" }],
+      "satisfiedBy": ["resolve-graph", "normalize-theme", "picker"],
+      "verifiedBy": ["rules-tests", "theme-tests"]
+    },
+    {
+      "id": "R-animation-limit", "text": "Animation is limited to what is being looked at",
+      "refs": [{ "doc": "openspec/changes/graph-styles/specs/graph-styles/spec.md", "heading": "Requirement: Animation is limited to what is being looked at" }],
+      "satisfiedBy": ["lights", "styles-css", "motion-allowed"],
+      "verifiedBy": ["rules-tests"]
+    },
+    {
+      "id": "R-immersive", "text": "The immersive style draws orbs and nothing moves when the reader interacts",
+      "refs": [{ "doc": "openspec/changes/graph-styles/specs/graph-styles/spec.md", "heading": "Requirement: The immersive style draws orbs and nothing moves when the reader interacts" }],
+      "satisfiedBy": ["immersive-js", "orb-frame", "emphasis-of", "orb-layout", "project-rule", "preset-immersive"],
+      "verifiedBy": ["rules-tests"]
+    },
+    {
+      "id": "R-orb-options", "text": "Orb appearance is configurable",
+      "refs": [{ "doc": "openspec/changes/graph-styles/specs/graph-styles/spec.md", "heading": "Requirement: Orb appearance is configurable" }],
+      "satisfiedBy": ["name-lines", "normalize-theme", "picker", "immersive-js"],
+      "verifiedBy": ["rules-tests", "theme-tests"]
+    },
+    {
+      "id": "R-size-limit", "text": "The immersive style has a size limit",
+      "refs": [{ "doc": "openspec/changes/graph-styles/specs/graph-styles/spec.md", "heading": "Requirement: The immersive style has a size limit" }],
+      "satisfiedBy": ["resolve-graph", "check-graph-size", "picker", "cli"],
+      "verifiedBy": ["rules-tests", "theme-tests"]
+    },
+    {
+      "id": "R-panels", "text": "The side panels respond to a change of selection, not to every redraw",
+      "refs": [{ "doc": "openspec/changes/graph-styles/specs/graph-styles/spec.md", "heading": "Requirement: The side panels respond to a change of selection, not to every redraw" }],
+      "satisfiedBy": ["panel-motion", "styles-css"],
+      "verifiedBy": []
+    },
+    {
+      "id": "R-controls", "text": "Controls stay usable over animation",
+      "refs": [{ "doc": "openspec/changes/graph-styles/specs/graph-styles/spec.md", "heading": "Requirement: Controls stay usable over animation" }],
+      "satisfiedBy": ["styles-css"],
+      "verifiedBy": []
+    },
+    {
+      "id": "R-legend", "text": "Legend items carry the colour of what they switch",
+      "refs": [{ "doc": "openspec/changes/graph-styles/specs/graph-styles/spec.md", "heading": "Requirement: Legend items carry the colour of what they switch" }],
+      "satisfiedBy": ["render-toolbar", "styles-css"],
+      "verifiedBy": []
+    },
+    {
+      "id": "R-interface", "text": "Styles use an interface, not the page",
+      "refs": [{ "doc": "openspec/changes/graph-styles/specs/graph-styles/spec.md", "heading": "Requirement: Styles use an interface, not the page" }],
+      "satisfiedBy": ["render-graph", "set-zoom", "apply-state", "styles-js"],
+      "verifiedBy": []
+    }
+  ],
+
+  "flows": [
+    {
+      "id": "F-resolve", "title": "From the theme and the reader's choice to the page",
+      "summary": "What decides how a map is drawn when it opens.",
+      "steps": [
+        { "id": "s1", "component": "normalize-theme", "label": "At build time the theme's graph settings are validated; invalid values are reported and dropped", "data": "graph settings" },
+        { "id": "s2", "component": "render-theme", "label": "They are written into the page as one escaped JSON attribute", "data": "data-graph-config" },
+        { "id": "s3", "component": "choice-storage", "label": "In the browser the reader's remembered choice is read; blocked or unreadable storage means none", "data": "choice" },
+        { "id": "s4", "component": "resolve-graph", "label": "Choice, theme and the style's defaults are combined; the size limit and the motion rules apply", "data": "style, effects, depth, options" },
+        { "id": "s5", "component": "styles-js", "label": "Classes go on the page; the style that draws something of its own is started, the previous one stopped" },
+        { "id": "s6", "component": "picker", "label": "The picker shows the same settings so the reader can change them; each change is stored and resolved again" }
+      ]
+    },
+    {
+      "id": "F-hover", "title": "Hovering an orb in the immersive style",
+      "summary": "Nothing moves; the emphasis changes.",
+      "steps": [
+        { "id": "s1", "component": "immersive-js", "label": "The pointer enters an orb (or the orb gets keyboard focus)" },
+        { "id": "s2", "component": "emphasis-of", "label": "The orb and the orbs it connects to are the emphasised set", "data": "{ focus, set }" },
+        { "id": "s3", "component": "orb-frame", "label": "The next frame grows the orb, greys the others, lights and names its connections; no orb changes place" },
+        { "id": "s4", "component": "styles-css", "label": "The grey layer fades in; the emphasised orbs are painted on top" }
+      ]
+    }
+  ],
+
+  "questions": [
+    {
+      "id": "Q-browser-test", "status": "open",
+      "text": "Again verified by browser scripts that live outside the repository: about 30 checks per step, in Chrome, on three maps, light and dark. Fourth map with the same question. The list is in the tasks of the change; should a smoke test in CI run them without adding a dependency to the project?",
+      "affects": ["spectacular-js", "immersive-js", "picker", "panel-motion"],
+      "refs": []
+    },
+    {
+      "id": "Q-engine-default", "status": "open",
+      "text": "The engine's default style stays flat (existing maps and big maps stay predictable); this repository's own maps use spectacular. Should the engine's default change?",
+      "affects": ["resolve-graph"],
+      "refs": [{ "doc": "openspec/changes/graph-styles/design.md", "heading": "Defaults" }]
+    },
+    {
+      "id": "Q-immersive-cheaper", "status": "open",
+      "text": "Immersive redraws every orb and curve in JavaScript each frame and is limited to 120 components. Would a cheaper drawing mode (no lights, fewer curve samples) be worth it before a canvas renderer exists?",
+      "affects": ["immersive-js", "canvas-renderer"],
+      "refs": [{ "doc": "openspec/changes/graph-styles/design.md", "heading": "Open Questions" }]
+    },
+    {
+      "id": "Q-real-gpu", "status": "open",
+      "text": "All frame rates were measured in headless Chrome with software rendering (spectacular 36 to 60 fps, immersive about 20 fps on the 30-component map). They should be measured on a real GPU on the machines the team uses before anyone concludes anything.",
+      "affects": ["spectacular-js", "immersive-js"],
+      "refs": []
+    },
+    {
+      "id": "Q-orb-options", "status": "resolved", "resolvedBy": "D-options-for-everyone",
+      "text": "Do the orb options show in the picker's Details for everyone, or only when the theme asks for them?",
+      "affects": ["picker"],
+      "refs": [{ "doc": "openspec/changes/graph-styles/design.md", "heading": "Open Questions" }]
+    }
+  ],
+
+  "risks": [
+    {
+      "id": "RK-hit-testing", "severity": "high", "status": "mitigated",
+      "text": "A 3D layer scaled up to compensate for distance is not hit-tested correctly by the browser: clicks fell through to the camera. Found in the prototype.",
+      "mitigation": "Every layer is scaled to 1 or less (the middle lane is nearest); a browser check clicks tilted nodes with a real pointer on every map.",
+      "affects": ["spectacular-js"],
+      "mitigatedBy": ["spectacular-js"],
+      "refs": [{ "doc": "openspec/changes/graph-styles/design.md", "heading": "Spectacular" }]
+    },
+    {
+      "id": "RK-animation-cost", "severity": "medium", "status": "mitigated",
+      "text": "Animating every connection took the biggest map from 60 to 14 frames per second.",
+      "mitigation": "Flow only along the selected component's connections (a css rule), at most 14 lights, nothing else loops; an idle sway in immersive is drawn at half rate.",
+      "affects": ["lights", "orb-frame", "styles-css"],
+      "mitigatedBy": ["lights", "styles-css"],
+      "refs": [{ "doc": "openspec/changes/graph-styles/design.md", "heading": "Motion rules" }]
+    },
+    {
+      "id": "RK-slot", "severity": "medium", "status": "mitigated",
+      "text": "A template slot whose name contains an underscore was never replaced, so the whole styles script silently did not load; no unit test noticed. Found while wiring step A.",
+      "mitigation": "The pattern allows underscores, and a test fails if any placeholder survives a build.",
+      "affects": ["render-html"],
+      "mitigatedBy": ["render-html", "core-tests"],
+      "refs": []
+    },
+    {
+      "id": "RK-leftover-transform", "severity": "medium", "status": "mitigated",
+      "text": "Switching away from spectacular left the camera's compensation scale on the connection layer, shrinking the plain chart by about 5%. Found by the 'back to flat' browser check.",
+      "mitigation": "Stopping clears the transform, origin, opacity and animations of the layer before the chart is redrawn; the check compares every box with where it was.",
+      "affects": ["spectacular-js"],
+      "mitigatedBy": ["spectacular-js"],
+      "refs": []
+    },
+    {
+      "id": "RK-focus-loss", "severity": "medium", "status": "mitigated",
+      "text": "Re-ordering the orbs to change their painting order moved the focused element, which dropped keyboard focus, so the keyboard emphasis flickered and Enter did nothing. Found in step C.",
+      "mitigation": "The order is left alone while an orb has keyboard focus and only elements whose place changed are moved; only :focus-visible emphasises, so a mouse click does not leave an orb emphasised after Escape.",
+      "affects": ["orb-frame", "immersive-js"],
+      "mitigatedBy": ["orb-frame"],
+      "refs": [{ "doc": "openspec/changes/graph-styles/design.md", "heading": "Keyboard and screen readers" }]
+    },
+    {
+      "id": "RK-drift", "severity": "low", "status": "mitigated",
+      "text": "Orbs drifted by 2 to 4 px at rest because the camera eased to a new fit when the stage changed size (the side panel settling, the flat chart's scrollbar disappearing), which reads as movement and breaks 'nothing moves'.",
+      "mitigation": "The stage is measured after the canvas has taken its final shape, and a size change is applied at once. With motion off every orb stays at exactly the same place (0.00 px) through hover, select and clear.",
+      "affects": ["orb-frame", "immersive-js"],
+      "mitigatedBy": ["orb-frame"],
+      "refs": []
+    },
+    {
+      "id": "RK-headless-only", "severity": "medium", "status": "open",
+      "text": "Everything was checked in headless Chrome. Other browsers and real GPUs are untested; CSS 3D on layered SVG in particular can behave differently.",
+      "mitigation": "Motion is a setting and a rule, the picker lets a reader turn effects off, big maps turn motion off by themselves, and flat is always available. Not yet mitigated by testing elsewhere.",
+      "affects": ["spectacular-js", "immersive-js"],
+      "refs": [{ "doc": "openspec/changes/graph-styles/design.md", "heading": "Risks / Trade-offs" }]
+    }
+  ],
+
+  "decisions": [
+    {
+      "id": "D-interface", "date": "2026-12-11",
+      "text": "Give the styles an explicit interface from the viewer instead of letting them read the page; the chart is always built and only hidden by styles that replace the drawing.",
+      "rationale": "The prototypes read class names and transforms, which would not survive a refactor; the chart's nodes carry selection, filters and the keyboard, so a style forwards choices to them instead of re-implementing them.",
+      "refs": [{ "doc": "openspec/changes/graph-styles/design.md", "heading": "The styles get an interface, not the page" }]
+    },
+    {
+      "id": "D-nothing-moves", "date": "2026-12-11",
+      "text": "In the immersive style no orb changes place when the reader interacts; hovering enlarges the orb and greys the rest.",
+      "rationale": "The first prototype flew the selected orb toward the viewer and arranged its neighbours around it, which was disorienting and hid everything else; the maintainer asked for exactly this alternative.",
+      "refs": [{ "doc": "openspec/changes/graph-styles/design.md", "heading": "Immersive" }]
+    },
+    {
+      "id": "D-effects-individual", "date": "2026-12-11",
+      "text": "Every effect is its own setting; the presets are only combinations, and the picker exposes all of them.",
+      "rationale": "People disagree on which ingredients they like; the maintainer asked to keep the customisation and pick the best defaults later.",
+      "refs": [{ "doc": "openspec/changes/graph-styles/design.md", "heading": "Every effect is a setting; presets are combinations" }]
+    },
+    {
+      "id": "D-options-for-everyone", "date": "2026-12-11",
+      "text": "The orb options show in the picker's Details for everyone.",
+      "rationale": "Fewer choices for readers would be simpler, but the maintainer wants the customisation kept and the best default picked by looking at it.",
+      "resolves": ["Q-orb-options"],
+      "refs": [{ "doc": "openspec/changes/graph-styles/design.md", "heading": "Open Questions" }]
+    },
+    {
+      "id": "D-flat-default", "date": "2026-12-11",
+      "text": "The engine's default style stays flat; this repository's own maps use the spectacular preset.",
+      "rationale": "Existing maps and big maps stay predictable and light, and the project still uses what it ships.",
+      "refs": [{ "doc": "openspec/changes/graph-styles/design.md", "heading": "Defaults" }]
+    },
+    {
+      "id": "D-limit-120", "date": "2026-12-11",
+      "text": "The immersive style is not offered above 120 components.",
+      "rationale": "It repositions everything in JavaScript every frame (about 20 to 48 frames per second on 30 components in headless Chrome); a canvas renderer is the way past it and is its own design.",
+      "refs": [{ "doc": "openspec/changes/graph-styles/design.md", "heading": "Immersive" }]
+    },
+    {
+      "id": "D-move-elements", "date": "2026-12-11",
+      "text": "The spectacular style moves the viewer's own lane and node elements into its layers (through the interface) and asks for a redraw when it stops, instead of renderGraph drawing into layers itself.",
+      "rationale": "A second drawing path would have to be kept in step with the first; moving the same elements keeps one. The design was amended to say so.",
+      "refs": [{ "doc": "openspec/changes/graph-styles/design.md", "heading": "Spectacular" }]
+    },
+    {
+      "id": "D-selection-type", "date": "2026-12-11",
+      "text": "The interface gives the styles the selection's type, not only the highlighted sets.",
+      "rationale": "For a selected component the viewer's 'ring' already holds its neighbours, and a flow step highlights one component plus the rest of the flow; set sizes cannot tell a component's neighbourhood from a flow.",
+      "refs": []
+    },
+    {
+      "id": "D-focus-visible", "date": "2026-12-11",
+      "text": "Only keyboard focus (:focus-visible) emphasises an orb like hover does, not a mouse click's focus.",
+      "rationale": "A clicked orb stays focused; if that counted, the emphasis would outlive Escape.",
+      "refs": [{ "doc": "openspec/changes/graph-styles/design.md", "heading": "Keyboard and screen readers" }]
+    }
+  ]
+}
