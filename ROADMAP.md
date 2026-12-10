@@ -47,7 +47,15 @@ Status: `[ ]` open, `[x]` done.
 - [ ] Better highlighting: more languages, regex literals, heredocs; or an opt-in vendored highlighter
 - [ ] Timeline scrubber: how the map changed between the design PR and the implementation PRs (diff two versions of feature.json/derived.json)
 - [ ] Edge routing around nodes, lane collapse, better layout for 50+ components, minimap
-- [ ] Epic view: aggregate several features into one map
+- [ ] Epic view: aggregate several features into one map (builds on the work-items item below)
+- [ ] **The wider picture: epics, tickets and pull requests next to the map.** The left panel shows the map's own questions, risks, spec and commits, but a feature rarely stands alone: an epic spans several tickets and pull requests that depend on each other, and a map made for one small task should still show where that task sits. Refinement:
+  - a **Work** tab in the left panel (and a count chip in the header): a tree of the epic, its tickets and its pull requests, each with title, status, owner and a link, plus dependency arrows between them (blocked by, follows, shares a branch). The current map's own ticket and pull requests are highlighted so a reader sees "this task, inside that epic, next to those PRs";
+  - **authored first**: `feature.json` gets `links` (kind `epic`, `ticket` or `pr`, id, url, optional title, status and `dependsOn`), so it works with any tracker, like Mapo is already spec-tool-agnostic. An assistant skill can fill it in from a ticket key in the branch or PR title;
+  - **then optional read-only adapters** behind a small interface: GitHub pull requests through `gh` (title, state, review state, checks, base and head, commits), Jira and others with the token in the environment and never in the repository. `refresh` stores a snapshot in `derived.json` so the page still works offline, and labels it with when it was taken;
+  - **pull requests tied to components**: a PR's commits are already mapped to components, so selecting a PR lights up what it touches, and a component's detail lists the PRs that changed it;
+  - **across maps**: a ticket or PR that has a Mapo map of its own links to it (a relative link when the maps are published together). The epic view then aggregates those maps: a component shared by two tickets is shown once, with the drift of each.
+
+  Open questions: where the ticket-to-feature link lives (in `feature.json`, in a ticket key in the branch name or a commit trailer, or both); ticket titles and PR text are embedded in the page, the same disclosure as source code, so the README warning must cover them; how to label a stale snapshot; a PR that belongs to two features; authentication for private trackers when `refresh` runs in CI.
 - [ ] Hotspots: churn x number of authors per component; ownership from CODEOWNERS
 - [ ] Other dimensions to consider: test coverage per requirement from real reports, feature flags/config, DB migrations, external contracts, rollout steps
 - [ ] Export: PNG/SVG, Markdown summary for PR descriptions
