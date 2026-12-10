@@ -10,12 +10,13 @@
 - [x] 2.2 Commit view (message, files, diffs) and a Commits tab
 - [x] 2.3 Code view per component with line numbers and feature-line marking
 - [x] 2.4 "local only" label
-- [x] 2.5 Wide detail panel
+- [x] 2.5 Wide detail panel (a button; replaced by 2.6 after review)
+- [ ] 2.6 Drag-to-resize detail panel with remembered width, keyboard support and optional line wrapping
+- [ ] 2.7 Syntax highlighting without dependencies, shared by source and diffs
 
 ## 3. Quality
 - [x] 3.1 Tests for diff splitting and capping, blame parsing, local-only detection
 - [x] 3.2 README: what is embedded, size, and the disclosure warning
 
 ## 4. Later (not in this change)
-- [ ] 4.1 Syntax highlighting
-- [ ] 4.2 Uncommitted working-tree changes
+- [ ] 4.1 Uncommitted working-tree changes

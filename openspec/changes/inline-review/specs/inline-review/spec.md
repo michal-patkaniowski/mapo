@@ -33,3 +33,27 @@ The tool SHALL cap the size of embedded diffs and source and SHALL show when som
 #### Scenario: Large diff
 - **WHEN** a file's diff exceeds the configured cap
 - **THEN** the viewer shows the first part and states how many lines were omitted
+
+### Requirement: The detail panel is resizable by dragging
+The viewer SHALL let the reader resize the detail panel by dragging its left edge, SHALL remember the width, and SHALL
+offer line wrapping so long lines can be read without horizontal scrolling.
+
+#### Scenario: Reader widens the panel to read code
+- **WHEN** the reader drags the edge between the graph and the detail panel to the left
+- **THEN** the panel grows, the graph shrinks, and the width is restored the next time the page is opened
+
+#### Scenario: Keyboard use
+- **WHEN** the edge has focus and the reader presses the left or right arrow key
+- **THEN** the panel width changes in steps
+
+### Requirement: Code and diffs are syntax highlighted
+The viewer SHALL colour keywords, strings, comments, numbers and types in source and diffs according to the file type,
+without network access or third-party libraries, and SHALL never change the text it displays.
+
+#### Scenario: Known file type
+- **WHEN** a TypeScript or PHP source file is shown
+- **THEN** its keywords, strings and comments are coloured
+
+#### Scenario: Unknown file type
+- **WHEN** a file with an unrecognised extension is shown
+- **THEN** it is shown as plain text
