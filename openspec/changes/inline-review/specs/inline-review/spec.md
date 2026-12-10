@@ -57,3 +57,20 @@ without network access or third-party libraries, and SHALL never change the text
 #### Scenario: Unknown file type
 - **WHEN** a file with an unrecognised extension is shown
 - **THEN** it is shown as plain text
+
+### Requirement: Spec excerpts are shown as formatted text
+The viewer SHALL render the spec text it embeds (headings, lists, task checkboxes, emphasis, inline and fenced code,
+quotes, tables, links) instead of showing raw markdown, SHALL show excerpts of non-markdown files as highlighted code,
+and SHALL never execute or inject markup found in a spec.
+
+#### Scenario: Markdown excerpt
+- **WHEN** a component's spec reference points at a section of a markdown file
+- **THEN** the excerpt is shown with its headings, lists and emphasis formatted
+
+#### Scenario: Hostile content
+- **WHEN** a spec contains HTML, a `javascript:` link or an image tag
+- **THEN** the HTML is shown as text and the link is not clickable
+
+#### Scenario: Source file reference
+- **WHEN** a reference points at a source file instead of a document
+- **THEN** the excerpt is shown as syntax-highlighted code
