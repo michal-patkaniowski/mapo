@@ -2,6 +2,7 @@
 "use strict";
 const M = MODEL;
 const NS = "http://www.w3.org/2000/svg";
+const MDP = window.CodematrixMarkdown || null; // markdown parser (viewer/markdown.cjs)
 const HL = window.CodematrixHighlight || null; // syntax highlighter (viewer/highlight.cjs); the page works without it
 
 // ───────────────────────── helpers ─────────────────────────
@@ -504,6 +505,66 @@ function chip(id, cls) {
 }
 function chips(ids, cls) { return ids && ids.length ? h("div", { class: "chiprow" }, ids.map((i) => chip(i, cls))) : h("div", { class: "note", text: "none" }); }
 
+// ───────────────────────── spec excerpts: markdown and code ─────────────────────────
+function inlineNodes(nodes) {
+  return nodes.map((n) => {
+    if (n.t === "text") return n.v;
+    if (n.t === "code") return h("code", { class: "md-ic", text: n.v });
+    if (n.t === "b") return h("strong", {}, ...inlineNodes(n.c));
+    if (n.t === "i") return h("em", {}, ...inlineNodes(n.c));
+    if (n.t === "del") return h("del", {}, ...inlineNodes(n.c));
+    if (n.t === "a") {
+      const href = MDP.safeHref(n.href);
+      return href ? h("a", { href, target: "_blank", rel: "noopener noreferrer" }, ...inlineNodes(n.c))
+        : h("span", { class: "md-dead", title: `link not followed: ${n.href}` }, ...inlineNodes(n.c));
+    }
+    return null;
+  });
+}
+
+function codeBlock(text, lang) {
+  const id = HL && lang ? HL.langOf("x." + lang) : null;
+  const lines = text.split("\n");
+  const toks = id ? HL.highlight(lines, id) : null;
+  return h("pre", { class: "md-code" }, ...lines.flatMap((l, i) => [...(toks && toks[i].length ? spans(toks[i]) : [l]), i < lines.length - 1 ? "\n" : ""]));
+}
+
+function blockNodes(blocks) {
+  return blocks.map((b) => {
+    switch (b.t) {
+      case "h": return h("div", { class: `md-h md-h${b.level}`, role: "heading", "aria-level": String(Math.min(6, b.level + 2)) }, ...inlineNodes(b.c));
+      case "p": return h("p", {}, ...inlineNodes(b.c));
+      case "code": return codeBlock(b.text, b.lang);
+      case "hr": return h("hr");
+      case "quote": return h("blockquote", {}, ...blockNodes(b.c));
+      case "ul": case "ol":
+        return h(b.t, {}, ...b.items.map((it) => h("li", { class: it.checked === null ? null : "task" },
+          it.checked === null ? null : h("input", { type: "checkbox", disabled: true, checked: it.checked, "aria-label": it.checked ? "done" : "open" }), ...blockNodes(it.c))));
+      case "table": return h("table", { class: "md-table" }, h("thead", {}, h("tr", {}, ...b.head.map((c) => h("th", {}, ...inlineNodes(c))))),
+        h("tbody", {}, ...b.rows.map((r) => h("tr", {}, ...r.map((c) => h("td", {}, ...inlineNodes(c)))))));
+      default: return null;
+    }
+  });
+}
+
+/** A spec excerpt: markdown files are formatted, source files highlighted, anything else shown as it is. */
+function excerptContent(r) {
+  const ext = ((r.file || r.doc || "").match(/\.([A-Za-z0-9]+)$/) || [])[1] || "";
+  const tail = r.truncated ? [h("div", { class: "note", text: "…" })] : [];
+  if (MDP && /^(md|markdown|mdx)$/i.test(ext)) return [h("div", { class: "md" }, ...blockNodes(MDP.parse(r.excerpt))), ...tail];
+  if (HL && HL.langOf(r.file || r.doc)) return [codeBlock(r.excerpt, ext), ...tail];
+  return [h("pre", { class: "md-raw", text: r.excerpt }), ...tail];
+}
+
+function excerptView(r) {
+  const body = h("div", { class: `excerpt rendered${r.stale ? " stale" : ""}` });
+  let raw = false;
+  const show = () => body.replaceChildren(...(raw ? [h("pre", { class: "md-raw", text: r.excerpt + (r.truncated ? "\n…" : "") })] : excerptContent(r)));
+  const btn = h("button", { class: "link md-toggle", title: "Switch between formatted and raw text", onclick: () => { raw = !raw; btn.textContent = raw ? "formatted" : "raw"; show(); } }, "raw");
+  show();
+  return h("div", {}, h("div", { class: "md-bar" }, btn), body);
+}
+
 function refBlocks(ownerKey, refs, openFirst) {
   if (!refs || !refs.length) return null;
   return refs.map((_, i) => {
@@ -514,7 +575,7 @@ function refBlocks(ownerKey, refs, openFirst) {
     const tags = [r.stale && h("span", { class: "tag warn", text: "changed since pinned" }), r.status === "fallback" && h("span", { class: "tag warn", text: `matched by ${r.how}` }), r.status === "broken" && h("span", { class: "tag bad", text: r.reason || "broken" })];
     return h("details", { open: openFirst && i === 0 }, h("summary", {}, r.label || r.doc, " ", tags),
       h("div", { class: "note" }, url ? h("a", { href: url, target: "_blank", rel: "noopener", text: loc }) : loc),
-      r.excerpt ? h("div", { class: `excerpt ${r.stale ? "stale" : ""}`, text: r.excerpt + (r.truncated ? "\n…" : "") }) : null);
+      r.excerpt ? excerptView(r) : null);
   });
 }
 
