@@ -4,5 +4,8 @@
     "openspec/**",
     ".mapo/**",
     "ROADMAP.md"
-  ]
+  ],
+  "theme": {
+    "preset": "spectacular"
+  }
 }

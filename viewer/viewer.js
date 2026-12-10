@@ -128,6 +128,8 @@ const { W, H, LANE_PAD, edgePath } = SC;
 let pos = new Map();
 let SVG_W = 0, SVG_H = 0;
 let sceneNow = null;
+const laneEls = [];          // { rect, title } per lane, in scene order
+const zoomListeners = [];    // the graph styles ask to be told when the drawing's size changes
 const nodeEls = new Map();
 const edgeEls = [];
 let flowG = null;
@@ -151,9 +153,12 @@ function renderGraph() {
   }
   svg.append(defs);
 
+  laneEls.length = 0;
   for (const l of lanes) {
-    svg.append(s("rect", { class: "lane-bg", x: l.x, y: 4, width: W + LANE_PAD * 2, height: SVG_H - 12, rx: 10 }));
-    svg.append(s("text", { class: "lane-title", x: l.x + LANE_PAD, y: 28 }, l.label));
+    const rect = s("rect", { class: "lane-bg", x: l.x, y: 4, width: W + LANE_PAD * 2, height: SVG_H - 12, rx: 10 });
+    const title = s("text", { class: "lane-title", x: l.x + LANE_PAD, y: 28 }, l.label);
+    svg.append(rect, title);
+    laneEls.push({ rect, title });
   }
 
   const gEdges = s("g");
@@ -218,6 +223,7 @@ function setZoom(z) {
   const svg = $("#graph");
   svg.setAttribute("width", Math.round(SVG_W * S.zoom));
   svg.setAttribute("height", Math.round(SVG_H * S.zoom));
+  for (const f of zoomListeners) f();
 }
 function fit() {
   const c = $("#canvas");
@@ -988,6 +994,12 @@ if (window.MapoStyles) {
     highlight: highlightSets,
     select,
     onState: (f) => stateListeners.push(f),
+    // for styles that lay the chart out in layers
+    canvas: $("#canvas"), graph: $("#graph"),
+    laneElements: (i) => laneEls[i],
+    graphSize: () => ({ width: SVG_W * S.zoom, height: SVG_H * S.zoom }),
+    onZoom: (f) => zoomListeners.push(f),
+    redraw: () => { const z = S.zoom; renderGraph(); setZoom(z); applyState(); },       // a clean flat drawing again, same zoom and selection
   });
 }
 })();

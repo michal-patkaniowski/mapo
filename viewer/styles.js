@@ -53,12 +53,16 @@
     immersive: ["glow", "floor", "entrance", "panels"],
   };
 
+  /** Styles that draw something of their own (spectacular, immersive) register a factory here: name -> (context) => { update(state), stop() }. */
+  const factories = {};
+  function register(name, factory) { factories[name] = factory; }
+
   function start(api) {
     const themeGraph = readThemeGraph();
     const reducedQuery = window.matchMedia ? window.matchMedia("(prefers-reduced-motion: reduce)") : { matches: false };
     const count = api.components.length;
     let choice = readChoice();
-    let state = null;
+    let state = null, active = null;
     const listeners = [];
 
     const resolve = () => Rules.resolveGraph(themeGraph, choice, { reducedMotion: reducedQuery.matches, print: false, components: count });
@@ -73,8 +77,16 @@
       for (const c of [...body.classList]) if (/^(g-|fx-)/.test(c)) body.classList.remove(c);
       body.classList.add(...classes);
       root.setAttribute("data-style", state.style);
+      syncStyle();
       if (picker) picker.refresh();
       for (const f of listeners) f(state, before);
+    }
+
+    /** Start the style's own drawing when the style changes to it, stop it when it changes away, and tell it about every other change. */
+    function syncStyle() {
+      if (active && active.name !== state.style) { active.instance.stop(); active = null; }
+      if (!active && factories[state.style]) active = { name: state.style, instance: factories[state.style]({ api, get state() { return state; } }) };
+      if (active) active.instance.update(state);
     }
 
     function setChoice(patch) { choice = mergeChoice(choice, patch); writeChoice(choice); apply(); }
@@ -119,6 +131,11 @@
             cb.disabled = !state.moving && Rules.MOTION_EFFECTS.includes(name);
             cb.addEventListener("change", () => setChoice({ effects: { [name]: cb.checked } }));
             details.append(el("label", { className: "check" }, cb, EFFECT_LABELS[name]));
+          }
+          if (state.style === "spectacular") {
+            const depth = el("input", { type: "range", min: 0, max: 100, step: 5, value: String(state.depth) });
+            depth.addEventListener("change", () => setChoice({ depth: Number(depth.value) }));
+            details.append(el("label", { className: "row" }, "Depth", depth));
           }
           if (state.style === "immersive") for (const [name, spec] of Object.entries(Rules.ORB_OPTIONS)) details.append(selectRow(ORB_LABELS[name], state.orbs[name], spec.values.map((v) => [v, v]), (v) => setChoice({ orbs: { [name]: v } })));
           panel.append(details); details.open = panel.dataset.open === "1";
@@ -176,5 +193,5 @@
     };
   }
 
-  window.MapoStyles = { start };
+  window.MapoStyles = { start, register };
 })();

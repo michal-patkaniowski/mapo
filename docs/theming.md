@@ -30,9 +30,10 @@ feature `theme.css`. A preset file with the name of a shipped one replaces it, s
 | `light` | starts in the light palette (the reader's toggle still works) |
 | `dark` | starts in the dark palette |
 | `modern` | the cards style with lively side panels (palette follows the system) |
+| `spectacular` | the all-in style: cards, depth, camera, lights, glow, floor, lively panels |
 | *(none)* | follows the system, as before |
 
-`modern` sets the graph style to `modern` (see `graph` below). `spectacular` and `immersive` follow with the styles of the same name; naming a style that this version cannot draw yet is allowed and falls back to the flat style with a warning.
+`modern` sets the graph style to `modern` (see `graph` below). `immersive` follows with the style of the same name; naming a style that this version cannot draw yet is allowed and falls back to the flat style with a warning.
 
 ## A theme
 
@@ -110,7 +111,7 @@ one that contains script is refused.
 |---|---|---|
 | `flat` | the plain chart; the default | yes |
 | `modern` | the same chart as cards, with a soft shadow, quieter lanes, coloured pill legend and lively side panels | yes |
-| `spectacular` | `modern` plus depth and motion over the same chart | not yet |
+| `spectacular` | `modern` plus depth and motion over the same chart: lanes at different depths, a camera that tilts and follows the mouse, lights, glow, a floor | yes |
 | `immersive` | components as orbs in a small 3D space | not yet |
 
 A style this version cannot draw yet is accepted (so a theme written for a later version does not break) and the flat style is used, with a warning from `validate`.
@@ -122,7 +123,15 @@ A style this version cannot draw yet is accepted (so a theme written for a later
 | `cards` | components drawn as cards |
 | `panels` | the side panels respond when another item is chosen: the blocks of the detail panel arrive one after another with a light sweep (a change of the panel's own tab only fades), code lines reveal in turn, the tab underline draws itself, cards lift on hover, the panels slide in at load and the header numbers count up |
 | `glow` | the selection and what it concerns glow |
-| `parallax`, `entrance`, `flow`, `lights`, `floor`, `fade`, `fly` | camera and animation effects of the `spectacular` style (not yet) |
+| `parallax` | the camera follows the mouse |
+| `entrance` | the lanes arrive from the back, one after another |
+| `flow` | light flows along the connections of the selected component (only those: animating every connection costs the frame rate) |
+| `lights` | small lights travel along a spread of the connections, at most 14 |
+| `floor` | a receding grid and a soft light behind the graph |
+| `fade` | far lanes fade |
+| `fly` | choosing a component moves the camera to it |
+
+**Depth** (`depth`, 0 to 100, default 90 for `spectacular`): how far apart the lanes are layered and how far the camera rests tilted. At 0 the chart is drawn exactly as `flat` does. The camera can be panned by dragging the background, zoomed with the wheel and reset with a double-click; the toolbar's zoom buttons work as before. Clicks reach the boxes whatever the tilt.
 
 **Motion** (`motion`): `auto` or `off`. Nothing animates or moves the camera when the reader's system asks for reduced motion, when printing, when `motion` is `off`, or, on `auto`, when the map has more than 150 components. Effects that are only motion are then off; the rest still draw.
 
