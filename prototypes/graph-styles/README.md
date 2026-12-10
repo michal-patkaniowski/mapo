@@ -27,17 +27,23 @@ Individual options (depth, layer spacing, parallax, flow, particles, entrance, f
 
 ## Immersive: how it works
 
-The orbs are drawn from the same component data. Their size follows how connected a component is. A long lane wraps into several columns (the immersive look may lay things out its own way; the flat scene is untouched), and the camera fits the whole cluster to the stage at rest.
+Round two, after trying the first version (orbs scattered with captions underneath looked cluttered, and the lane structure was lost):
+
+- **Lanes stay visible** as glass slabs with their titles, in the same order as the flat graph, standing at slightly different depths; long lanes wrap into more columns.
+- **Captions are an option**: `inside` the orb (the default: compact and readable, names broken at camelCase, dots and spaces, up to three lines), `below` it, or `beside` it (too small at the zoom a whole map needs).
+- **Three looks**: `glossy` balls, `glass` rings, `flat` discs. **Size**: `uniform` (default; sizing by connections made the field uneven) or by connections. Changing an option restarts the mode.
+
+Behaviour:
 
 - **Select an orb** (in the graph, or anything from the left panel): it comes toward you (phase A), then the camera steps back (phase B) and the components it is connected to settle around it: what it depends on on the left, what depends on it on the right, with the connections lit, the type of each written on it, and lights travelling along them. Everything else recedes and fades.
 - **Move the pointer over the empty background** and the focus steps aside: every orb comes back into view at full strength (the selected one stays marked, its connections stay lit) so any other can be chosen; leaving the stage returns to the focus. Dimmed orbs stay clickable.
-- **Click a connected orb** to move the focus to it. **Escape** sends everything home. Selecting a question, risk, flow or commit lights up and brings forward the components it concerns.
+- **Click a connected orb** to move the focus to it. **Escape** sends everything home. Selecting a question, risk, flow or commit lifts the components it concerns.
 - Drag to pan, wheel to zoom, double-click to reset; the mouse tilts the view a little; a slow orbit when idle; a starfield behind, with parallax.
 - Clicks go to the real nodes, so the detail panel, the left panel and the keyboard are the real ones.
 
 ## Lively side panels
 
-Staggered arrival of the blocks of the detail panel and of the left panel on every refresh, with a light sweep over the detail panel; code and diff lines reveal one after another; the tab underline draws itself; cards lift on hover and glow when current; the panels slide in at load and the header numbers count up. Off with reduced motion.
+When another item is chosen (in the chart or in the left panel) the blocks of the detail panel arrive one after another with a light sweep. A change of the panel's own tab (Overview, Code, History) only fades, the way the left panel already does; code and diff lines reveal one after another; the tab underline draws itself; cards lift on hover and glow when current; the panels slide in at load and the header numbers count up. Off with reduced motion.
 
 ## Legend and toolbar
 

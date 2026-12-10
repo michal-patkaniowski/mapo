@@ -112,3 +112,27 @@ body.p-ui #legend label:has(input:checked) { background: color-mix(in srgb, var(
 body.p-ui #legend label:has(input:not(:checked)) { opacity: .45; }
 body.p-ui #legend label:has(input:not(:checked)) .swatch { filter: grayscale(1); }
 body.p-ui #legend label:has(input:focus-visible) { outline-color: var(--c, var(--accent)); }
+
+/* ── immersive, second round: lanes as glass, captions, three looks ── */
+.o-halo { fill: var(--c); }
+.o-slab { fill: color-mix(in srgb, var(--panel) 34%, transparent); stroke: color-mix(in srgb, var(--accent) 24%, var(--line)); stroke-width: 1; }
+.o-lane { fill: var(--muted); font: 600 11px var(--font); letter-spacing: .12em; text-transform: uppercase; pointer-events: none; }
+.o-name { fill: var(--text); font-size: 13px; font-weight: 650; paint-order: stroke; stroke: var(--bg); stroke-width: 3px; stroke-linejoin: round; pointer-events: none; }
+.o-sub { fill: var(--muted); font-size: 10.5px; paint-order: stroke; stroke: var(--bg); stroke-width: 3px; stroke-linejoin: round; pointer-events: none; }
+.o-in { fill: var(--on-color); font-size: 11.5px; font-weight: 650; text-anchor: middle; paint-order: stroke; stroke: rgba(0, 0, 0, .45); stroke-width: 2.2px; stroke-linejoin: round; pointer-events: none; }
+.o-name, .o-sub, .o-label, .o-in { opacity: var(--text-fade, 1); }
+.look-glass .o-body { fill: color-mix(in srgb, var(--c) 18%, transparent); stroke: var(--c); stroke-width: 2.4; }
+.look-glass .o-spec { opacity: .5; }
+.look-glass .o-glyph { fill: var(--c); }
+.look-glass .o-in { fill: var(--text); stroke: var(--bg); stroke-width: 3px; }
+.look-flat .o-body { fill: var(--c); stroke: color-mix(in srgb, var(--c) 55%, #000); stroke-width: 1; }
+.look-flat .o-spec { display: none; }
+.look-flat .o-halo { opacity: .08; }
+#p-panel select { width: 100%; font: inherit; color: var(--text); background: var(--panel2); border: 1px solid var(--line); border-radius: 6px; padding: 2px 4px; }
+#p-panel label.pick { display: grid; grid-template-columns: 62px 1fr; gap: 6px; align-items: center; }
+body.p-ui #detail.p-same > * { animation: p-fade .2s ease-out both; animation-delay: 0ms !important; }
+body.p-ui #detail.p-same .cl, body.p-ui #detail.p-same .dl { animation: none; }
+@keyframes p-fade { from { opacity: 0; } to { opacity: 1; } }
+@media (prefers-reduced-motion: reduce) { body.p-ui #detail.p-same > * { animation: none !important; } }
+
+.o-halo { opacity: .13; }

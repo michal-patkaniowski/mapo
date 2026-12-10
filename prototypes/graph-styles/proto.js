@@ -13,7 +13,7 @@
   const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
   const VB = graph.getAttribute("viewBox").split(/\s+/).map(Number);
 
-  const OFF = { depth: 0, spread: 0, parallax: false, flow: false, particles: false, entrance: false, glow: false, fly: false, floor: false, fog: false, modern: false, orbs: false, orbit: false, ui: false };
+  const OFF = { depth: 0, spread: 0, parallax: false, flow: false, particles: false, entrance: false, glow: false, fly: false, floor: false, fog: false, modern: false, orbs: false, orbit: false, ui: false, orbCaption: "inside", orbLook: "glossy", orbSize: "uniform" };
   const S = { ...OFF };
   // Individual options stay available in the panel; the presets are the combinations worth shipping.
   const PRESETS = {
@@ -214,6 +214,11 @@
   for (const [key, label] of [["glow", "Glow on the selection"], ["floor", "Floor grid and light"], ["fog", "Far lanes fade"], ["modern", "Cards (modern)"], ["orbs", "Orbs instead of boxes (immersive)"], ["ui", "Animate the side panels"]]) {
     const cb = mk("input", { type: "checkbox", checked: S[key], onchange: () => { S[key] = cb.checked; apply(); } }); ctl[key] = { cb }; body.append(mk("label", {}, cb, label));
   }
+  body.append(mk("h4", { textContent: "Orbs (immersive)" }));
+  for (const [key, label, options] of [["orbCaption", "Caption", ["beside", "below", "inside"]], ["orbLook", "Look", ["glossy", "glass", "flat"]], ["orbSize", "Size", ["uniform", "connections"]]]) {
+    const sel = mk("select", { onchange: () => { S[key] = sel.value; apply(); } }, ...options.map((o) => mk("option", { value: o, textContent: o })));
+    ctl[key] = { sel }; body.append(mk("label", { className: "pick" }, label, sel));
+  }
   body.append(row(mk("button", { textContent: "Replay entrance", onclick: entrance }), mk("button", { textContent: "Reset camera", onclick: home })));
   body.append(mk("small", { textContent: "Drag to pan · wheel to zoom · double-click to reset · click a component to fly to it" }));
   panel.append(head, body); panel.classList.add("hidden"); canvas.append(panel);
@@ -221,7 +226,7 @@
   const gear = document.createElement("button"); gear.id = "p-gear"; gear.type = "button"; gear.textContent = "⚙"; gear.title = "Graph style prototype"; gear.setAttribute("aria-label", "Show or hide the graph style prototype options");
   gear.addEventListener("click", () => panel.classList.toggle("hidden"));
   canvas.append(gear);
-  function syncPanel() { for (const [k, c] of Object.entries(ctl)) { if (c.cb) c.cb.checked = S[k]; if (c.inp) { c.inp.value = S[k]; c.out.textContent = S[k]; } } }
+  function syncPanel() { for (const [k, c] of Object.entries(ctl)) { if (c.sel) c.sel.value = S[k]; if (c.cb) c.cb.checked = S[k]; if (c.inp) { c.inp.value = S[k]; c.out.textContent = S[k]; } } }
 
   // keep in step with the viewer's own zoom buttons, window size and fit
   new MutationObserver(() => { measure(); home(); }).observe(graph, { attributes: true, attributeFilter: ["width", "height"] });
