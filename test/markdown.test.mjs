@@ -78,6 +78,23 @@ test("images and unsupported syntax degrade to text, never to markup", () => {
   assert.match(text(n), /<img src=x onerror=alert\(1\)>/);
 });
 
+test("top-level blocks record the source lines they came from", () => {
+  const src = ["# Title", "", "para one", "para two", "", "```js", "const a = 1;", "", "const b = 2;", "```", "", "- item", "  more", "- item 2", "", "| a | b |", "|---|---|", "| 1 | 2 |", "", "<!-- hidden", "-->", "", "last"].join("\n");
+  const spans = MD.parse(src).map((b) => [b.t, b.line, b.end]);
+  assert.deepEqual(spans, [["h", 0, 1], ["p", 2, 4], ["code", 5, 10], ["ul", 11, 14], ["table", 15, 18], ["p", 22, 23]]);
+});
+
+test("an unclosed fence runs to the end and trailing blank lines are not part of a block", () => {
+  const b = MD.parse("intro\n\n```\ncut here\n\n");
+  assert.deepEqual(b.map((x) => [x.t, x.line, x.end]), [["p", 0, 1], ["code", 2, 4]]);
+});
+
+test("nested blocks carry no line information", () => {
+  const [q] = MD.parse("> inner\n> text");
+  assert.equal(q.t, "quote");
+  assert.equal(q.c[0].line, undefined);
+});
+
 test("every markdown file in the repository parses and keeps its words", () => {
   const files = [];
   const walk = (d) => {

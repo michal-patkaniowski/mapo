@@ -86,6 +86,8 @@ and an `actual` value from git. The viewer labels the differences: **not built**
 
 ## Reading code and diffs in the page
 
+A component whose file is markdown (`.md`, `.markdown`, `.mdx`) is shown in the Code tab as a formatted document, with a `source` toggle for the numbered lines. In the formatted view the paragraphs, lists, tables and code blocks that contain lines changed by the feature carry the same accent bar as in the source view; clicking it opens the commit.
+
 `refresh` embeds, for the feature's own commits, the message, files and per-file diff; and for each component its source at the head revision,
 a blame line for every source line (lines last changed by a feature commit get a coloured mark), and a history whose diffs are scoped to that
 component (`git log -L` for a symbol, `git log --follow` for a file). Commits not reachable from any remote-tracking branch are labelled **local only**; with no remote

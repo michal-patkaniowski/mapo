@@ -159,10 +159,20 @@
     return { node: { t: ordered ? "ol" : "ul", items }, next: i };
   }
 
-  function parseBlocks(lines) {
+  /** With `top`, each block also records the source lines it came from: `line` (zero-based) up to `end` (exclusive). */
+  function parseBlocks(lines, top) {
     const out = [];
-    let i = 0;
-    while (i < lines.length) {
+    let i = 0, blockStart = 0, sealed = 0;
+    const seal = (stop) => {
+      if (top && out.length > sealed) {
+        let e = Math.min(stop, lines.length);
+        while (e > blockStart + 1 && isBlank(lines[e - 1])) e--;
+        out[out.length - 1].line = blockStart;
+        out[out.length - 1].end = e;
+      }
+      sealed = out.length;
+    };
+    while (seal(i), blockStart = i, i < lines.length) {
       const line = lines[i];
       if (isBlank(line)) { i++; continue; }
 
@@ -211,7 +221,7 @@
   }
 
   function parse(src) {
-    return parseBlocks(String(src ?? "").replace(/\r\n?/g, "\n").replace(/\t/g, "    ").split("\n"));
+    return parseBlocks(String(src ?? "").replace(/\r\n?/g, "\n").replace(/\t/g, "    ").split("\n"), true);
   }
 
   return { parse, inline, safeHref };
