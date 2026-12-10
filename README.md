@@ -11,7 +11,7 @@ open offline.
 - **Open questions, risks, decisions and requirements** attached to the exact components they concern.
 - **Flows** you can step through, with the data crossing each hop.
 - **Drift**: the design (planned) compared with git (actual).
-- **Code and diffs inside the page**: each component's source with the lines the feature wrote marked, every commit's diff, the history of a function scoped to that function. Works logged out, offline, and for commits that are not pushed yet.
+- **Code and diffs inside the page**, syntax highlighted: each component's source with the lines the feature wrote marked, every commit's diff, the history of a function scoped to that function. Works logged out, offline, and for commits that are not pushed yet.
 
 It is language-agnostic (git + text files) and spec-tool-agnostic (references are locators into markdown: OpenSpec, Spec Kit, Kiro, plain docs).
 
@@ -73,6 +73,10 @@ a blame line for every source line (lines last changed by a feature commit get a
 component (`git log -L` for a symbol, `git log --follow` for a file). Commits not reachable from any remote-tracking branch are labelled **local only**; with no remote
 configured, nothing is labelled because pushed state is unknown. Links to the hosting service remain as a secondary action.
 
+The detail panel is resized by dragging the line between the graph and the panel (the width is remembered; double-click resets it; with the line focused, the arrow keys move it, Shift for bigger steps). **Wrap lines** removes sideways scrolling in code and diffs.
+
+Highlighting is done by a small built-in tokenizer (`viewer/highlight.cjs`, no dependencies) for JavaScript/TypeScript, PHP, Python, C-like languages (Java, C#, Go, Rust, C/C++, Kotlin, Swift...), JSON, CSS/SCSS, HTML/XML/Twig/Vue and YAML/shell. Other file types are shown plain. It is approximate (no regex literals, heredocs or nested template expressions): at worst a colour is wrong, the text never is.
+
 Embedded text is capped, and a cut is always announced. Defaults can be changed in `config.json`:
 
 | Key | Default | Meaning |
@@ -107,7 +111,7 @@ A repository extends it in `<dir>/vocabulary.json` (entries merge by id). Unknow
 ## Layout
 
 ```
-bin/ lib/ viewer/       CLI, logic, HTML viewer sources
+bin/ lib/ viewer/       CLI, logic, HTML viewer sources (viewer.js, viewer.css, highlight.cjs)
 schema/                 feature.schema.json, vocabulary.default.json
 skill/SKILL.md          instructions for an assistant: how to author and update feature.json
 openspec/               this project's own design documents (OpenSpec layout)
@@ -122,7 +126,6 @@ openspec/               this project's own design documents (OpenSpec layout)
 - **Relationships are authored**, not extracted from code (yet). Drift is therefore about components, not edges.
 - **"Has linked test"** means a test is attached to a requirement in `feature.json`. codematrix does not run tests.
 - Uncommitted working-tree changes are not shown; only commits.
-- No syntax highlighting yet.
 
 ## Tests
 
