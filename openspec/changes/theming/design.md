@@ -53,8 +53,10 @@ request it does not cover becomes a feature request).
 A preset is an ordinary theme object in a JSON file. Mapo ships `themes/light.json`, `themes/dark.json`, then
 `themes/modern.json` and `themes/spectacular.json`. A theme chooses one with `"preset": "modern"` and overrides on top. The
 built-in presets are the worked examples of the format, so there is no separate "starter command". A data folder may add
-presets as `<data folder>/themes/<name>.json` (a folder file with a shipped name wins, with a warning) so a company can keep
-one house style and reuse it from several folders. Names are lowercase letters, digits and hyphens, so a name can never be a path.
+presets as `<data folder>/themes/<name>.json` so a company can keep one house style and reuse it from several folders. If a
+folder file has the same name as a shipped preset, the folder file wins, without a warning: whoever changes a preset locally gets
+a map that differs from the original, and that shows. `validate` states where each preset came from ("modern: data folder").
+Names are lowercase letters, digits and hyphens, so a name can never be a path.
 - With no preset, the page behaves as today: the built-in light and dark palettes, following the system, with the toggle.
 - `light` and `dark` pin the starting palette (the toggle still works). They use the plain graph style.
 - `modern` and `spectacular` come with both palettes and a graph style.
@@ -99,23 +101,37 @@ override (the one client-facing map would need a separate data folder).
 Rejected: exposing the real custom property names (`--q`, `--tk-k`) as the public API; they are short internal names.
 
 ### Graph style and motion are parameters, not code
-`graph.style`: `flat` (today), `modern`, `spectacular`. `graph.motion`: `auto` (animate when the style has animation, the
-reader's system does not ask for reduced motion, and the map is not large) or `off`. `graph.depth`: 0 to 100, how strongly a
-style that supports depth tilts and layers the lanes; styles without depth ignore it, with a warning in `validate`.
+`graph.style`: `flat` (today, and the default), `modern`, `spectacular`. `graph.motion`: `auto` (animate when the style has
+animation, the reader's system does not ask for reduced motion, and the map is not large) or `off`. `graph.depth`: 0 to 100, how
+strongly a style that supports depth tilts and layers the lanes; styles without depth ignore it, with a warning in `validate`.
+`graph.picker`: `true` (default) or `false`, whether readers get the picker described below.
 - A style is a block of CSS keyed on `data-graph="<style>"`, plus, where needed, a few extra SVG definitions (a gradient, a
   glow filter) that the renderer adds. Nodes, edges, lanes and badges keep their structure and `tabindex`, so keyboard use,
   focus rings, click targets and screen-reader labels are the same in every style.
 - `modern`: rounded cards with a soft shadow and a gradient status stripe, quieter lanes, edges that thicken on hover.
-- `spectacular`: nodes appear one lane after another, a slow flow along the edges, a glow on the selected node and its
-  neighbours, and lanes that sit at different depths with a perspective tilt that follows `depth` (CSS 3D on the graph's
-  container). Whether true 3D on SVG stays crisp and clickable enough is checked in a small spike before the style is built;
-  if it is not, depth is done with layered shadows and parallax instead, and the parameter keeps its meaning.
+- `spectacular`: the immersive style. The aim is animation, depth and a sense of being inside the map: nodes appear lane by
+  lane, edges carry a slow flow, the selected node and its neighbours glow, lanes sit at different depths with a perspective that
+  follows `depth`, and selecting something can move the view towards it. The **target version is not fixed by this design**: it
+  is worked out in phase 2 on real maps, from two or three working prototypes, and then written down as a spec delta before the
+  style is finished. The prototypes stay within what a single offline file can do (CSS and SVG, no libraries). If they fall
+  short of "immersive", the next step is a canvas or WebGL renderer written in the project, which would be its own design; a
+  large inlined 3D library is not assumed.
 - Motion is off when the system asks for reduced motion, in print, when `motion` is `off`, and automatically above 150
   components, where animation would cost more than it adds.
 - The scene is the same in every style: same positions, same sizes. A style cannot rearrange the graph.
 Rejected: user-supplied renderers or scripts (a theme file would then be able to run code in everyone's browser; it can come
 later as an explicit, clearly marked trusted option), and separate renderers per style (the same interactions would be
 written three times).
+
+### The reader chooses the style; the owner sets the default
+The graph style is partly a taste, so the page has a small **picker** in the toolbar: the graph style (`flat`, `modern`,
+`spectacular`) and a motion switch (on, off). The owner's `graph.style` and `graph.motion` are the defaults; the reader's choice
+is remembered in the browser (`mapo-graph-style`, `mapo-motion`, shared by every map on the same origin like the panel widths)
+and wins over the default. A stored value that is not a known style is ignored. The picker has a "use the map's default" entry,
+shows only when more than one style is available (so in phase 1 it is hidden), and an owner can switch it off with
+`graph.picker: false` for a map that must look one way (a client-facing page). The palette toggle stays as it is.
+The reader's picker never changes the data, only the renderer, and respects the same motion rules.
+Rejected: owner's choice only (a reader with a slow machine or a dislike of animation could do nothing about it).
 
 ### Values are validated, then written by Mapo, never pasted
 A colour must be `#rgb`, `#rrggbb`, `#rrggbbaa`, `rgb()`/`rgba()` or `hsl()`/`hsla()` with numeric arguments. A font stack
@@ -163,8 +179,8 @@ and `:root[data-theme=dark]`) after the built-in rules, so it wins at equal spec
 ### Two phases, one change
 Phase 1 builds everything that every theme needs and is useful alone: the token set and validation, brand, help link,
 `theme.css`, presets `light` and `dark`, the scene/renderer split with the `flat` style, removal of hard-coded colours.
-Phase 2 adds `modern` and `spectacular`, the `motion` and `depth` behaviour, and their presets; it needs the split from phase 1
-and a look at real screenshots before it ships. The `graph` parameters are accepted and validated from phase 1 (only `flat` is
+Phase 2 adds `modern` and `spectacular`, the `motion` and `depth` behaviour, the reader's picker, and their presets; it needs
+the split from phase 1 and starts with prototypes on real maps, because the target look of `spectacular` is found by trying it. The `graph` parameters are accepted and validated from phase 1 (only `flat` is
 available then), so a theme file written for phase 2 does not break in phase 1.
 
 ## Risks / Trade-offs
@@ -176,7 +192,8 @@ available then), so a theme file written for phase 2 does not break in phase 1.
   written first against the current output (positions and paths for the existing maps), then the renderer is changed.
 - **Fancy styles cost performance and attention.** Mitigation: motion off for reduced-motion, print, large maps, or by
   setting; the plain style stays the default.
-- **3D on SVG may not look or click right.** Mitigation: a spike before phase 2, with the fallback described above.
+- **3D and immersion on SVG may not look or click right, and the target is not yet defined.** Mitigation: prototypes on real
+  maps before the style is built, a spec delta once the target is chosen, and the canvas/WebGL route named as the fallback.
 - **`theme.css` breaks with updates.** Mitigation: documented as unstable; tokens are the stable surface; the page footer carries
   the Mapo version so a broken theme can be matched to a release.
 - **A low-contrast or confusing theme** (for example swapping the meaning of status colours). Mitigation: validation warnings;
@@ -189,6 +206,5 @@ None. A data folder without a theme renders as today, apart from the powered-by 
 
 ## Open Questions
 
-- What exactly should `spectacular` look like? Phase 2 starts with a small set of screenshots for you to pick from before any style is finished.
-- Should a data folder's own presets (`<data>/themes/<name>.json`) be allowed to shadow a shipped one, or only add new names? The design says "shadow with a warning"; the safer alternative is "add only".
-- Should the reader be able to switch graph style in the page (a small picker), or is it the owner's choice only?
+- What exactly is the target version of `spectacular` (how much 3D, how much camera movement, how much ambient animation)? Decided in phase 2 from prototypes, as agreed, and recorded as a spec delta.
+- Should the reader's picker also offer the palette (light, dark, system) in the same place, replacing the current toggle? Left as is for now.

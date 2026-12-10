@@ -18,7 +18,8 @@ kinds, edge types: the data model and its vocabulary) and **how it looks** (colo
 - `mapo validate` checks the theme: unknown names, unsafe values, text and status contrast, image size and type.
 - The page stays one self-contained file; a theme cannot make it fetch anything or run code.
 - Every page carries a small, fixed **"Powered by Mapo"** line. The logo, favicon, page title and the help link are the owner's.
-- Delivered in two phases: **1** tokens, brand, presets `light` and `dark`, `theme.css`, validation, the scene/renderer split; **2** the `modern` and `spectacular` graph styles (motion, depth).
+- Readers get a small **picker** for the graph style and motion; the owner's theme sets the defaults, the reader's choice is remembered in the browser, and an owner can switch the picker off.
+- Delivered in two phases: **1** tokens, brand, presets `light` and `dark`, `theme.css`, validation, the scene/renderer split; **2** the `modern` and `spectacular` graph styles (motion, depth, the picker). The target look of `spectacular` (animation, 3D, immersion) is found in phase 2 from prototypes on real maps, not fixed in advance.
 
 ## Impact
 
