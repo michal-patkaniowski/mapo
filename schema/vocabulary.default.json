@@ -1,5 +1,5 @@
 {
-  "$comment": "Default vocabulary. A repo extends/overrides it in <CODEMATRIX_DIR>/vocabulary.json (same shape; entries are merged by id). Unknown edge types are allowed with a warning and land in the 'dynamic' dimension. An edge type is { id, dimension, description }; inverse edges are derived, not stored.",
+  "$comment": "Default vocabulary. A repo extends/overrides it in <MAPO_DIR>/vocabulary.json (same shape; entries are merged by id). Unknown edge types are allowed with a warning and land in the 'dynamic' dimension. An edge type is { id, dimension, description }; inverse edges are derived, not stored.",
   "version": "0.1",
   "dimensions": [
     { "id": "control_flow",   "label": "Control flow",   "color": "#4f8cff" },

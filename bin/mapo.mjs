@@ -7,9 +7,9 @@ import { validateFeature } from "../lib/validate.mjs";
 import { refreshFeature, pinRefs } from "../lib/refresh.mjs";
 import { loadVocabulary, renderHtml, buildModel } from "../lib/build.mjs";
 
-const HELP = `codematrix - interactive feature map for spec-driven development
+const HELP = `mapo - interactive feature map for spec-driven development
 
-Usage: codematrix <command> [feature-id] [options]
+Usage: mapo <command> [feature-id] [options]
 
 Commands
   validate [id]   check feature.json (structure, ids, edge endpoints, vocabulary)
@@ -20,8 +20,8 @@ Commands
   list            list features in the data folder
 
 Options
-  --dir <path>    data folder (env CODEMATRIX_DIR, default .codematrix)
-  --repo <path>   git repository the feature describes (env CODEMATRIX_REPO)
+  --dir <path>    data folder (env MAPO_DIR, default .mapo)
+  --repo <path>   git repository the feature describes (env MAPO_REPO)
   --out <file>    output file for build
   --strict        treat validation warnings as errors
 `;
@@ -82,7 +82,7 @@ function doBuild(env, id, out) {
   const p = featurePaths(env, id);
   const feature = readJson(p.feature);
   const derived = fs.existsSync(p.derived) ? readJson(p.derived) : null;
-  if (!derived) console.warn(`  note: no derived.json for ${id} - run "codematrix refresh ${id}" for git data`);
+  if (!derived) console.warn(`  note: no derived.json for ${id} - run "mapo refresh ${id}" for git data`);
   const model = buildModel({ feature, vocabulary: loadVocabulary(env), derived });
   const file = out ? path.resolve(out) : path.join(env.dir, "dist", `${id}.html`);
   fs.mkdirSync(path.dirname(file), { recursive: true });
@@ -99,7 +99,7 @@ function main() {
   if (cmd === "list") {
     const found = listFeatures(env);
     for (const f of found) console.log(f);
-    if (!found.length) console.error(`No features in ${env.featuresDir} (run codematrix from the folder that contains .codematrix/, or pass --dir)`);
+    if (!found.length) console.error(`No features in ${env.featuresDir} (run mapo from the folder that contains .mapo/, or pass --dir)`);
     return;
   }
   const ids = pickFeatures(env, id);

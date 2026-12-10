@@ -1,36 +1,39 @@
 {
-  "name": "codematrix",
+  "name": "mapo-cli",
   "version": "0.1.0",
-  "description": "Interactive map of one feature or epic for spec-driven, AI-assisted development",
+  "description": "Mapo: a feature mapper for spec-driven, AI-assisted development. One interactive map of a feature or epic: components, questions, risks, flows, drift, code and diffs.",
   "license": "MIT",
   "author": "Michał Patkaniowski <michal.patkaniowski@gmail.com>",
   "repository": {
     "type": "git",
-    "url": "git+https://github.com/michal-patkaniowski/codematrix.git"
+    "url": "git+https://github.com/michal-patkaniowski/mapo.git"
   },
   "bugs": {
-    "url": "https://github.com/michal-patkaniowski/codematrix/issues"
+    "url": "https://github.com/michal-patkaniowski/mapo/issues"
   },
-  "homepage": "https://github.com/michal-patkaniowski/codematrix#readme",
+  "homepage": "https://github.com/michal-patkaniowski/mapo#readme",
   "keywords": [
     "spec-driven-development",
     "openspec",
     "code-review",
     "visualization",
     "ai-assisted-development",
-    "feature-map"
+    "feature-map",
+    "mapo",
+    "featuremapper"
   ],
   "type": "module",
   "bin": {
-    "codematrix": "bin/codematrix.mjs"
+    "mapo": "bin/mapo.mjs",
+    "featuremapper": "bin/mapo.mjs"
   },
   "engines": {
     "node": ">=18"
   },
   "scripts": {
     "test": "node --test",
-    "codematrix": "node bin/codematrix.mjs",
-    "example": "node bin/codematrix.mjs all"
+    "mapo": "node bin/mapo.mjs",
+    "example": "node bin/mapo.mjs all"
   },
   "private": true
 }

@@ -2,8 +2,8 @@
 "use strict";
 const M = MODEL;
 const NS = "http://www.w3.org/2000/svg";
-const MDP = window.CodematrixMarkdown || null; // markdown parser (viewer/markdown.cjs)
-const HL = window.CodematrixHighlight || null; // syntax highlighter (viewer/highlight.cjs); the page works without it
+const MDP = window.MapoMarkdown || null; // markdown parser (viewer/markdown.cjs)
+const HL = window.MapoHighlight || null; // syntax highlighter (viewer/highlight.cjs); the page works without it
 
 // ───────────────────────── helpers ─────────────────────────
 const $ = (s) => document.querySelector(s);
@@ -445,7 +445,7 @@ function tabRisks() {
   return list.length ? list.map((r) => card("risk", r.id, h("span", {}, h("span", { class: `tag ${r.severity || "low"}`, text: r.severity || "low" }), " ", h("span", { class: `tag ${r.status || "open"}`, text: r.status || "open" })), trunc(r.text, 150))) : [h("div", { class: "empty", text: "No risks recorded." })];
 }
 function tabSpec() {
-  const out = [h("div", { class: "note", text: "“Linked test” means a test is attached to the requirement in feature.json. codematrix does not run tests." })];
+  const out = [h("div", { class: "note", text: "“Linked test” means a test is attached to the requirement in feature.json. mapo does not run tests." })];
   for (const r of M.requirements) {
     const cv = coverage(r);
     out.push(card("requirement", r.id, h("span", { class: `tag ${cv.cls}`, text: cv.label }), r.text));
@@ -569,7 +569,7 @@ function refBlocks(ownerKey, refs, openFirst) {
   if (!refs || !refs.length) return null;
   return refs.map((_, i) => {
     const r = (M.derived.refs || {})[`${ownerKey}#${i}`];
-    if (!r) return h("div", { class: "note", text: `${refs[i].doc} — run "codematrix refresh" to resolve` });
+    if (!r) return h("div", { class: "note", text: `${refs[i].doc} — run "mapo refresh" to resolve` });
     const loc = r.line ? `${r.file}:${r.line}` : r.file;
     const url = !r.external && links.blob && headSha ? fill(links.blob, { sha: headSha, path: r.file, line: r.line || 1 }) : null;
     const tags = [r.stale && h("span", { class: "tag warn", text: "changed since pinned" }), r.status === "fallback" && h("span", { class: "tag warn", text: `matched by ${r.how}` }), r.status === "broken" && h("span", { class: "tag bad", text: r.reason || "broken" })];
@@ -665,7 +665,7 @@ function diffView(text, omitted, path) {
 
 function codeView(c) {
   const src = c.derived.source;
-  if (!src) return [h("div", { class: "note", text: c.path ? "No source embedded — run \"codematrix refresh\"." : "No code yet — this is a planned component." })];
+  if (!src) return [h("div", { class: "note", text: c.path ? "No source embedded — run \"mapo refresh\"." : "No code yet — this is a planned component." })];
   const blame = src.blame || [];
   const wrap = h("div", { class: "code", role: "region", "aria-label": "source" });
   const lang = HL ? HL.langOf(c.path) : null;
@@ -838,7 +838,7 @@ const store = {
 
 function setWrap(on) {
   S.wrap = on;
-  store.set("codematrix-wrap", on ? "1" : "0");
+  store.set("mapo-wrap", on ? "1" : "0");
   $("#detail").classList.toggle("wrap", on);
   const b = document.querySelector(".wrap-btn");
   if (b) b.setAttribute("aria-pressed", String(on));
@@ -856,9 +856,9 @@ function initSplitter() {
     root.style.setProperty("--detail-w", width + "px");
     sp.setAttribute("aria-valuenow", String(width));
     sp.setAttribute("aria-valuemax", String(Math.round(maxW())));
-    if (persist) store.set("codematrix-detail-w", String(width));
+    if (persist) store.set("mapo-detail-w", String(width));
   };
-  const saved = parseInt(store.get("codematrix-detail-w"), 10);
+  const saved = parseInt(store.get("mapo-detail-w"), 10);
   apply(saved > 0 ? saved : DEFAULT, false);
 
   sp.addEventListener("pointerdown", (e) => {
@@ -870,7 +870,7 @@ function initSplitter() {
       sp.removeEventListener("pointermove", move);
       sp.removeEventListener("pointerup", up);
       sp.removeEventListener("pointercancel", up);
-      store.set("codematrix-detail-w", String(width));
+      store.set("mapo-detail-w", String(width));
     };
     sp.addEventListener("pointermove", move);
     sp.addEventListener("pointerup", up);
@@ -893,14 +893,14 @@ function applyTheme(t) {
   if (t) document.documentElement.setAttribute("data-theme", t); else document.documentElement.removeAttribute("data-theme");
 }
 function boot() {
-  { const t = store.get("codematrix-theme"); if (t) applyTheme(t); }
-  S.wrap = store.get("codematrix-wrap") === "1";
+  { const t = store.get("mapo-theme"); if (t) applyTheme(t); }
+  S.wrap = store.get("mapo-wrap") === "1";
   initSplitter();
   $("#theme").addEventListener("click", () => {
     const cur = document.documentElement.getAttribute("data-theme") || (matchMedia("(prefers-color-scheme: dark)").matches ? "dark" : "light");
     const next = cur === "dark" ? "light" : "dark";
     applyTheme(next);
-    store.set("codematrix-theme", next);
+    store.set("mapo-theme", next);
   });
   renderHeader();
   renderToolbar();

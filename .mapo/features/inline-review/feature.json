@@ -45,7 +45,7 @@
       },
       {
         "sha": "6ba07aa",
-        "note": "Install options for the codematrix command, clearer empty 'list', docs"
+        "note": "Install options for the mapo command, clearer empty 'list', docs"
       }
     ]
   },
@@ -442,7 +442,7 @@
     },
     {
       "id": "cli",
-      "name": "codematrix CLI",
+      "name": "mapo CLI",
       "kind": "script",
       "group": "quality",
       "path": "bin/codematrix.mjs",
@@ -457,7 +457,7 @@
       "group": "quality",
       "path": "package.json",
       "planned": "untouched",
-      "role": "Gained the 'codematrix' npm script; the bin entry that makes npm link work was already there.",
+      "role": "Gained the 'mapo' npm script; the bin entry that makes npm link work was already there.",
       "refs": []
     },
     {

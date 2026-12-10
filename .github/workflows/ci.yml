@@ -31,7 +31,7 @@ jobs:
       - name: Unit and integration tests
         run: node --test
       - name: This project's own feature map is valid
-        run: node bin/codematrix.mjs validate --strict
+        run: node bin/mapo.mjs validate --strict
 
   # One stable name for branch protection to require, whatever the matrix looks like.
   ci:

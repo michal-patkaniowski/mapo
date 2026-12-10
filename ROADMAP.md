@@ -1,6 +1,6 @@
 # Roadmap
 
-Ideas and decisions collected while designing codematrix, so they are not lost. The real usage will reorder this list.
+Ideas and decisions collected while designing Mapo, so they are not lost. The real usage will reorder this list.
 Status: `[ ]` open, `[x]` done.
 
 ## MVP (done)
@@ -13,11 +13,11 @@ Status: `[ ]` open, `[x]` done.
 - [x] Detail panel resized by dragging; wrap-lines toggle
 - [x] Syntax highlighting with a built-in tokenizer
 - [x] Spec excerpts rendered as formatted markdown (safe), source references as highlighted code
-- [x] `codematrix` runnable as a command (`npm link`, global install from GitHub, or `npm run codematrix`)
+- [x] `mapo` runnable as a command (`npm link`, global install from GitHub, or `npm run mapo`)
 - [x] Self-hosted example: this project's own feature map, designed first, planned vs actual
 
 ## Next (likely first, driven by real use)
-- [ ] `init` command: scaffold `.codematrix/`, `config.json`, `.gitignore` entries, `.env.example`
+- [ ] `init` command: scaffold `.mapo/`, `config.json`, `.gitignore` entries, `.env.example`
 - [ ] `suggest-commits`: propose the feature's commit set from branch, PR, or commit-message pattern, instead of listing SHAs by hand
 - [ ] CI check: `validate --strict`, fail on broken refs, optionally on stale refs; post a drift summary as a PR comment
 - [ ] Publish the built HTML per PR (CI artifact first; GitHub Pages only for public repos, since Pages on private repos is a paid feature and public by default otherwise)
@@ -33,11 +33,19 @@ Status: `[ ]` open, `[x]` done.
 ## Drift on relationships and code structure
 - [ ] Optional per-language analyzers producing `derived` edges (imports/calls): TypeScript (ts-morph), PHP (nikic/php-parser), Angular templates. An analyzer declares which edge types it produces, so extensions stay declarative
 - [ ] Edge provenance `authored | derived | inferred` + confidence, and an edge-level drift view (planned edge missing in code, code edge missing in design)
-- [ ] Optional analyzer backed by an external code-graph index (inferred edges, confidence < 1). Not in core: keep codematrix portable
+- [ ] Optional analyzer backed by an external code-graph index (inferred edges, confidence < 1). Not in core: keep mapo portable
 - [ ] Symbol-level history without `git log -L` heuristics; rename tracking (`--follow` for symbols)
 - [ ] Method-level nodes inside a class (expand/collapse)
 
 ## Viewer
+- [ ] **Resizable left panel.** The sidebar width should be adjustable by dragging, like the right panel. Today its tab bar (Questions, Risks, Spec, Flows, Commits, Drift) scrolls sideways when the panel is narrow. Either widen the panel to fit the tabs, or make the tabs adapt: wrap onto two rows, collapse to icons with a "more" menu, or auto-size the panel to its tabs
+- [ ] **Theming and branding: every Mapo can be styled as its owner wants.** Needs agreement before building. Proposal to discuss:
+  - a `theme` section in `config.json` with design tokens (colours for light and dark, accent, fonts, radius, graph lane colours, syntax colours) and a brand block (title, logo, favicon);
+  - and/or a `theme.css` override file in the data folder that the build inlines after the defaults;
+  - precedence: built-in defaults, then `theme` JSON, then `theme.css`;
+  - which tokens count as public API (kept stable across versions), and a contrast check at build time that warns when a theme makes text unreadable;
+  - the theme is authored by the map's owner, never derived from spec or git data, so it is not an injection path; CSS `url()` fetches would be refused or warned about so a map stays self-contained and offline;
+  - per-feature override on top of a project-wide theme, and a ready-made example theme.
 - [ ] Automated browser smoke test (without making the project depend on a browser library)
 - [ ] Show uncommitted working-tree changes as a pseudo-commit for work in progress
 - [ ] Cache the expensive git work per (path, head) so `refresh` stays fast on large repositories
@@ -56,5 +64,6 @@ Status: `[ ]` open, `[x]` done.
 - [ ] "Explain this component" using Claude with the spec excerpt, diff and relationships as context
 
 ## Open decisions
-- [ ] Final name before the first public release (the current name collides with an existing GitHub project in the same niche; candidates under evaluation)
+- [x] Name: Mapo, the feature mapper (decided 2026-12-10; the command is `mapo`, `featuremapper` is an alias; the npm package is `mapo-cli`)
+- [ ] Logo: a simple geometric mark for the favicon and header, plus an optional hippo mascot for README and empty states (see Viewer > Branding)
 - [x] Licence: MIT (decided 2026-12-10)

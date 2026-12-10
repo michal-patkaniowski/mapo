@@ -11,12 +11,12 @@
  * tables, rules, bold, italic, strike, inline code, links, autolinks. Not supported: setext headings, reference
  * links, images, footnotes, hard line breaks. Unsupported syntax simply shows as text.
  *
- * Works in the browser (window.CodematrixMarkdown) and in node (require), so it can be unit tested.
+ * Works in the browser (window.MapoMarkdown) and in node (require), so it can be unit tested.
  */
 (function (root, factory) {
   const api = factory();
   if (typeof module === "object" && module.exports) module.exports = api;
-  else root.CodematrixMarkdown = api;
+  else root.MapoMarkdown = api;
 })(typeof self !== "undefined" ? self : this, function () {
   "use strict";
 

@@ -17,7 +17,7 @@ Only the latest commit on `main`.
 Most relevant to this tool:
 
 - **Injection in the generated page**: any way that text from a spec, a commit message, a file name or source code could be turned into running script or markup in the built HTML (the viewer is designed to insert such text only as text).
-- **Path or command injection in the CLI**: for example a crafted `feature.json`, `config.json` or git data making `codematrix` read or write outside its data folder, or run something unexpected.
+- **Path or command injection in the CLI**: for example a crafted `feature.json`, `config.json` or git data making `mapo` read or write outside its data folder, or run something unexpected.
 - Anything that makes the tool publish more than the user configured.
 
 ## A reminder about the output

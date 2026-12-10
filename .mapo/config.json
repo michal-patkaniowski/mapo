@@ -2,7 +2,7 @@
   "repo": "..",
   "ignore": [
     "openspec/**",
-    ".codematrix/**",
+    ".mapo/**",
     "ROADMAP.md"
   ]
 }

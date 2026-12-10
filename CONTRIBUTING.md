@@ -6,7 +6,7 @@ will save you time.
 ## Before you write code
 
 - **Open an issue first** for anything bigger than a typo or an obvious bug fix. Say what problem you have, not only what you want built. A short discussion is cheaper than a rejected pull request.
-- **Bigger changes start as a design.** This project is built design-first with [OpenSpec](https://github.com/Fission-AI/OpenSpec)-style change folders (see `openspec/changes/`): a `proposal.md`, a `design.md` with decisions and open questions, spec requirements with scenarios, and `tasks.md`. For a non-trivial feature, send the design as the first pull request (or the first commit of your pull request) and wait for a go-ahead. The project's own map in `.codematrix/` shows the result.
+- **Bigger changes start as a design.** This project is built design-first with [OpenSpec](https://github.com/Fission-AI/OpenSpec)-style change folders (see `openspec/changes/`): a `proposal.md`, a `design.md` with decisions and open questions, spec requirements with scenarios, and `tasks.md`. For a non-trivial feature, send the design as the first pull request (or the first commit of your pull request) and wait for a go-ahead. The project's own map in `.mapo/` shows the result.
 - There is **no promise that a pull request will be merged**, however good it is. Scope and direction are the maintainer's call. A "no" is not a judgement of you.
 
 ## What fits
@@ -30,13 +30,13 @@ Needs a strong reason: new runtime dependencies. The viewer is a single self-con
 ## Development
 
 ```bash
-git clone <your fork> && cd codematrix
+git clone <your fork> && cd mapo
 npm test                  # node --test
 npm run example           # validate + refresh + build this project's own map
-npm run codematrix -- list
+npm run mapo -- list
 ```
 
-Run `npm link` once if you want the `codematrix` command on your PATH while you work.
+Run `npm link` once if you want the `mapo` command on your PATH while you work.
 
 ## Commits and pull requests
 

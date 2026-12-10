@@ -1,7 +1,7 @@
 ## Context
 
-`codematrix refresh` already reads git and writes `derived.json`: feature commits (subject, author, files, line
-counts), per-component history lists, and resolved spec excerpts. `codematrix build` inlines that into one HTML
+`mapo refresh` already reads git and writes `derived.json`: feature commits (subject, author, files, line
+counts), per-component history lists, and resolved spec excerpts. `mapo build` inlines that into one HTML
 file. The viewer shows commit subjects with a link, and component paths with a link. No code or diff text is stored.
 
 ## Goals / Non-Goals

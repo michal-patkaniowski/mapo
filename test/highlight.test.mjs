@@ -81,9 +81,9 @@ test("python: triple-quoted strings span lines", () => {
 });
 
 test("json: keys are attributes, values strings/numbers/literals", () => {
-  const k = kinds(tok('  "name": "codematrix", "n": 3, "ok": true', "json"));
+  const k = kinds(tok('  "name": "mapo", "n": 3, "ok": true', "json"));
   assert.equal(k['"name"'], "a");
-  assert.equal(k['"codematrix"'], "s");
+  assert.equal(k['"mapo"'], "s");
   assert.equal(k["3"], "n");
   assert.equal(k["true"], "k");
 });

@@ -2,7 +2,7 @@ node_modules/
 .env
 .env.local
 # built viewers
-**/.codematrix/dist/
+**/.mapo/dist/
 # private examples (built from non-public repositories)
 examples-private/
 # no dependencies, so a lockfile only adds noise

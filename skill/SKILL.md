@@ -1,24 +1,24 @@
 ---
-name: codematrix-feature-map
-description: Create or update a codematrix feature.json (the interactive feature map) from a spec/design and the commits that implement it. Use when a design PR or implementation PR needs its map written or refreshed.
+name: mapo-feature-map
+description: Create or update a mapo feature.json (the interactive feature map) from a spec/design and the commits that implement it. Use when a design PR or implementation PR needs its map written or refreshed.
 ---
 
-# Writing a codematrix feature map
+# Writing a mapo feature map
 
-codematrix shows one feature on one screen. You write `feature.json` (the judgment); the tool derives the rest from git.
-Never write `derived.json`; run `codematrix refresh`.
+mapo shows one feature on one screen. You write `feature.json` (the judgment); the tool derives the rest from git.
+Never write `derived.json`; run `mapo refresh`.
 
 ## Steps
 
 1. Find the spec (OpenSpec change, Spec Kit, Kiro, ADR, plain design doc) and the feature's commits (`git log`, PR).
-2. Create `<CODEMATRIX_DIR>/features/<id>/feature.json` (default dir `.codematrix`). Shape: `schema/feature.schema.json`.
+2. Create `<MAPO_DIR>/features/<id>/feature.json` (default dir `.mapo`). Shape: `schema/feature.schema.json`.
 3. Fill, in this order:
    - `groups`: 4-6 swimlanes in data-flow order (e.g. entry, gating, write path, persistence, tests).
    - `components`: one per class/function/table/test that matters. Give each `id`, `name`, `kind`, `group`, `role` (one sentence: what it does *here*), `planned`, and a real `path` (+ `symbol`, or `region` and `anchor`).
    - `edges`: relationships that explain the flow (`calls`, `dispatches_to`, `reads`, `writes`, `passes_to`, `depends_on`, `tests`). Only ones that help someone understand; not every import.
    - `requirements`, `questions`, `risks`, `decisions`, `flows` (3-10 steps each, each step names a component).
    - `commits.items`: the feature's commits, with a short `note` where the commit message is not self-explanatory.
-4. Run `codematrix validate`, then `codematrix refresh`, read the warnings and the Drift tab, fix, then `codematrix build`.
+4. Run `mapo validate`, then `mapo refresh`, read the warnings and the Drift tab, fix, then `mapo build`.
 
 ## Rules
 

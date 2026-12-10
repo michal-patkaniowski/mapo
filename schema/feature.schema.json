@@ -1,8 +1,8 @@
 {
   "$schema": "https://json-schema.org/draft/2020-12/schema",
-  "$id": "https://codematrix.local/schema/feature.schema.json",
-  "title": "codematrix feature",
-  "description": "Authored layer of a feature map. Documents the shape for editors and for Claude; `codematrix validate` is the enforcer and also checks references between entries (ids, edge endpoints).",
+  "$id": "https://mapo.local/schema/feature.schema.json",
+  "title": "mapo feature",
+  "description": "Authored layer of a feature map. Documents the shape for editors and for Claude; `mapo validate` is the enforcer and also checks references between entries (ids, edge endpoints).",
   "type": "object",
   "required": ["id", "title"],
   "properties": {
@@ -44,7 +44,7 @@
         "quote": { "type": "string" },
         "lines": { "type": "array", "items": { "type": "integer" }, "minItems": 1, "maxItems": 2 },
         "label": { "type": "string" },
-        "hash": { "type": "string", "description": "Written by `codematrix pin`." }
+        "hash": { "type": "string", "description": "Written by `mapo pin`." }
       }
     },
     "refs": { "type": "array", "items": { "$ref": "#/$defs/ref" } },

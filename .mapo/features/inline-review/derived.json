@@ -1,6 +1,6 @@
 {
   "schemaVersion": "0.1",
-  "generatedAt": "2026-12-10T15:21:05.793Z",
+  "generatedAt": "2026-12-10T16:43:16.331Z",
   "repo": {
     "head": "6ba07aaed957cfc83ceb70fc3a191143dfa9e0ee",
     "headShort": "6ba07aae",
@@ -562,7 +562,7 @@
           "del": 0
         }
       ],
-      "note": "Install options for the codematrix command, clearer empty 'list', docs",
+      "note": "Install options for the mapo command, clearer empty 'list', docs",
       "body": "",
       "pushed": true,
       "patch": [

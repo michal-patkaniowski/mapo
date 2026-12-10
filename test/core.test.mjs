@@ -225,7 +225,7 @@ test("refreshFeature: actual status, history, unmapped files and refs from a rea
 
 test("resolveEnv: data folder and repo come from flags, env or .env", () => {
   const cwd = tmp();
-  fs.writeFileSync(path.join(cwd, ".env"), "CODEMATRIX_DIR=.cmx\nCODEMATRIX_REPO=../elsewhere\n");
+  fs.writeFileSync(path.join(cwd, ".env"), "MAPO_DIR=.cmx\nMAPO_REPO=../elsewhere\n");
   const e = resolveEnv({}, cwd);
   assert.equal(e.dir, path.join(cwd, ".cmx"));
   assert.equal(e.repo, path.resolve(cwd, "../elsewhere"));

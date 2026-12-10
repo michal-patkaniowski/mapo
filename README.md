@@ -1,10 +1,10 @@
-# codematrix
+# Mapo
 
-An interactive map of one feature or epic, for teams that build with AI and spec-driven development.
+**Mapo is a feature mapper**: an interactive map of one feature or epic, for teams that build with AI and spec-driven development. Your guide through AI-written features.
 
 When an assistant writes most of the code, reviewers read a design document and a diff but lose the picture in between:
 *which class does this open question belong to, what is new versus changed, what did the design promise that never got
-built, what exactly did this commit do to that function.* codematrix puts all of that on one screen, in one HTML file you can
+built, what exactly did this commit do to that function.* Mapo puts all of that on one screen, in one HTML file you can
 open offline.
 
 - **Components** (classes, functions, tables, tests, planned-but-unbuilt ideas) in swimlanes, coloured by what git says happened to them.
@@ -15,7 +15,7 @@ open offline.
 
 It is language-agnostic (git + text files) and spec-tool-agnostic (references are locators into markdown: OpenSpec, Spec Kit, Kiro, plain docs).
 
-> Status: MVP. This repository documents itself: the map of its own *inline-review* feature is in `.codematrix/`. See [ROADMAP.md](ROADMAP.md).
+> Status: MVP. This repository documents itself: the map of its own *inline-review* feature is in `.mapo/`. See [ROADMAP.md](ROADMAP.md).
 
 ## Install
 
@@ -23,11 +23,11 @@ Requires Node 18+ and git. There are no dependencies to install. Pick one way to
 
 | | How | Command you type |
 |---|---|---|
-| **A. Global command** (recommended) | from a clone: `npm link` (undo: `npm unlink -g codematrix`) | `codematrix <command>` |
-| **B. Straight from GitHub** | `npm install -g github:michal-patkaniowski/codematrix` (a private repository needs `npm install -g git+ssh://git@github.com/michal-patkaniowski/codematrix.git`) | `codematrix <command>` |
-| **C. Nothing installed** | inside the clone: `npm run codematrix -- <command>` (the `--` is required) or `node bin/codematrix.mjs <command>` | as shown |
+| **A. Global command** (recommended) | from a clone: `npm link` (undo: `npm unlink -g mapo-cli`) | `mapo <command>` (`featuremapper` is an alias) |
+| **B. Straight from GitHub** | `npm install -g github:michal-patkaniowski/mapo` (over SSH: `npm install -g git+ssh://git@github.com/michal-patkaniowski/mapo.git`) | `mapo <command>` |
+| **C. Nothing installed** | inside the clone: `npm run mapo -- <command>` (the `--` is required) or `node bin/mapo.mjs <command>` | as shown |
 
-`npm link` and `npm install -g` put a `codematrix` shim in npm's global bin folder, so that folder must be on your PATH (it normally is).
+`npm link` and `npm install -g` put a `mapo` shim in npm's global bin folder, so that folder must be on your PATH (it normally is).
 On Windows PowerShell, if it says that running scripts is disabled, use cmd or Git Bash, or run `Set-ExecutionPolicy -Scope CurrentUser RemoteSigned` once.
 
 ## Quick start
@@ -35,10 +35,10 @@ On Windows PowerShell, if it says that running scripts is disabled, use cmd or G
 See this project's own feature map first:
 
 ```bash
-git clone https://github.com/michal-patkaniowski/codematrix && cd codematrix
-npm link                 # once, so that `codematrix` works everywhere (or use option C above)
-codematrix all           # validate + refresh from git + build
-# open .codematrix/dist/inline-review.html
+git clone https://github.com/michal-patkaniowski/mapo && cd mapo
+npm link                 # once, so that `mapo` works everywhere (or use option C above)
+mapo all           # validate + refresh from git + build
+# open .mapo/dist/inline-review.html
 ```
 
 (`npm run example` does the same without installing anything.)
@@ -46,14 +46,14 @@ codematrix all           # validate + refresh from git + build
 In your own repository:
 
 ```bash
-mkdir -p .codematrix/features/my-feature
-# have an assistant write .codematrix/features/my-feature/feature.json (instructions: skill/SKILL.md, shape: schema/feature.schema.json)
-codematrix validate
-codematrix refresh      # git + spec files -> derived.json
-codematrix build        # -> .codematrix/dist/my-feature.html
+mkdir -p .mapo/features/my-feature
+# have an assistant write .mapo/features/my-feature/feature.json (instructions: skill/SKILL.md, shape: schema/feature.schema.json)
+mapo validate
+mapo refresh      # git + spec files -> derived.json
+mapo build        # -> .mapo/dist/my-feature.html
 ```
 
-`codematrix` always works on the folder you run it in: it looks for `.codematrix/` there (or the folder named by `--dir` / `CODEMATRIX_DIR`).
+`mapo` always works on the folder you run it in: it looks for `.mapo/` there (or the folder named by `--dir` / `MAPO_DIR`).
 
 ## Commands
 
@@ -66,7 +66,7 @@ codematrix build        # -> .codematrix/dist/my-feature.html
 | `all [id]` | validate, refresh, build. |
 | `list` | Lists the features in the data folder. |
 
-Settings come from flags, environment or a `.env` in the working directory: `--dir` / `CODEMATRIX_DIR` (data folder, default `.codematrix`) and `--repo` / `CODEMATRIX_REPO` (the git repository the features describe; also settable as `repo` in `config.json`).
+Settings come from flags, environment or a `.env` in the working directory: `--dir` / `MAPO_DIR` (data folder, default `.mapo`) and `--repo` / `MAPO_REPO` (the git repository the features describe; also settable as `repo` in `config.json`).
 
 ## Authored vs derived
 
@@ -133,7 +133,7 @@ bin/ lib/ viewer/       CLI, logic, HTML viewer sources (viewer.js, viewer.css, 
 schema/                 feature.schema.json, vocabulary.default.json
 skill/SKILL.md          instructions for an assistant: how to author and update feature.json
 openspec/               this project's own design documents (OpenSpec layout)
-.codematrix/            this project's own feature map (the example)
+.mapo/            this project's own feature map (the example)
   config.json   vocabulary.json (optional)   features/<id>/feature.json + derived.json   dist/ (built, git-ignored)
 ```
 
@@ -142,7 +142,7 @@ openspec/               this project's own design documents (OpenSpec layout)
 - **Status comes from the feature's commit list**, which is authored. There is no automatic "which commits belong to this feature" yet.
 - **Symbol-level history** uses `git log -L` over a line range found by a heuristic (or a pinned `region`). "New vs modified" for a symbol is decided by whether an `anchor` text existed before the feature's first commit. Renames are reported as delete + add. On large repositories `refresh` can take tens of seconds.
 - **Relationships are authored**, not extracted from code (yet). Drift is therefore about components, not edges.
-- **"Has linked test"** means a test is attached to a requirement in `feature.json`. codematrix does not run tests.
+- **"Has linked test"** means a test is attached to a requirement in `feature.json`. mapo does not run tests.
 - Uncommitted working-tree changes are not shown; only commits.
 
 ## Tests

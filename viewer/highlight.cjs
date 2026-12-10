@@ -6,12 +6,12 @@
  * Token types: k keyword, s string, c comment, n number, f function/method name, t type/constant,
  * v variable, a attribute/key, "" plain.
  *
- * Works in the browser (window.CodematrixHighlight) and in node (require), so it can be unit tested.
+ * Works in the browser (window.MapoHighlight) and in node (require), so it can be unit tested.
  */
 (function (root, factory) {
   const api = factory();
   if (typeof module === "object" && module.exports) module.exports = api;
-  else root.CodematrixHighlight = api;
+  else root.MapoHighlight = api;
 })(typeof self !== "undefined" ? self : this, function () {
   "use strict";
 
