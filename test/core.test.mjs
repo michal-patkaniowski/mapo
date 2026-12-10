@@ -325,3 +325,26 @@ test("viewer.js is syntactically valid and references no removed helpers", async
   assert.ok(!js.includes("commitRows("));
   assert.ok(!js.includes("isAbs("));
 });
+
+test("local-only detection: pushed commits are true, unpushed are false, and the diff is still embedded", () => {
+  const bare = tmp();
+  git(bare, "init", "--bare", "-q");
+  const repo = tmp();
+  git(repo, "init", "-q");
+  git(repo, "remote", "add", "origin", bare);
+  fs.writeFileSync(path.join(repo, "f.txt"), "one\n");
+  git(repo, "add", "-A"); git(repo, "commit", "-qm", "pushed commit");
+  const pushed = git(repo, "rev-parse", "HEAD");
+  git(repo, "push", "-q", "-u", "origin", "HEAD:refs/heads/main");
+  fs.writeFileSync(path.join(repo, "f.txt"), "one\ntwo\n");
+  git(repo, "add", "-A"); git(repo, "commit", "-qm", "local only commit");
+  const local = git(repo, "rev-parse", "HEAD");
+
+  const d = refreshFeature({ feature: { id: "t", title: "T", commits: { items: [{ sha: pushed }, { sha: local }] }, components: [{ id: "f", name: "f", path: "f.txt", planned: "modified" }] }, env: { repo, config: {} }, featureDir: repo });
+  const bySha = Object.fromEntries(d.commits.map((c) => [c.sha, c]));
+  assert.equal(d.repo.hasRemoteRefs, true);
+  assert.equal(bySha[pushed].pushed, true);
+  assert.equal(bySha[local].pushed, false);
+  assert.match(bySha[local].patch[0].diff, /\+two/); // unpushed work is readable in the tool
+  assert.equal(d.components.f.history.find((h) => h.sha === local).pushed, false);
+});
