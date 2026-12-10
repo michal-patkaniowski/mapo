@@ -1,15 +1,15 @@
 {
   "schemaVersion": "0.1",
-  "generatedAt": "2026-12-10T15:19:56.409Z",
+  "generatedAt": "2026-12-10T15:21:05.793Z",
   "repo": {
     "head": "6ba07aaed957cfc83ceb70fc3a191143dfa9e0ee",
     "headShort": "6ba07aae",
-    "remote": null,
-    "hasRemoteRefs": false,
+    "remote": "git@github.com:michal-patkaniowski/codematrix.git",
+    "hasRemoteRefs": true,
     "name": "codematrix",
     "links": {
-      "blob": null,
-      "commit": null
+      "blob": "https://github.com/michal-patkaniowski/codematrix/blob/{sha}/{path}#L{line}",
+      "commit": "https://github.com/michal-patkaniowski/codematrix/commit/{sha}"
     }
   },
   "commits": [
@@ -47,7 +47,7 @@
       ],
       "note": "Collection side: diffs, scoped history diffs, source + blame, local-only detection",
       "body": "",
-      "pushed": null,
+      "pushed": true,
       "patch": [
         {
           "path": "lib/diff.mjs",
@@ -111,7 +111,7 @@
       ],
       "note": "Viewer side: code view, history, commit view, Commits tab, wide panel",
       "body": "",
-      "pushed": null,
+      "pushed": true,
       "patch": [
         {
           "path": "test/core.test.mjs",
@@ -155,7 +155,7 @@
       ],
       "note": "Test of the 'local only' positive case against a bare remote",
       "body": "",
-      "pushed": null,
+      "pushed": true,
       "patch": [
         {
           "path": "test/core.test.mjs",
@@ -183,7 +183,7 @@
       ],
       "note": "README: what is embedded, caps, disclosure warning",
       "body": "",
-      "pushed": null,
+      "pushed": true,
       "patch": [
         {
           "path": "README.md",
@@ -223,7 +223,7 @@
       ],
       "note": "Detail panel resized by dragging a splitter; wrap-lines toggle; widen button removed",
       "body": "",
-      "pushed": null,
+      "pushed": true,
       "patch": [
         {
           "path": "viewer/viewer.css",
@@ -303,7 +303,7 @@
       ],
       "note": "Syntax highlighting with a built-in tokenizer",
       "body": "",
-      "pushed": null,
+      "pushed": true,
       "patch": [
         {
           "path": "lib/build.mjs",
@@ -385,7 +385,7 @@
       ],
       "note": "README and roadmap for both",
       "body": "",
-      "pushed": null,
+      "pushed": true,
       "patch": [
         {
           "path": "README.md",
@@ -462,7 +462,7 @@
       ],
       "note": "Spec excerpts rendered as formatted markdown; source references as highlighted code",
       "body": "",
-      "pushed": null,
+      "pushed": true,
       "patch": [
         {
           "path": "lib/build.mjs",
@@ -564,7 +564,7 @@
       ],
       "note": "Install options for the codematrix command, clearer empty 'list', docs",
       "body": "",
-      "pushed": null,
+      "pushed": true,
       "patch": [
         {
           "path": "README.md",
@@ -617,7 +617,7 @@
           "author": "Michał Patkaniowski",
           "subject": "feat(refresh): embed commit diffs, component-scoped history diffs, source with blame, local-only detection",
           "inFeature": true,
-          "pushed": null,
+          "pushed": true,
           "diff": "@@ -33,117 +34,174 @@\n export function refreshFeature({ feature, env, featureDir, log = () => {} }) {\n   const repo = env.repo;\n   const warnings = [];\n   const historyLimit = env.config.historyLimit ?? HISTORY_LIMIT_DEFAULT;\n   const ignore = (env.config.ignore ?? []).map(globToRegex);\n+  // caps on what gets embedded in derived.json (and therefore in the built HTML)\n+  const caps = {\n+    fileDiff: env.config.maxDiffLinesPerFile ?? 400,\n+    commitDiff: env.config.maxCommitDiffLines ?? 1500,\n+    historyDiff: env.config.maxHistoryDiffLines ?? 160,\n+    source: env.config.maxSourceLines ?? 400,\n+  };\n+  const remote = remoteShas(repo); // null = no remote-tracking refs, pushed state unknown\n+  const pushedOf = (sha) => (remote ? remote.has(sha) : null);\n+  const headerCache = new Map();\n \n   const head = resolveSha(repo, feature.commits?.head ?? \"HEAD\");\n   if (!head) throw new Error(`Cannot resolve head commit in ${repo}`);\n \n   // ── feature commit set ────────────────────────────────────────────\n   const commits = [];\n   for (const item of feature.commits?.items ?? []) {\n     const sha = resolveSha(repo, item.sha);\n     if (!sha) { warnings.push(`commit ${item.sha} not found in ${repo}`); continue; }\n-    commits.push({ ...commitInfo(repo, sha), note: item.note });\n+    const info = commitInfo(repo, sha);\n+    commits.push({ ...info, note: item.note, body: commitBody(repo, sha), pushed: pushedOf(sha), patch: embedPatch(info, commitPatch(repo, sha)) });\n   }\n   commits.sort((a, b) => a.date.localeCompare(b.date));\n   const featureShas = new Set(commits.map((c) => c.sha));\n   log(`  ${commits.length} feature commits`);\n \n+  /** Per-file diffs of a feature commit, capped; files matching `ignore` are listed without their diff. */\n+  function embedPatch(info, patch) {\n+    let budget = caps.commitDiff;\n+    const status = new Map(info.files.map((f) => [f.path, f.status]));\n+    return patch.map(({ path: p, add, del, diff }) => {\n+      const base = { path: p, status: status.get(p) ?? \"M\", add, del };\n+      if (ignore.some((re) => re.test(p))) return { ...base, ignored: true };\n+      if (budget <= 0) return { ...base, omitted: diff.split(\"\\n\").length, diff: \"\" };\n+      const c = capLines(diff, Math.min(caps.fileDiff, budget));\n+      budget -= c.text.split(\"\\n\").length;\n+      return { ...base, diff: c.text, omitted: c.omitted };\n+    });\n+  }\n+\n+  /** Header + feature/pushed flags for a commit seen through blame; cached across components. */\n+  function shaInfo(sha) {\n+    if (!headerCache.has(sha)) {\n+      const h = commitHeader(repo, sha);\n+      headerCache.set(sha, { sha, short: h.short, subject: h.subject, date: h.date, author: h.author, inFeature: featureShas.has(sha), pushed: pushedOf(sha) });\n+    }\n+    return headerCache.get(sha);\n+  }\n+\n+  /** The component's code at `head` with the commit that last changed each line. */\n+  function sourceOf(c, text, region) {\n+    const all = text.split(/\\r?\\n/);\n+    const start = region ? region.start : 1;\n+    const end = region ? Math.min(region.end, all.length) : all.length;\n+    const last = Math.min(end, start + caps.source - 1);\n+    const blame = blameLines(repo, head, c.path, start, last);\n+    const index = new Map();\n+    const shas = [];\n+    const perLine = blame.map((b) => {\n+      if (!index.has(b.sha)) { index.set(b.sha, shas.length); shas.push(shaInfo(b.sha)); }\n+      return index.get(b.sha);\n+    });\n+    return {\n+      start, end, shown: last, total: end - start + 1, truncated: last < end,\n+      lines: all.slice(start - 1, last), blame: perLine.length === last - start + 1 ? perLine : [], shas,\n+    };\n+  }\n+\n   // ── components ────────────────────────────────────────────────────\n   const components = {};\n   const claimedPaths = new Set();\n   for (const c of feature.components ?? []) {\n     if (!c.path) {\n       components[c.id] = { actual: \"unbuilt\", exists: false };\n       continue;\n     }\n     claimedPaths.add(c.path);\n     const text = showFile(repo, head, c.path);\n     const d = { exists: text !== null, region: null, symbolFound: null };\n     if (text === null) {\n       // not at head: deleted by a feature commit, or a wrong path\n       const touched = commits.flatMap((k) => k.files.filter((f) => f.path === c.path).map((f) => f.status));\n       d.actual = touched.includes(\"D\") ? \"deleted\" : \"missing\";\n       if (d.actual === \"missing\") warnings.push(`${c.id}: path ${c.path} not found at ${head.slice(0, 8)}`);\n       components[c.id] = d;\n       continue;\n     }\n     d.lines = text.split(/\\r?\\n/).length;\n \n     let region = null;\n     if (Array.isArray(c.region)) region = { start: c.region[0], end: c.region[1] };\n     else if (c.symbol) {\n       region = findRegion(text, c.symbol);\n       d.symbolFound = !!region;\n       if (!region) warnings.push(`${c.id}: symbol \"${c.symbol}\" not found in ${c.path}; falling back to file-level history`);\n     }\n     d.region = region;\n \n     // history: full (for status) then trimmed (for display)\n     const full = region\n       ? regionHistory(repo, head, c.path, region.start, region.end)\n       : fileHistory(repo, head, c.path);\n     const inFeature = full.filter((h) => featureShas.has(h.sha));\n-    d.history = full.slice(0, historyLimit).map((h) => ({ ...h, inFeature: featureShas.has(h.sha) }));\n+    const shown = historyWithDiff(repo, head, c.path, region, historyLimit);\n+    d.history = (shown.length ? shown : full.slice(0, historyLimit)).map((h) => {\n+      const cut = capLines(h.diff ?? \"\", caps.historyDiff);\n+      return { sha: h.sha, short: h.short, date: h.date, author: h.author, subject: h.subject, inFeature: featureShas.has(h.sha), pushed: pushedOf(h.sha), diff: cut.text, diffOmitted: cut.omitted };\n+    });\n+    d.source = sourceOf(c, text, region);\n     d.historyTotal = full.length;\n     d.featureCommits = inFeature.map((h) => h.sha);\n \n     if (region) {\n       // \"new\" = the anchor text did not exist in the file before the first feature commit that touched it.\n       // (git log -L cannot tell: it attributes lines by diff alignment, so a new function can inherit old commits.)\n       const anchor = c.anchor ?? c.symbol;\n       if (inFeature.length === 0) d.actual = \"untouched\";\n       else if (anchor) {\n         const first = commits.find((k) => k.files.some((f) => f.path === c.path));\n         const before = first ? showFile(repo, first.sha + \"^\", c.path) : null;\n         d.actual = before === null || !before.includes(anchor) ? \"new\" : \"modified\";\n       } else {\n         const oldest = full[full.length - 1];\n         d.actual = oldest && featureShas.has(oldest.sha) ? \"new\" : \"modified\";\n         warnings.push(`${c.id}: region without symbol/anchor - new-vs-modified is a guess (set \"anchor\")`);\n       }\n     } else {\n       const ops = commits.flatMap((k) => k.files.filter((f) => f.path === c.path).map((f) => f.status));\n       d.actual = ops.length === 0 ? \"untouched\" : ops.includes(\"A\") ? \"new\" : \"modified\";\n       // line stats are per file, so they only mean something for file-level components\n       d.add = 0; d.del = 0;\n       for (const k of commits) for (const f of k.files) if (f.path === c.path) { d.add += f.add; d.del += f.del; }\n     }\n     components[c.id] = d;\n   }\n \n   // ── files changed by the feature but claimed by no component ─────\n   const unmappedMap = new Map();\n   for (const k of commits) {\n     for (const f of k.files) {\n       if (claimedPaths.has(f.path)) continue;\n       if (ignore.some((re) => re.test(f.path))) continue;\n       const u = unmappedMap.get(f.path) ?? { path: f.path, status: f.status, commits: [], add: 0, del: 0 };\n       u.commits.push(k.sha);\n       u.add += f.add; u.del += f.del;\n       if (f.status === \"A\") u.status = \"A\";\n       unmappedMap.set(f.path, u);\n     }\n   }\n \n   // ── spec references ───────────────────────────────────────────────\n   const refs = {};",
           "diffOmitted": 19
         },
@@ -628,7 +628,7 @@
           "author": "Michał Patkaniowski",
           "subject": "feat: derived layer from git - feature commits, actual status, symbol history, unmapped files, spec references",
           "inFeature": false,
-          "pushed": null,
+          "pushed": true,
           "diff": "@@ -0,0 +33,117 @@\n+export function refreshFeature({ feature, env, featureDir, log = () => {} }) {\n+  const repo = env.repo;\n+  const warnings = [];\n+  const historyLimit = env.config.historyLimit ?? HISTORY_LIMIT_DEFAULT;\n+  const ignore = (env.config.ignore ?? []).map(globToRegex);\n+\n+  const head = resolveSha(repo, feature.commits?.head ?? \"HEAD\");\n+  if (!head) throw new Error(`Cannot resolve head commit in ${repo}`);\n+\n+  // ── feature commit set ────────────────────────────────────────────\n+  const commits = [];\n+  for (const item of feature.commits?.items ?? []) {\n+    const sha = resolveSha(repo, item.sha);\n+    if (!sha) { warnings.push(`commit ${item.sha} not found in ${repo}`); continue; }\n+    commits.push({ ...commitInfo(repo, sha), note: item.note });\n+  }\n+  commits.sort((a, b) => a.date.localeCompare(b.date));\n+  const featureShas = new Set(commits.map((c) => c.sha));\n+  log(`  ${commits.length} feature commits`);\n+\n+  // ── components ────────────────────────────────────────────────────\n+  const components = {};\n+  const claimedPaths = new Set();\n+  for (const c of feature.components ?? []) {\n+    if (!c.path) {\n+      components[c.id] = { actual: \"unbuilt\", exists: false };\n+      continue;\n+    }\n+    claimedPaths.add(c.path);\n+    const text = showFile(repo, head, c.path);\n+    const d = { exists: text !== null, region: null, symbolFound: null };\n+    if (text === null) {\n+      // not at head: deleted by a feature commit, or a wrong path\n+      const touched = commits.flatMap((k) => k.files.filter((f) => f.path === c.path).map((f) => f.status));\n+      d.actual = touched.includes(\"D\") ? \"deleted\" : \"missing\";\n+      if (d.actual === \"missing\") warnings.push(`${c.id}: path ${c.path} not found at ${head.slice(0, 8)}`);\n+      components[c.id] = d;\n+      continue;\n+    }\n+    d.lines = text.split(/\\r?\\n/).length;\n+\n+    let region = null;\n+    if (Array.isArray(c.region)) region = { start: c.region[0], end: c.region[1] };\n+    else if (c.symbol) {\n+      region = findRegion(text, c.symbol);\n+      d.symbolFound = !!region;\n+      if (!region) warnings.push(`${c.id}: symbol \"${c.symbol}\" not found in ${c.path}; falling back to file-level history`);\n+    }\n+    d.region = region;\n+\n+    // history: full (for status) then trimmed (for display)\n+    const full = region\n+      ? regionHistory(repo, head, c.path, region.start, region.end)\n+      : fileHistory(repo, head, c.path);\n+    const inFeature = full.filter((h) => featureShas.has(h.sha));\n+    d.history = full.slice(0, historyLimit).map((h) => ({ ...h, inFeature: featureShas.has(h.sha) }));\n+    d.historyTotal = full.length;\n+    d.featureCommits = inFeature.map((h) => h.sha);\n+\n+    if (region) {\n+      // \"new\" = the anchor text did not exist in the file before the first feature commit that touched it.\n+      // (git log -L cannot tell: it attributes lines by diff alignment, so a new function can inherit old commits.)\n+      const anchor = c.anchor ?? c.symbol;\n+      if (inFeature.length === 0) d.actual = \"untouched\";\n+      else if (anchor) {\n+        const first = commits.find((k) => k.files.some((f) => f.path === c.path));\n+        const before = first ? showFile(repo, first.sha + \"^\", c.path) : null;\n+        d.actual = before === null || !before.includes(anchor) ? \"new\" : \"modified\";\n+      } else {\n+        const oldest = full[full.length - 1];\n+        d.actual = oldest && featureShas.has(oldest.sha) ? \"new\" : \"modified\";\n+        warnings.push(`${c.id}: region without symbol/anchor - new-vs-modified is a guess (set \"anchor\")`);\n+      }\n+    } else {\n+      const ops = commits.flatMap((k) => k.files.filter((f) => f.path === c.path).map((f) => f.status));\n+      d.actual = ops.length === 0 ? \"untouched\" : ops.includes(\"A\") ? \"new\" : \"modified\";\n+      // line stats are per file, so they only mean something for file-level components\n+      d.add = 0; d.del = 0;\n+      for (const k of commits) for (const f of k.files) if (f.path === c.path) { d.add += f.add; d.del += f.del; }\n+    }\n+    components[c.id] = d;\n+  }\n+\n+  // ── files changed by the feature but claimed by no component ─────\n+  const unmappedMap = new Map();\n+  for (const k of commits) {\n+    for (const f of k.files) {\n+      if (claimedPaths.has(f.path)) continue;\n+      if (ignore.some((re) => re.test(f.path))) continue;\n+      const u = unmappedMap.get(f.path) ?? { path: f.path, status: f.status, commits: [], add: 0, del: 0 };\n+      u.commits.push(k.sha);\n+      u.add += f.add; u.del += f.del;\n+      if (f.status === \"A\") u.status = \"A\";\n+      unmappedMap.set(f.path, u);\n+    }\n+  }\n+\n+  // ── spec references ───────────────────────────────────────────────\n+  const refs = {};\n+  const ctx = { repo, featureDir };\n+  for (const [key, ref] of walkRefs(feature)) {\n+    refs[key] = resolveRef(ref, ctx);\n+    if (refs[key].status === \"broken\") warnings.push(`ref ${key} (${ref.doc}): ${refs[key].reason}`);\n+  }\n+\n+  const remote = remoteUrl(repo);\n+  return {\n+    schemaVersion: \"0.1\",\n+    generatedAt: new Date().toISOString(),\n+    repo: { head, headShort: head.slice(0, 8), remote, name: path.basename(repo), links: linkTemplates(remote, env.config.links) },\n+    commits,\n+    components,\n+    unmapped: [...unmappedMap.values()].sort((a, b) => a.path.localeCompare(b.path)),\n+    refs,\n+    warnings,\n+  };\n+}",
           "diffOmitted": 0
         }
@@ -999,7 +999,7 @@
             "date": "2026-12-10T15:25:07+01:00",
             "author": "Michał Patkaniowski",
             "inFeature": false,
-            "pushed": null
+            "pushed": true
           },
           {
             "sha": "54cd0ba7c01119a97b71b63c30e1a469d72b3ccd",
@@ -1008,7 +1008,7 @@
             "date": "2026-12-10T15:27:26+01:00",
             "author": "Michał Patkaniowski",
             "inFeature": true,
-            "pushed": null
+            "pushed": true
           }
         ]
       },
@@ -1034,7 +1034,7 @@
           "author": "Michał Patkaniowski",
           "subject": "feat(refresh): embed commit diffs, component-scoped history diffs, source with blame, local-only detection",
           "inFeature": true,
-          "pushed": null,
+          "pushed": true,
           "diff": "@@ -72,0 +81,3 @@\n+export function commitPatch(repo, sha) {\n+  return splitPatchByFile(git(repo, [\"show\", \"--no-renames\", \"--format=\", \"-U3\", sha]));\n+}",
           "diffOmitted": 0
         }
@@ -1063,7 +1063,7 @@
             "date": "2026-12-10T15:27:26+01:00",
             "author": "Michał Patkaniowski",
             "inFeature": true,
-            "pushed": null
+            "pushed": true
           }
         ]
       },
@@ -1089,7 +1089,7 @@
           "author": "Michał Patkaniowski",
           "subject": "feat(refresh): embed commit diffs, component-scoped history diffs, source with blame, local-only detection",
           "inFeature": true,
-          "pushed": null,
+          "pushed": true,
           "diff": "@@ -72,0 +89,7 @@\n+export function historyWithDiff(repo, rev, path, region, limit) {\n+  const args = region\n+    ? [\"log\", `-L${region.start},${region.end}:${path}`, \"-p\", `--format=%x1e${FMT}`, \"-n\", String(limit), rev]\n+    : [\"log\", \"--follow\", \"-p\", \"-U3\", `--format=%x1e${FMT}`, \"-n\", String(limit), rev, \"--\", path];\n+  const out = git(repo, args, { allowFail: true });\n+  return out ? parseLogPatches(out).map((r) => ({ ...parseHeader(r.header), diff: r.diff })) : [];\n+}",
           "diffOmitted": 0
         }
@@ -1126,7 +1126,7 @@
             "date": "2026-12-10T15:27:26+01:00",
             "author": "Michał Patkaniowski",
             "inFeature": true,
-            "pushed": null
+            "pushed": true
           }
         ]
       },
@@ -1152,7 +1152,7 @@
           "author": "Michał Patkaniowski",
           "subject": "feat(refresh): embed commit diffs, component-scoped history diffs, source with blame, local-only detection",
           "inFeature": true,
-          "pushed": null,
+          "pushed": true,
           "diff": "@@ -72,0 +98,4 @@\n+export function blameLines(repo, rev, path, start, end) {\n+  const out = git(repo, [\"blame\", \"--porcelain\", `-L${start},${end}`, rev, \"--\", path], { allowFail: true });\n+  return out ? parseBlame(out) : [];\n+}",
           "diffOmitted": 0
         }
@@ -1183,7 +1183,7 @@
             "date": "2026-12-10T15:27:26+01:00",
             "author": "Michał Patkaniowski",
             "inFeature": true,
-            "pushed": null
+            "pushed": true
           }
         ]
       },
@@ -1209,7 +1209,7 @@
           "author": "Michał Patkaniowski",
           "subject": "feat(refresh): embed commit diffs, component-scoped history diffs, source with blame, local-only detection",
           "inFeature": true,
-          "pushed": null,
+          "pushed": true,
           "diff": "@@ -72,0 +112,6 @@\n+export function remoteShas(repo) {\n+  const refs = git(repo, [\"for-each-ref\", \"--format=%(refname)\", \"refs/remotes\"], { allowFail: true });\n+  if (!refs || !refs.trim()) return null;\n+  const out = git(repo, [\"rev-list\", \"--remotes\"], { allowFail: true });\n+  return new Set((out || \"\").split(\"\\n\").filter(Boolean));\n+}",
           "diffOmitted": 0
         }
@@ -1244,7 +1244,7 @@
             "date": "2026-12-10T15:27:26+01:00",
             "author": "Michał Patkaniowski",
             "inFeature": true,
-            "pushed": null
+            "pushed": true
           }
         ]
       },
@@ -1267,7 +1267,7 @@
           "author": "Michał Patkaniowski",
           "subject": "feat(refresh): embed commit diffs, component-scoped history diffs, source with blame, local-only detection",
           "inFeature": true,
-          "pushed": null,
+          "pushed": true,
           "diff": "@@ -0,0 +1,73 @@\n+/**\n+ * Helpers for the text git produces: split a commit's patch per file, cap long text, parse blame\n+ * and `git log -p` output. Pure functions, no git calls (see git.mjs).\n+ */\n+\n+/** Keep at most `max` lines; report how many were left out. */\n+export function capLines(text, max) {\n+  const lines = text.split(\"\\n\");\n+  if (lines.length <= max) return { text, omitted: 0 };\n+  return { text: lines.slice(0, max).join(\"\\n\"), omitted: lines.length - max };\n+}\n+\n+/** Drop the \"diff --git / index / --- / +++\" header, keep everything from the first hunk. */\n+export function stripDiffHeader(block) {\n+  const i = block.search(/^@@/m);\n+  if (i >= 0) return block.slice(i).replace(/\\s+$/, \"\");\n+  if (/^Binary files|^GIT binary patch/m.test(block)) return \"(binary file)\";\n+  return \"\";\n+}\n+\n+/** Split `git show` output into [{ path, add, del, diff }] (diff has no header). */\n+export function splitPatchByFile(patch) {\n+  const out = [];\n+  const parts = patch.split(/^diff --git /m).slice(1);\n+  for (const part of parts) {\n+    const head = part.split(\"\\n\", 1)[0]; // a/x b/x\n+    const plus = part.match(/^\\+\\+\\+ b\\/(.+)$/m);\n+    const minus = part.match(/^--- a\\/(.+)$/m);\n+    const both = head.match(/^a\\/(.+) b\\/(.+)$/);\n+    const path = plus ? plus[1] : minus ? minus[1] : both ? both[2] : head;\n+    const diff = stripDiffHeader(part);\n+    let add = 0, del = 0;\n+    for (const l of diff.split(\"\\n\")) {\n+      if (l.startsWith(\"+\")) add++;\n+      else if (l.startsWith(\"-\")) del++;\n+    }\n+    out.push({ path: path.trim(), add, del, diff });\n+  }\n+  return out;\n+}\n+\n+/**\n+ * Parse `git blame --porcelain` into one sha per line, in file order.\n+ * Each source line is preceded by a header \"<sha> <orig> <final> [count]\" and followed by \"\\t<text>\".\n+ */\n+export function parseBlame(porcelain) {\n+  const out = [];\n+  let current = null;\n+  for (const line of porcelain.split(\"\\n\")) {\n+    const h = line.match(/^([0-9a-f]{40}) \\d+ (\\d+)/);\n+    if (h) { current = { sha: h[1], line: +h[2] }; continue; }\n+    if (line.startsWith(\"\\t\") && current) { out.push(current); current = null; }\n+  }\n+  return out;\n+}\n+\n+/**\n+ * Parse `git log -p --format=%x1e<fields joined by %x1f>` output into\n+ * [{ header: \"<fields line>\", diff }], newest first. Diff headers are stripped.\n+ */\n+export function parseLogPatches(output, sep = \"\\x1e\") {\n+  const out = [];\n+  for (const rec of output.split(sep)) {\n+    if (!rec.trim()) continue;\n+    const nl = rec.indexOf(\"\\n\");\n+    const header = nl < 0 ? rec : rec.slice(0, nl);\n+    const body = nl < 0 ? \"\" : rec.slice(nl + 1);\n+    // a record can hold several files (a file-level log of a renamed path); keep hunks of all of them\n+    const files = splitPatchByFile(body.startsWith(\"diff --git\") ? body : \"diff --git \" + body.split(/^diff --git /m).slice(1).join(\"diff --git \"));\n+    out.push({ header, diff: files.map((f) => f.diff).filter(Boolean).join(\"\\n\") });\n+  }\n+  return out;\n+}",
           "diffOmitted": 0
         }
@@ -1363,7 +1363,7 @@
             "date": "2026-12-10T15:27:26+01:00",
             "author": "Michał Patkaniowski",
             "inFeature": true,
-            "pushed": null
+            "pushed": true
           }
         ]
       },
@@ -1388,7 +1388,7 @@
           "author": "Michał Patkaniowski",
           "subject": "feat: model, validation and CLI (validate, refresh, pin, build, all)",
           "inFeature": false,
-          "pushed": null,
+          "pushed": true,
           "diff": "@@ -0,0 +1,117 @@\n+/**\n+ * Turn authored feature.json + derived.json + vocabulary into the single model the viewer renders.\n+ * Convenience fields (affects, satisfiedBy, resolves, ...) are expanded into plain edges here, so the\n+ * viewer and the validator agree on one graph.\n+ */\n+\n+export function mergeVocabulary(base, extra) {\n+  if (!extra) return base;\n+  const byId = (a, b) => {\n+    const m = new Map((a ?? []).map((x) => [x.id, x]));\n+    for (const x of b ?? []) m.set(x.id, { ...(m.get(x.id) ?? {}), ...x });\n+    return [...m.values()];\n+  };\n+  return {\n+    ...base,\n+    dimensions: byId(base.dimensions, extra.dimensions),\n+    nodeTypes: byId(base.nodeTypes, extra.nodeTypes),\n+    componentKinds: byId(base.componentKinds, extra.componentKinds),\n+    edgeTypes: byId(base.edgeTypes, extra.edgeTypes),\n+  };\n+}\n+\n+/** Expand convenience fields into edges. Each edge: { from, to, type, source, note? } */\n+export function expandEdges(feature) {\n+  const edges = [];\n+  const add = (from, to, type, extra = {}) => edges.push({ from, to, type, source: \"authored\", ...extra });\n+  for (const e of feature.edges ?? []) add(e.from, e.to, e.type, { note: e.note, source: e.source ?? \"authored\" });\n+  for (const r of feature.requirements ?? []) {\n+    for (const c of r.satisfiedBy ?? []) add(c, r.id, \"satisfies\");\n+    for (const c of r.verifiedBy ?? []) add(c, r.id, \"verifies\");\n+  }\n+  for (const q of feature.questions ?? []) {\n+    for (const t of q.affects ?? []) add(q.id, t, \"affects\");\n+    if (q.resolvedBy) add(q.id, q.resolvedBy, \"resolved_by\");\n+  }\n+  for (const k of feature.risks ?? []) {\n+    for (const t of k.affects ?? []) add(k.id, t, \"affects\");\n+    for (const t of k.mitigatedBy ?? []) add(k.id, t, \"mitigated_by\");\n+  }\n+  for (const d of feature.decisions ?? []) {\n+    for (const q of d.resolves ?? []) add(q, d.id, \"resolved_by\");\n+  }\n+  // de-duplicate (resolvedBy on the question and resolves on the decision describe the same edge)\n+  const seen = new Set();\n+  return edges.filter((e) => {\n+    const k = `${e.from}|${e.to}|${e.type}`;\n+    if (seen.has(k)) return false;\n+    seen.add(k);\n+    return true;\n+  });\n+}\n+\n+const BUILT = new Set([\"new\", \"modified\", \"deleted\"]);\n+\n+/** planned (from the design) vs actual (from git) -> a drift label the viewer can filter on. */\n+export function driftOf(planned, actual, deferred) {\n+  if (actual === \"missing\") return \"path-missing\";\n+  if (actual === \"unbuilt\") return deferred ? \"deferred\" : BUILT.has(planned) ? \"not-built\" : \"as-planned\";\n+  if (planned === \"unplanned\") return \"unplanned\";\n+  if (planned === \"untouched\") return actual === \"untouched\" ? \"as-planned\" : \"unplanned-change\";\n+  if (actual === \"untouched\") return \"not-changed\";\n+  return planned === actual ? \"as-planned\" : \"status-mismatch\";\n+}\n+\n+export function buildModel({ feature, vocabulary, derived }) {\n+  derived = derived ?? { commits: [], components: {}, unmapped: [], refs: {}, warnings: [], repo: {} };\n+  const dim = new Map(vocabulary.dimensions.map((d) => [d.id, d]));\n+  const etype = new Map(vocabulary.edgeTypes.map((t) => [t.id, t]));\n+\n+  const edges = expandEdges(feature).map((e) => {\n+    const t = etype.get(e.type);\n+    const dimension = t ? t.dimension : \"dynamic\";\n+    return { ...e, dimension, color: (dim.get(dimension) ?? dim.get(\"dynamic\")).color, known: !!t };\n+  });\n+\n+  const components = (feature.components ?? []).map((c) => {\n+    const d = derived.components?.[c.id] ?? { actual: c.path ? \"unknown\" : \"unbuilt\" };\n+    return { ...c, derived: d, drift: derivedDrift(c, d) };\n+  });\n+\n+  const counts = {\n+    components: components.length,\n+    byActual: tally(components.map((c) => c.derived.actual)),\n+    byDrift: tally(components.map((c) => c.drift)),\n+    questionsOpen: (feature.questions ?? []).filter((q) => q.status !== \"resolved\").length,\n+    questionsTotal: (feature.questions ?? []).length,\n+    risksOpen: (feature.risks ?? []).filter((r) => r.status === \"open\").length,\n+    risksTotal: (feature.risks ?? []).length,\n+    unmapped: derived.unmapped?.length ?? 0,\n+    commits: derived.commits?.length ?? 0,\n+  };\n+\n+  return {\n+    feature: { ...feature, components: undefined, edges: undefined },\n+    vocabulary,\n+    components,\n+    edges,\n+    requirements: feature.requirements ?? [],\n+    questions: feature.questions ?? [],\n+    risks: feature.risks ?? [],\n+    decisions: feature.decisions ?? [],\n+    flows: feature.flows ?? [],\n+    groups: feature.groups ?? [],\n+    derived: { commits: derived.commits, unmapped: derived.unmapped, refs: derived.refs, warnings: derived.warnings, repo: derived.repo, generatedAt: derived.generatedAt },\n+    counts,\n+  };\n+}\n+\n+function derivedDrift(c, d) {\n+  return driftOf(c.planned ?? \"untouched\", d.actual, c.deferred);\n+}\n+\n+function tally(list) {\n+  const o = {};\n+  for (const x of list) o[x] = (o[x] ?? 0) + 1;\n+  return o;\n+}",
           "diffOmitted": 0
         }
@@ -1528,7 +1528,7 @@
             "date": "2026-12-10T15:25:07+01:00",
             "author": "Michał Patkaniowski",
             "inFeature": false,
-            "pushed": null
+            "pushed": true
           }
         ]
       },
@@ -1554,7 +1554,7 @@
           "author": "Michał Patkaniowski",
           "subject": "feat(viewer): dependency-free syntax highlighting for source and diffs (js/ts, php, python, c-like, json, css, html/twig, yaml/sh)",
           "inFeature": true,
-          "pushed": null,
+          "pushed": true,
           "diff": "@@ -576,10 +585,19 @@\n-function diffView(text, omitted) {\n+function diffView(text, omitted, path) {\n   if (!text) return h(\"div\", { class: \"note\", text: \"No diff available.\" });\n   const box = h(\"div\", { class: \"diff\", role: \"region\", \"aria-label\": \"diff\" });\n+  const lang = HL && path ? HL.langOf(path) : null;\n+  let stOld = lang ? HL.createState() : null, stNew = lang ? HL.createState() : null;\n   for (const line of text.split(\"\\n\")) {\n     const kind = line.startsWith(\"@@\") ? \"hunk\" : line.startsWith(\"+\") ? \"add\" : line.startsWith(\"-\") ? \"del\" : \"ctx\";\n-    box.append(h(\"div\", { class: `dl ${kind}`, text: line || \" \" }));\n+    if (kind === \"hunk\") { if (lang) { stOld = HL.createState(); stNew = HL.createState(); } box.append(h(\"div\", { class: \"dl hunk\", text: line })); continue; }\n+    if (!lang || line.startsWith(\"\\\\\")) { box.append(h(\"div\", { class: `dl ${kind}`, text: line || \" \" })); continue; }\n+    const code = line.slice(1);\n+    let toks;\n+    if (kind === \"add\") toks = HL.tokenizeLine(code, lang, stNew);\n+    else if (kind === \"del\") toks = HL.tokenizeLine(code, lang, stOld);\n+    else { toks = HL.tokenizeLine(code, lang, stNew); HL.tokenizeLine(code, lang, stOld); }\n+    box.append(h(\"div\", { class: `dl ${kind}` }, line.slice(0, 1) || \" \", ...spans(toks)));\n   }\n   if (omitted) box.append(h(\"div\", { class: \"dl more\", text: `… ${omitted} more line(s) not embedded (raise maxDiffLinesPerFile / maxHistoryDiffLines in config.json)` }));\n   return box;\n }",
           "diffOmitted": 0
         },
@@ -1565,7 +1565,7 @@
           "author": "Michał Patkaniowski",
           "subject": "feat(viewer): code view with feature-line attribution, scoped history diffs, commit view, Commits tab, local-only label, wide panel",
           "inFeature": true,
-          "pushed": null,
+          "pushed": true,
           "diff": "@@ -576,0 +576,10 @@\n+function diffView(text, omitted) {\n+  if (!text) return h(\"div\", { class: \"note\", text: \"No diff available.\" });\n+  const box = h(\"div\", { class: \"diff\", role: \"region\", \"aria-label\": \"diff\" });\n+  for (const line of text.split(\"\\n\")) {\n+    const kind = line.startsWith(\"@@\") ? \"hunk\" : line.startsWith(\"+\") ? \"add\" : line.startsWith(\"-\") ? \"del\" : \"ctx\";\n+    box.append(h(\"div\", { class: `dl ${kind}`, text: line || \" \" }));\n+  }\n+  if (omitted) box.append(h(\"div\", { class: \"dl more\", text: `… ${omitted} more line(s) not embedded (raise maxDiffLinesPerFile / maxHistoryDiffLines in config.json)` }));\n+  return box;\n+}",
           "diffOmitted": 0
         }
@@ -1626,7 +1626,7 @@
             "date": "2026-12-10T15:55:23+01:00",
             "author": "Michał Patkaniowski",
             "inFeature": true,
-            "pushed": null
+            "pushed": true
           },
           {
             "sha": "dd69f500de5f12dff108fa87913d2a5245b3105f",
@@ -1635,7 +1635,7 @@
             "date": "2026-12-10T15:29:22+01:00",
             "author": "Michał Patkaniowski",
             "inFeature": true,
-            "pushed": null
+            "pushed": true
           }
         ]
       },
@@ -1662,7 +1662,7 @@
           "author": "Michał Patkaniowski",
           "subject": "feat(viewer): dependency-free syntax highlighting for source and diffs (js/ts, php, python, c-like, json, css, html/twig, yaml/sh)",
           "inFeature": true,
-          "pushed": null,
+          "pushed": true,
           "diff": "@@ -633,20 +653,20 @@\n function detailCommit(sha) {\n   const k = commitsBySha.get(sha);\n   if (!k) return [h(\"div\", { class: \"note\", text: \"Commit not embedded.\" })];\n   const url = links.commit ? fill(links.commit, { sha: k.sha }) : null;\n   const touched = M.components.filter((c) => (c.derived.featureCommits || []).includes(sha)).map((c) => c.id);\n   const files = (k.patch || []).map((f) => h(\"details\", { class: \"hist\", open: (k.patch || []).length <= 3 },\n     h(\"summary\", {}, h(\"span\", { class: `tag ${f.status === \"A\" ? \"ok\" : f.status === \"D\" ? \"bad\" : \"\"}`, text: f.status }), \" \", h(\"span\", { class: \"mono\", text: f.path }), \" \", h(\"span\", { class: \"note\", text: `+${f.add} −${f.del}` })),\n-    f.ignored ? h(\"div\", { class: \"note\", text: \"Diff left out: path matches the ignore list in config.json.\" }) : diffView(f.diff, f.omitted),\n+    f.ignored ? h(\"div\", { class: \"note\", text: \"Diff left out: path matches the ignore list in config.json.\" }) : diffView(f.diff, f.omitted, f.path),\n     chipsRow(M.components.filter((c) => c.path === f.path).map((c) => c.id))));\n   return [\n     h(\"h2\", { text: k.subject }),\n     h(\"div\", { class: \"chiprow\" }, h(\"span\", { class: \"tag\", text: k.short }), h(\"span\", { class: \"tag\", text: fmtDate(k.date) }), h(\"span\", { class: \"tag\", text: k.author }),\n       h(\"span\", { class: \"tag ok\", text: \"this feature\" }), localTag(k.pushed), k.pushed === true ? h(\"span\", { class: \"tag\", text: \"pushed\" }) : null),\n     url ? h(\"p\", { class: \"note\" }, h(\"a\", { href: url, target: \"_blank\", rel: \"noopener\", text: \"open on the hosting service\" })) : null,\n     k.note ? h(\"p\", { class: \"lede\", text: k.note }) : null,\n     k.body ? h(\"div\", { class: \"excerpt\", text: k.body }) : null,\n     h(\"h3\", { text: `Files (${(k.patch || []).length})` }), ...files,\n     h(\"h3\", { text: \"Components touched\" }), chipsRow(touched),\n   ];\n }",
           "diffOmitted": 0
         },
@@ -1673,7 +1673,7 @@
           "author": "Michał Patkaniowski",
           "subject": "feat(viewer): code view with feature-line attribution, scoped history diffs, commit view, Commits tab, local-only label, wide panel",
           "inFeature": true,
-          "pushed": null,
+          "pushed": true,
           "diff": "@@ -576,0 +633,20 @@\n+function detailCommit(sha) {\n+  const k = commitsBySha.get(sha);\n+  if (!k) return [h(\"div\", { class: \"note\", text: \"Commit not embedded.\" })];\n+  const url = links.commit ? fill(links.commit, { sha: k.sha }) : null;\n+  const touched = M.components.filter((c) => (c.derived.featureCommits || []).includes(sha)).map((c) => c.id);\n+  const files = (k.patch || []).map((f) => h(\"details\", { class: \"hist\", open: (k.patch || []).length <= 3 },\n+    h(\"summary\", {}, h(\"span\", { class: `tag ${f.status === \"A\" ? \"ok\" : f.status === \"D\" ? \"bad\" : \"\"}`, text: f.status }), \" \", h(\"span\", { class: \"mono\", text: f.path }), \" \", h(\"span\", { class: \"note\", text: `+${f.add} −${f.del}` })),\n+    f.ignored ? h(\"div\", { class: \"note\", text: \"Diff left out: path matches the ignore list in config.json.\" }) : diffView(f.diff, f.omitted),\n+    chipsRow(M.components.filter((c) => c.path === f.path).map((c) => c.id))));\n+  return [\n+    h(\"h2\", { text: k.subject }),\n+    h(\"div\", { class: \"chiprow\" }, h(\"span\", { class: \"tag\", text: k.short }), h(\"span\", { class: \"tag\", text: fmtDate(k.date) }), h(\"span\", { class: \"tag\", text: k.author }),\n+      h(\"span\", { class: \"tag ok\", text: \"this feature\" }), localTag(k.pushed), k.pushed === true ? h(\"span\", { class: \"tag\", text: \"pushed\" }) : null),\n+    url ? h(\"p\", { class: \"note\" }, h(\"a\", { href: url, target: \"_blank\", rel: \"noopener\", text: \"open on the hosting service\" })) : null,\n+    k.note ? h(\"p\", { class: \"lede\", text: k.note }) : null,\n+    k.body ? h(\"div\", { class: \"excerpt\", text: k.body }) : null,\n+    h(\"h3\", { text: `Files (${(k.patch || []).length})` }), ...files,\n+    h(\"h3\", { text: \"Components touched\" }), chipsRow(touched),\n+  ];\n+}",
           "diffOmitted": 0
         }
@@ -1736,7 +1736,7 @@
             "date": "2026-12-10T15:29:22+01:00",
             "author": "Michał Patkaniowski",
             "inFeature": true,
-            "pushed": null
+            "pushed": true
           },
           {
             "sha": "562787a681e7c11ebe888916a632399acbf116f0",
@@ -1745,7 +1745,7 @@
             "date": "2026-12-10T15:55:23+01:00",
             "author": "Michał Patkaniowski",
             "inFeature": true,
-            "pushed": null
+            "pushed": true
           }
         ]
       },
@@ -1772,7 +1772,7 @@
           "author": "Michał Patkaniowski",
           "subject": "feat(viewer): code view with feature-line attribution, scoped history diffs, commit view, Commits tab, local-only label, wide panel",
           "inFeature": true,
-          "pushed": null,
+          "pushed": true,
           "diff": "@@ -576,0 +655,7 @@\n+function tabCommits() {\n+  const list = [...(M.derived.commits || [])].sort((a, b) => a.date.localeCompare(b.date));\n+  if (!list.length) return [h(\"div\", { class: \"empty\", text: \"No commits listed in feature.json.\" })];\n+  return [h(\"div\", { class: \"note\", text: \"The feature's commits, oldest first.\" }), ...list.map((k) =>\n+    card(\"commit\", k.sha, h(\"span\", {}, localTag(k.pushed), \" \", h(\"span\", { class: \"tag\", text: `${k.files.length} file(s)` })), k.subject,\n+      k.note ? h(\"div\", { class: \"note\", text: k.note }) : null, k.short))];\n+}",
           "diffOmitted": 0
         }
@@ -1809,7 +1809,7 @@
             "date": "2026-12-10T15:29:22+01:00",
             "author": "Michał Patkaniowski",
             "inFeature": true,
-            "pushed": null
+            "pushed": true
           }
         ]
       },
@@ -1835,7 +1835,7 @@
           "author": "Michał Patkaniowski",
           "subject": "feat(viewer): dependency-free syntax highlighting for source and diffs (js/ts, php, python, c-like, json, css, html/twig, yaml/sh)",
           "inFeature": true,
-          "pushed": null,
+          "pushed": true,
           "diff": "@@ -587,29 +605,31 @@\n function codeView(c) {\n   const src = c.derived.source;\n   if (!src) return [h(\"div\", { class: \"note\", text: c.path ? \"No source embedded — run \\\"codematrix refresh\\\".\" : \"No code yet — this is a planned component.\" })];\n   const blame = src.blame || [];\n   const wrap = h(\"div\", { class: \"code\", role: \"region\", \"aria-label\": \"source\" });\n+  const lang = HL ? HL.langOf(c.path) : null;\n+  const toks = lang ? HL.highlight(src.lines, lang) : null;\n   src.lines.forEach((text, i) => {\n     const sh = blame.length ? src.shas[blame[i]] : null;\n     const feat = !!(sh && sh.inFeature);\n     const mark = feat\n       ? h(\"button\", { class: \"mark feat\", title: `${sh.short} ${sh.subject}\\n${fmtDate(sh.date)} · ${sh.author}`, \"aria-label\": `Changed by ${sh.short}: ${sh.subject}`, onclick: () => select(\"commit\", sh.sha, { comp: c.id }) })\n       : h(\"span\", { class: \"mark\", title: sh ? `${sh.short} ${sh.subject}\\n${fmtDate(sh.date)} · ${sh.author}` : \"\" });\n-    wrap.append(h(\"div\", { class: `cl${feat ? \" feat\" : \"\"}` }, h(\"span\", { class: \"ln\", text: String(src.start + i) }), mark, h(\"span\", { class: \"tx\", text: text || \" \" })));\n+    wrap.append(h(\"div\", { class: `cl${feat ? \" feat\" : \"\"}` }, h(\"span\", { class: \"ln\", text: String(src.start + i) }), mark, h(\"span\", { class: \"tx\" }, ...(toks && toks[i].length ? spans(toks[i]) : [text || \" \"]))));\n   });\n \n   const counts = new Map();\n   blame.forEach((i) => counts.set(i, (counts.get(i) || 0) + 1));\n   const rows = [...counts.entries()].sort((a, b) => (src.shas[b[0]].inFeature - src.shas[a[0]].inFeature) || b[1] - a[1]).slice(0, 8).map(([i, n]) => {\n     const sh = src.shas[i];\n     return h(\"div\", { class: \"edgeline\" },\n       h(\"button\", { class: \"link\", onclick: () => (commitsBySha.has(sh.sha) ? select(\"commit\", sh.sha, { comp: c.id }) : null), disabled: !commitsBySha.has(sh.sha) }, sh.short),\n       h(\"span\", { text: `${n} line(s) · ${sh.subject}` }), sh.inFeature ? h(\"span\", { class: \"tag ok\", text: \"this feature\" }) : null, localTag(sh.pushed));\n   });\n   return [\n     h(\"div\", { class: \"note\", text: `${c.path} · lines ${src.start}–${src.shown}${src.truncated ? ` of ${src.start + src.total - 1} (cut: maxSourceLines)` : \"\"} · at ${(headSha || \"\").slice(0, 8)}` }),\n     blame.length ? h(\"div\", { class: \"note\" }, h(\"span\", { class: \"legend-mark\" }), \" lines last changed by this feature's commits (click to open the commit)\") : null,\n     wrap,\n     rows.length ? [h(\"h3\", { text: \"Who last changed these lines\" }), ...rows] : null,\n   ];\n }",
           "diffOmitted": 0
         },
@@ -1846,7 +1846,7 @@
           "author": "Michał Patkaniowski",
           "subject": "feat(viewer): code view with feature-line attribution, scoped history diffs, commit view, Commits tab, local-only label, wide panel",
           "inFeature": true,
-          "pushed": null,
+          "pushed": true,
           "diff": "@@ -576,0 +587,29 @@\n+function codeView(c) {\n+  const src = c.derived.source;\n+  if (!src) return [h(\"div\", { class: \"note\", text: c.path ? \"No source embedded — run \\\"codematrix refresh\\\".\" : \"No code yet — this is a planned component.\" })];\n+  const blame = src.blame || [];\n+  const wrap = h(\"div\", { class: \"code\", role: \"region\", \"aria-label\": \"source\" });\n+  src.lines.forEach((text, i) => {\n+    const sh = blame.length ? src.shas[blame[i]] : null;\n+    const feat = !!(sh && sh.inFeature);\n+    const mark = feat\n+      ? h(\"button\", { class: \"mark feat\", title: `${sh.short} ${sh.subject}\\n${fmtDate(sh.date)} · ${sh.author}`, \"aria-label\": `Changed by ${sh.short}: ${sh.subject}`, onclick: () => select(\"commit\", sh.sha, { comp: c.id }) })\n+      : h(\"span\", { class: \"mark\", title: sh ? `${sh.short} ${sh.subject}\\n${fmtDate(sh.date)} · ${sh.author}` : \"\" });\n+    wrap.append(h(\"div\", { class: `cl${feat ? \" feat\" : \"\"}` }, h(\"span\", { class: \"ln\", text: String(src.start + i) }), mark, h(\"span\", { class: \"tx\", text: text || \" \" })));\n+  });\n+\n+  const counts = new Map();\n+  blame.forEach((i) => counts.set(i, (counts.get(i) || 0) + 1));\n+  const rows = [...counts.entries()].sort((a, b) => (src.shas[b[0]].inFeature - src.shas[a[0]].inFeature) || b[1] - a[1]).slice(0, 8).map(([i, n]) => {\n+    const sh = src.shas[i];\n+    return h(\"div\", { class: \"edgeline\" },\n+      h(\"button\", { class: \"link\", onclick: () => (commitsBySha.has(sh.sha) ? select(\"commit\", sh.sha, { comp: c.id }) : null), disabled: !commitsBySha.has(sh.sha) }, sh.short),\n+      h(\"span\", { text: `${n} line(s) · ${sh.subject}` }), sh.inFeature ? h(\"span\", { class: \"tag ok\", text: \"this feature\" }) : null, localTag(sh.pushed));\n+  });\n+  return [\n+    h(\"div\", { class: \"note\", text: `${c.path} · lines ${src.start}–${src.shown}${src.truncated ? ` of ${src.start + src.total - 1} (cut: maxSourceLines)` : \"\"} · at ${(headSha || \"\").slice(0, 8)}` }),\n+    blame.length ? h(\"div\", { class: \"note\" }, h(\"span\", { class: \"legend-mark\" }), \" lines last changed by this feature's commits (click to open the commit)\") : null,\n+    wrap,\n+    rows.length ? [h(\"h3\", { text: \"Who last changed these lines\" }), ...rows] : null,\n+  ];\n+}",
           "diffOmitted": 0
         }
@@ -1931,7 +1931,7 @@
             "date": "2026-12-10T15:29:22+01:00",
             "author": "Michał Patkaniowski",
             "inFeature": true,
-            "pushed": null
+            "pushed": true
           },
           {
             "sha": "562787a681e7c11ebe888916a632399acbf116f0",
@@ -1940,7 +1940,7 @@
             "date": "2026-12-10T15:55:23+01:00",
             "author": "Michał Patkaniowski",
             "inFeature": true,
-            "pushed": null
+            "pushed": true
           }
         ]
       },
@@ -1967,7 +1967,7 @@
           "author": "Michał Patkaniowski",
           "subject": "feat(viewer): code view with feature-line attribution, scoped history diffs, commit view, Commits tab, local-only label, wide panel",
           "inFeature": true,
-          "pushed": null,
+          "pushed": true,
           "diff": "@@ -576,0 +574,1 @@\n+const localTag = (pushed) => (pushed === false ? h(\"span\", { class: \"tag warn\", title: \"Not reachable from any remote-tracking branch\", text: \"local only\" }) : null);",
           "diffOmitted": 0
         }
@@ -1992,7 +1992,7 @@
             "date": "2026-12-10T15:29:22+01:00",
             "author": "Michał Patkaniowski",
             "inFeature": true,
-            "pushed": null
+            "pushed": true
           }
         ]
       },
@@ -2018,7 +2018,7 @@
           "author": "Michał Patkaniowski",
           "subject": "feat(viewer): resize the detail panel by dragging a splitter (remembered, keyboard, double-click reset) and wrap-lines toggle; drop the widen button",
           "inFeature": true,
-          "pushed": null,
+          "pushed": true,
           "diff": "@@ -711,24 +711,25 @@\n function renderDetail() {\n   const el = $(\"#detail\");\n   const cur = S.sel;\n   let kids;\n   if (!cur) kids = [intro()];\n   else if (cur.type === \"component\") kids = detailComponent(comp.get(cur.id));\n   else if (cur.type === \"question\") kids = detailQuestion(qs.get(cur.id));\n   else if (cur.type === \"risk\") kids = detailRisk(rks.get(cur.id));\n   else if (cur.type === \"requirement\") kids = detailRequirement(reqs.get(cur.id));\n   else if (cur.type === \"decision\") kids = detailDecision(decs.get(cur.id));\n   else if (cur.type === \"flow\") kids = detailFlow(flows.get(cur.id), -1);\n   else if (cur.type === \"commit\") kids = detailCommit(cur.id);\n   else if (cur.type === \"step\") {\n     const f = flows.get(S.flow), st = f.steps[S.step];\n     kids = [h(\"div\", { class: \"note\", text: `${f.title} — step ${S.step + 1}/${f.steps.length}` }), h(\"p\", { class: \"lede\", text: st.label }), st.data ? h(\"div\", { class: \"chiprow\" }, h(\"span\", { class: \"tag\", text: `data: ${st.data}` })) : null,\n       ...(st.refs && st.refs.length ? [h(\"h3\", { text: \"Spec\" }), refBlocks(`${f.id}.${st.id}`, st.refs, true)] : []), h(\"hr\"), ...detailComponent(comp.get(st.component))];\n   }\n   if (cur) {\n     kids.unshift(h(\"button\", { class: \"icon-btn close\", \"aria-label\": \"Close details\", onclick: () => select(null) }, \"✕\"),\n-      h(\"button\", { class: \"icon-btn close wide-btn\", \"aria-label\": \"Widen or narrow the panel\", title: \"Widen / narrow\", onclick: () => { S.wide = !S.wide; document.getElementById(\"app\").classList.toggle(\"wide\", S.wide); } }, \"⇔\"));\n+      h(\"button\", { class: \"chip wrap-btn\", \"aria-pressed\": String(S.wrap), title: \"Wrap long lines in code and diffs, so nothing scrolls sideways\", onclick: () => setWrap(!S.wrap) }, \"Wrap lines\"));\n   }\n+  el.classList.toggle(\"wrap\", S.wrap);\n   el.replaceChildren(...kids.flat(2).filter(Boolean));\n   el.scrollTop = 0;\n }",
           "diffOmitted": 0
         },
@@ -2029,7 +2029,7 @@
           "author": "Michał Patkaniowski",
           "subject": "feat(viewer): code view with feature-line attribution, scoped history diffs, commit view, Commits tab, local-only label, wide panel",
           "inFeature": true,
-          "pushed": null,
+          "pushed": true,
           "diff": "@@ -623,20 +711,24 @@\n function renderDetail() {\n   const el = $(\"#detail\");\n   const cur = S.sel;\n   let kids;\n   if (!cur) kids = [intro()];\n   else if (cur.type === \"component\") kids = detailComponent(comp.get(cur.id));\n   else if (cur.type === \"question\") kids = detailQuestion(qs.get(cur.id));\n   else if (cur.type === \"risk\") kids = detailRisk(rks.get(cur.id));\n   else if (cur.type === \"requirement\") kids = detailRequirement(reqs.get(cur.id));\n   else if (cur.type === \"decision\") kids = detailDecision(decs.get(cur.id));\n   else if (cur.type === \"flow\") kids = detailFlow(flows.get(cur.id), -1);\n+  else if (cur.type === \"commit\") kids = detailCommit(cur.id);\n   else if (cur.type === \"step\") {\n     const f = flows.get(S.flow), st = f.steps[S.step];\n     kids = [h(\"div\", { class: \"note\", text: `${f.title} — step ${S.step + 1}/${f.steps.length}` }), h(\"p\", { class: \"lede\", text: st.label }), st.data ? h(\"div\", { class: \"chiprow\" }, h(\"span\", { class: \"tag\", text: `data: ${st.data}` })) : null,\n       ...(st.refs && st.refs.length ? [h(\"h3\", { text: \"Spec\" }), refBlocks(`${f.id}.${st.id}`, st.refs, true)] : []), h(\"hr\"), ...detailComponent(comp.get(st.component))];\n   }\n-  if (cur) kids.unshift(h(\"button\", { class: \"icon-btn close\", \"aria-label\": \"Close details\", onclick: () => select(null) }, \"✕\"));\n+  if (cur) {\n+    kids.unshift(h(\"button\", { class: \"icon-btn close\", \"aria-label\": \"Close details\", onclick: () => select(null) }, \"✕\"),\n+      h(\"button\", { class: \"icon-btn close wide-btn\", \"aria-label\": \"Widen or narrow the panel\", title: \"Widen / narrow\", onclick: () => { S.wide = !S.wide; document.getElementById(\"app\").classList.toggle(\"wide\", S.wide); } }, \"⇔\"));\n+  }\n   el.replaceChildren(...kids.flat(2).filter(Boolean));\n   el.scrollTop = 0;\n }",
           "diffOmitted": 0
         },
@@ -2040,7 +2040,7 @@
           "author": "Michał Patkaniowski",
           "subject": "feat: single-file HTML viewer - swimlane graph, questions, risks, spec, flows, drift",
           "inFeature": false,
-          "pushed": null,
+          "pushed": true,
           "diff": "@@ -0,0 +623,20 @@\n+function renderDetail() {\n+  const el = $(\"#detail\");\n+  const cur = S.sel;\n+  let kids;\n+  if (!cur) kids = [intro()];\n+  else if (cur.type === \"component\") kids = detailComponent(comp.get(cur.id));\n+  else if (cur.type === \"question\") kids = detailQuestion(qs.get(cur.id));\n+  else if (cur.type === \"risk\") kids = detailRisk(rks.get(cur.id));\n+  else if (cur.type === \"requirement\") kids = detailRequirement(reqs.get(cur.id));\n+  else if (cur.type === \"decision\") kids = detailDecision(decs.get(cur.id));\n+  else if (cur.type === \"flow\") kids = detailFlow(flows.get(cur.id), -1);\n+  else if (cur.type === \"step\") {\n+    const f = flows.get(S.flow), st = f.steps[S.step];\n+    kids = [h(\"div\", { class: \"note\", text: `${f.title} — step ${S.step + 1}/${f.steps.length}` }), h(\"p\", { class: \"lede\", text: st.label }), st.data ? h(\"div\", { class: \"chiprow\" }, h(\"span\", { class: \"tag\", text: `data: ${st.data}` })) : null,\n+      ...(st.refs && st.refs.length ? [h(\"h3\", { text: \"Spec\" }), refBlocks(`${f.id}.${st.id}`, st.refs, true)] : []), h(\"hr\"), ...detailComponent(comp.get(st.component))];\n+  }\n+  if (cur) kids.unshift(h(\"button\", { class: \"icon-btn close\", \"aria-label\": \"Close details\", onclick: () => select(null) }, \"✕\"));\n+  el.replaceChildren(...kids.flat(2).filter(Boolean));\n+  el.scrollTop = 0;\n+}",
           "diffOmitted": 0
         }
@@ -2113,7 +2113,7 @@
             "date": "2026-12-10T15:25:08+01:00",
             "author": "Michał Patkaniowski",
             "inFeature": false,
-            "pushed": null
+            "pushed": true
           },
           {
             "sha": "dd69f500de5f12dff108fa87913d2a5245b3105f",
@@ -2122,7 +2122,7 @@
             "date": "2026-12-10T15:29:22+01:00",
             "author": "Michał Patkaniowski",
             "inFeature": true,
-            "pushed": null
+            "pushed": true
           },
           {
             "sha": "5ab5b90f678132a27368fcc3b1d9c891498922d8",
@@ -2131,7 +2131,7 @@
             "date": "2026-12-10T15:51:46+01:00",
             "author": "Michał Patkaniowski",
             "inFeature": true,
-            "pushed": null
+            "pushed": true
           }
         ]
       },
@@ -2158,7 +2158,7 @@
           "author": "Michał Patkaniowski",
           "subject": "feat(viewer): dependency-free syntax highlighting for source and diffs (js/ts, php, python, c-like, json, css, html/twig, yaml/sh)",
           "inFeature": true,
-          "pushed": null,
+          "pushed": true,
           "diff": "@@ -617,15 +637,15 @@\n function historyView(c) {\n   const hist = c.derived.history || [];\n   if (!hist.length) return [h(\"div\", { class: \"note\", text: c.path ? \"No history found.\" : \"No code yet.\" })];\n   const scope = c.derived.region ? `the diff shows only lines ${c.derived.region.start}–${c.derived.region.end} as they are at head` : \"the diff shows this file only\";\n   const items = hist.map((k) => {\n     const note = commitsBySha.has(k.sha) && commitsBySha.get(k.sha).note;\n     return h(\"details\", { class: `hist${k.inFeature ? \"\" : \" other\"}` },\n       h(\"summary\", {}, h(\"span\", { class: \"sha\", text: k.short }), \" \", k.subject, \" \", k.inFeature ? h(\"span\", { class: \"tag ok\", text: \"this feature\" }) : null, \" \", localTag(k.pushed)),\n       h(\"div\", { class: \"note\", text: `${fmtDate(k.date)} · ${k.author}${note ? ` · ${note}` : \"\"}` }),\n       commitsBySha.has(k.sha) ? h(\"button\", { class: \"link\", onclick: () => select(\"commit\", k.sha, { comp: c.id }) }, \"open the whole commit\") : null,\n-      diffView(k.diff, k.diffOmitted));\n+      diffView(k.diff, k.diffOmitted, c.path));\n   });\n   const more = c.derived.historyTotal > hist.length ? h(\"div\", { class: \"note\", text: `…and ${c.derived.historyTotal - hist.length} older commit(s) not embedded` }) : null;\n   return [h(\"div\", { class: \"note\", text: `Newest first; ${scope}.` }), ...items, more];\n }",
           "diffOmitted": 0
         },
@@ -2169,7 +2169,7 @@
           "author": "Michał Patkaniowski",
           "subject": "feat(viewer): code view with feature-line attribution, scoped history diffs, commit view, Commits tab, local-only label, wide panel",
           "inFeature": true,
-          "pushed": null,
+          "pushed": true,
           "diff": "@@ -576,0 +617,15 @@\n+function historyView(c) {\n+  const hist = c.derived.history || [];\n+  if (!hist.length) return [h(\"div\", { class: \"note\", text: c.path ? \"No history found.\" : \"No code yet.\" })];\n+  const scope = c.derived.region ? `the diff shows only lines ${c.derived.region.start}–${c.derived.region.end} as they are at head` : \"the diff shows this file only\";\n+  const items = hist.map((k) => {\n+    const note = commitsBySha.has(k.sha) && commitsBySha.get(k.sha).note;\n+    return h(\"details\", { class: `hist${k.inFeature ? \"\" : \" other\"}` },\n+      h(\"summary\", {}, h(\"span\", { class: \"sha\", text: k.short }), \" \", k.subject, \" \", k.inFeature ? h(\"span\", { class: \"tag ok\", text: \"this feature\" }) : null, \" \", localTag(k.pushed)),\n+      h(\"div\", { class: \"note\", text: `${fmtDate(k.date)} · ${k.author}${note ? ` · ${note}` : \"\"}` }),\n+      commitsBySha.has(k.sha) ? h(\"button\", { class: \"link\", onclick: () => select(\"commit\", k.sha, { comp: c.id }) }, \"open the whole commit\") : null,\n+      diffView(k.diff, k.diffOmitted));\n+  });\n+  const more = c.derived.historyTotal > hist.length ? h(\"div\", { class: \"note\", text: `…and ${c.derived.historyTotal - hist.length} older commit(s) not embedded` }) : null;\n+  return [h(\"div\", { class: \"note\", text: `Newest first; ${scope}.` }), ...items, more];\n+}",
           "diffOmitted": 0
         }
@@ -2222,7 +2222,7 @@
             "date": "2026-12-10T15:29:22+01:00",
             "author": "Michał Patkaniowski",
             "inFeature": true,
-            "pushed": null
+            "pushed": true
           },
           {
             "sha": "562787a681e7c11ebe888916a632399acbf116f0",
@@ -2231,7 +2231,7 @@
             "date": "2026-12-10T15:55:23+01:00",
             "author": "Michał Patkaniowski",
             "inFeature": true,
-            "pushed": null
+            "pushed": true
           }
         ]
       },
@@ -2258,7 +2258,7 @@
           "author": "Michał Patkaniowski",
           "subject": "feat(viewer): code view with feature-line attribution, scoped history diffs, commit view, Commits tab, local-only label, wide panel",
           "inFeature": true,
-          "pushed": null,
+          "pushed": true,
           "diff": "@@ -576,0 +564,8 @@\n+function detailComponent(c) {\n+  const { head, body } = componentOverview(c);\n+  if (!c.path) return [...head, ...body];\n+  const d = c.derived;\n+  const bar = h(\"div\", { class: \"dtabs\", role: \"tablist\" }, [[\"overview\", \"Overview\"], [\"code\", \"Code\"], [\"history\", `History (${d.historyTotal ?? 0})`]].map(([id, label]) =>\n+    h(\"button\", { role: \"tab\", \"aria-selected\": String(S.dtab === id), onclick: () => { S.dtab = id; renderDetail(); } }, label)));\n+  return [...head, bar, ...(S.dtab === \"code\" ? codeView(c) : S.dtab === \"history\" ? historyView(c) : body)];\n+}",
           "diffOmitted": 0
         }
@@ -2297,7 +2297,7 @@
             "date": "2026-12-10T15:29:22+01:00",
             "author": "Michał Patkaniowski",
             "inFeature": true,
-            "pushed": null
+            "pushed": true
           }
         ]
       },
@@ -2323,7 +2323,7 @@
           "author": "Michał Patkaniowski",
           "subject": "feat(viewer): resize the detail panel by dragging a splitter (remembered, keyboard, double-click reset) and wrap-lines toggle; drop the widen button",
           "inFeature": true,
-          "pushed": null,
+          "pushed": true,
           "diff": "@@ -751,0 +766,43 @@\n+function initSplitter() {\n+  const sp = $(\"#splitter\"), root = document.documentElement;\n+  const MIN = 300, DEFAULT = 380;\n+  const overlay = () => getComputedStyle($(\"#detail\")).position === \"fixed\";\n+  const maxW = () => (overlay() ? window.innerWidth * 0.96 : window.innerWidth - $(\"#side\").getBoundingClientRect().width - 7 - 220);\n+  const clamp = (w) => Math.round(Math.max(MIN, Math.min(Math.max(MIN, maxW()), w)));\n+  let width = DEFAULT;\n+  const apply = (w, persist) => {\n+    width = clamp(w);\n+    root.style.setProperty(\"--detail-w\", width + \"px\");\n+    sp.setAttribute(\"aria-valuenow\", String(width));\n+    sp.setAttribute(\"aria-valuemax\", String(Math.round(maxW())));\n+    if (persist) store.set(\"codematrix-detail-w\", String(width));\n+  };\n+  const saved = parseInt(store.get(\"codematrix-detail-w\"), 10);\n+  apply(saved > 0 ? saved : DEFAULT, false);\n+\n+  sp.addEventListener(\"pointerdown\", (e) => {\n+    sp.setPointerCapture(e.pointerId);\n+    document.body.classList.add(\"dragging\");\n+    const move = (ev) => apply(window.innerWidth - ev.clientX - 3, false);\n+    const up = () => {\n+      document.body.classList.remove(\"dragging\");\n+      sp.removeEventListener(\"pointermove\", move);\n+      sp.removeEventListener(\"pointerup\", up);\n+      sp.removeEventListener(\"pointercancel\", up);\n+      store.set(\"codematrix-detail-w\", String(width));\n+    };\n+    sp.addEventListener(\"pointermove\", move);\n+    sp.addEventListener(\"pointerup\", up);\n+    sp.addEventListener(\"pointercancel\", up);\n+    e.preventDefault();\n+  });\n+  sp.addEventListener(\"dblclick\", () => apply(DEFAULT, true));\n+  sp.addEventListener(\"keydown\", (e) => {\n+    const step = e.shiftKey ? 96 : 24;\n+    if (e.key === \"ArrowLeft\") { apply(width + step, true); e.preventDefault(); }\n+    else if (e.key === \"ArrowRight\") { apply(width - step, true); e.preventDefault(); }\n+    else if (e.key === \"Home\") { apply(MIN, true); e.preventDefault(); }\n+    else if (e.key === \"End\") { apply(maxW(), true); e.preventDefault(); }\n+  });\n+  window.addEventListener(\"resize\", () => apply(width, false));\n+}",
           "diffOmitted": 0
         }
@@ -2432,7 +2432,7 @@
             "date": "2026-12-10T15:51:46+01:00",
             "author": "Michał Patkaniowski",
             "inFeature": true,
-            "pushed": null
+            "pushed": true
           }
         ]
       },
@@ -2458,7 +2458,7 @@
           "author": "Michał Patkaniowski",
           "subject": "feat(viewer): resize the detail panel by dragging a splitter (remembered, keyboard, double-click reset) and wrap-lines toggle; drop the widen button",
           "inFeature": true,
-          "pushed": null,
+          "pushed": true,
           "diff": "@@ -751,0 +758,7 @@\n+function setWrap(on) {\n+  S.wrap = on;\n+  store.set(\"codematrix-wrap\", on ? \"1\" : \"0\");\n+  $(\"#detail\").classList.toggle(\"wrap\", on);\n+  const b = document.querySelector(\".wrap-btn\");\n+  if (b) b.setAttribute(\"aria-pressed\", String(on));\n+}",
           "diffOmitted": 0
         }
@@ -2495,7 +2495,7 @@
             "date": "2026-12-10T15:51:46+01:00",
             "author": "Michał Patkaniowski",
             "inFeature": true,
-            "pushed": null
+            "pushed": true
           }
         ]
       },
@@ -2518,7 +2518,7 @@
           "author": "Michał Patkaniowski",
           "subject": "feat(viewer): render spec excerpts as formatted markdown (safe tree-to-DOM, restricted links) and source references as highlighted code",
           "inFeature": true,
-          "pushed": null,
+          "pushed": true,
           "diff": "@@ -0,0 +1,218 @@\n+/**\n+ * A small markdown parser for the viewer: text in, a plain tree out. The viewer turns the tree into DOM\n+ * nodes with textContent only, so nothing found in a spec can inject markup or run. Raw HTML in the source\n+ * is kept as text, HTML comments are dropped, and links are checked with safeHref().\n+ *\n+ * Block nodes:  { t: \"h\", level, c } { t: \"p\", c } { t: \"code\", lang, text } { t: \"hr\" } { t: \"quote\", c: blocks }\n+ *               { t: \"ul\" | \"ol\", items: [{ checked: null|bool, c: blocks }] } { t: \"table\", head: [inline], rows: [[inline]] }\n+ * Inline nodes: { t: \"text\", v } { t: \"code\", v } { t: \"b\" | \"i\" | \"del\", c } { t: \"a\", href, c }\n+ *\n+ * Supported: ATX headings, paragraphs, bullet/ordered/nested lists, task items, block quotes, fenced code,\n+ * tables, rules, bold, italic, strike, inline code, links, autolinks. Not supported: setext headings, reference\n+ * links, images, footnotes, hard line breaks. Unsupported syntax simply shows as text.\n+ *\n+ * Works in the browser (window.CodematrixMarkdown) and in node (require), so it can be unit tested.\n+ */\n+(function (root, factory) {\n+  const api = factory();\n+  if (typeof module === \"object\" && module.exports) module.exports = api;\n+  else root.CodematrixMarkdown = api;\n+})(typeof self !== \"undefined\" ? self : this, function () {\n+  \"use strict\";\n+\n+  const LIST_RE = /^(\\s*)([-*+]|\\d{1,9}[.)])\\s+(.*)$/;\n+  const FENCE_RE = /^\\s{0,3}(`{3,}|~{3,})\\s*([\\w+#.-]*)\\s*$/;\n+  const HEADING_RE = /^\\s{0,3}(#{1,6})\\s+(.*?)(?:\\s+#+)?\\s*$/;\n+  const HR_RE = /^\\s{0,3}([-*_])(?:\\s*\\1){2,}\\s*$/;\n+  const TABLE_SEP_RE = /^\\s*\\|?\\s*:?-{1,}:?\\s*(?:\\|\\s*:?-{1,}:?\\s*)*\\|?\\s*$/;\n+  const indentOf = (l) => l.match(/^\\s*/)[0].replace(/\\t/g, \"    \").length;\n+  const isBlank = (l) => /^\\s*$/.test(l);\n+\n+  /** Only http(s) and mailto links are clickable; anything else (javascript:, data:, relative) is not. */\n+  function safeHref(href) {\n+    return /^(https?:\\/\\/|mailto:)/i.test(String(href).trim()) ? String(href).trim() : null;\n+  }\n+\n+  // ───────────────────────── inline ─────────────────────────\n+  function splitRow(line) {\n+    let s = line.trim();\n+    if (s.startsWith(\"|\")) s = s.slice(1);\n+    if (s.endsWith(\"|\") && !s.endsWith(\"\\\\|\")) s = s.slice(0, -1);\n+    const cells = [];\n+    let cur = \"\";\n+    for (let i = 0; i < s.length; i++) {\n+      if (s[i] === \"\\\\\" && s[i + 1] === \"|\") { cur += \"|\"; i++; }\n+      else if (s[i] === \"|\") { cells.push(cur.trim()); cur = \"\"; }\n+      else cur += s[i];\n+    }\n+    cells.push(cur.trim());\n+    return cells;\n+  }\n+\n+  function inline(text) {\n+    const out = [];\n+    let buf = \"\";\n+    const flush = () => { if (buf) { out.push({ t: \"text\", v: buf }); buf = \"\"; } };\n+    let i = 0;\n+    while (i < text.length) {\n+      const rest = text.slice(i);\n+      const ch = text[i];\n+      let m;\n+\n+      if (ch === \"\\\\\" && /[\\\\`*_{}[\\]()#+\\-.!|~<>]/.test(text[i + 1] || \"\")) { buf += text[i + 1]; i += 2; continue; }\n+\n+      if (ch === \"`\") {\n+        const run = /^`+/.exec(rest)[0];\n+        const end = text.indexOf(run, i + run.length);\n+        if (end > 0) {\n+          flush();\n+          let v = text.slice(i + run.length, end);\n+          if (/^ .* $/.test(v) && v.trim()) v = v.slice(1, -1);\n+          out.push({ t: \"code\", v });\n+          i = end + run.length;\n+          continue;\n+        }\n+      }\n+      if (ch === \"[\" && (m = /^\\[([^\\]]*)\\]\\(\\s*([^)\\s]+)(?:\\s+\"[^\"]*\")?\\s*\\)/.exec(rest))) {\n+        flush();\n+        out.push({ t: \"a\", href: m[2], c: inline(m[1]) });\n+        i += m[0].length;\n+        continue;\n+      }\n+      if (ch === \"<\" && (m = /^<((?:https?:\\/\\/|mailto:)[^\\s>]+)>/i.exec(rest))) {\n+        flush();\n+        out.push({ t: \"a\", href: m[1], c: [{ t: \"text\", v: m[1] }] });\n+        i += m[0].length;\n+        continue;\n+      }\n+      if ((ch === \"h\" || ch === \"H\") && (m = /^https?:\\/\\/[^\\s<>()]+[^\\s<>().,;:!?'\"]/i.exec(rest)) && !/[\\w/]$/.test(buf.slice(-1))) {\n+        flush();\n+        out.push({ t: \"a\", href: m[0], c: [{ t: \"text\", v: m[0] }] });\n+        i += m[0].length;\n+        continue;\n+      }\n+      if ((ch === \"*\" || ch === \"_\") && text[i + 1] === ch && (m = new RegExp(\"^(\\\\\" + ch + \"{2})(?=\\\\S)([\\\\s\\\\S]*?\\\\S)\\\\1\").exec(rest))) {\n+        flush();\n+        out.push({ t: \"b\", c: inline(m[2]) });\n+        i += m[0].length;\n+        continue;\n+      }\n+      if ((ch === \"*\" || ch === \"_\") && (m = new RegExp(\"^(\\\\\" + ch + \")(?=\\\\S)([\\\\s\\\\S]*?\\\\S)\\\\1\").exec(rest))) {\n+        const before = text[i - 1] || \" \", after = text[i + m[0].length] || \" \";\n+        const wordy = ch === \"_\" && (/\\w/.test(before) || /\\w/.test(after)); // snake_case is not emphasis\n+        if (!wordy) {\n+          flush();\n+          out.push({ t: \"i\", c: inline(m[2]) });\n+          i += m[0].length;\n+          continue;\n+        }\n+      }\n+      if (ch === \"~\" && (m = /^~~(?=\\S)([\\s\\S]*?\\S)~~/.exec(rest))) {\n+        flush();\n+        out.push({ t: \"del\", c: inline(m[1]) });\n+        i += m[0].length;\n+        continue;\n+      }\n+      buf += ch;\n+      i++;\n+    }\n+    flush();\n+    return out;\n+  }\n+\n+  // ───────────────────────── blocks ─────────────────────────\n+  const startsBlock = (l) => FENCE_RE.test(l) || HEADING_RE.test(l) || HR_RE.test(l) || /^\\s{0,3}>/.test(l) || LIST_RE.test(l) || /^\\s*<\\!--/.test(l);\n+\n+  function parseList(lines, start) {\n+    const first = LIST_RE.exec(lines[start]);\n+    const base = indentOf(lines[start]);\n+    const ordered = /\\d/.test(first[2]);\n+    const items = [];\n+    let i = start;\n+    while (i < lines.length) {\n+      const m = LIST_RE.exec(lines[i]);\n+      if (!m || Math.abs(indentOf(lines[i]) - base) > 1 || /\\d/.test(m[2]) !== ordered) break;\n+      const contentIndent = indentOf(lines[i]) + m[2].length + 1;\n+      const itemLines = [m[3]];\n+      let j = i + 1;\n+      while (j < lines.length) {\n+        const l = lines[j];\n+        if (isBlank(l)) {\n+          let k = j + 1;\n+          while (k < lines.length && isBlank(lines[k])) k++;\n+          if (k < lines.length && indentOf(lines[k]) > base + 1) { itemLines.push(\"\"); j++; continue; }\n+          break;\n+        }\n+        const ind = indentOf(l);\n+        if (ind > base + 1) { itemLines.push(l.replace(new RegExp(\"^\\\\s{0,\" + contentIndent + \"}\"), \"\")); j++; continue; }\n+        if (LIST_RE.test(l) || startsBlock(l)) break;\n+        itemLines.push(l.trim()); // lazy continuation of the paragraph\n+        j++;\n+      }\n+      let checked = null;\n+      const t = /^\\[([ xX])\\]\\s+/.exec(itemLines[0]);\n+      if (t) { checked = t[1] !== \" \"; itemLines[0] = itemLines[0].slice(t[0].length); }\n+      items.push({ checked, c: parseBlocks(itemLines) });\n+      i = j;\n+      while (i < lines.length && isBlank(lines[i]) && i + 1 < lines.length && LIST_RE.test(lines[i + 1]) && Math.abs(indentOf(lines[i + 1]) - base) <= 1) i++;\n+    }\n+    return { node: { t: ordered ? \"ol\" : \"ul\", items }, next: i };",
           "diffOmitted": 59
         }
@@ -2759,7 +2759,7 @@
             "date": "2026-12-10T16:18:13+01:00",
             "author": "Michał Patkaniowski",
             "inFeature": true,
-            "pushed": null
+            "pushed": true
           }
         ]
       },
@@ -2787,7 +2787,7 @@
           "author": "Michał Patkaniowski",
           "subject": "feat(viewer): render spec excerpts as formatted markdown (safe tree-to-DOM, restricted links) and source references as highlighted code",
           "inFeature": true,
-          "pushed": null,
+          "pushed": true,
           "diff": "@@ -507,0 +559,8 @@\n+function excerptView(r) {\n+  const body = h(\"div\", { class: `excerpt rendered${r.stale ? \" stale\" : \"\"}` });\n+  let raw = false;\n+  const show = () => body.replaceChildren(...(raw ? [h(\"pre\", { class: \"md-raw\", text: r.excerpt + (r.truncated ? \"\\n…\" : \"\") })] : excerptContent(r)));\n+  const btn = h(\"button\", { class: \"link md-toggle\", title: \"Switch between formatted and raw text\", onclick: () => { raw = !raw; btn.textContent = raw ? \"formatted\" : \"raw\"; show(); } }, \"raw\");\n+  show();\n+  return h(\"div\", {}, h(\"div\", { class: \"md-bar\" }, btn), body);\n+}",
           "diffOmitted": 0
         }
@@ -2826,7 +2826,7 @@
             "date": "2026-12-10T16:18:13+01:00",
             "author": "Michał Patkaniowski",
             "inFeature": true,
-            "pushed": null
+            "pushed": true
           }
         ]
       },
@@ -2849,7 +2849,7 @@
           "author": "Michał Patkaniowski",
           "subject": "feat(viewer): render spec excerpts as formatted markdown (safe tree-to-DOM, restricted links) and source references as highlighted code",
           "inFeature": true,
-          "pushed": null,
+          "pushed": true,
           "diff": "@@ -146,6 +146,29 @@ h1 { margin: 0; font-size: 16px; font-weight: 650; white-space: nowrap; overflow\n .link.r { border-color: var(--risk); color: var(--risk); }\n .excerpt { border-left: 3px solid var(--line); margin: 4px 0 8px; padding: 4px 10px; background: var(--panel2); border-radius: 0 6px 6px 0; max-height: 220px; overflow: auto; white-space: pre-wrap; font-size: 12px; }\n .excerpt.stale { border-left-color: var(--warn); }\n+.excerpt.rendered { white-space: normal; max-height: 380px; font-size: 12.5px; }\n+.md { line-height: 1.5; }\n+.md p { margin: 4px 0; }\n+.md li > p { margin: 0; }\n+.md-h { font-weight: 650; margin: 8px 0 4px; }\n+.md-h:first-child { margin-top: 0; }\n+.md-h1 { font-size: 15px; } .md-h2 { font-size: 14px; } .md-h3 { font-size: 13px; }\n+.md-h4, .md-h5, .md-h6 { font-size: 12.5px; color: var(--muted); }\n+.md ul, .md ol { margin: 4px 0; padding-left: 20px; }\n+.md li.task { list-style: none; margin-left: -18px; }\n+.md li.task input { margin: 0 6px 0 0; vertical-align: -1px; }\n+.md blockquote { margin: 6px 0; padding: 0 10px; border-left: 3px solid var(--line); color: var(--muted); }\n+.md hr { border: 0; border-top: 1px solid var(--line); margin: 8px 0; }\n+.md-ic { font-family: var(--mono); font-size: 11.5px; background: var(--bg); padding: 0 4px; border-radius: 3px; border: 1px solid var(--line); }\n+.md-code, .md-raw { font: 12px/1.45 var(--mono); background: var(--bg); border: 1px solid var(--line); border-radius: 6px; padding: 6px 8px; overflow: auto; margin: 6px 0; white-space: pre; }\n+.md-raw { white-space: pre-wrap; }\n+.md-table { border-collapse: collapse; margin: 6px 0; }\n+.md-table th, .md-table td { border: 1px solid var(--line); padding: 2px 8px; text-align: left; }\n+.md-table th { background: var(--panel); }\n+.md-dead { text-decoration: underline dotted; cursor: help; }\n+.md-bar { text-align: right; margin-top: 4px; }\n+.md-toggle { font-size: 11px; }\n+#detail.wrap .md-code { white-space: pre-wrap; overflow-wrap: anywhere; }\n .excerpt.broken { border-left-color: var(--risk); }\n details > summary { cursor: pointer; padding: 2px 0; }\n .commit { display: grid; grid-template-columns: 62px 1fr; gap: 2px 8px; padding: 4px 0; border-bottom: 1px dashed var(--line); }",
           "diffOmitted": 0
         },
@@ -2860,7 +2860,7 @@
           "author": "Michał Patkaniowski",
           "subject": "feat(viewer): dependency-free syntax highlighting for source and diffs (js/ts, php, python, c-like, json, css, html/twig, yaml/sh)",
           "inFeature": true,
-          "pushed": null,
+          "pushed": true,
           "diff": "@@ -5,6 +5,7 @@\n   --q: #7a4cd8; --risk: #d64545; --ok: #1f9d55; --warn: #c98a00;\n   --shadow: 0 1px 2px rgba(20, 30, 50, .08), 0 4px 14px rgba(20, 30, 50, .06);\n   --detail-w: 380px;\n+  --tk-k: #cf222e; --tk-s: #0a3069; --tk-c: #5b6572; --tk-n: #0550ae; --tk-f: #8250df; --tk-t: #953800; --tk-v: #0550ae; --tk-a: #116329;\n   --font: system-ui, -apple-system, \"Segoe UI\", Roboto, sans-serif;\n   --mono: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;\n }\n@@ -15,6 +16,7 @@\n     --new: #3fb97a; --modified: #e0a526; --deleted: #f06a6a; --untouched: #8793a3; --unbuilt: #8793a3;\n     --q: #a98bff; --risk: #f06a6a; --ok: #3fb97a; --warn: #e0a526;\n     --shadow: 0 1px 2px rgba(0, 0, 0, .4), 0 4px 14px rgba(0, 0, 0, .3);\n+    --tk-k: #ff7b72; --tk-s: #a5d6ff; --tk-c: #8b949e; --tk-n: #79c0ff; --tk-f: #d2a8ff; --tk-t: #ffa657; --tk-v: #79c0ff; --tk-a: #7ee787;\n   }\n }\n :root[data-theme=\"dark\"] {\n@@ -23,6 +25,7 @@\n   --new: #3fb97a; --modified: #e0a526; --deleted: #f06a6a; --untouched: #8793a3; --unbuilt: #8793a3;\n   --q: #a98bff; --risk: #f06a6a; --ok: #3fb97a; --warn: #e0a526;\n   --shadow: 0 1px 2px rgba(0, 0, 0, .4), 0 4px 14px rgba(0, 0, 0, .3);\n+  --tk-k: #ff7b72; --tk-s: #a5d6ff; --tk-c: #8b949e; --tk-n: #79c0ff; --tk-f: #d2a8ff; --tk-t: #ffa657; --tk-v: #79c0ff; --tk-a: #7ee787;\n }\n \n * { box-sizing: border-box; }\n@@ -203,6 +206,14 @@ body.dragging iframe { pointer-events: none; }\n .cl .mark { width: 6px; flex: none; margin-right: 8px; padding: 0; border: 0; background: transparent; }\n .cl .mark.feat { background: var(--accent); cursor: pointer; }\n .cl .tx { white-space: pre; padding-right: 12px; }\n+.tk-k { color: var(--tk-k); }\n+.tk-s { color: var(--tk-s); }\n+.tk-c { color: var(--tk-c); font-style: italic; }\n+.tk-n { color: var(--tk-n); }\n+.tk-f { color: var(--tk-f); }\n+.tk-t { color: var(--tk-t); }\n+.tk-v { color: var(--tk-v); }\n+.tk-a { color: var(--tk-a); }\n .legend-mark { display: inline-block; width: 6px; height: 12px; background: var(--accent); vertical-align: -2px; border-radius: 1px; }\n \n details.hist { border-bottom: 1px dashed var(--line); padding: 4px 0; }",
           "diffOmitted": 0
         },
@@ -2871,7 +2871,7 @@
           "author": "Michał Patkaniowski",
           "subject": "feat(viewer): resize the detail panel by dragging a splitter (remembered, keyboard, double-click reset) and wrap-lines toggle; drop the widen button",
           "inFeature": true,
-          "pushed": null,
+          "pushed": true,
           "diff": "@@ -4,6 +4,7 @@\n   --new: #1f9d55; --modified: #c98a00; --deleted: #d64545; --untouched: #8793a3; --unbuilt: #8793a3;\n   --q: #7a4cd8; --risk: #d64545; --ok: #1f9d55; --warn: #c98a00;\n   --shadow: 0 1px 2px rgba(20, 30, 50, .08), 0 4px 14px rgba(20, 30, 50, .06);\n+  --detail-w: 380px;\n   --font: system-ui, -apple-system, \"Segoe UI\", Roboto, sans-serif;\n   --mono: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;\n }\n@@ -33,9 +34,9 @@ code, .mono { font-family: var(--mono); font-size: 12px; }\n \n #app {\n   display: grid; height: 100vh;\n-  grid-template-columns: 320px minmax(0, 1fr) 380px;\n+  grid-template-columns: 320px minmax(0, 1fr) 7px var(--detail-w);\n   grid-template-rows: auto minmax(0, 1fr);\n-  grid-template-areas: \"top top top\" \"side stage detail\";\n+  grid-template-areas: \"top top top top\" \"side stage split detail\";\n }\n \n #top { grid-area: top; display: flex; align-items: center; gap: 16px; padding: 10px 16px; background: var(--panel); border-bottom: 1px solid var(--line); }\n@@ -157,20 +158,32 @@ details > summary { cursor: pointer; padding: 2px 0; }\n \n @media (max-width: 1100px) {\n   #app { grid-template-columns: 280px minmax(0, 1fr); grid-template-areas: \"top top\" \"side stage\"; }\n-  #app #detail { position: fixed; right: 0; top: 0; bottom: 0; width: min(380px, 92vw); z-index: 5; box-shadow: var(--shadow); }\n-  #app #detail { display: none; }\n+  #app #detail { position: fixed; right: 0; top: 0; bottom: 0; width: min(var(--detail-w), 96vw); z-index: 5; box-shadow: var(--shadow); }\n+  #app #detail, #app #splitter { display: none; }\n   #app.has-sel #detail { display: block; }\n+  #app.has-sel #splitter { display: block; position: fixed; top: 0; bottom: 0; right: min(var(--detail-w), 96vw); margin-right: -3px; z-index: 6; }\n }\n @media (max-width: 720px) {\n   #app { grid-template-columns: minmax(0, 1fr); grid-template-rows: auto auto minmax(0, 1fr); grid-template-areas: \"top\" \"side\" \"stage\"; height: auto; min-height: 100vh; }\n   #side { max-height: 40vh; border-right: 0; border-bottom: 1px solid var(--line); }\n   #stage { min-height: 70vh; }\n   .counts { display: none; }\n+  #app.has-sel #splitter { display: none; }\n+  #app #detail { width: 100vw; }\n }\n .close { float: right; margin: -4px -4px 0 8px; }\n-.wide-btn { margin-right: 4px; }\n-#app.wide { grid-template-columns: 300px minmax(0, 1fr) min(900px, 58vw); }\n-@media (max-width: 1100px) { #app.wide #detail { width: min(900px, 96vw); } }\n+.wrap-btn { float: right; margin: -2px 6px 0 0; }\n+\n+#splitter { grid-area: split; cursor: col-resize; background: var(--line); width: 7px; position: relative; touch-action: none; outline: none; }\n+#splitter::after { content: \"\"; position: absolute; left: 2px; top: 50%; height: 36px; width: 3px; margin-top: -18px; border-radius: 2px; background: var(--muted); opacity: .5; }\n+#splitter:hover, #splitter:focus-visible, body.dragging #splitter { background: var(--accent); }\n+#splitter:hover::after, #splitter:focus-visible::after, body.dragging #splitter::after { background: #fff; opacity: .9; }\n+body.dragging { cursor: col-resize; user-select: none; }\n+body.dragging iframe { pointer-events: none; }\n+\n+#detail.wrap .dl, #detail.wrap .cl .tx { white-space: pre-wrap; overflow-wrap: anywhere; min-width: 0; }\n+#detail.wrap .cl { min-width: 0; }\n+#detail.wrap .diff, #detail.wrap .code { overflow-x: hidden; }\n \n .dtabs { display: flex; gap: 2px; border-bottom: 1px solid var(--line); margin: 12px 0 4px; }\n .dtabs button { border: 0; background: none; padding: 7px 12px; color: var(--muted); border-bottom: 2px solid transparent; }",
           "diffOmitted": 0
         },
@@ -2882,7 +2882,7 @@
           "author": "Michał Patkaniowski",
           "subject": "feat(viewer): code view with feature-line attribution, scoped history diffs, commit view, Commits tab, local-only label, wide panel",
           "inFeature": true,
-          "pushed": null,
+          "pushed": true,
           "diff": "@@ -52,8 +52,8 @@ h1 { margin: 0; font-size: 16px; font-weight: 650; white-space: nowrap; overflow\n .icon-btn:hover { background: var(--panel2); }\n \n #side { grid-area: side; background: var(--panel); border-right: 1px solid var(--line); display: flex; flex-direction: column; min-height: 0; }\n-#tabs { display: flex; border-bottom: 1px solid var(--line); }\n-#tabs button { flex: 1; padding: 9px 4px; border: 0; border-bottom: 2px solid transparent; background: none; color: var(--muted); font-size: 12px; }\n+#tabs { display: flex; border-bottom: 1px solid var(--line); overflow-x: auto; }\n+#tabs button { flex: 1 0 auto; padding: 9px 9px; border: 0; border-bottom: 2px solid transparent; background: none; color: var(--muted); font-size: 12px; }\n #tabs button[aria-selected=\"true\"] { color: var(--text); border-bottom-color: var(--accent); font-weight: 600; }\n #tabs .n { margin-left: 3px; color: var(--muted); font-weight: 400; }\n #tabpanel { overflow: auto; padding: 10px; min-height: 0; flex: 1; }\n@@ -168,4 +168,32 @@ details > summary { cursor: pointer; padding: 2px 0; }\n   .counts { display: none; }\n }\n .close { float: right; margin: -4px -4px 0 8px; }\n+.wide-btn { margin-right: 4px; }\n+#app.wide { grid-template-columns: 300px minmax(0, 1fr) min(900px, 58vw); }\n+@media (max-width: 1100px) { #app.wide #detail { width: min(900px, 96vw); } }\n+\n+.dtabs { display: flex; gap: 2px; border-bottom: 1px solid var(--line); margin: 12px 0 4px; }\n+.dtabs button { border: 0; background: none; padding: 7px 12px; color: var(--muted); border-bottom: 2px solid transparent; }\n+.dtabs button[aria-selected=\"true\"] { color: var(--text); border-bottom-color: var(--accent); font-weight: 600; }\n+\n+.diff { border: 1px solid var(--line); border-radius: 6px; overflow: auto; max-height: 460px; background: var(--bg); margin: 6px 0; font: 12px/1.45 var(--mono); }\n+.dl { white-space: pre; padding: 0 8px; min-width: max-content; }\n+.dl.add { background: color-mix(in srgb, var(--new) 16%, transparent); }\n+.dl.del { background: color-mix(in srgb, var(--deleted) 16%, transparent); }\n+.dl.hunk { color: var(--accent); background: var(--panel2); }\n+.dl.more { color: var(--muted); font-style: italic; }\n+\n+.code { border: 1px solid var(--line); border-radius: 6px; overflow: auto; max-height: 560px; background: var(--bg); margin: 6px 0; font: 12px/1.5 var(--mono); }\n+.cl { display: flex; min-width: max-content; }\n+.cl.feat { background: color-mix(in srgb, var(--accent) 9%, transparent); }\n+.cl .ln { width: 44px; text-align: right; padding-right: 8px; color: var(--muted); user-select: none; flex: none; }\n+.cl .mark { width: 6px; flex: none; margin-right: 8px; padding: 0; border: 0; background: transparent; }\n+.cl .mark.feat { background: var(--accent); cursor: pointer; }\n+.cl .tx { white-space: pre; padding-right: 12px; }\n+.legend-mark { display: inline-block; width: 6px; height: 12px; background: var(--accent); vertical-align: -2px; border-radius: 1px; }\n+\n+details.hist { border-bottom: 1px dashed var(--line); padding: 4px 0; }\n+details.hist.other { opacity: .72; }\n+details.hist summary .sha { font-family: var(--mono); font-size: 12px; color: var(--muted); }\n+\n @media (prefers-reduced-motion: reduce) { * { transition: none !important; } }",
           "diffOmitted": 0
         },
@@ -2893,7 +2893,7 @@
           "author": "Michał Patkaniowski",
           "subject": "feat: single-file HTML viewer - swimlane graph, questions, risks, spec, flows, drift",
           "inFeature": false,
-          "pushed": null,
+          "pushed": true,
           "diff": "@@ -0,0 +1,171 @@\n+:root {\n+  --bg: #f6f7f9; --panel: #ffffff; --panel2: #f0f2f5; --line: #d8dde3; --text: #1b2330; --muted: #5d6b7c;\n+  --accent: #2f6fed; --accent-soft: #e4edff;\n+  --new: #1f9d55; --modified: #c98a00; --deleted: #d64545; --untouched: #8793a3; --unbuilt: #8793a3;\n+  --q: #7a4cd8; --risk: #d64545; --ok: #1f9d55; --warn: #c98a00;\n+  --shadow: 0 1px 2px rgba(20, 30, 50, .08), 0 4px 14px rgba(20, 30, 50, .06);\n+  --font: system-ui, -apple-system, \"Segoe UI\", Roboto, sans-serif;\n+  --mono: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;\n+}\n+@media (prefers-color-scheme: dark) {\n+  :root:not([data-theme=\"light\"]) {\n+    --bg: #0f141b; --panel: #161c25; --panel2: #1c2430; --line: #2a3441; --text: #e5eaf1; --muted: #93a1b3;\n+    --accent: #6b9bff; --accent-soft: #1d2b4a;\n+    --new: #3fb97a; --modified: #e0a526; --deleted: #f06a6a; --untouched: #8793a3; --unbuilt: #8793a3;\n+    --q: #a98bff; --risk: #f06a6a; --ok: #3fb97a; --warn: #e0a526;\n+    --shadow: 0 1px 2px rgba(0, 0, 0, .4), 0 4px 14px rgba(0, 0, 0, .3);\n+  }\n+}\n+:root[data-theme=\"dark\"] {\n+  --bg: #0f141b; --panel: #161c25; --panel2: #1c2430; --line: #2a3441; --text: #e5eaf1; --muted: #93a1b3;\n+  --accent: #6b9bff; --accent-soft: #1d2b4a;\n+  --new: #3fb97a; --modified: #e0a526; --deleted: #f06a6a; --untouched: #8793a3; --unbuilt: #8793a3;\n+  --q: #a98bff; --risk: #f06a6a; --ok: #3fb97a; --warn: #e0a526;\n+  --shadow: 0 1px 2px rgba(0, 0, 0, .4), 0 4px 14px rgba(0, 0, 0, .3);\n+}\n+\n+* { box-sizing: border-box; }\n+html, body { height: 100%; margin: 0; }\n+body { background: var(--bg); color: var(--text); font: 13px/1.45 var(--font); }\n+button, input { font: inherit; color: inherit; }\n+button { cursor: pointer; }\n+code, .mono { font-family: var(--mono); font-size: 12px; }\n+\n+#app {\n+  display: grid; height: 100vh;\n+  grid-template-columns: 320px minmax(0, 1fr) 380px;\n+  grid-template-rows: auto minmax(0, 1fr);\n+  grid-template-areas: \"top top top\" \"side stage detail\";\n+}\n+\n+#top { grid-area: top; display: flex; align-items: center; gap: 16px; padding: 10px 16px; background: var(--panel); border-bottom: 1px solid var(--line); }\n+.brand { display: flex; align-items: center; gap: 12px; min-width: 0; flex: 1 1 auto; }\n+.logo { font-size: 22px; color: var(--accent); }\n+.titles { min-width: 0; }\n+h1 { margin: 0; font-size: 16px; font-weight: 650; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }\n+.meta { color: var(--muted); font-size: 12px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }\n+.counts { display: flex; gap: 8px; flex-wrap: wrap; justify-content: flex-end; }\n+.pill { display: inline-flex; align-items: center; gap: 5px; padding: 2px 8px; border-radius: 999px; border: 1px solid var(--line); background: var(--panel2); font-size: 12px; white-space: nowrap; }\n+.pill b { font-weight: 650; }\n+.dot { width: 8px; height: 8px; border-radius: 50%; display: inline-block; flex: none; }\n+.icon-btn { width: 30px; height: 28px; border: 1px solid var(--line); border-radius: 6px; background: var(--panel); }\n+.icon-btn:hover { background: var(--panel2); }\n+\n+#side { grid-area: side; background: var(--panel); border-right: 1px solid var(--line); display: flex; flex-direction: column; min-height: 0; }\n+#tabs { display: flex; border-bottom: 1px solid var(--line); }\n+#tabs button { flex: 1; padding: 9px 4px; border: 0; border-bottom: 2px solid transparent; background: none; color: var(--muted); font-size: 12px; }\n+#tabs button[aria-selected=\"true\"] { color: var(--text); border-bottom-color: var(--accent); font-weight: 600; }\n+#tabs .n { margin-left: 3px; color: var(--muted); font-weight: 400; }\n+#tabpanel { overflow: auto; padding: 10px; min-height: 0; flex: 1; }\n+\n+.card { border: 1px solid var(--line); border-radius: 8px; background: var(--panel); padding: 8px 10px; margin-bottom: 8px; cursor: pointer; text-align: left; width: 100%; display: block; }\n+.card:hover { border-color: var(--accent); }\n+.card[aria-current=\"true\"] { border-color: var(--accent); background: var(--accent-soft); }\n+.card .row { display: flex; gap: 6px; align-items: baseline; }\n+.card .id { font-family: var(--mono); font-size: 11px; color: var(--muted); }\n+.card .txt { margin-top: 3px; }\n+.sect { margin: 14px 2px 6px; font-size: 11px; letter-spacing: .06em; text-transform: uppercase; color: var(--muted); }\n+.sect:first-child { margin-top: 2px; }\n+.empty { color: var(--muted); padding: 8px 2px; }\n+\n+.tag { display: inline-block; padding: 0 6px; border-radius: 4px; font-size: 11px; line-height: 18px; border: 1px solid var(--line); background: var(--panel2); color: var(--muted); white-space: nowrap; }\n+.tag.open { color: var(--q); border-color: var(--q); }\n+.tag.resolved, .tag.mitigated, .tag.ok { color: var(--ok); border-color: var(--ok); }\n+.tag.deferred, .tag.accepted { color: var(--muted); }\n+.tag.high, .tag.bad { color: var(--risk); border-color: var(--risk); }\n+.tag.medium, .tag.warn { color: var(--warn); border-color: var(--warn); }\n+.tag.low { color: var(--muted); }\n+\n+#stage { grid-area: stage; display: flex; flex-direction: column; min-width: 0; min-height: 0; position: relative; }\n+#toolbar { display: flex; align-items: center; gap: 10px; padding: 8px 12px; border-bottom: 1px solid var(--line); background: var(--panel); flex-wrap: wrap; }\n+#search { width: 240px; max-width: 100%; padding: 5px 9px; border: 1px solid var(--line); border-radius: 6px; background: var(--bg); }\n+.chips { display: flex; gap: 6px; flex-wrap: wrap; }\n+.chip { border: 1px solid var(--line); background: var(--panel); border-radius: 999px; padding: 2px 9px; font-size: 12px; display: inline-flex; align-items: center; gap: 5px; }\n+.chip[aria-pressed=\"false\"] { opacity: .45; }\n+.toggle { color: var(--muted); display: inline-flex; gap: 5px; align-items: center; }\n+.spacer { flex: 1; }\n+.zoom { display: flex; gap: 4px; }\n+\n+#legend { display: flex; gap: 6px 12px; flex-wrap: wrap; padding: 6px 12px; border-bottom: 1px solid var(--line); background: var(--panel2); font-size: 12px; color: var(--muted); }\n+#legend label { display: inline-flex; align-items: center; gap: 5px; cursor: pointer; }\n+#legend .swatch { width: 14px; height: 3px; border-radius: 2px; display: inline-block; }\n+\n+#canvas { flex: 1; overflow: auto; min-height: 0; background:\n+  radial-gradient(circle at 1px 1px, var(--line) 1px, transparent 0) 0 0 / 22px 22px; }\n+#graph { display: block; transform-origin: 0 0; }\n+\n+.lane-title { font-size: 11px; letter-spacing: .06em; text-transform: uppercase; fill: var(--muted); font-weight: 600; }\n+.lane-bg { fill: var(--panel); opacity: .55; stroke: var(--line); }\n+.edge { fill: none; stroke-width: 1.4; opacity: .38; transition: opacity .12s; }\n+.edge.planned { stroke-dasharray: 5 4; }\n+.edge.hl { opacity: .95; stroke-width: 2; }\n+.edge.dim { opacity: .08; }\n+.edge.off { display: none; }\n+\n+.node { cursor: pointer; outline: none; }\n+.node .box { fill: var(--panel); stroke: var(--line); stroke-width: 1; }\n+.node:hover .box, .node:focus-visible .box { stroke: var(--accent); }\n+.node.sel .box { stroke: var(--accent); stroke-width: 2.5; }\n+.node.ring .box { stroke: var(--q); stroke-width: 2.5; }\n+.node.dim { opacity: .22; }\n+.node.unbuilt .box { stroke-dasharray: 5 4; fill: var(--panel2); }\n+.node .stripe { stroke: none; }\n+.node .name { font-size: 13.5px; font-weight: 600; fill: var(--text); }\n+.node .sub { font-size: 11px; fill: var(--muted); }\n+.node .glyph { font-size: 12px; fill: var(--muted); }\n+.node .badge-bg { stroke: none; }\n+.node .badge-tx { font-size: 10px; font-weight: 700; fill: #fff; }\n+.node .drift { font-size: 10.5px; font-weight: 600; }\n+.node .step { fill: var(--accent); stroke: var(--panel); stroke-width: 2; }\n+.node .step-tx { font-size: 10px; font-weight: 700; fill: #fff; }\n+\n+#flowbar { display: flex; align-items: center; gap: 10px; padding: 8px 12px; border-top: 1px solid var(--line); background: var(--panel); }\n+#flowbar[hidden] { display: none; }\n+#flowbar .stepinfo { flex: 1; min-width: 0; }\n+#flowbar .stepinfo .t { font-weight: 600; }\n+#flowbar button { border: 1px solid var(--line); background: var(--panel); border-radius: 6px; padding: 4px 10px; }\n+#flowbar button:disabled { opacity: .4; cursor: default; }\n+\n+#detail { grid-area: detail; background: var(--panel); border-left: 1px solid var(--line); overflow: auto; padding: 14px; min-height: 0; }\n+#detail h2 { margin: 0 0 4px; font-size: 15px; }\n+#detail h3 { margin: 16px 0 6px; font-size: 11px; letter-spacing: .06em; text-transform: uppercase; color: var(--muted); font-weight: 600; }\n+#detail .lede { color: var(--muted); margin: 4px 0 8px; }\n+#detail .path { font-family: var(--mono); font-size: 12px; word-break: break-all; }\n+#detail a { color: var(--accent); }\n+.kv { display: grid; grid-template-columns: 88px 1fr; gap: 3px 10px; margin: 6px 0; }\n+.kv dt { color: var(--muted); }\n+.kv dd { margin: 0; }\n+.chiprow { display: flex; flex-wrap: wrap; gap: 5px; }\n+.link { border: 1px solid var(--line); background: var(--panel2); border-radius: 5px; padding: 1px 7px; font-size: 12px; }\n+.link:hover { border-color: var(--accent); }\n+.link.q { border-color: var(--q); color: var(--q); }\n+.link.r { border-color: var(--risk); color: var(--risk); }\n+.excerpt { border-left: 3px solid var(--line); margin: 4px 0 8px; padding: 4px 10px; background: var(--panel2); border-radius: 0 6px 6px 0; max-height: 220px; overflow: auto; white-space: pre-wrap; font-size: 12px; }\n+.excerpt.stale { border-left-color: var(--warn); }\n+.excerpt.broken { border-left-color: var(--risk); }\n+details > summary { cursor: pointer; padding: 2px 0; }\n+.commit { display: grid; grid-template-columns: 62px 1fr; gap: 2px 8px; padding: 4px 0; border-bottom: 1px dashed var(--line); }\n+.commit.other { opacity: .55; }\n+.commit .sha { font-family: var(--mono); font-size: 12px; }\n+.commit .sub { color: var(--muted); font-size: 12px; grid-column: 2; }\n+.edgeline { display: flex; gap: 6px; align-items: baseline; padding: 2px 0; flex-wrap: wrap; }\n+.edgetype { font-family: var(--mono); font-size: 11px; padding: 0 5px; border-radius: 3px; color: #fff; }\n+.note { color: var(--muted); font-size: 12px; }\n+.hint { color: var(--muted); padding: 18px 4px; }\n+.hint h2 { color: var(--text); }\n+.hint ul { padding-left: 18px; }\n+\n+@media (max-width: 1100px) {\n+  #app { grid-template-columns: 280px minmax(0, 1fr); grid-template-areas: \"top top\" \"side stage\"; }",
           "diffOmitted": 12
         }
@@ -3162,7 +3162,7 @@
             "date": "2026-12-10T15:25:08+01:00",
             "author": "Michał Patkaniowski",
             "inFeature": false,
-            "pushed": null
+            "pushed": true
           },
           {
             "sha": "5ab5b90f678132a27368fcc3b1d9c891498922d8",
@@ -3171,7 +3171,7 @@
             "date": "2026-12-10T15:51:46+01:00",
             "author": "Michał Patkaniowski",
             "inFeature": true,
-            "pushed": null
+            "pushed": true
           },
           {
             "sha": "562787a681e7c11ebe888916a632399acbf116f0",
@@ -3180,7 +3180,7 @@
             "date": "2026-12-10T15:55:23+01:00",
             "author": "Michał Patkaniowski",
             "inFeature": true,
-            "pushed": null
+            "pushed": true
           },
           {
             "sha": "dd69f500de5f12dff108fa87913d2a5245b3105f",
@@ -3189,7 +3189,7 @@
             "date": "2026-12-10T15:29:22+01:00",
             "author": "Michał Patkaniowski",
             "inFeature": true,
-            "pushed": null
+            "pushed": true
           },
           {
             "sha": "f4b279f34d73e359636532581efc25fb2b8c23f3",
@@ -3198,7 +3198,7 @@
             "date": "2026-12-10T16:18:13+01:00",
             "author": "Michał Patkaniowski",
             "inFeature": true,
-            "pushed": null
+            "pushed": true
           }
         ]
       },
@@ -3229,7 +3229,7 @@
           "author": "Michał Patkaniowski",
           "subject": "feat(viewer): render spec excerpts as formatted markdown (safe tree-to-DOM, restricted links) and source references as highlighted code",
           "inFeature": true,
-          "pushed": null,
+          "pushed": true,
           "diff": "@@ -16,14 +16,16 @@\n export function renderHtml(model, { title } = {}) {\n   const dir = path.join(ROOT, \"viewer\");\n   const html = fs.readFileSync(path.join(dir, \"viewer.html\"), \"utf8\");\n   const css = fs.readFileSync(path.join(dir, \"viewer.css\"), \"utf8\");\n   const js = fs.readFileSync(path.join(dir, \"viewer.js\"), \"utf8\");\n   const hl = fs.readFileSync(path.join(dir, \"highlight.cjs\"), \"utf8\");\n+  const md = fs.readFileSync(path.join(dir, \"markdown.cjs\"), \"utf8\");\n   // function replacers: the inlined text may contain \"$&\" sequences that String.replace would interpret\n   return html\n     .replace(\"/*__CSS__*/\", () => css)\n     .replace(\"/*__HL__*/\", () => hl)\n+    .replace(\"/*__MD__*/\", () => md)\n     .replace(\"/*__JS__*/\", () => js)\n     .replace(\"/*__MODEL__*/null\", () => scriptSafeJson(model))\n     .replace(\"<!--__TITLE__-->\", () => escapeHtml(title ?? model.feature.title ?? \"codematrix\"));\n }",
           "diffOmitted": 0
         },
@@ -3240,7 +3240,7 @@
           "author": "Michał Patkaniowski",
           "subject": "feat(viewer): dependency-free syntax highlighting for source and diffs (js/ts, php, python, c-like, json, css, html/twig, yaml/sh)",
           "inFeature": true,
-          "pushed": null,
+          "pushed": true,
           "diff": "@@ -16,12 +16,14 @@\n export function renderHtml(model, { title } = {}) {\n   const dir = path.join(ROOT, \"viewer\");\n   const html = fs.readFileSync(path.join(dir, \"viewer.html\"), \"utf8\");\n   const css = fs.readFileSync(path.join(dir, \"viewer.css\"), \"utf8\");\n   const js = fs.readFileSync(path.join(dir, \"viewer.js\"), \"utf8\");\n+  const hl = fs.readFileSync(path.join(dir, \"highlight.cjs\"), \"utf8\");\n   // function replacers: the inlined text may contain \"$&\" sequences that String.replace would interpret\n   return html\n     .replace(\"/*__CSS__*/\", () => css)\n+    .replace(\"/*__HL__*/\", () => hl)\n     .replace(\"/*__JS__*/\", () => js)\n     .replace(\"/*__MODEL__*/null\", () => scriptSafeJson(model))\n     .replace(\"<!--__TITLE__-->\", () => escapeHtml(title ?? model.feature.title ?? \"codematrix\"));\n }",
           "diffOmitted": 0
         },
@@ -3251,7 +3251,7 @@
           "author": "Michał Patkaniowski",
           "subject": "feat: model, validation and CLI (validate, refresh, pin, build, all)",
           "inFeature": false,
-          "pushed": null,
+          "pushed": true,
           "diff": "@@ -0,0 +16,12 @@\n+export function renderHtml(model, { title } = {}) {\n+  const dir = path.join(ROOT, \"viewer\");\n+  const html = fs.readFileSync(path.join(dir, \"viewer.html\"), \"utf8\");\n+  const css = fs.readFileSync(path.join(dir, \"viewer.css\"), \"utf8\");\n+  const js = fs.readFileSync(path.join(dir, \"viewer.js\"), \"utf8\");\n+  // function replacers: the inlined text may contain \"$&\" sequences that String.replace would interpret\n+  return html\n+    .replace(\"/*__CSS__*/\", () => css)\n+    .replace(\"/*__JS__*/\", () => js)\n+    .replace(\"/*__MODEL__*/null\", () => scriptSafeJson(model))\n+    .replace(\"<!--__TITLE__-->\", () => escapeHtml(title ?? model.feature.title ?? \"codematrix\"));\n+}",
           "diffOmitted": 0
         }
@@ -3306,7 +3306,7 @@
             "date": "2026-12-10T15:25:07+01:00",
             "author": "Michał Patkaniowski",
             "inFeature": false,
-            "pushed": null
+            "pushed": true
           },
           {
             "sha": "562787a681e7c11ebe888916a632399acbf116f0",
@@ -3315,7 +3315,7 @@
             "date": "2026-12-10T15:55:23+01:00",
             "author": "Michał Patkaniowski",
             "inFeature": true,
-            "pushed": null
+            "pushed": true
           },
           {
             "sha": "f4b279f34d73e359636532581efc25fb2b8c23f3",
@@ -3324,7 +3324,7 @@
             "date": "2026-12-10T16:18:13+01:00",
             "author": "Michał Patkaniowski",
             "inFeature": true,
-            "pushed": null
+            "pushed": true
           }
         ]
       },
@@ -3348,7 +3348,7 @@
           "author": "Michał Patkaniowski",
           "subject": "feat(viewer): render spec excerpts as formatted markdown (safe tree-to-DOM, restricted links) and source references as highlighted code",
           "inFeature": true,
-          "pushed": null,
+          "pushed": true,
           "diff": "@@ -54,6 +54,9 @@ const MODEL = /*__MODEL__*/null;\n /*__HL__*/\n </script>\n <script>\n+/*__MD__*/\n+</script>\n+<script>\n /*__JS__*/\n </script>\n </body>",
           "diffOmitted": 0
         },
@@ -3359,7 +3359,7 @@
           "author": "Michał Patkaniowski",
           "subject": "feat(viewer): dependency-free syntax highlighting for source and diffs (js/ts, php, python, c-like, json, css, html/twig, yaml/sh)",
           "inFeature": true,
-          "pushed": null,
+          "pushed": true,
           "diff": "@@ -51,6 +51,9 @@\n const MODEL = /*__MODEL__*/null;\n </script>\n <script>\n+/*__HL__*/\n+</script>\n+<script>\n /*__JS__*/\n </script>\n </body>",
           "diffOmitted": 0
         },
@@ -3370,7 +3370,7 @@
           "author": "Michał Patkaniowski",
           "subject": "feat(viewer): resize the detail panel by dragging a splitter (remembered, keyboard, double-click reset) and wrap-lines toggle; drop the widen button",
           "inFeature": true,
-          "pushed": null,
+          "pushed": true,
           "diff": "@@ -44,6 +44,7 @@\n     <div id=\"flowbar\" hidden></div>\n   </main>\n \n+  <div id=\"splitter\" role=\"separator\" aria-orientation=\"vertical\" aria-label=\"Resize the details panel\" aria-valuemin=\"300\" tabindex=\"0\" title=\"Drag to resize · double-click to reset · arrow keys when focused\"></div>\n   <aside id=\"detail\" aria-live=\"polite\"></aside>\n </div>\n <script>",
           "diffOmitted": 0
         },
@@ -3381,7 +3381,7 @@
           "author": "Michał Patkaniowski",
           "subject": "feat: single-file HTML viewer - swimlane graph, questions, risks, spec, flows, drift",
           "inFeature": false,
-          "pushed": null,
+          "pushed": true,
           "diff": "@@ -0,0 +1,56 @@\n+<!doctype html>\n+<html lang=\"en\">\n+<head>\n+<meta charset=\"utf-8\">\n+<meta name=\"viewport\" content=\"width=device-width, initial-scale=1\">\n+<title><!--__TITLE__--></title>\n+<style>\n+/*__CSS__*/\n+</style>\n+</head>\n+<body>\n+<div id=\"app\">\n+  <header id=\"top\">\n+    <div class=\"brand\">\n+      <span class=\"logo\" aria-hidden=\"true\">◈</span>\n+      <div class=\"titles\">\n+        <h1 id=\"title\"></h1>\n+        <div id=\"meta\" class=\"meta\"></div>\n+      </div>\n+    </div>\n+    <div id=\"counts\" class=\"counts\"></div>\n+    <button id=\"theme\" class=\"icon-btn\" title=\"Toggle light/dark\" aria-label=\"Toggle light/dark\">◐</button>\n+  </header>\n+\n+  <aside id=\"side\">\n+    <nav id=\"tabs\" role=\"tablist\"></nav>\n+    <div id=\"tabpanel\" role=\"tabpanel\"></div>\n+  </aside>\n+\n+  <main id=\"stage\">\n+    <div id=\"toolbar\">\n+      <input id=\"search\" type=\"search\" placeholder=\"Find component, path, symbol…\" aria-label=\"Find component\">\n+      <div id=\"statusChips\" class=\"chips\"></div>\n+      <label class=\"toggle\"><input id=\"onlyOpen\" type=\"checkbox\"> open questions only</label>\n+      <span class=\"spacer\"></span>\n+      <div class=\"zoom\">\n+        <button id=\"zoomOut\" class=\"icon-btn\" aria-label=\"Zoom out\">−</button>\n+        <button id=\"zoomFit\" class=\"icon-btn\" aria-label=\"Fit to screen\">⤢</button>\n+        <button id=\"zoomIn\" class=\"icon-btn\" aria-label=\"Zoom in\">+</button>\n+      </div>\n+    </div>\n+    <div id=\"legend\"></div>\n+    <div id=\"canvas\"><svg id=\"graph\" role=\"img\" aria-label=\"Component graph\"></svg></div>\n+    <div id=\"flowbar\" hidden></div>\n+  </main>\n+\n+  <aside id=\"detail\" aria-live=\"polite\"></aside>\n+</div>\n+<script>\n+const MODEL = /*__MODEL__*/null;\n+</script>\n+<script>\n+/*__JS__*/\n+</script>\n+</body>\n+</html>",
           "diffOmitted": 0
         }
@@ -3467,7 +3467,7 @@
             "date": "2026-12-10T15:25:08+01:00",
             "author": "Michał Patkaniowski",
             "inFeature": false,
-            "pushed": null
+            "pushed": true
           },
           {
             "sha": "5ab5b90f678132a27368fcc3b1d9c891498922d8",
@@ -3476,7 +3476,7 @@
             "date": "2026-12-10T15:51:46+01:00",
             "author": "Michał Patkaniowski",
             "inFeature": true,
-            "pushed": null
+            "pushed": true
           },
           {
             "sha": "562787a681e7c11ebe888916a632399acbf116f0",
@@ -3485,7 +3485,7 @@
             "date": "2026-12-10T15:55:23+01:00",
             "author": "Michał Patkaniowski",
             "inFeature": true,
-            "pushed": null
+            "pushed": true
           },
           {
             "sha": "f4b279f34d73e359636532581efc25fb2b8c23f3",
@@ -3494,7 +3494,7 @@
             "date": "2026-12-10T16:18:13+01:00",
             "author": "Michał Patkaniowski",
             "inFeature": true,
-            "pushed": null
+            "pushed": true
           }
         ]
       },
@@ -3521,7 +3521,7 @@
           "author": "Michał Patkaniowski",
           "subject": "feat(viewer): render spec excerpts as formatted markdown (safe tree-to-DOM, restricted links) and source references as highlighted code",
           "inFeature": true,
-          "pushed": null,
+          "pushed": true,
           "diff": "@@ -171,7 +171,7 @@ test(\"renderHtml: inlines the model and survives '$&' in the data\", () => {\n   const model = buildModel({ feature: { id: \"f\", title: \"T $& </script> x\" }, vocabulary: vocab, derived: null });\n   const html = renderHtml(model);\n   assert.ok(html.includes(\"const MODEL = {\"));\n-  assert.equal((html.match(/<\\/script>/g) || []).length, 3); // exactly the template's script blocks: model, highlighter, viewer\n+  assert.equal((html.match(/<\\/script>/g) || []).length, 4); // exactly the template's script blocks: model, highlighter, markdown, viewer\n   assert.ok(!html.includes(\"<\" + \"!--\"), \"no HTML comment opener may reach an inlined script\");\n   assert.ok(!html.includes(\"/*__MODEL__*/\"));\n });",
           "diffOmitted": 0
         },
@@ -3532,7 +3532,7 @@
           "author": "Michał Patkaniowski",
           "subject": "feat(viewer): dependency-free syntax highlighting for source and diffs (js/ts, php, python, c-like, json, css, html/twig, yaml/sh)",
           "inFeature": true,
-          "pushed": null,
+          "pushed": true,
           "diff": "@@ -171,7 +171,8 @@ test(\"renderHtml: inlines the model and survives '$&' in the data\", () => {\n   const model = buildModel({ feature: { id: \"f\", title: \"T $& </script> x\" }, vocabulary: vocab, derived: null });\n   const html = renderHtml(model);\n   assert.ok(html.includes(\"const MODEL = {\"));\n-  assert.equal((html.match(/<\\/script>/g) || []).length, 2); // exactly the two script blocks of the template\n+  assert.equal((html.match(/<\\/script>/g) || []).length, 3); // exactly the template's script blocks: model, highlighter, viewer\n+  assert.ok(!html.includes(\"<\" + \"!--\"), \"no HTML comment opener may reach an inlined script\");\n   assert.ok(!html.includes(\"/*__MODEL__*/\"));\n });",
           "diffOmitted": 0
         },
@@ -3543,7 +3543,7 @@
           "author": "Michał Patkaniowski",
           "subject": "test: local-only detection against a bare remote",
           "inFeature": true,
-          "pushed": null,
+          "pushed": true,
           "diff": "@@ -325,3 +325,26 @@ test(\"viewer.js is syntactically valid and references no removed helpers\", async\n   assert.ok(!js.includes(\"commitRows(\"));\n   assert.ok(!js.includes(\"isAbs(\"));\n });\n+\n+test(\"local-only detection: pushed commits are true, unpushed are false, and the diff is still embedded\", () => {\n+  const bare = tmp();\n+  git(bare, \"init\", \"--bare\", \"-q\");\n+  const repo = tmp();\n+  git(repo, \"init\", \"-q\");\n+  git(repo, \"remote\", \"add\", \"origin\", bare);\n+  fs.writeFileSync(path.join(repo, \"f.txt\"), \"one\\n\");\n+  git(repo, \"add\", \"-A\"); git(repo, \"commit\", \"-qm\", \"pushed commit\");\n+  const pushed = git(repo, \"rev-parse\", \"HEAD\");\n+  git(repo, \"push\", \"-q\", \"-u\", \"origin\", \"HEAD:refs/heads/main\");\n+  fs.writeFileSync(path.join(repo, \"f.txt\"), \"one\\ntwo\\n\");\n+  git(repo, \"add\", \"-A\"); git(repo, \"commit\", \"-qm\", \"local only commit\");\n+  const local = git(repo, \"rev-parse\", \"HEAD\");\n+\n+  const d = refreshFeature({ feature: { id: \"t\", title: \"T\", commits: { items: [{ sha: pushed }, { sha: local }] }, components: [{ id: \"f\", name: \"f\", path: \"f.txt\", planned: \"modified\" }] }, env: { repo, config: {} }, featureDir: repo });\n+  const bySha = Object.fromEntries(d.commits.map((c) => [c.sha, c]));\n+  assert.equal(d.repo.hasRemoteRefs, true);\n+  assert.equal(bySha[pushed].pushed, true);\n+  assert.equal(bySha[local].pushed, false);\n+  assert.match(bySha[local].patch[0].diff, /\\+two/); // unpushed work is readable in the tool\n+  assert.equal(d.components.f.history.find((h) => h.sha === local).pushed, false);\n+});",
           "diffOmitted": 0
         },
@@ -3554,7 +3554,7 @@
           "author": "Michał Patkaniowski",
           "subject": "feat(viewer): code view with feature-line attribution, scoped history diffs, commit view, Commits tab, local-only label, wide panel",
           "inFeature": true,
-          "pushed": null,
+          "pushed": true,
           "diff": "@@ -317,3 +317,11 @@ test(\"refreshFeature caps embedded diffs and says how much was cut\", () => {\n   assert.equal(f.diff.split(\"\\n\").length, 10);\n   assert.ok(f.omitted > 40);\n });\n+\n+test(\"viewer.js is syntactically valid and references no removed helpers\", async () => {\n+  const vm = await import(\"node:vm\");\n+  const js = fs.readFileSync(new URL(\"../viewer/viewer.js\", import.meta.url), \"utf8\");\n+  assert.doesNotThrow(() => new vm.Script(js));\n+  assert.ok(!js.includes(\"commitRows(\"));\n+  assert.ok(!js.includes(\"isAbs(\"));\n+});",
           "diffOmitted": 0
         },
@@ -3565,7 +3565,7 @@
           "author": "Michał Patkaniowski",
           "subject": "feat(refresh): embed commit diffs, component-scoped history diffs, source with blame, local-only detection",
           "inFeature": true,
-          "pushed": null,
+          "pushed": true,
           "diff": "@@ -237,3 +237,83 @@ test(\"loadVocabulary: repo vocabulary.json extends the default\", () => {\n   fs.writeFileSync(path.join(dir, \"vocabulary.json\"), JSON.stringify({ edgeTypes: [{ id: \"owns\", dimension: \"structure\" }] }));\n   assert.ok(loadVocabulary({ dir }).edgeTypes.some((t) => t.id === \"owns\"));\n });\n+\n+// ── embedded diffs, source and blame ─────────────────────────────────\n+import { capLines, splitPatchByFile, parseBlame, parseLogPatches } from \"../lib/diff.mjs\";\n+\n+test(\"splitPatchByFile: per-file diffs without headers, with counts\", () => {\n+  const patch = [\n+    \"diff --git a/a.txt b/a.txt\", \"index 111..222 100644\", \"--- a/a.txt\", \"+++ b/a.txt\", \"@@ -1,2 +1,2 @@\", \" same\", \"-old\", \"+new\",\n+    \"diff --git a/b.txt b/b.txt\", \"new file mode 100644\", \"--- /dev/null\", \"+++ b/b.txt\", \"@@ -0,0 +1,2 @@\", \"+one\", \"+two\",\n+  ].join(\"\\n\");\n+  const files = splitPatchByFile(patch);\n+  assert.deepEqual(files.map((f) => [f.path, f.add, f.del]), [[\"a.txt\", 1, 1], [\"b.txt\", 2, 0]]);\n+  assert.ok(files[0].diff.startsWith(\"@@ -1,2 +1,2 @@\"));\n+  assert.ok(!files[0].diff.includes(\"index 111\"));\n+});\n+\n+test(\"capLines reports omitted lines\", () => {\n+  assert.deepEqual(capLines(\"a\\nb\\nc\", 5), { text: \"a\\nb\\nc\", omitted: 0 });\n+  assert.deepEqual(capLines(\"a\\nb\\nc\\nd\", 2), { text: \"a\\nb\", omitted: 2 });\n+});\n+\n+test(\"parseBlame: one sha per line in order\", () => {\n+  const sha1 = \"a\".repeat(40), sha2 = \"b\".repeat(40);\n+  const out = [`${sha1} 1 1 2`, \"author x\", \"\\tline one\", `${sha1} 2 2`, \"\\tline two\", `${sha2} 9 3 1`, \"author y\", \"\\tline three\"].join(\"\\n\");\n+  assert.deepEqual(parseBlame(out).map((b) => [b.sha[0], b.line]), [[\"a\", 1], [\"a\", 2], [\"b\", 3]]);\n+});\n+\n+test(\"parseLogPatches: header line + scoped diff per record\", () => {\n+  const out = [\"\\x1eH1\\x1fx\", \"\", \"diff --git a/f b/f\", \"--- a/f\", \"+++ b/f\", \"@@ -1 +1 @@\", \"-a\", \"+b\", \"\\x1eH2\\x1fy\", \"\", \"diff --git a/f b/f\", \"--- a/f\", \"+++ b/f\", \"@@ -2 +2 @@\", \"-c\", \"+d\"].join(\"\\n\");\n+  const recs = parseLogPatches(out);\n+  assert.equal(recs.length, 2);\n+  assert.equal(recs[0].header, \"H1\\x1fx\");\n+  assert.match(recs[1].diff, /^@@ -2 \\+2 @@\\n-c\\n\\+d$/);\n+});\n+\n+test(\"refreshFeature embeds patches, scoped history diffs, source with blame; pushed is unknown without remotes\", () => {\n+  const repo = tmp();\n+  git(repo, \"init\", \"-q\");\n+  fs.writeFileSync(path.join(repo, \"a.ts\"), \"export function one() {\\n  return 1;\\n}\\n\\nexport function two() {\\n  return 2;\\n}\\n\");\n+  git(repo, \"add\", \"-A\"); git(repo, \"commit\", \"-qm\", \"baseline\");\n+  fs.writeFileSync(path.join(repo, \"a.ts\"), \"export function one() {\\n  return 1;\\n}\\n\\nexport function two() {\\n  return 22;\\n}\\n\");\n+  fs.writeFileSync(path.join(repo, \"secret.txt\"), \"do not embed\\n\");\n+  git(repo, \"add\", \"-A\"); git(repo, \"commit\", \"-qm\", \"change two\\n\\nbody text here\");\n+  const sha = git(repo, \"rev-parse\", \"HEAD\");\n+  const feature = {\n+    id: \"t\", title: \"T\", commits: { items: [{ sha }] },\n+    components: [{ id: \"two\", name: \"two\", path: \"a.ts\", symbol: \"two\", planned: \"modified\" }, { id: \"one\", name: \"one\", path: \"a.ts\", symbol: \"one\", planned: \"untouched\" }],\n+  };\n+  const d = refreshFeature({ feature, env: { repo, config: { ignore: [\"secret.txt\"] } }, featureDir: repo });\n+\n+  const c = d.commits[0];\n+  assert.equal(c.body, \"body text here\");\n+  assert.equal(c.pushed, null);\n+  assert.equal(d.repo.hasRemoteRefs, false);\n+  const a = c.patch.find((f) => f.path === \"a.ts\");\n+  assert.match(a.diff, /\\+  return 22;/);\n+  assert.equal(c.patch.find((f) => f.path === \"secret.txt\").ignored, true);\n+  assert.equal(c.patch.find((f) => f.path === \"secret.txt\").diff, undefined);\n+\n+  const two = d.components.two;\n+  assert.equal(two.history[0].inFeature, true);\n+  assert.match(two.history[0].diff, /return 22/);\n+  assert.doesNotMatch(two.history[0].diff, /function one/); // scoped to the symbol's range\n+  assert.deepEqual(two.source.lines, [\"export function two() {\", \"  return 22;\", \"}\"]);\n+  assert.equal(two.source.start, 5);\n+  assert.deepEqual(two.source.blame.map((i) => two.source.shas[i].inFeature), [false, true, false]); // only the changed line is attributed to the feature\n+});\n+\n+test(\"refreshFeature caps embedded diffs and says how much was cut\", () => {\n+  const repo = tmp();\n+  git(repo, \"init\", \"-q\");\n+  fs.writeFileSync(path.join(repo, \"big.txt\"), \"x\\n\");\n+  git(repo, \"add\", \"-A\"); git(repo, \"commit\", \"-qm\", \"base\");\n+  fs.writeFileSync(path.join(repo, \"big.txt\"), Array.from({ length: 50 }, (_, i) => `line ${i}`).join(\"\\n\") + \"\\n\");\n+  git(repo, \"add\", \"-A\"); git(repo, \"commit\", \"-qm\", \"grow\");\n+  const sha = git(repo, \"rev-parse\", \"HEAD\");\n+  const d = refreshFeature({ feature: { id: \"t\", title: \"T\", commits: { items: [{ sha }] }, components: [] }, env: { repo, config: { maxDiffLinesPerFile: 10 } }, featureDir: repo });\n+  const f = d.commits[0].patch[0];\n+  assert.equal(f.diff.split(\"\\n\").length, 10);\n+  assert.ok(f.omitted > 40);\n+});",
           "diffOmitted": 0
         },
@@ -3576,7 +3576,7 @@
           "author": "Michał Patkaniowski",
           "subject": "test: unit tests for region finder, refs, validation, model and refresh against a throwaway repo",
           "inFeature": false,
-          "pushed": null,
+          "pushed": true,
           "diff": "@@ -0,0 +1,239 @@\n+import { test } from \"node:test\";\n+import assert from \"node:assert/strict\";\n+import fs from \"node:fs\";\n+import os from \"node:os\";\n+import path from \"node:path\";\n+import { execFileSync } from \"node:child_process\";\n+\n+import { findRegion } from \"../lib/region.mjs\";\n+import { resolveRef } from \"../lib/refs.mjs\";\n+import { validateFeature } from \"../lib/validate.mjs\";\n+import { driftOf, expandEdges, mergeVocabulary } from \"../lib/model.mjs\";\n+import { globToRegex, refreshFeature } from \"../lib/refresh.mjs\";\n+import { scriptSafeJson, toPosix } from \"../lib/util.mjs\";\n+import { renderHtml, buildModel, loadVocabulary } from \"../lib/build.mjs\";\n+import { resolveEnv } from \"../lib/env.mjs\";\n+\n+const tmp = () => fs.mkdtempSync(path.join(os.tmpdir(), \"cmx-\"));\n+const vocab = JSON.parse(fs.readFileSync(new URL(\"../schema/vocabulary.default.json\", import.meta.url), \"utf8\"));\n+\n+// ── region finder ────────────────────────────────────────────────────\n+test(\"findRegion: multi-line signature does not end at the parameter list\", () => {\n+  const src = [\n+    \"import x from 'y';\",\n+    \"\",\n+    \"async function handle(\",\n+    \"    a: string,\",\n+    \"    b: number,\",\n+    \"): Promise<void> {\",\n+    \"    if (a) {\",\n+    \"        return;\",\n+    \"    }\",\n+    \"}\",\n+    \"\",\n+    \"export function other() {\",\n+    \"}\",\n+  ].join(\"\\n\");\n+  assert.deepEqual(findRegion(src, \"handle\"), { start: 3, end: 10 });\n+  assert.deepEqual(findRegion(src, \"other\"), { start: 12, end: 13 });\n+  assert.equal(findRegion(src, \"missing\"), null);\n+});\n+\n+test(\"findRegion: interface, one-line type, class method\", () => {\n+  const src = [\"export interface Cfg {\", \"  a?: string;\", \"}\", \"export type Id = string;\", \"class K {\", \"  run(x: number) {\", \"    return x;\", \"  }\", \"}\"].join(\"\\n\");\n+  assert.deepEqual(findRegion(src, \"Cfg\"), { start: 1, end: 3 });\n+  assert.deepEqual(findRegion(src, \"Id\"), { start: 4, end: 4 });\n+  assert.deepEqual(findRegion(src, \"run\"), { start: 6, end: 8 });\n+});\n+\n+// ── globs ────────────────────────────────────────────────────────────\n+test(\"globToRegex: ** crosses folders, * does not\", () => {\n+  assert.ok(globToRegex(\"docs/**\").test(\"docs/a/b.md\"));\n+  assert.ok(!globToRegex(\"docs/**\").test(\"src/docs/a.md\"));\n+  assert.ok(globToRegex(\"**/CHANGELOG.md\").test(\"docs/team/CHANGELOG.md\"));\n+  assert.ok(globToRegex(\"**/CHANGELOG.md\").test(\"CHANGELOG.md\"));\n+  assert.ok(globToRegex(\"*.ts\").test(\"a.ts\"));\n+  assert.ok(!globToRegex(\"*.ts\").test(\"a/b.ts\"));\n+  assert.ok(!globToRegex(\"*.ts\").test(\"a.tsx\"));\n+});\n+\n+// ── spec references ──────────────────────────────────────────────────\n+test(\"resolveRef: heading, quote fallback, lines hint, broken, stale\", () => {\n+  const dir = tmp();\n+  fs.writeFileSync(path.join(dir, \"d.md\"), [\"# Doc\", \"\", \"## Alpha\", \"text a\", \"\", \"### Beta thing\", \"text b\", \"\", \"## Gamma\", \"text g\"].join(\"\\n\"));\n+  const ctx = { repo: dir, featureDir: dir };\n+\n+  const a = resolveRef({ doc: \"d.md\", heading: \"Alpha\" }, ctx);\n+  assert.equal(a.status, \"ok\");\n+  assert.match(a.excerpt, /text a/);\n+  assert.match(a.excerpt, /text b/); // a heading block includes its sub-headings\n+  assert.doesNotMatch(a.excerpt, /text g/);\n+\n+  const nested = resolveRef({ doc: \"d.md\", heading: \"Alpha > Beta\" }, ctx);\n+  assert.match(nested.excerpt, /text b/);\n+  assert.doesNotMatch(nested.excerpt, /text a/);\n+\n+  const viaQuote = resolveRef({ doc: \"d.md\", heading: \"Renamed\", quote: \"text g\" }, ctx);\n+  assert.equal(viaQuote.status, \"fallback\");\n+  assert.equal(viaQuote.how, \"quote\");\n+\n+  assert.equal(resolveRef({ doc: \"d.md\", lines: [4, 4] }, ctx).how, \"lines\");\n+  assert.equal(resolveRef({ doc: \"d.md\", heading: \"Nope\" }, ctx).status, \"broken\");\n+  assert.equal(resolveRef({ doc: \"missing.md\", heading: \"x\" }, ctx).status, \"broken\");\n+\n+  const pinned = resolveRef({ doc: \"d.md\", heading: \"Gamma\" }, ctx);\n+  assert.equal(resolveRef({ doc: \"d.md\", heading: \"Gamma\", hash: pinned.hash }, ctx).stale, false);\n+  fs.writeFileSync(path.join(dir, \"d.md\"), fs.readFileSync(path.join(dir, \"d.md\"), \"utf8\").replace(\"text g\", \"text g CHANGED\"));\n+  assert.equal(resolveRef({ doc: \"d.md\", heading: \"Gamma\", hash: pinned.hash }, ctx).stale, true);\n+});\n+\n+test(\"resolveRef: ./ paths are relative to the feature folder and flagged external\", () => {\n+  const repo = tmp(), feat = path.join(tmp(), \"f\");\n+  fs.mkdirSync(feat);\n+  fs.writeFileSync(path.join(feat, \"s.md\"), \"## H\\nbody\");\n+  const r = resolveRef({ doc: \"./s.md\", heading: \"H\" }, { repo, featureDir: feat });\n+  assert.equal(r.status, \"ok\");\n+  assert.equal(r.external, true);\n+  assert.equal(r.file, \"./s.md\");\n+});\n+\n+// ── validation ───────────────────────────────────────────────────────\n+const base = () => ({\n+  id: \"f\", title: \"F\",\n+  components: [{ id: \"a\", name: \"A\", planned: \"new\" }, { id: \"b\", name: \"B\", planned: \"modified\", path: \"x.ts\" }],\n+  edges: [{ from: \"a\", to: \"b\", type: \"calls\" }],\n+});\n+\n+test(\"validate: clean feature passes\", () => {\n+  const r = validateFeature(base(), vocab);\n+  assert.deepEqual(r.errors, []);\n+});\n+\n+test(\"validate: dangling edge, duplicate id and unknown edge type\", () => {\n+  const f = base();\n+  f.edges.push({ from: \"a\", to: \"ghost\", type: \"calls\" }, { from: \"a\", to: \"b\", type: \"made_up\" });\n+  f.components.push({ id: \"a\", name: \"dup\", planned: \"new\" });\n+  const r = validateFeature(f, vocab);\n+  assert.ok(r.errors.some((e) => /unknown target \"ghost\"/.test(e)));\n+  assert.ok(r.errors.some((e) => /duplicate id \"a\"/.test(e)));\n+  assert.ok(r.warnings.some((w) => /made_up/.test(w)));\n+  assert.ok(validateFeature(f, vocab, { strict: true }).errors.some((e) => /made_up/.test(e)));\n+});\n+\n+test(\"validate: resolved question needs a decision; question affects must exist\", () => {\n+  const f = base();\n+  f.questions = [{ id: \"q\", text: \"?\", status: \"resolved\", affects: [\"nope\"] }];\n+  const r = validateFeature(f, vocab);\n+  assert.ok(r.warnings.some((w) => /resolved without a decision/.test(w)));\n+  assert.ok(r.errors.some((e) => /unknown target \"nope\"/.test(e)));\n+});\n+\n+// ── model ────────────────────────────────────────────────────────────\n+test(\"driftOf\", () => {\n+  assert.equal(driftOf(\"new\", \"new\"), \"as-planned\");\n+  assert.equal(driftOf(\"new\", \"unbuilt\"), \"not-built\");\n+  assert.equal(driftOf(\"new\", \"unbuilt\", true), \"deferred\");\n+  assert.equal(driftOf(\"untouched\", \"modified\"), \"unplanned-change\");\n+  assert.equal(driftOf(\"unplanned\", \"new\"), \"unplanned\");\n+  assert.equal(driftOf(\"modified\", \"new\"), \"status-mismatch\");\n+  assert.equal(driftOf(\"modified\", \"untouched\"), \"not-changed\");\n+  assert.equal(driftOf(\"modified\", \"missing\"), \"path-missing\");\n+});\n+\n+test(\"expandEdges: convenience fields become edges, duplicates collapse\", () => {\n+  const edges = expandEdges({\n+    components: [], edges: [{ from: \"a\", to: \"b\", type: \"calls\" }],\n+    requirements: [{ id: \"R\", satisfiedBy: [\"a\"], verifiedBy: [\"t\"] }],\n+    questions: [{ id: \"Q\", affects: [\"a\"], resolvedBy: \"D\" }],\n+    decisions: [{ id: \"D\", resolves: [\"Q\"] }],\n+  });\n+  const keys = edges.map((e) => `${e.from}>${e.to}:${e.type}`).sort();\n+  assert.deepEqual(keys, [\"Q>D:resolved_by\", \"Q>a:affects\", \"a>R:satisfies\", \"a>b:calls\", \"t>R:verifies\"]);\n+});\n+\n+test(\"mergeVocabulary: extra entries merge by id\", () => {\n+  const v = mergeVocabulary(vocab, { edgeTypes: [{ id: \"calls\", description: \"override\" }, { id: \"brand_new\", dimension: \"dynamic\" }] });\n+  assert.equal(v.edgeTypes.find((t) => t.id === \"calls\").description, \"override\");\n+  assert.equal(v.edgeTypes.find((t) => t.id === \"calls\").dimension, \"control_flow\");\n+  assert.ok(v.edgeTypes.some((t) => t.id === \"brand_new\"));\n+});",
           "diffOmitted": 80
         }
@@ -3950,7 +3950,7 @@
             "date": "2026-12-10T15:25:08+01:00",
             "author": "Michał Patkaniowski",
             "inFeature": false,
-            "pushed": null
+            "pushed": true
           },
           {
             "sha": "f4b279f34d73e359636532581efc25fb2b8c23f3",
@@ -3959,7 +3959,7 @@
             "date": "2026-12-10T16:18:13+01:00",
             "author": "Michał Patkaniowski",
             "inFeature": true,
-            "pushed": null
+            "pushed": true
           },
           {
             "sha": "562787a681e7c11ebe888916a632399acbf116f0",
@@ -3968,7 +3968,7 @@
             "date": "2026-12-10T15:55:23+01:00",
             "author": "Michał Patkaniowski",
             "inFeature": true,
-            "pushed": null
+            "pushed": true
           },
           {
             "sha": "54cd0ba7c01119a97b71b63c30e1a469d72b3ccd",
@@ -3977,7 +3977,7 @@
             "date": "2026-12-10T15:27:26+01:00",
             "author": "Michał Patkaniowski",
             "inFeature": true,
-            "pushed": null
+            "pushed": true
           },
           {
             "sha": "dd69f500de5f12dff108fa87913d2a5245b3105f",
@@ -3986,7 +3986,7 @@
             "date": "2026-12-10T15:29:22+01:00",
             "author": "Michał Patkaniowski",
             "inFeature": true,
-            "pushed": null
+            "pushed": true
           },
           {
             "sha": "4d110dde0c9cd64fd130ab51c85f78f4d20465de",
@@ -3995,7 +3995,7 @@
             "date": "2026-12-10T15:29:58+01:00",
             "author": "Michał Patkaniowski",
             "inFeature": true,
-            "pushed": null
+            "pushed": true
           }
         ]
       },
@@ -4024,7 +4024,7 @@
           "author": "Michał Patkaniowski",
           "subject": "feat(viewer): render spec excerpts as formatted markdown (safe tree-to-DOM, restricted links) and source references as highlighted code",
           "inFeature": true,
-          "pushed": null,
+          "pushed": true,
           "diff": "@@ -142,5 +142,5 @@ test(\"highlighting never changes the text: every tracked source file round-trips\n \n test(\"viewer.html has the placeholders the build fills\", () => {\n   const html = fs.readFileSync(path.join(root, \"viewer\", \"viewer.html\"), \"utf8\");\n-  for (const p of [\"/*__CSS__*/\", \"/*__HL__*/\", \"/*__JS__*/\", \"/*__MODEL__*/null\"]) assert.ok(html.includes(p), p);\n+  for (const p of [\"/*__CSS__*/\", \"/*__HL__*/\", \"/*__MD__*/\", \"/*__JS__*/\", \"/*__MODEL__*/null\"]) assert.ok(html.includes(p), p);\n });",
           "diffOmitted": 0
         },
@@ -4035,7 +4035,7 @@
           "author": "Michał Patkaniowski",
           "subject": "feat(viewer): dependency-free syntax highlighting for source and diffs (js/ts, php, python, c-like, json, css, html/twig, yaml/sh)",
           "inFeature": true,
-          "pushed": null,
+          "pushed": true,
           "diff": "@@ -0,0 +1,146 @@\n+import { test } from \"node:test\";\n+import assert from \"node:assert/strict\";\n+import fs from \"node:fs\";\n+import path from \"node:path\";\n+import { createRequire } from \"node:module\";\n+import { fileURLToPath } from \"node:url\";\n+\n+const require = createRequire(import.meta.url);\n+const HL = require(\"../viewer/highlight.cjs\");\n+const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), \"..\");\n+\n+const kinds = (tokens) => Object.fromEntries(tokens.filter(([t]) => t).map(([t, s]) => [s, t]));\n+const join = (tokens) => tokens.map(([, s]) => s).join(\"\");\n+const tok = (line, lang, st = HL.createState()) => HL.tokenizeLine(line, lang, st);\n+\n+test(\"langOf maps extensions and leaves unknown ones plain\", () => {\n+  assert.equal(HL.langOf(\"src/a.ts\"), \"js\");\n+  assert.equal(HL.langOf(\"src/Foo.PHP\"), \"php\");\n+  assert.equal(HL.langOf(\"app/app.component.html\"), \"markup\");\n+  assert.equal(HL.langOf(\"config/services.yaml\"), \"hash\");\n+  assert.equal(HL.langOf(\"README.md\"), null);\n+  assert.equal(HL.langOf(\"Makefile\"), null);\n+  assert.equal(HL.langOf(\"\"), null);\n+});\n+\n+test(\"typescript: keywords, strings, numbers, calls, types, comments\", () => {\n+  const k = kinds(tok(\"export async function load(id: string): Promise<User> { return fetch('/x', 42); } // done\", \"js\"));\n+  assert.equal(k[\"export\"], \"k\");\n+  assert.equal(k[\"async\"], \"k\");\n+  assert.equal(k[\"function\"], \"k\");\n+  assert.equal(k[\"load\"], \"f\");\n+  assert.equal(k[\"Promise\"], \"t\");\n+  assert.equal(k[\"User\"], \"t\");\n+  assert.equal(k[\"'/x'\"], \"s\");\n+  assert.equal(k[\"42\"], \"n\");\n+  assert.equal(k[\"fetch\"], \"f\");\n+  assert.equal(k[\"// done\"], \"c\");\n+});\n+\n+test(\"comment markers inside strings are not comments\", () => {\n+  const k = kinds(tok('const u = \"http://example.com/*x*/\"; // real', \"js\"));\n+  assert.equal(k['\"http://example.com/*x*/\"'], \"s\");\n+  assert.equal(k[\"// real\"], \"c\");\n+});\n+\n+test(\"block comments and template literals carry across lines\", () => {\n+  const st = HL.createState();\n+  assert.equal(tok(\"/* start\", \"js\", st)[0][0], \"c\");\n+  assert.equal(tok(\"still comment\", \"js\", st)[0][0], \"c\");\n+  const end = tok(\"end */ const x = 1;\", \"js\", st);\n+  assert.deepEqual(end[0], [\"c\", \"end */\"]);\n+  assert.equal(kinds(end)[\"const\"], \"k\");\n+\n+  const st2 = HL.createState();\n+  tok(\"const s = `line one\", \"js\", st2);\n+  assert.equal(tok(\"line two ${x}\", \"js\", st2)[0][0], \"s\");\n+  const closed = tok(\"done` + 1\", \"js\", st2);\n+  assert.equal(closed[0][0], \"s\");\n+  assert.equal(kinds(closed)[\"1\"], \"n\");\n+});\n+\n+test(\"php: variables, # comments but not #[attributes], tags\", () => {\n+  const k = kinds(tok(\"<?php public function save(User $user): void { # note\", \"php\"));\n+  assert.equal(k[\"<?php\"], \"k\");\n+  assert.equal(k[\"public\"], \"k\");\n+  assert.equal(k[\"save\"], \"f\");\n+  assert.equal(k[\"User\"], \"t\");\n+  assert.equal(k[\"$user\"], \"v\");\n+  assert.equal(k[\"# note\"], \"c\");\n+  const attr = tok(\"#[Route('/x')]\", \"php\");\n+  assert.notEqual(attr[0][0], \"c\");\n+});\n+\n+test(\"python: triple-quoted strings span lines\", () => {\n+  const st = HL.createState();\n+  assert.equal(tok('\"\"\"docstring', \"py\", st)[0][0], \"s\");\n+  assert.equal(tok(\"more text\", \"py\", st)[0][0], \"s\");\n+  const end = tok('end\"\"\" + 1', \"py\", st);\n+  assert.equal(end[0][0], \"s\");\n+  assert.equal(kinds(tok(\"def f(self): # c\", \"py\"))[\"def\"], \"k\");\n+});\n+\n+test(\"json: keys are attributes, values strings/numbers/literals\", () => {\n+  const k = kinds(tok('  \"name\": \"codematrix\", \"n\": 3, \"ok\": true', \"json\"));\n+  assert.equal(k['\"name\"'], \"a\");\n+  assert.equal(k['\"codematrix\"'], \"s\");\n+  assert.equal(k[\"3\"], \"n\");\n+  assert.equal(k[\"true\"], \"k\");\n+});\n+\n+test(\"markup: tags, attributes, strings, comments, interpolation\", () => {\n+  const st = HL.createState();\n+  const k = kinds(tok('<div class=\"a\" *ngIf=\"ok\">{{ name }}</div> <!-- c -->', \"markup\", st));\n+  assert.equal(k[\"<div\"], \"k\");\n+  assert.equal(k[\"class\"], \"a\");\n+  assert.equal(k['\"a\"'], \"s\");\n+  assert.equal(k[\"*ngIf\"], \"a\");\n+  assert.equal(k[\"{{ name }}\"], \"v\");\n+  assert.equal(k[\"</div\"], \"k\");\n+  assert.equal(k[\"<!-- c -->\"], \"c\");\n+  const st2 = HL.createState();\n+  assert.equal(tok(\"<!-- open\", \"markup\", st2)[0][0], \"c\");\n+  assert.equal(tok(\"closes -->\", \"markup\", st2)[0][0], \"c\");\n+  assert.equal(st2.comment, false);\n+});\n+\n+test(\"css: properties, colours, at-rules, variables\", () => {\n+  const k = kinds(tok(\"  color: #fff; margin: 0 12px; --accent: red;\", \"css\"));\n+  assert.equal(k[\"color\"], \"a\");\n+  assert.equal(k[\"#fff\"], \"n\");\n+  assert.equal(k[\"12px\"], \"n\");\n+  assert.equal(k[\"--accent\"], \"v\");\n+  assert.equal(kinds(tok(\"@media (max-width: 720px) {\", \"css\"))[\"@media\"], \"k\");\n+});\n+\n+test(\"unknown language and very long lines stay plain\", () => {\n+  assert.deepEqual(tok(\"anything at all\", \"nope\"), [[\"\", \"anything at all\"]]);\n+  const long = \"const a = 1; \".repeat(400);\n+  assert.deepEqual(tok(long, \"js\"), [[\"\", long]]);\n+});\n+\n+test(\"highlighting never changes the text: every tracked source file round-trips line by line\", () => {\n+  const files = [];\n+  const walk = (dir) => {\n+    for (const e of fs.readdirSync(dir, { withFileTypes: true })) {\n+      if (e.name === \".git\" || e.name === \"node_modules\" || e.name === \"dist\") continue;\n+      const p = path.join(dir, e.name);\n+      if (e.isDirectory()) walk(p); else if (HL.langOf(p)) files.push(p);\n+    }\n+  };\n+  walk(root);\n+  assert.ok(files.length >= 8, \"found sample files\");\n+  let lines = 0;\n+  for (const f of files) {\n+    const lang = HL.langOf(f);\n+    const text = fs.readFileSync(f, \"utf8\").split(/\\r?\\n/);\n+    const toks = HL.highlight(text, lang);\n+    text.forEach((l, i) => { assert.equal(join(toks[i]), l, `${path.relative(root, f)}:${i + 1}`); lines++; });\n+  }\n+  assert.ok(lines > 500);\n+});\n+\n+test(\"viewer.html has the placeholders the build fills\", () => {\n+  const html = fs.readFileSync(path.join(root, \"viewer\", \"viewer.html\"), \"utf8\");\n+  for (const p of [\"/*__CSS__*/\", \"/*__HL__*/\", \"/*__JS__*/\", \"/*__MODEL__*/null\"]) assert.ok(html.includes(p), p);\n+});",
           "diffOmitted": 0
         }
@@ -4204,7 +4204,7 @@
             "date": "2026-12-10T15:55:23+01:00",
             "author": "Michał Patkaniowski",
             "inFeature": true,
-            "pushed": null
+            "pushed": true
           },
           {
             "sha": "f4b279f34d73e359636532581efc25fb2b8c23f3",
@@ -4213,7 +4213,7 @@
             "date": "2026-12-10T16:18:13+01:00",
             "author": "Michał Patkaniowski",
             "inFeature": true,
-            "pushed": null
+            "pushed": true
           }
         ]
       },
@@ -4239,7 +4239,7 @@
           "author": "Michał Patkaniowski",
           "subject": "feat(viewer): render spec excerpts as formatted markdown (safe tree-to-DOM, restricted links) and source references as highlighted code",
           "inFeature": true,
-          "pushed": null,
+          "pushed": true,
           "diff": "@@ -0,0 +1,101 @@\n+import { test } from \"node:test\";\n+import assert from \"node:assert/strict\";\n+import fs from \"node:fs\";\n+import path from \"node:path\";\n+import { createRequire } from \"node:module\";\n+import { fileURLToPath } from \"node:url\";\n+\n+const require = createRequire(import.meta.url);\n+const MD = require(\"../viewer/markdown.cjs\");\n+const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), \"..\");\n+\n+/** Plain text of an inline tree. */\n+const text = (nodes) => nodes.map((n) => (n.t === \"text\" || n.t === \"code\" ? n.v : text(n.c || []))).join(\"\");\n+\n+test(\"headings, paragraphs (soft line breaks join), rules\", () => {\n+  const b = MD.parse(\"## Title ##\\n\\nfirst line\\nsecond line\\n\\n---\\n\\n#### Scenario: x\");\n+  assert.deepEqual(b.map((x) => x.t), [\"h\", \"p\", \"hr\", \"h\"]);\n+  assert.equal(b[0].level, 2);\n+  assert.equal(text(b[0].c), \"Title\");\n+  assert.equal(text(b[1].c), \"first line second line\");\n+  assert.equal(b[3].level, 4);\n+});\n+\n+test(\"inline: bold, italic, strike, code, snake_case is not emphasis\", () => {\n+  const n = MD.inline(\"**WHEN** a *b* ~~c~~ `d_e` and snake_case_name and __x__\");\n+  const kinds = n.filter((x) => x.t !== \"text\").map((x) => x.t);\n+  assert.deepEqual(kinds, [\"b\", \"i\", \"del\", \"code\", \"b\"]);\n+  assert.equal(text(n), \"WHEN a b c d_e and snake_case_name and x\");\n+});\n+\n+test(\"inline: backslash escapes and code spans protect markup characters\", () => {\n+  assert.equal(text(MD.inline(\"\\\\*not italic\\\\* and `**not bold**`\")), \"*not italic* and **not bold**\");\n+});\n+\n+test(\"lists: bullets, ordered, nesting, task items, lazy continuation\", () => {\n+  const b = MD.parse([\"- [x] done item\", \"- [ ] open item\", \"  continues here\", \"- parent\", \"  - child one\", \"  - child two\", \"\", \"1. first\", \"2. second\"].join(\"\\n\"));\n+  assert.equal(b.length, 2);\n+  const ul = b[0];\n+  assert.equal(ul.t, \"ul\");\n+  assert.deepEqual(ul.items.map((i) => i.checked), [true, false, null]);\n+  assert.equal(text(ul.items[1].c[0].c), \"open item continues here\");\n+  const nested = ul.items[2].c.find((x) => x.t === \"ul\");\n+  assert.equal(nested.items.length, 2);\n+  assert.equal(b[1].t, \"ol\");\n+  assert.equal(b[1].items.length, 2);\n+});\n+\n+test(\"fenced code keeps its text and language; quotes and tables parse\", () => {\n+  const b = MD.parse([\"```js\", \"const a = '**x**';\", \"```\", \"\", \"> quoted *text*\", \"\", \"| a | b |\", \"|---|:-:|\", \"| 1 | `2` |\"].join(\"\\n\"));\n+  assert.deepEqual(b.map((x) => x.t), [\"code\", \"quote\", \"table\"]);\n+  assert.equal(b[0].lang, \"js\");\n+  assert.equal(b[0].text, \"const a = '**x**';\");\n+  assert.equal(text(b[1].c[0].c), \"quoted text\");\n+  assert.equal(b[2].head.length, 2);\n+  assert.equal(text(b[2].rows[0][1]), \"2\");\n+});\n+\n+test(\"HTML comments are dropped, raw HTML stays text\", () => {\n+  const b = MD.parse(\"<!-- hidden\\nacross lines -->\\n\\nvisible <script>alert(1)</script> text\");\n+  assert.equal(b.length, 1);\n+  assert.match(text(b[0].c), /<script>alert\\(1\\)<\\/script>/);\n+});\n+\n+test(\"links: markdown, autolink and bare URL become links; safeHref only allows http(s) and mailto\", () => {\n+  const n = MD.inline(\"[docs](https://example.com/a) <https://b.example> https://c.example/x. end\");\n+  assert.deepEqual(n.filter((x) => x.t === \"a\").map((x) => x.href), [\"https://example.com/a\", \"https://b.example\", \"https://c.example/x\"]);\n+  assert.equal(MD.safeHref(\"https://x.y\"), \"https://x.y\");\n+  assert.equal(MD.safeHref(\"mailto:a@b.c\"), \"mailto:a@b.c\");\n+  assert.equal(MD.safeHref(\"javascript:alert(1)\"), null);\n+  assert.equal(MD.safeHref(\"  JaVaScRiPt:alert(1)\"), null);\n+  assert.equal(MD.safeHref(\"data:text/html,x\"), null);\n+  assert.equal(MD.safeHref(\"../relative.md\"), null);\n+});\n+\n+test(\"images and unsupported syntax degrade to text, never to markup\", () => {\n+  const n = MD.inline(\"![alt](http://x/y.png) and <img src=x onerror=alert(1)>\");\n+  assert.ok(n.every((x) => [\"text\", \"a\"].includes(x.t)));\n+  assert.match(text(n), /<img src=x onerror=alert\\(1\\)>/);\n+});\n+\n+test(\"every markdown file in the repository parses and keeps its words\", () => {\n+  const files = [];\n+  const walk = (d) => {\n+    for (const e of fs.readdirSync(d, { withFileTypes: true })) {\n+      if ([\".git\", \"node_modules\", \"dist\", \"examples-private\"].includes(e.name)) continue;\n+      const p = path.join(d, e.name);\n+      if (e.isDirectory()) walk(p); else if (p.endsWith(\".md\")) files.push(p);\n+    }\n+  };\n+  walk(root);\n+  assert.ok(files.length >= 6);\n+  for (const f of files) {\n+    const src = fs.readFileSync(f, \"utf8\");\n+    const blocks = MD.parse(src);\n+    assert.ok(blocks.length > 0, f);\n+    // spot check: every word of at least 5 letters in the first heading survives somewhere in the tree\n+    const flat = JSON.stringify(blocks);\n+    const first = (src.match(/^#{1,6}\\s+(.+)$/m) || [])[1];\n+    if (first) for (const w of first.replace(/[`*_[\\]()]/g, \"\").split(/\\s+/).filter((x) => /^[A-Za-z]{5,}$/.test(x))) assert.ok(flat.includes(w), `${path.relative(root, f)}: ${w}`);\n+  }\n+});",
           "diffOmitted": 0
         }
@@ -4363,7 +4363,7 @@
             "date": "2026-12-10T16:18:13+01:00",
             "author": "Michał Patkaniowski",
             "inFeature": true,
-            "pushed": null
+            "pushed": true
           }
         ]
       },
@@ -4388,7 +4388,7 @@
           "author": "Michał Patkaniowski",
           "subject": "docs+cli: install options (npm link, global install from GitHub, npm run), 'list' explains an empty result, markdown rendering documented",
           "inFeature": true,
-          "pushed": null,
+          "pushed": true,
           "diff": "@@ -97,7 +97,9 @@ function main() {\n   const env = resolveEnv(flags);\n \n   if (cmd === \"list\") {\n-    for (const f of listFeatures(env)) console.log(f);\n+    const found = listFeatures(env);\n+    for (const f of found) console.log(f);\n+    if (!found.length) console.error(`No features in ${env.featuresDir} (run codematrix from the folder that contains .codematrix/, or pass --dir)`);\n     return;\n   }\n   const ids = pickFeatures(env, id);",
           "diffOmitted": 0
         },
@@ -4399,7 +4399,7 @@
           "author": "Michał Patkaniowski",
           "subject": "feat: model, validation and CLI (validate, refresh, pin, build, all)",
           "inFeature": false,
-          "pushed": null,
+          "pushed": true,
           "diff": "@@ -0,0 +1,124 @@\n+#!/usr/bin/env node\n+import fs from \"node:fs\";\n+import path from \"node:path\";\n+import { resolveEnv, listFeatures, featurePaths } from \"../lib/env.mjs\";\n+import { readJson, writeJson } from \"../lib/util.mjs\";\n+import { validateFeature } from \"../lib/validate.mjs\";\n+import { refreshFeature, pinRefs } from \"../lib/refresh.mjs\";\n+import { loadVocabulary, renderHtml, buildModel } from \"../lib/build.mjs\";\n+\n+const HELP = `codematrix - interactive feature map for spec-driven development\n+\n+Usage: codematrix <command> [feature-id] [options]\n+\n+Commands\n+  validate [id]   check feature.json (structure, ids, edge endpoints, vocabulary)\n+  refresh  [id]   read git + spec files, write derived.json (commits, planned-vs-actual, resolved refs)\n+  pin      [id]   record the current hash of every spec reference (later edits show as \"stale\")\n+  build    [id]   write a self-contained HTML viewer  (default: <dir>/dist/<id>.html)\n+  all      [id]   validate + refresh + build\n+  list            list features in the data folder\n+\n+Options\n+  --dir <path>    data folder (env CODEMATRIX_DIR, default .codematrix)\n+  --repo <path>   git repository the feature describes (env CODEMATRIX_REPO)\n+  --out <file>    output file for build\n+  --strict        treat validation warnings as errors\n+`;\n+\n+function parseArgs(argv) {\n+  const flags = {};\n+  const pos = [];\n+  for (let i = 0; i < argv.length; i++) {\n+    const a = argv[i];\n+    if (a.startsWith(\"--\")) {\n+      const key = a.slice(2);\n+      if (key === \"strict\" || key === \"help\") flags[key] = true;\n+      else flags[key] = argv[++i];\n+    } else pos.push(a);\n+  }\n+  return { flags, pos };\n+}\n+\n+function pickFeatures(env, id) {\n+  const all = listFeatures(env);\n+  if (id) {\n+    if (!all.includes(id)) throw new Error(`No feature \"${id}\" in ${env.featuresDir} (found: ${all.join(\", \") || \"none\"})`);\n+    return [id];\n+  }\n+  if (!all.length) throw new Error(`No features in ${env.featuresDir}`);\n+  return all;\n+}\n+\n+function doValidate(env, id, strict) {\n+  const p = featurePaths(env, id);\n+  const feature = readJson(p.feature);\n+  const { errors, warnings } = validateFeature(feature, loadVocabulary(env), { strict });\n+  for (const w of warnings) console.warn(`  warn  ${w}`);\n+  for (const e of errors) console.error(`  ERROR ${e}`);\n+  console.log(`${id}: ${errors.length} error(s), ${warnings.length} warning(s)`);\n+  return errors.length === 0;\n+}\n+\n+function doRefresh(env, id) {\n+  const p = featurePaths(env, id);\n+  const feature = readJson(p.feature);\n+  console.log(`${id}: refreshing from ${env.repo}`);\n+  const derived = refreshFeature({ feature, env, featureDir: p.dir, log: console.log });\n+  writeJson(p.derived, derived);\n+  for (const w of derived.warnings) console.warn(`  warn  ${w}`);\n+  console.log(`  wrote ${path.relative(process.cwd(), p.derived)}`);\n+}\n+\n+function doPin(env, id) {\n+  const p = featurePaths(env, id);\n+  const feature = readJson(p.feature);\n+  const n = pinRefs(feature, env, p.dir);\n+  writeJson(p.feature, feature);\n+  console.log(`${id}: pinned ${n} spec reference(s)`);\n+}\n+\n+function doBuild(env, id, out) {\n+  const p = featurePaths(env, id);\n+  const feature = readJson(p.feature);\n+  const derived = fs.existsSync(p.derived) ? readJson(p.derived) : null;\n+  if (!derived) console.warn(`  note: no derived.json for ${id} - run \"codematrix refresh ${id}\" for git data`);\n+  const model = buildModel({ feature, vocabulary: loadVocabulary(env), derived });\n+  const file = out ? path.resolve(out) : path.join(env.dir, \"dist\", `${id}.html`);\n+  fs.mkdirSync(path.dirname(file), { recursive: true });\n+  fs.writeFileSync(file, renderHtml(model), \"utf8\");\n+  console.log(`${id}: wrote ${file} (${(fs.statSync(file).size / 1024).toFixed(0)} KB)`);\n+}\n+\n+function main() {\n+  const { flags, pos } = parseArgs(process.argv.slice(2));\n+  const [cmd, id] = pos;\n+  if (!cmd || flags.help || cmd === \"help\") return void console.log(HELP);\n+  const env = resolveEnv(flags);\n+\n+  if (cmd === \"list\") {\n+    for (const f of listFeatures(env)) console.log(f);\n+    return;\n+  }\n+  const ids = pickFeatures(env, id);\n+  let ok = true;\n+  for (const fid of ids) {\n+    if (cmd === \"validate\") ok = doValidate(env, fid, flags.strict) && ok;\n+    else if (cmd === \"refresh\") doRefresh(env, fid);\n+    else if (cmd === \"pin\") doPin(env, fid);\n+    else if (cmd === \"build\") doBuild(env, fid, flags.out);\n+    else if (cmd === \"all\") {\n+      if (!doValidate(env, fid, flags.strict)) { ok = false; continue; }\n+      doRefresh(env, fid);\n+      doBuild(env, fid, flags.out);\n+    } else throw new Error(`Unknown command \"${cmd}\"\\n\\n${HELP}`);\n+  }\n+  if (!ok) process.exitCode = 1;\n+}\n+\n+try {\n+  main();\n+} catch (e) {\n+  console.error(e.message);\n+  process.exitCode = 1;\n+}",
           "diffOmitted": 0
         }
@@ -4548,7 +4548,7 @@
             "date": "2026-12-10T15:25:07+01:00",
             "author": "Michał Patkaniowski",
             "inFeature": false,
-            "pushed": null
+            "pushed": true
           },
           {
             "sha": "6ba07aaed957cfc83ceb70fc3a191143dfa9e0ee",
@@ -4557,7 +4557,7 @@
             "date": "2026-12-10T16:19:27+01:00",
             "author": "Michał Patkaniowski",
             "inFeature": true,
-            "pushed": null
+            "pushed": true
           }
         ]
       },
@@ -4582,7 +4582,7 @@
           "author": "Michał Patkaniowski",
           "subject": "docs+cli: install options (npm link, global install from GitHub, npm run), 'list' explains an empty result, markdown rendering documented",
           "inFeature": true,
-          "pushed": null,
+          "pushed": true,
           "diff": "@@ -11,6 +11,7 @@\n   },\n   \"scripts\": {\n     \"test\": \"node --test test/\",\n+    \"codematrix\": \"node bin/codematrix.mjs\",\n     \"example\": \"node bin/codematrix.mjs all\"\n   },\n   \"private\": true",
           "diffOmitted": 0
         },
@@ -4593,7 +4593,7 @@
           "author": "Michał Patkaniowski",
           "subject": "chore: project scaffold, schema and default vocabulary",
           "inFeature": false,
-          "pushed": null,
+          "pushed": true,
           "diff": "@@ -0,0 +1,17 @@\n+{\n+  \"name\": \"codematrix\",\n+  \"version\": \"0.1.0\",\n+  \"description\": \"Interactive map of one feature or epic for spec-driven, AI-assisted development\",\n+  \"type\": \"module\",\n+  \"bin\": {\n+    \"codematrix\": \"bin/codematrix.mjs\"\n+  },\n+  \"engines\": {\n+    \"node\": \">=18\"\n+  },\n+  \"scripts\": {\n+    \"test\": \"node --test test/\",\n+    \"example\": \"node bin/codematrix.mjs all\"\n+  },\n+  \"private\": true\n+}",
           "diffOmitted": 0
         }
@@ -4634,7 +4634,7 @@
             "date": "2026-12-10T15:25:07+01:00",
             "author": "Michał Patkaniowski",
             "inFeature": false,
-            "pushed": null
+            "pushed": true
           },
           {
             "sha": "6ba07aaed957cfc83ceb70fc3a191143dfa9e0ee",
@@ -4643,7 +4643,7 @@
             "date": "2026-12-10T16:19:27+01:00",
             "author": "Michał Patkaniowski",
             "inFeature": true,
-            "pushed": null
+            "pushed": true
           }
         ]
       },
@@ -4668,7 +4668,7 @@
           "author": "Michał Patkaniowski",
           "subject": "docs+cli: install options (npm link, global install from GitHub, npm run), 'list' explains an empty result, markdown rendering documented",
           "inFeature": true,
-          "pushed": null,
+          "pushed": true,
           "diff": "@@ -17,16 +17,32 @@ It is language-agnostic (git + text files) and spec-tool-agnostic (references ar\n \n > Status: MVP. This repository documents itself: the map of its own *inline-review* feature is in `.codematrix/`. See [ROADMAP.md](ROADMAP.md).\n \n+## Install\n+\n+Requires Node 18+ and git. There are no dependencies to install. Pick one way to run it:\n+\n+| | How | Command you type |\n+|---|---|---|\n+| **A. Global command** (recommended) | from a clone: `npm link` (undo: `npm unlink -g codematrix`) | `codematrix <command>` |\n+| **B. Straight from GitHub** | `npm install -g github:michal-patkaniowski/codematrix` (a private repository needs `npm install -g git+ssh://git@github.com/michal-patkaniowski/codematrix.git`) | `codematrix <command>` |\n+| **C. Nothing installed** | inside the clone: `npm run codematrix -- <command>` (the `--` is required) or `node bin/codematrix.mjs <command>` | as shown |\n+\n+`npm link` and `npm install -g` put a `codematrix` shim in npm's global bin folder, so that folder must be on your PATH (it normally is).\n+On Windows PowerShell, if it says that running scripts is disabled, use cmd or Git Bash, or run `Set-ExecutionPolicy -Scope CurrentUser RemoteSigned` once.\n+\n ## Quick start\n \n-Requires Node 18+ and git. No dependencies.\n+See this project's own feature map first:\n \n ```bash\n-git clone <this repo> && cd codematrix\n-node bin/codematrix.mjs all          # validate + refresh from git + build\n+git clone https://github.com/michal-patkaniowski/codematrix && cd codematrix\n+npm link                 # once, so that `codematrix` works everywhere (or use option C above)\n+codematrix all           # validate + refresh from git + build\n # open .codematrix/dist/inline-review.html\n ```\n \n+(`npm run example` does the same without installing anything.)\n+\n In your own repository:\n \n ```bash\n@@ -37,6 +53,8 @@ codematrix refresh      # git + spec files -> derived.json\n codematrix build        # -> .codematrix/dist/my-feature.html\n ```\n \n+`codematrix` always works on the folder you run it in: it looks for `.codematrix/` there (or the folder named by `--dir` / `CODEMATRIX_DIR`).\n+\n ## Commands\n \n | Command | What it does |\n@@ -101,7 +119,7 @@ Anything that makes a claim points at a spec document with a locator, never a co\n ```\n \n Resolution order: heading, then quote, then line range (a hint only; line numbers rot). Paths starting with `./` are relative to the feature folder, everything else to the repository.\n-The resolved text is embedded, so reviewers read it next to the component without opening the file.\n+The resolved text is embedded, so reviewers read it next to the component without opening the file. Markdown is shown formatted (headings, lists, task checkboxes, tables, code, links) with a raw/formatted toggle, and a reference to a source file is shown as highlighted code. The renderer builds DOM nodes from a parsed tree, never HTML strings: markup inside a spec is displayed as text, and only `http(s)` and `mailto` links are clickable.\n \n ## Vocabulary (extensible)",
           "diffOmitted": 0
         },
@@ -4679,7 +4679,7 @@
           "author": "Michał Patkaniowski",
           "subject": "docs: README and roadmap for the resizable panel and syntax highlighting",
           "inFeature": true,
-          "pushed": null,
+          "pushed": true,
           "diff": "@@ -11,7 +11,7 @@ open offline.\n - **Open questions, risks, decisions and requirements** attached to the exact components they concern.\n - **Flows** you can step through, with the data crossing each hop.\n - **Drift**: the design (planned) compared with git (actual).\n-- **Code and diffs inside the page**: each component's source with the lines the feature wrote marked, every commit's diff, the history of a function scoped to that function. Works logged out, offline, and for commits that are not pushed yet.\n+- **Code and diffs inside the page**, syntax highlighted: each component's source with the lines the feature wrote marked, every commit's diff, the history of a function scoped to that function. Works logged out, offline, and for commits that are not pushed yet.\n \n It is language-agnostic (git + text files) and spec-tool-agnostic (references are locators into markdown: OpenSpec, Spec Kit, Kiro, plain docs).\n \n@@ -73,6 +73,10 @@ a blame line for every source line (lines last changed by a feature commit get a\n component (`git log -L` for a symbol, `git log --follow` for a file). Commits not reachable from any remote-tracking branch are labelled **local only**; with no remote\n configured, nothing is labelled because pushed state is unknown. Links to the hosting service remain as a secondary action.\n \n+The detail panel is resized by dragging the line between the graph and the panel (the width is remembered; double-click resets it; with the line focused, the arrow keys move it, Shift for bigger steps). **Wrap lines** removes sideways scrolling in code and diffs.\n+\n+Highlighting is done by a small built-in tokenizer (`viewer/highlight.cjs`, no dependencies) for JavaScript/TypeScript, PHP, Python, C-like languages (Java, C#, Go, Rust, C/C++, Kotlin, Swift...), JSON, CSS/SCSS, HTML/XML/Twig/Vue and YAML/shell. Other file types are shown plain. It is approximate (no regex literals, heredocs or nested template expressions): at worst a colour is wrong, the text never is.\n+\n Embedded text is capped, and a cut is always announced. Defaults can be changed in `config.json`:\n \n | Key | Default | Meaning |\n@@ -107,7 +111,7 @@ A repository extends it in `<dir>/vocabulary.json` (entries merge by id). Unknow\n ## Layout\n \n ```\n-bin/ lib/ viewer/       CLI, logic, HTML viewer sources\n+bin/ lib/ viewer/       CLI, logic, HTML viewer sources (viewer.js, viewer.css, highlight.cjs)\n schema/                 feature.schema.json, vocabulary.default.json\n skill/SKILL.md          instructions for an assistant: how to author and update feature.json\n openspec/               this project's own design documents (OpenSpec layout)\n@@ -122,7 +126,6 @@ openspec/               this project's own design documents (OpenSpec layout)\n - **Relationships are authored**, not extracted from code (yet). Drift is therefore about components, not edges.\n - **\"Has linked test\"** means a test is attached to a requirement in `feature.json`. codematrix does not run tests.\n - Uncommitted working-tree changes are not shown; only commits.\n-- No syntax highlighting yet.\n \n ## Tests",
           "diffOmitted": 0
         },
@@ -4690,7 +4690,7 @@
           "author": "Michał Patkaniowski",
           "subject": "docs: README - what is embedded, caps, local-only, disclosure warning, self-hosted example",
           "inFeature": true,
-          "pushed": null,
+          "pushed": true,
           "diff": "@@ -2,4 +2,130 @@\n \n An interactive map of one feature or epic, for teams that build with AI and spec-driven development.\n \n-(Full documentation arrives with the first release commit.)\n+When an assistant writes most of the code, reviewers read a design document and a diff but lose the picture in between:\n+*which class does this open question belong to, what is new versus changed, what did the design promise that never got\n+built, what exactly did this commit do to that function.* codematrix puts all of that on one screen, in one HTML file you can\n+open offline.\n+\n+- **Components** (classes, functions, tables, tests, planned-but-unbuilt ideas) in swimlanes, coloured by what git says happened to them.\n+- **Open questions, risks, decisions and requirements** attached to the exact components they concern.\n+- **Flows** you can step through, with the data crossing each hop.\n+- **Drift**: the design (planned) compared with git (actual).\n+- **Code and diffs inside the page**: each component's source with the lines the feature wrote marked, every commit's diff, the history of a function scoped to that function. Works logged out, offline, and for commits that are not pushed yet.\n+\n+It is language-agnostic (git + text files) and spec-tool-agnostic (references are locators into markdown: OpenSpec, Spec Kit, Kiro, plain docs).\n+\n+> Status: MVP. This repository documents itself: the map of its own *inline-review* feature is in `.codematrix/`. See [ROADMAP.md](ROADMAP.md).\n+\n+## Quick start\n+\n+Requires Node 18+ and git. No dependencies.\n+\n+```bash\n+git clone <this repo> && cd codematrix\n+node bin/codematrix.mjs all          # validate + refresh from git + build\n+# open .codematrix/dist/inline-review.html\n+```\n+\n+In your own repository:\n+\n+```bash\n+mkdir -p .codematrix/features/my-feature\n+# have an assistant write .codematrix/features/my-feature/feature.json (instructions: skill/SKILL.md, shape: schema/feature.schema.json)\n+codematrix validate\n+codematrix refresh      # git + spec files -> derived.json\n+codematrix build        # -> .codematrix/dist/my-feature.html\n+```\n+\n+## Commands\n+\n+| Command | What it does |\n+|---|---|\n+| `validate [id]` | Structure, unique ids, edge endpoints, vocabulary. `--strict` turns warnings into errors (for CI). |\n+| `refresh [id]` | Reads git and the spec files, writes `derived.json`. Needs the repository. |\n+| `pin [id]` | Stores the current hash of every spec reference. Later edits to that text show as \"changed since pinned\". |\n+| `build [id]` | Writes the self-contained HTML. Needs only `feature.json` + `derived.json`. |\n+| `all [id]` | validate, refresh, build. |\n+| `list` | Lists the features in the data folder. |\n+\n+Settings come from flags, environment or a `.env` in the working directory: `--dir` / `CODEMATRIX_DIR` (data folder, default `.codematrix`) and `--repo` / `CODEMATRIX_REPO` (the git repository the features describe; also settable as `repo` in `config.json`).\n+\n+## Authored vs derived\n+\n+| Authored in `feature.json` (needs judgment; reviewed in the PR) | Derived into `derived.json` (never hand-edited) |\n+|---|---|\n+| Components, their role and *planned* change | Actual status per component: new / modified / deleted / unchanged / not built |\n+| Relationships between components | Commit history per file or symbol; which commits belong to the feature |\n+| Flows, requirements, questions, risks, decisions | Commit diffs, component source with per-line attribution, local-only flags |\n+| The list of commits that make up the feature | Files the feature changed that no component claims; resolved spec excerpts |\n+\n+Keeping derived data out of the authored file is what stops the map from rotting: whatever can go stale is regenerated.\n+\n+### Planned vs actual (drift)\n+\n+Every component has a `planned` value from the design (`new`, `modified`, `deleted`, `untouched`, or `unplanned` for things the design did not mention)\n+and an `actual` value from git. The viewer labels the differences: **not built**, **deferred**, **not in design**, **unplanned change**, **differs from plan**.\n+\n+## Reading code and diffs in the page\n+\n+`refresh` embeds, for the feature's own commits, the message, files and per-file diff; and for each component its source at the head revision,\n+a blame line for every source line (lines last changed by a feature commit get a coloured mark), and a history whose diffs are scoped to that\n+component (`git log -L` for a symbol, `git log --follow` for a file). Commits not reachable from any remote-tracking branch are labelled **local only**; with no remote\n+configured, nothing is labelled because pushed state is unknown. Links to the hosting service remain as a secondary action.\n+\n+Embedded text is capped, and a cut is always announced. Defaults can be changed in `config.json`:\n+\n+| Key | Default | Meaning |\n+|---|---|---|\n+| `maxDiffLinesPerFile` | 400 | lines of one file's diff in a feature commit |\n+| `maxCommitDiffLines` | 1500 | lines across all files of one feature commit |\n+| `maxHistoryDiffLines` | 160 | lines of one scoped history diff |\n+| `maxSourceLines` | 400 | lines of source (and blame) per component |\n+| `historyLimit` | 12 | history entries per component |\n+| `ignore` | `[]` | globs; matching files are listed but their diff is not embedded, and they are not reported as unmapped |\n+| `links` | from `origin` | `{ \"blob\": \".../{sha}/{path}#L{line}\", \"commit\": \".../{sha}\" }` templates |\n+\n+> **The built HTML and `derived.json` contain source code, diffs and commit messages.** Treat them like the repository itself: do not publish them for a private codebase.\n+> Use `ignore` to keep sensitive paths out, and keep private examples in a git-ignored folder.\n+\n+## Spec references\n+\n+Anything that makes a claim points at a spec document with a locator, never a copy:\n+\n+```json\n+{ \"doc\": \"openspec/changes/x/design.md\", \"heading\": \"Decisions > Gated by code\", \"quote\": \"optional fallback\", \"lines\": [20, 30] }\n+```\n+\n+Resolution order: heading, then quote, then line range (a hint only; line numbers rot). Paths starting with `./` are relative to the feature folder, everything else to the repository.\n+The resolved text is embedded, so reviewers read it next to the component without opening the file.\n+\n+## Vocabulary (extensible)\n+\n+`schema/vocabulary.default.json` defines dimensions (control flow, data flow, dependency, traceability, risk/decision, history...), component kinds and edge types.\n+A repository extends it in `<dir>/vocabulary.json` (entries merge by id). Unknown edge types are accepted with a warning and shown as \"Unclassified\". Inverse edges are derived, not stored.\n+\n+## Layout\n+\n+```\n+bin/ lib/ viewer/       CLI, logic, HTML viewer sources\n+schema/                 feature.schema.json, vocabulary.default.json\n+skill/SKILL.md          instructions for an assistant: how to author and update feature.json\n+openspec/               this project's own design documents (OpenSpec layout)\n+.codematrix/            this project's own feature map (the example)\n+  config.json   vocabulary.json (optional)   features/<id>/feature.json + derived.json   dist/ (built, git-ignored)\n+```\n+\n+## Limits to know about\n+\n+- **Status comes from the feature's commit list**, which is authored. There is no automatic \"which commits belong to this feature\" yet.\n+- **Symbol-level history** uses `git log -L` over a line range found by a heuristic (or a pinned `region`). \"New vs modified\" for a symbol is decided by whether an `anchor` text existed before the feature's first commit. Renames are reported as delete + add. On large repositories `refresh` can take tens of seconds.\n+- **Relationships are authored**, not extracted from code (yet). Drift is therefore about components, not edges.\n+- **\"Has linked test\"** means a test is attached to a requirement in `feature.json`. codematrix does not run tests.\n+- Uncommitted working-tree changes are not shown; only commits.\n+- No syntax highlighting yet.\n+\n+## Tests\n+\n+```bash\n+node --test test/\n+```",
           "diffOmitted": 0
         },
@@ -4701,7 +4701,7 @@
           "author": "Michał Patkaniowski",
           "subject": "chore: project scaffold, schema and default vocabulary",
           "inFeature": false,
-          "pushed": null,
+          "pushed": true,
           "diff": "@@ -0,0 +1,5 @@\n+# codematrix\n+\n+An interactive map of one feature or epic, for teams that build with AI and spec-driven development.\n+\n+(Full documentation arrives with the first release commit.)",
           "diffOmitted": 0
         }
@@ -4876,7 +4876,7 @@
             "date": "2026-12-10T15:25:07+01:00",
             "author": "Michał Patkaniowski",
             "inFeature": false,
-            "pushed": null
+            "pushed": true
           },
           {
             "sha": "c38272e91fd50983c2fe5a30e0eb4f730c1be325",
@@ -4885,7 +4885,7 @@
             "date": "2026-12-10T15:30:20+01:00",
             "author": "Michał Patkaniowski",
             "inFeature": true,
-            "pushed": null
+            "pushed": true
           },
           {
             "sha": "1c8f807408f8318d9518aad3a61c35ad0ed095b4",
@@ -4894,7 +4894,7 @@
             "date": "2026-12-10T15:55:37+01:00",
             "author": "Michał Patkaniowski",
             "inFeature": true,
-            "pushed": null
+            "pushed": true
           },
           {
             "sha": "6ba07aaed957cfc83ceb70fc3a191143dfa9e0ee",
@@ -4903,7 +4903,7 @@
             "date": "2026-12-10T16:19:27+01:00",
             "author": "Michał Patkaniowski",
             "inFeature": true,
-            "pushed": null
+            "pushed": true
           }
         ]
       },
@@ -4930,7 +4930,7 @@
           "author": "Michał Patkaniowski",
           "subject": "feat(viewer): dependency-free syntax highlighting for source and diffs (js/ts, php, python, c-like, json, css, html/twig, yaml/sh)",
           "inFeature": true,
-          "pushed": null,
+          "pushed": true,
           "diff": "@@ -0,0 +1,229 @@\n+/**\n+ * A small, dependency-free syntax highlighter for the viewer. It is approximate on purpose (no regex\n+ * literals, heredocs or nested template expressions): its failure mode is a wrong colour, never wrong\n+ * text. Every function returns tokens whose texts concatenate back to the exact input line.\n+ *\n+ * Token types: k keyword, s string, c comment, n number, f function/method name, t type/constant,\n+ * v variable, a attribute/key, \"\" plain.\n+ *\n+ * Works in the browser (window.CodematrixHighlight) and in node (require), so it can be unit tested.\n+ */\n+(function (root, factory) {\n+  const api = factory();\n+  if (typeof module === \"object\" && module.exports) module.exports = api;\n+  else root.CodematrixHighlight = api;\n+})(typeof self !== \"undefined\" ? self : this, function () {\n+  \"use strict\";\n+\n+  const words = (s) => new Set(s.split(/\\s+/).filter(Boolean));\n+  const MAX_LINE = 2000; // longer lines (minified code) are left plain\n+\n+  const JS_KW = words(`break case catch class const continue debugger default delete do else enum export extends finally for from\n+    function if implements import in instanceof interface let new of return static super switch this throw try typeof var void while\n+    with yield async await type namespace readonly private public protected abstract as null undefined true false declare get set\n+    keyof infer is satisfies override module require`);\n+  const PHP_KW = words(`abstract and array as break callable case catch class clone const continue declare default do echo else\n+    elseif empty enddeclare endfor endforeach endif endswitch endwhile enum extends final finally fn for foreach function global if\n+    implements include include_once instanceof insteadof interface isset list match namespace new null or print private protected\n+    public readonly require require_once return static switch throw trait try unset use var while xor yield true false self parent\n+    int string bool float mixed void iterable object never`);\n+  const PY_KW = words(`False None True and as assert async await break class continue def del elif else except finally for from\n+    global if import in is lambda nonlocal not or pass raise return try while with yield self cls match case`);\n+  const CLIKE_KW = words(`abstract as async await base bool break byte case catch char class const continue decimal default defer\n+    delegate do double else enum event explicit extends extern false final finally fixed float fn for foreach func go goto if impl\n+    implements import in instanceof int interface internal is let lock long loop match mod mut namespace new null object operator\n+    out override package private protected pub public readonly ref return sealed select short signed sizeof static string struct\n+    super switch synchronized this throw throws trait true try type typeof uint unsafe unsigned use using val var virtual void\n+    volatile when where while yield`);\n+  const DATA_KW = words(\"true false null yes no on off True False None\");\n+\n+  const LANGS = {\n+    js: { kw: JS_KW, line: [\"//\"], block: [\"/*\", \"*/\"], quotes: [\"'\", '\"', \"`\"], multi: [\"`\"] },\n+    php: { kw: PHP_KW, line: [\"//\", \"#\"], block: [\"/*\", \"*/\"], quotes: [\"'\", '\"', \"`\"], multi: [], dollar: true, phpTags: true },\n+    py: { kw: PY_KW, line: [\"#\"], block: null, quotes: [\"'\", '\"'], multi: ['\"\"\"', \"'''\"] },\n+    clike: { kw: CLIKE_KW, line: [\"//\"], block: [\"/*\", \"*/\"], quotes: [\"'\", '\"', \"`\"], multi: [] },\n+    json: { kw: DATA_KW, line: [], block: null, quotes: ['\"'], multi: [], keyColon: true },\n+    hash: { kw: DATA_KW, line: [\"#\"], block: null, quotes: [\"'\", '\"'], multi: [], keyColon: true },\n+    css: { kw: new Set(), line: [], block: [\"/*\", \"*/\"], quotes: [\"'\", '\"'], multi: [], css: true },\n+    markup: { markup: true },\n+  };\n+\n+  const EXT = {\n+    ts: \"js\", tsx: \"js\", js: \"js\", jsx: \"js\", mjs: \"js\", cjs: \"js\",\n+    php: \"php\", phtml: \"php\",\n+    py: \"py\",\n+    java: \"clike\", kt: \"clike\", kts: \"clike\", cs: \"clike\", go: \"clike\", rs: \"clike\", c: \"clike\", h: \"clike\", cpp: \"clike\", hpp: \"clike\", swift: \"clike\", scala: \"clike\", dart: \"clike\",\n+    json: \"json\", jsonc: \"json\",\n+    css: \"css\", scss: \"css\", less: \"css\",\n+    html: \"markup\", htm: \"markup\", xml: \"markup\", twig: \"markup\", vue: \"markup\", svg: \"markup\", xhtml: \"markup\",\n+    yml: \"hash\", yaml: \"hash\", sh: \"hash\", bash: \"hash\", ini: \"hash\", toml: \"hash\", env: \"hash\", conf: \"hash\",\n+  };\n+\n+  function langOf(path) {\n+    const m = /\\.([A-Za-z0-9]+)$/.exec(path || \"\");\n+    return m && EXT[m[1].toLowerCase()] ? EXT[m[1].toLowerCase()] : null;\n+  }\n+\n+  const createState = () => ({ block: false, multi: null, tag: false, comment: false });\n+  const cloneState = (st) => ({ ...st });\n+\n+  const ID_START = /[A-Za-z_$¡-￿]/;\n+  const ID = /[A-Za-z_$¡-￿][\\w$¡-￿]*/y;\n+  const NUM = /(?:0[xX][\\da-fA-F_]+|\\d[\\d_]*(?:\\.\\d+)?(?:[eE][+-]?\\d+)?)[A-Za-z%]*/y;\n+  const HEX_COLOR = /#[\\da-fA-F]{3,8}\\b/y;\n+\n+  function make(out) {\n+    let plain = \"\";\n+    return {\n+      plain(t) { plain += t; },\n+      push(type, t) {\n+        if (!t) return;\n+        if (plain) { out.push([\"\", plain]); plain = \"\"; }\n+        const last = out[out.length - 1];\n+        if (last && last[0] === type) last[1] += t; else out.push([type, t]);\n+      },\n+      end() { if (plain) { out.push([\"\", plain]); plain = \"\"; } },\n+    };\n+  }\n+\n+  /** Index just after the closing delimiter `d` (honouring backslash escapes) searching from `i`, or -1. */\n+  function findClose(line, i, d) {\n+    for (let j = i; j < line.length; j++) {\n+      if (line[j] === \"\\\\\") { j++; continue; }\n+      if (line.startsWith(d, j)) return j + d.length;\n+    }\n+    return -1;\n+  }\n+\n+  function nextNonSpace(line, i) {\n+    while (i < line.length && (line[i] === \" \" || line[i] === \"\\t\")) i++;\n+    return line[i];\n+  }\n+\n+  function tokenizeMarkup(line, st, out) {\n+    const o = make(out);\n+    let i = 0;\n+    while (i < line.length) {\n+      if (st.comment) {\n+        const e = line.indexOf(\"-->\", i);\n+        if (e < 0) { o.push(\"c\", line.slice(i)); i = line.length; } else { o.push(\"c\", line.slice(i, e + 3)); i = e + 3; st.comment = false; }\n+        continue;\n+      }\n+      if (!st.tag) {\n+        if (line.startsWith(\"<\" + \"!--\", i)) {\n+          const e = line.indexOf(\"-->\", i + 4);\n+          if (e >= 0) { o.push(\"c\", line.slice(i, e + 3)); i = e + 3; }\n+          else { o.push(\"c\", line.slice(i)); i = line.length; st.comment = true; }\n+          continue;\n+        }\n+        const m = /^<\\/?[A-Za-z][\\w:.-]*/.exec(line.slice(i));\n+        if (m) { o.push(\"k\", m[0]); i += m[0].length; st.tag = true; continue; }\n+        const mu = /^(\\{\\{[^}]*\\}\\}|\\{%[^%]*%\\}|\\{#[^#]*#\\})/.exec(line.slice(i));\n+        if (mu) { o.push(\"v\", mu[0]); i += mu[0].length; continue; }\n+        o.plain(line[i]); i++;\n+        continue;\n+      }\n+      const ch = line[i];\n+      if (ch === \">\" || (ch === \"/\" && line[i + 1] === \">\")) { o.plain(ch === \">\" ? \">\" : \"/>\"); i += ch === \">\" ? 1 : 2; st.tag = false; continue; }\n+      if (ch === '\"' || ch === \"'\") {\n+        const e = line.indexOf(ch, i + 1);\n+        const end = e < 0 ? line.length : e + 1;\n+        o.push(\"s\", line.slice(i, end)); i = end; continue;\n+      }\n+      const a = /^[^\\s=>/\"']+/.exec(line.slice(i));\n+      if (a) { o.push(\"a\", a[0]); i += a[0].length; continue; }\n+      o.plain(ch); i++;\n+    }\n+    o.end();\n+  }\n+\n+  /** Tokenise one line with the spec for `lang`, updating `st` (multi-line comment/string state). */\n+  function tokenizeLine(line, lang, st) {\n+    const out = [];\n+    const spec = LANGS[lang];\n+    if (!spec || line.length > MAX_LINE) { if (line) out.push([\"\", line]); return out; }\n+    if (spec.markup) { tokenizeMarkup(line, st, out); return out; }\n+\n+    const o = make(out);\n+    let i = 0;\n+    const L = line.length;\n+    while (i < L) {\n+      // continuation of a multi-line comment or string\n+      if (st.block) {\n+        const e = line.indexOf(spec.block[1], i);\n+        if (e < 0) { o.push(\"c\", line.slice(i)); i = L; } else { o.push(\"c\", line.slice(i, e + spec.block[1].length)); i = e + spec.block[1].length; st.block = false; }\n+        continue;\n+      }\n+      if (st.multi) {\n+        const e = findClose(line, i, st.multi);\n+        if (e < 0) { o.push(\"s\", line.slice(i)); i = L; } else { o.push(\"s\", line.slice(i, e)); i = e; st.multi = null; }",
           "diffOmitted": 70
         }
@@ -5182,7 +5182,7 @@
             "date": "2026-12-10T15:55:23+01:00",
             "author": "Michał Patkaniowski",
             "inFeature": true,
-            "pushed": null
+            "pushed": true
           }
         ]
       },
