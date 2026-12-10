@@ -19,11 +19,11 @@
 - [x] 4.3 Browser checks: close and "Wrap lines" work in every style; no sweep on a tab change; sweep on another item
 
 ## Step B: spectacular
-- [ ] 5.1 Layered drawing in `renderGraph` (a background layer and a boxes layer per lane, the connections between), layers never scaled above 1
-- [ ] 5.2 Camera: tilt, parallax, pan, wheel, reset, `fly`; viewer zoom buttons keep working
-- [ ] 5.3 Effects: `entrance`, `flow` (selected component's connections only), `lights` (at most 14), `glow`, `floor`, `fade`; each switchable
-- [ ] 5.5 Preset `themes/spectacular.json`; this repository's own `.mapo/config.json` uses it
-- [ ] 5.4 Browser checks: at rest every box is where `flat` puts it (0 px), a real click on a tilted node selects it, flow only on the selection, frame rate on the biggest map
+- [x] 5.1 Layered drawing (a background layer and a boxes layer per lane, the connections between; the style moves the viewer's own elements through the interface and asks for a redraw when it stops), layers never scaled above 1
+- [x] 5.2 Camera: tilt, parallax, pan, wheel, reset, `fly`; viewer zoom buttons keep working
+- [x] 5.3 Effects: `entrance`, `flow` (selected component's connections only), `lights` (at most 14), `glow`, `floor`, `fade`; each switchable
+- [x] 5.5 Preset `themes/spectacular.json`; this repository's own `.mapo/config.json` uses it
+- [x] 5.4 Browser checks: at rest every box is where `flat` puts it (0 px), a real click on a tilted node selects it, flow only on the selection, frame rate on the biggest map
 
 ## Step C: immersive
 - [ ] 6.1 Orb layout (lanes wrapped into columns, lane slabs), caption line breaking, emphasis sets, projection, in `style-rules.cjs`; tests (lane order kept, no overlap, wrapping, names, emphasis for hover, selection and groups)

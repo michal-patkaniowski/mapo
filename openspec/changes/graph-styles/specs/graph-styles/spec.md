@@ -73,13 +73,13 @@ win over the theme for each setting it covers; and SHALL NOT show the picker or 
 Mapo SHALL provide a `spectacular` style that draws the same chart as `flat` with depth and motion, and SHALL ship the preset
 `spectacular` with every effect switched on.
 
-#### Scenario: At rest it looks the same place
-- **WHEN** the `spectacular` style is on and the camera is not moved
+#### Scenario: Layering alone moves nothing
+- **WHEN** the `spectacular` style is on and the camera's tilt is zero, however far apart the layers are
 - **THEN** every node and lane is in the same place and the same size as in the `flat` style
 
-#### Scenario: Depth appears with the camera
-- **WHEN** the camera tilts
-- **THEN** the lanes and their boxes move relative to one another according to `depth`
+#### Scenario: Depth appears with the tilt
+- **WHEN** the camera is tilted (it rests at a tilt that follows `depth`, and the mouse turns it further when `parallax` is on)
+- **THEN** the lanes and their boxes are seen at different depths and move relative to one another
 
 #### Scenario: Clicking a tilted node
 - **WHEN** the camera is tilted and the reader clicks a node with a real pointer

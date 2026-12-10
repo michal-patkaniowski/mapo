@@ -91,6 +91,28 @@ test("effects and settings the style does not use are never switched on for the 
   assert.equal(r.depth, 0);
 });
 
+test("spectacular: every effect on, depth 90 unless the theme or the reader says otherwise", () => {
+  const r = R.resolveGraph({ style: "spectacular" }, null, { components: 30 });
+  assert.equal(r.style, "spectacular");
+  assert.deepEqual(effectsOn(r), [...R.EFFECTS].sort());
+  assert.equal(r.depth, 90);
+  assert.equal(R.resolveGraph({ style: "spectacular", depth: 40 }, null).depth, 40);
+  assert.equal(R.resolveGraph({ style: "spectacular", depth: 40 }, { depth: 10 }).depth, 10);
+  assert.equal(R.resolveGraph({ style: "spectacular", depth: 40 }, { depth: 500 }).depth, 40, "an out-of-range stored depth is ignored");
+  assert.equal(R.resolveGraph({ style: "spectacular", depth: 0 }, null).depth, 0);
+});
+
+test("spectacular without motion keeps the static effects and drops camera and animation", () => {
+  const r = R.resolveGraph({ style: "spectacular", motion: "off" }, null, { components: 30 });
+  assert.deepEqual(effectsOn(r), ["cards", "fade", "floor", "glow", "panels"]);
+  assert.equal(r.depth, 90);          // the resting tilt stays; only movement stops
+});
+
+test("a reader can leave out one effect of spectacular and keep the rest", () => {
+  const r = R.resolveGraph({ style: "spectacular" }, { effects: { floor: false } });
+  assert.ok(!r.effects.floor && r.effects.glow && r.effects.parallax && r.effects.lights);
+});
+
 test("the rules file knows nothing about the page: no document, window, storage or colours", () => {
   const src = fs.readFileSync(path.join(root, "viewer", "style-rules.cjs"), "utf8").replace(/\/\*[\s\S]*?\*\//g, "");
   assert.doesNotMatch(src, /document\.|window\.|localStorage|sessionStorage|#[0-9a-fA-F]{3,8}\b|rgb\(|var\(--/);

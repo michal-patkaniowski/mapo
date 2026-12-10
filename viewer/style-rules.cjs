@@ -16,7 +16,7 @@
 
   const STYLES = ["flat", "modern", "spectacular", "immersive"];
   /** The styles this version can draw. A theme may name the others; they are reported and the flat style is used. */
-  const IMPLEMENTED = ["flat", "modern"];
+  const IMPLEMENTED = ["flat", "modern", "spectacular"];
 
   /** Effects that a style switches on by itself. A theme or the reader can switch each one on or off. */
   const EFFECTS = ["cards", "parallax", "entrance", "flow", "lights", "glow", "floor", "fade", "fly", "panels"];

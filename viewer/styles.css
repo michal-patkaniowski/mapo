@@ -97,5 +97,31 @@ body.fx-panels #sweep { display: block; }
 /* The header controls of the detail panel are floats; an animated block would paint over them and swallow the click, so they stay above. */
 body.fx-panels #detail > .close, body.fx-panels #detail > .wrap-btn { position: relative; z-index: 6; }
 
+/* ── "spectacular": the camera, the floor, the glow and the flow ────────── */
+#canvas.s-camera { overflow: hidden !important; position: relative; perspective: 1600px; perspective-origin: 50% 42%; cursor: grab; touch-action: none; }
+#canvas.s-camera.panning { cursor: grabbing; }
+#cam { position: absolute; left: 0; top: 0; transform-style: preserve-3d; z-index: 1; }
+#cam > svg { position: absolute; left: 0; top: 0; pointer-events: none; overflow: visible; }
+#cam .node { pointer-events: all; }
+#cam .edge { pointer-events: none; }
+.light { pointer-events: none; }
+/* a receding grid on the floor and a soft light behind the graph */
+body.fx-floor #canvas.s-camera::before { content: ""; position: absolute; inset: 0; pointer-events: none; z-index: 0;
+  background: radial-gradient(60% 50% at 50% 38%, color-mix(in srgb, var(--accent) 16%, transparent), transparent 70%); }
+body.fx-floor #canvas.s-camera::after { content: ""; position: absolute; left: -20%; right: -20%; bottom: -8%; height: 62%; pointer-events: none; z-index: 0;
+  transform: perspective(520px) rotateX(64deg); transform-origin: 50% 100%;
+  background-image: linear-gradient(color-mix(in srgb, var(--accent) 38%, transparent) 1px, transparent 1px), linear-gradient(90deg, color-mix(in srgb, var(--accent) 38%, transparent) 1px, transparent 1px);
+  background-size: 44px 44px; animation: s-floor 2.4s linear infinite;
+  -webkit-mask-image: linear-gradient(to top, var(--bg) 0%, transparent 85%); mask-image: linear-gradient(to top, var(--bg) 0%, transparent 85%); }
+@keyframes s-floor { to { background-position: 0 44px; } }
+/* the selected component and what it concerns glow */
+body.fx-glow .node.sel { filter: drop-shadow(0 0 7px var(--accent)) drop-shadow(0 0 20px var(--accent)); }
+body.fx-glow .node.ring { filter: drop-shadow(0 0 8px var(--q)); }
+body.fx-glow .node:hover { filter: drop-shadow(0 0 8px color-mix(in srgb, var(--accent) 75%, transparent)); }
+body.fx-glow .edge.hl { filter: drop-shadow(0 0 4px var(--accent)); }
+/* flow only along the connections of what is selected: animating all of them repaints the whole layer every frame (60 down to 14 fps on 41 edges) */
+body.fx-flow .edge.hl:not(.off) { stroke-dasharray: 3 9; stroke-linecap: round; stroke-width: 2.6; animation: s-flow 1.2s linear infinite; }
+@keyframes s-flow { to { stroke-dashoffset: -24; } }
+
 body.g-still *, body.g-still *::before, body.g-still *::after { animation: none !important; }
 @media (prefers-reduced-motion: reduce) { #sweep.go::before { animation: none; } }
