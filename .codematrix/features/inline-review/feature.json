@@ -2,14 +2,14 @@
   "schemaVersion": "0.1",
   "id": "inline-review",
   "title": "Review code and commit diffs inside the map",
-  "summary": "Embed commit diffs, component source with per-line attribution and scoped history in the generated data, and show them in the viewer, so reviewers do not leave the page, need no login, and can read unpushed commits. Designed first (OpenSpec change committed before any code), then implemented in seven commits; a second round of design (resizable panel, syntax highlighting) was added to the same change after review and implemented first-design-then-code again.",
+  "summary": "Embed commit diffs, component source with per-line attribution and scoped history in the generated data, and show them in the viewer, so reviewers do not leave the page, need no login, and can read unpushed commits. Designed first (OpenSpec change committed before any code), then implemented in nine commits; a second round of design (resizable panel, syntax highlighting, formatted spec text) was added to the same change after review and implemented first-design-then-code again.",
   "status": "implemented",
   "spec": {
     "tool": "openspec",
     "root": "openspec/changes/inline-review"
   },
   "commits": {
-    "head": "1c8f807",
+    "head": "6ba07aa",
     "items": [
       {
         "sha": "54cd0ba",
@@ -38,6 +38,14 @@
       {
         "sha": "1c8f807",
         "note": "README and roadmap for both"
+      },
+      {
+        "sha": "f4b279f",
+        "note": "Spec excerpts rendered as formatted markdown; source references as highlighted code"
+      },
+      {
+        "sha": "6ba07aa",
+        "note": "Install options for the codematrix command, clearer empty 'list', docs"
       }
     ]
   },
@@ -326,6 +334,37 @@
       ]
     },
     {
+      "id": "markdown-parser",
+      "name": "markdown.cjs",
+      "kind": "class",
+      "group": "show",
+      "path": "viewer/markdown.cjs",
+      "planned": "new",
+      "role": "Dependency-free markdown parser: text in, a plain tree out (headings, lists, task items, quotes, fenced code, tables, emphasis, links). Raw HTML stays text; safeHref() allows only http(s) and mailto.",
+      "refs": [
+        {
+          "doc": "openspec/changes/inline-review/specs/inline-review/spec.md",
+          "heading": "Requirement: Spec excerpts are shown as formatted text"
+        }
+      ]
+    },
+    {
+      "id": "excerpt-view",
+      "name": "excerptView",
+      "kind": "function",
+      "group": "show",
+      "path": "viewer/viewer.js",
+      "symbol": "excerptView",
+      "planned": "new",
+      "role": "Shows a resolved spec excerpt: markdown is formatted from the tree with DOM calls only, source files are highlighted, and a raw/formatted toggle is offered.",
+      "refs": [
+        {
+          "doc": "openspec/changes/inline-review/specs/inline-review/spec.md",
+          "heading": "Requirement: Spec excerpts are shown as formatted text"
+        }
+      ]
+    },
+    {
       "id": "viewer-css",
       "name": "viewer.css",
       "kind": "ui",
@@ -385,6 +424,41 @@
           "heading": "Requirement: Code and diffs are syntax highlighted"
         }
       ]
+    },
+    {
+      "id": "markdown-tests",
+      "name": "markdown.test.mjs",
+      "kind": "test",
+      "group": "quality",
+      "path": "test/markdown.test.mjs",
+      "planned": "new",
+      "role": "Block and inline cases, link policy (javascript:, data:, relative), raw HTML and images degrading to text, and a parse of every markdown file in the repository.",
+      "refs": [
+        {
+          "doc": "openspec/changes/inline-review/specs/inline-review/spec.md",
+          "heading": "Requirement: Spec excerpts are shown as formatted text"
+        }
+      ]
+    },
+    {
+      "id": "cli",
+      "name": "codematrix CLI",
+      "kind": "script",
+      "group": "quality",
+      "path": "bin/codematrix.mjs",
+      "planned": "untouched",
+      "role": "The command-line entry. Only its 'list' message changed, but making it a real command (npm link / global install) came out of the work; the design never mentioned it.",
+      "refs": []
+    },
+    {
+      "id": "package-json",
+      "name": "package.json",
+      "kind": "config",
+      "group": "quality",
+      "path": "package.json",
+      "planned": "untouched",
+      "role": "Gained the 'codematrix' npm script; the bin entry that makes npm link work was already there.",
+      "refs": []
     },
     {
       "id": "readme",
@@ -622,6 +696,40 @@
       "to": "detail-splitter",
       "type": "contains",
       "note": "the #splitter element"
+    },
+    {
+      "from": "excerpt-view",
+      "to": "markdown-parser",
+      "type": "calls"
+    },
+    {
+      "from": "excerpt-view",
+      "to": "syntax-highlight",
+      "type": "calls",
+      "note": "fenced code and source references"
+    },
+    {
+      "from": "build",
+      "to": "markdown-parser",
+      "type": "passes_to",
+      "note": "inlined into the page"
+    },
+    {
+      "from": "viewer-css",
+      "to": "excerpt-view",
+      "type": "depends_on",
+      "note": "md-* classes"
+    },
+    {
+      "from": "markdown-tests",
+      "to": "markdown-parser",
+      "type": "tests"
+    },
+    {
+      "from": "package-json",
+      "to": "cli",
+      "type": "depends_on",
+      "note": "bin entry and npm scripts"
     }
   ],
   "requirements": [
@@ -732,6 +840,23 @@
       ],
       "verifiedBy": [
         "highlight-tests"
+      ]
+    },
+    {
+      "id": "R-markdown",
+      "text": "Spec excerpts are shown as formatted text",
+      "refs": [
+        {
+          "doc": "openspec/changes/inline-review/specs/inline-review/spec.md",
+          "heading": "Requirement: Spec excerpts are shown as formatted text"
+        }
+      ],
+      "satisfiedBy": [
+        "markdown-parser",
+        "excerpt-view"
+      ],
+      "verifiedBy": [
+        "markdown-tests"
       ]
     }
   ],
@@ -917,6 +1042,15 @@
         "tests"
       ],
       "refs": []
+    },
+    {
+      "id": "Q-md-gaps",
+      "status": "open",
+      "text": "The parser skips images, reference-style links, setext headings, hard line breaks and footnotes. Real specs may use them; add the ones that turn up, or switch to a vendored library behind the same tree interface?",
+      "affects": [
+        "markdown-parser"
+      ],
+      "refs": []
     }
   ],
   "risks": [
@@ -1009,6 +1143,27 @@
           "heading": "Requirement: Code and diffs are syntax highlighted"
         }
       ]
+    },
+    {
+      "id": "RK-markdown-injection",
+      "severity": "high",
+      "status": "mitigated",
+      "text": "Spec text is untrusted input to the page: a spec (or a pasted document) could carry script tags, event handlers or javascript: links.",
+      "mitigation": "The parser returns a tree; the viewer builds DOM nodes with textContent only, so HTML in a spec is displayed, never parsed. Only http(s) and mailto links are clickable. Tested with hostile input, in the parser and in a real browser (no dialog fires).",
+      "affects": [
+        "markdown-parser",
+        "excerpt-view"
+      ],
+      "mitigatedBy": [
+        "markdown-parser",
+        "markdown-tests"
+      ],
+      "refs": [
+        {
+          "doc": "openspec/changes/inline-review/specs/inline-review/spec.md",
+          "heading": "Requirement: Spec excerpts are shown as formatted text"
+        }
+      ]
     }
   ],
   "decisions": [
@@ -1093,6 +1248,18 @@
       "resolves": [
         "Q-highlight"
       ],
+      "refs": [
+        {
+          "doc": "openspec/changes/inline-review/design.md",
+          "heading": "Own diff renderer"
+        }
+      ]
+    },
+    {
+      "id": "D-markdown-own-parser",
+      "date": "2026-12-10",
+      "text": "Write a small markdown parser that produces a tree, rather than vendoring a library that produces HTML.",
+      "rationale": "The output stays one dependency-free file, and the tree-to-DOM step makes injection impossible by construction instead of relying on a sanitiser. Unsupported syntax (setext headings, reference links, images) degrades to visible text.",
       "refs": [
         {
           "doc": "openspec/changes/inline-review/design.md",
