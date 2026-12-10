@@ -95,7 +95,7 @@ const links = (M.derived.repo && M.derived.repo.links) || {};
 const headSha = M.derived.repo && M.derived.repo.head;
 
 // ───────────────────────── state ─────────────────────────
-const S = { sel: null, flow: null, step: 0, dtab: "overview", wrap: false, tab: "questions", dimsOff: new Set(), statusOff: new Set(), onlyOpen: false, q: "", zoom: 1 };
+const S = { sel: null, flow: null, step: 0, dtab: "overview", mdSource: false, wrap: false, tab: "questions", dimsOff: new Set(), statusOff: new Set(), onlyOpen: false, q: "", zoom: 1 };
 
 // ───────────────────────── header ─────────────────────────
 function renderHeader() {
@@ -663,9 +663,39 @@ function diffView(text, omitted, path) {
   return box;
 }
 
+const isMarkdownPath = (p) => /\.(md|markdown|mdx)$/i.test(p || "");
+
+/** A markdown file as a document; blocks containing lines last changed by the feature get the accent bar (opens the newest such commit). */
+function markdownCode(c, src) {
+  const blame = src.blame || [];
+  const wrap = h("div", { class: "md mdview", role: "region", "aria-label": "formatted document" });
+  for (const b of MDP.parse(src.lines.join("\n"))) {
+    let newest = null;
+    for (let i = b.line; i < b.end; i++) {
+      const sh = blame.length ? src.shas[blame[i]] : null;
+      if (sh && sh.inFeature && (!newest || sh.date > newest.date)) newest = sh;
+    }
+    const mark = newest
+      ? h("button", { class: "mark feat", title: `${newest.short} ${newest.subject}\n${fmtDate(newest.date)} · ${newest.author}`, "aria-label": `Changed by ${newest.short}: ${newest.subject}`, onclick: () => select("commit", newest.sha, { comp: c.id }) })
+      : h("span", { class: "mark" });
+    wrap.append(h("div", { class: `mdb${newest ? " feat" : ""}` }, mark, h("div", { class: "mdb-body" }, ...blockNodes([b]))));
+  }
+  return wrap;
+}
+
 function codeView(c) {
   const src = c.derived.source;
   if (!src) return [h("div", { class: "note", text: c.path ? "No source embedded — run \"mapo refresh\"." : "No code yet — this is a planned component." })];
+  const canFormat = !!MDP && isMarkdownPath(c.path);
+  if (canFormat && !S.mdSource) {
+    const toggle = h("button", { class: "link md-toggle", title: "Switch between the formatted document and the line-by-line source", onclick: () => { S.mdSource = true; renderDetail(); } }, "source");
+    return [
+      h("div", { class: "note", text: `${c.path} · lines ${src.start}–${src.shown}${src.truncated ? ` of ${src.start + src.total - 1} (cut: maxSourceLines)` : ""} · at ${(headSha || "").slice(0, 8)}` }),
+      (src.blame || []).length ? h("div", { class: "note" }, h("span", { class: "legend-mark" }), " blocks changed by this feature's commits (click to open the commit)") : null,
+      h("div", { class: "md-bar" }, toggle),
+      markdownCode(c, src),
+    ];
+  }
   const blame = src.blame || [];
   const wrap = h("div", { class: "code", role: "region", "aria-label": "source" });
   const lang = HL ? HL.langOf(c.path) : null;
@@ -690,6 +720,7 @@ function codeView(c) {
   return [
     h("div", { class: "note", text: `${c.path} · lines ${src.start}–${src.shown}${src.truncated ? ` of ${src.start + src.total - 1} (cut: maxSourceLines)` : ""} · at ${(headSha || "").slice(0, 8)}` }),
     blame.length ? h("div", { class: "note" }, h("span", { class: "legend-mark" }), " lines last changed by this feature's commits (click to open the commit)") : null,
+    canFormat ? h("div", { class: "md-bar" }, h("button", { class: "link md-toggle", title: "Switch between the formatted document and the line-by-line source", onclick: () => { S.mdSource = false; renderDetail(); } }, "formatted")) : null,
     wrap,
     rows.length ? [h("h3", { text: "Who last changed these lines" }), ...rows] : null,
   ];

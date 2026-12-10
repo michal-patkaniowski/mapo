@@ -236,6 +236,13 @@ body.dragging iframe { pointer-events: none; }
 .cl .mark { width: 6px; flex: none; margin-right: 8px; padding: 0; border: 0; background: transparent; }
 .cl .mark.feat { background: var(--accent); cursor: pointer; }
 .cl .tx { white-space: pre; padding-right: 12px; }
+.mdview { border: 1px solid var(--line); border-radius: 6px; background: var(--bg); padding: 8px 10px 8px 0; margin: 6px 0; max-height: 560px; overflow: auto; font-size: 12.5px; }
+.mdb { display: flex; }
+.mdb.feat { background: color-mix(in srgb, var(--accent) 9%, transparent); }
+.mdb .mark { width: 6px; flex: none; margin: 0 10px 0 0; padding: 0; border: 0; background: transparent; }
+.mdb .mark.feat { background: var(--accent); cursor: pointer; }
+.mdb-body { min-width: 0; flex: 1; }
+.mdb-body > :first-child { margin-top: 2px; }
 .tk-k { color: var(--tk-k); }
 .tk-s { color: var(--tk-s); }
 .tk-c { color: var(--tk-c); font-style: italic; }
