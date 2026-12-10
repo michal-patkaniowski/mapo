@@ -317,3 +317,11 @@ test("refreshFeature caps embedded diffs and says how much was cut", () => {
   assert.equal(f.diff.split("\n").length, 10);
   assert.ok(f.omitted > 40);
 });
+
+test("viewer.js is syntactically valid and references no removed helpers", async () => {
+  const vm = await import("node:vm");
+  const js = fs.readFileSync(new URL("../viewer/viewer.js", import.meta.url), "utf8");
+  assert.doesNotThrow(() => new vm.Script(js));
+  assert.ok(!js.includes("commitRows("));
+  assert.ok(!js.includes("isAbs("));
+});
