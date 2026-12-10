@@ -21,4 +21,5 @@ Notes
 
 - The required check is named `ci`; it is the aggregate job in `.github/workflows/ci.yml`, so changing the test matrix does not break the rule.
 - Never use `pull_request_target` in a workflow here: it would run fork code with repository secrets.
+- A feature map names commits by hash. "Rebase and merge" and "Squash" on GitHub create new commits, so write (or re-point) the map after merging, or the hashes will not exist on `main`. A fast-forward or a plain merge commit keeps them.
 - Do not give write access to people you do not want merging; contributors work from forks.
