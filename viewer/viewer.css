@@ -5,6 +5,7 @@
   --q: #7a4cd8; --risk: #d64545; --ok: #1f9d55; --warn: #c98a00;
   --shadow: 0 1px 2px rgba(20, 30, 50, .08), 0 4px 14px rgba(20, 30, 50, .06);
   --detail-w: 380px;
+  --side-w: 360px;
   --tk-k: #cf222e; --tk-s: #0a3069; --tk-c: #5b6572; --tk-n: #0550ae; --tk-f: #8250df; --tk-t: #953800; --tk-v: #0550ae; --tk-a: #116329;
   --font: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
   --mono: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
@@ -37,9 +38,9 @@ code, .mono { font-family: var(--mono); font-size: 12px; }
 
 #app {
   display: grid; height: 100vh;
-  grid-template-columns: 320px minmax(0, 1fr) 7px var(--detail-w);
+  grid-template-columns: var(--side-w) 7px minmax(0, 1fr) 7px var(--detail-w);
   grid-template-rows: auto minmax(0, 1fr);
-  grid-template-areas: "top top top top" "side stage split detail";
+  grid-template-areas: "top top top top top" "side splits stage splitd detail";
 }
 
 #top { grid-area: top; display: flex; align-items: center; gap: 16px; padding: 10px 16px; background: var(--panel); border-bottom: 1px solid var(--line); }
@@ -56,8 +57,11 @@ h1 { margin: 0; font-size: 16px; font-weight: 650; white-space: nowrap; overflow
 .icon-btn:hover { background: var(--panel2); }
 
 #side { grid-area: side; background: var(--panel); border-right: 1px solid var(--line); display: flex; flex-direction: column; min-height: 0; }
-#tabs { display: flex; border-bottom: 1px solid var(--line); overflow-x: auto; }
-#tabs button { flex: 1 0 auto; padding: 9px 9px; border: 0; border-bottom: 2px solid transparent; background: none; color: var(--muted); font-size: 12px; }
+/* The tabs wrap onto more rows when the panel is narrow; they never scroll sideways. */
+#tabs { display: flex; flex-wrap: wrap; border-bottom: 1px solid var(--line); }
+/* measuring mode (see fitSide in viewer.js): one row, natural width */
+#tabs.measure { flex-wrap: nowrap; width: max-content; }
+#tabs button { flex: 1 1 auto; padding: 9px 9px; border: 0; border-bottom: 2px solid transparent; background: none; color: var(--muted); font-size: 12px; }
 #tabs button[aria-selected="true"] { color: var(--text); border-bottom-color: var(--accent); font-weight: 600; }
 #tabs .n { margin-left: 3px; color: var(--muted); font-weight: 400; }
 #tabpanel { overflow: auto; padding: 10px; min-height: 0; flex: 1; }
@@ -183,27 +187,30 @@ details > summary { cursor: pointer; padding: 2px 0; }
 .hint ul { padding-left: 18px; }
 
 @media (max-width: 1100px) {
-  #app { grid-template-columns: 280px minmax(0, 1fr); grid-template-areas: "top top" "side stage"; }
+  #app { grid-template-columns: var(--side-w) 7px minmax(0, 1fr); grid-template-areas: "top top top" "side splits stage"; }
   #app #detail { position: fixed; right: 0; top: 0; bottom: 0; width: min(var(--detail-w), 96vw); z-index: 5; box-shadow: var(--shadow); }
-  #app #detail, #app #splitter { display: none; }
+  #app #detail, #app #split-detail { display: none; }
   #app.has-sel #detail { display: block; }
-  #app.has-sel #splitter { display: block; position: fixed; top: 0; bottom: 0; right: min(var(--detail-w), 96vw); margin-right: -3px; z-index: 6; }
+  #app.has-sel #split-detail { display: block; position: fixed; top: 0; bottom: 0; right: min(var(--detail-w), 96vw); margin-right: -3px; z-index: 6; }
 }
 @media (max-width: 720px) {
   #app { grid-template-columns: minmax(0, 1fr); grid-template-rows: auto auto minmax(0, 1fr); grid-template-areas: "top" "side" "stage"; height: auto; min-height: 100vh; }
+  #split-side { display: none; }
   #side { max-height: 40vh; border-right: 0; border-bottom: 1px solid var(--line); }
   #stage { min-height: 70vh; }
   .counts { display: none; }
-  #app.has-sel #splitter { display: none; }
+  #app.has-sel #split-detail { display: none; }
   #app #detail { width: 100vw; }
 }
 .close { float: right; margin: -4px -4px 0 8px; }
 .wrap-btn { float: right; margin: -2px 6px 0 0; }
 
-#splitter { grid-area: split; cursor: col-resize; background: var(--line); width: 7px; position: relative; touch-action: none; outline: none; }
-#splitter::after { content: ""; position: absolute; left: 2px; top: 50%; height: 36px; width: 3px; margin-top: -18px; border-radius: 2px; background: var(--muted); opacity: .5; }
-#splitter:hover, #splitter:focus-visible, body.dragging #splitter { background: var(--accent); }
-#splitter:hover::after, #splitter:focus-visible::after, body.dragging #splitter::after { background: #fff; opacity: .9; }
+#split-side, #split-detail { cursor: col-resize; background: var(--line); width: 7px; position: relative; touch-action: none; outline: none; }
+#split-side { grid-area: splits; }
+#split-detail { grid-area: splitd; }
+#split-side::after, #split-detail::after { content: ""; position: absolute; left: 2px; top: 50%; height: 36px; width: 3px; margin-top: -18px; border-radius: 2px; background: var(--muted); opacity: .5; }
+#split-side:hover, #split-side:focus-visible, #split-detail:hover, #split-detail:focus-visible, body.dragging .dragging-this { background: var(--accent); }
+#split-side:hover::after, #split-side:focus-visible::after, #split-detail:hover::after, #split-detail:focus-visible::after, body.dragging .dragging-this::after { background: #fff; opacity: .9; }
 body.dragging { cursor: col-resize; user-select: none; }
 body.dragging iframe { pointer-events: none; }
 

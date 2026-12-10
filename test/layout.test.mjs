@@ -71,16 +71,16 @@ test("fitToViewport in the overlay layout keeps the sidebar and the graph apart,
 
 test("fitSide: measured tabs plus the border, within the minimum, the cap and the room", () => {
   const base = { viewport: 1600, detail: 380, overlay: false };
-  assert.equal(L.fitSide({ ...base, tabsWidth: 300 }), 301);
+  assert.equal(L.fitSide({ ...base, tabsWidth: 300 }), 302, "tabs + border + a pixel of slack");
   assert.equal(L.fitSide({ ...base, tabsWidth: 100 }), L.MIN_SIDE, "never below the minimum");
   assert.equal(L.fitSide({ ...base, tabsWidth: 900 }), 420, "capped");
   assert.equal(L.fitSide({ ...base, viewport: 1100, tabsWidth: 900 }), Math.floor(1100 * 0.35), "capped by the window share");
-  assert.equal(L.fitSide({ ...base, tabsWidth: 412.2 }), 414, "fractional widths round up so the tabs really fit");
+  assert.equal(L.fitSide({ ...base, tabsWidth: 412.2 }), 415, "fractional widths round up so the tabs really fit");
 });
 
 test("initialWidths: saved widths win, otherwise the fitted sidebar and the default detail width", () => {
   const base = { viewport: 1600, overlay: false, tabsWidth: 380 };
-  assert.deepEqual(L.initialWidths({ ...base }), { side: 381, detail: L.DEFAULT_DETAIL });
+  assert.deepEqual(L.initialWidths({ ...base }), { side: 382, detail: L.DEFAULT_DETAIL });
   assert.deepEqual(L.initialWidths({ ...base, savedSide: 250, savedDetail: 500 }), { side: 250, detail: 500 });
   const squeezed = L.initialWidths({ ...base, viewport: 1150, savedSide: 600, savedDetail: 700 });
   assert.ok(stage(1150, squeezed) >= L.MIN_STAGE);

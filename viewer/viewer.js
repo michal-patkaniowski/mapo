@@ -844,48 +844,92 @@ function setWrap(on) {
   if (b) b.setAttribute("aria-pressed", String(on));
 }
 
-function initSplitter() {
-  const sp = $("#splitter"), root = document.documentElement;
-  const MIN = 300, DEFAULT = 380;
-  const overlay = () => getComputedStyle($("#detail")).position === "fixed";
-  const maxW = () => (overlay() ? window.innerWidth * 0.96 : window.innerWidth - $("#side").getBoundingClientRect().width - 7 - 220);
-  const clamp = (w) => Math.round(Math.max(MIN, Math.min(Math.max(MIN, maxW()), w)));
-  let width = DEFAULT;
-  const apply = (w, persist) => {
-    width = clamp(w);
-    root.style.setProperty("--detail-w", width + "px");
-    sp.setAttribute("aria-valuenow", String(width));
-    sp.setAttribute("aria-valuemax", String(Math.round(maxW())));
-    if (persist) store.set("mapo-detail-w", String(width));
-  };
-  const saved = parseInt(store.get("mapo-detail-w"), 10);
-  apply(saved > 0 ? saved : DEFAULT, false);
-
-  sp.addEventListener("pointerdown", (e) => {
-    sp.setPointerCapture(e.pointerId);
+/**
+ * One draggable edge. The caller says how a pointer position becomes a width and what the keys do;
+ * the widths themselves are decided by MapoLayout (viewer/layout.cjs).
+ *   o: { fromPointer(x) -> width, get() -> width, set(width, persist), grow: key, shrink: key, min(), max(), onDouble() }
+ */
+function makeSplitter(el, o) {
+  el.addEventListener("pointerdown", (e) => {
+    el.setPointerCapture(e.pointerId);
     document.body.classList.add("dragging");
-    const move = (ev) => apply(window.innerWidth - ev.clientX - 3, false);
+    el.classList.add("dragging-this");
+    const move = (ev) => o.set(o.fromPointer(ev.clientX), false);
     const up = () => {
       document.body.classList.remove("dragging");
-      sp.removeEventListener("pointermove", move);
-      sp.removeEventListener("pointerup", up);
-      sp.removeEventListener("pointercancel", up);
-      store.set("mapo-detail-w", String(width));
+      el.classList.remove("dragging-this");
+      el.removeEventListener("pointermove", move);
+      el.removeEventListener("pointerup", up);
+      el.removeEventListener("pointercancel", up);
+      o.set(o.get(), true);
     };
-    sp.addEventListener("pointermove", move);
-    sp.addEventListener("pointerup", up);
-    sp.addEventListener("pointercancel", up);
+    el.addEventListener("pointermove", move);
+    el.addEventListener("pointerup", up);
+    el.addEventListener("pointercancel", up);
     e.preventDefault();
   });
-  sp.addEventListener("dblclick", () => apply(DEFAULT, true));
-  sp.addEventListener("keydown", (e) => {
+  el.addEventListener("dblclick", () => o.onDouble());
+  el.addEventListener("keydown", (e) => {
     const step = e.shiftKey ? 96 : 24;
-    if (e.key === "ArrowLeft") { apply(width + step, true); e.preventDefault(); }
-    else if (e.key === "ArrowRight") { apply(width - step, true); e.preventDefault(); }
-    else if (e.key === "Home") { apply(MIN, true); e.preventDefault(); }
-    else if (e.key === "End") { apply(maxW(), true); e.preventDefault(); }
+    if (e.key === o.grow) o.set(o.get() + step, true);
+    else if (e.key === o.shrink) o.set(o.get() - step, true);
+    else if (e.key === "Home") o.set(o.min(), true);
+    else if (e.key === "End") o.set(o.max(), true);
+    else return;
+    e.preventDefault();
   });
-  window.addEventListener("resize", () => apply(width, false));
+}
+
+/** Both panel widths: start-up, dragging, keyboard, double-click, window resize. Needs the tabs to be rendered. */
+function initLayout() {
+  const LAY = window.MapoLayout;
+  const root = document.documentElement;
+  const overlay = () => getComputedStyle($("#detail")).position === "fixed";
+  const phone = () => window.matchMedia("(max-width: 720px)").matches;
+  const w = { side: 0, detail: 0 };
+  const ctx = () => ({ viewport: window.innerWidth, side: w.side, detail: w.detail, overlay: overlay() });
+  const sideEl = $("#split-side"), detailEl = $("#split-detail");
+
+  /** Natural width of the tab bar in one row. */
+  const tabsWidth = () => {
+    const bar = $("#tabs");
+    bar.classList.add("measure");
+    const width = bar.getBoundingClientRect().width; // fractional, unlike scrollWidth
+    bar.classList.remove("measure");
+    return width;
+  };
+  const paint = () => {
+    root.style.setProperty("--side-w", w.side + "px");
+    root.style.setProperty("--detail-w", w.detail + "px");
+    const c = ctx(), lim = LAY.limits(c);
+    sideEl.setAttribute("aria-valuenow", String(w.side)); sideEl.setAttribute("aria-valuemin", String(LAY.MIN_SIDE)); sideEl.setAttribute("aria-valuemax", String(Math.round(lim.sideMax)));
+    detailEl.setAttribute("aria-valuenow", String(w.detail)); detailEl.setAttribute("aria-valuemin", String(LAY.MIN_DETAIL)); detailEl.setAttribute("aria-valuemax", String(Math.round(lim.detailMax)));
+  };
+  const setSide = (v, persist) => { w.side = LAY.clampSide(v, ctx()); paint(); if (persist) store.set("mapo-side-w", String(w.side)); };
+  const setDetail = (v, persist) => { w.detail = LAY.clampDetail(v, ctx()); paint(); if (persist) store.set("mapo-detail-w", String(w.detail)); };
+
+  const start = LAY.initialWidths({
+    viewport: window.innerWidth, overlay: overlay(),
+    savedSide: parseInt(store.get("mapo-side-w"), 10), savedDetail: parseInt(store.get("mapo-detail-w"), 10), tabsWidth: tabsWidth(),
+  });
+  w.side = start.side; w.detail = start.detail; paint();
+
+  makeSplitter(sideEl, {
+    fromPointer: (x) => x - 3, get: () => w.side, set: setSide, grow: "ArrowRight", shrink: "ArrowLeft",
+    min: () => LAY.MIN_SIDE, max: () => LAY.limits(ctx()).sideMax,
+    onDouble: () => setSide(LAY.fitSide({ tabsWidth: tabsWidth(), ...ctx() }), true),
+  });
+  makeSplitter(detailEl, {
+    fromPointer: (x) => window.innerWidth - x - 3, get: () => w.detail, set: setDetail, grow: "ArrowLeft", shrink: "ArrowRight",
+    min: () => LAY.MIN_DETAIL, max: () => LAY.limits(ctx()).detailMax,
+    onDouble: () => setDetail(LAY.DEFAULT_DETAIL, true),
+  });
+  window.addEventListener("resize", () => {
+    if (phone()) return;
+    const c = ctx();
+    const fitted = LAY.fitToViewport({ viewport: c.viewport, overlay: c.overlay, side: w.side, detail: w.detail });
+    w.side = fitted.side; w.detail = fitted.detail; paint();
+  });
 }
 
 // ───────────────────────── boot ─────────────────────────
@@ -895,7 +939,6 @@ function applyTheme(t) {
 function boot() {
   { const t = store.get("mapo-theme"); if (t) applyTheme(t); }
   S.wrap = store.get("mapo-wrap") === "1";
-  initSplitter();
   $("#theme").addEventListener("click", () => {
     const cur = document.documentElement.getAttribute("data-theme") || (matchMedia("(prefers-color-scheme: dark)").matches ? "dark" : "light");
     const next = cur === "dark" ? "light" : "dark";
@@ -906,6 +949,7 @@ function boot() {
   renderToolbar();
   renderGraph();
   applyState();
+  initLayout(); // after the tabs exist: their width decides the sidebar's default
   renderDetail();
   fit();
   window.addEventListener("keydown", (e) => {

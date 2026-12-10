@@ -27,6 +27,8 @@
     <div id="tabpanel" role="tabpanel"></div>
   </aside>
 
+  <div id="split-side" role="separator" aria-orientation="vertical" aria-label="Resize the left panel" tabindex="0" title="Drag to resize · double-click to fit the tabs · arrow keys when focused"></div>
+
   <main id="stage">
     <div id="toolbar">
       <input id="search" type="search" placeholder="Find component, path, symbol…" aria-label="Find component">
@@ -44,7 +46,7 @@
     <div id="flowbar" hidden></div>
   </main>
 
-  <div id="splitter" role="separator" aria-orientation="vertical" aria-label="Resize the details panel" aria-valuemin="300" tabindex="0" title="Drag to resize · double-click to reset · arrow keys when focused"></div>
+  <div id="split-detail" role="separator" aria-orientation="vertical" aria-label="Resize the details panel" aria-valuemin="300" tabindex="0" title="Drag to resize · double-click to reset · arrow keys when focused"></div>
   <aside id="detail" aria-live="polite"></aside>
 </div>
 <script>
@@ -55,6 +57,9 @@ const MODEL = /*__MODEL__*/null;
 </script>
 <script>
 /*__MD__*/
+</script>
+<script>
+/*__LAYOUT__*/
 </script>
 <script>
 /*__JS__*/

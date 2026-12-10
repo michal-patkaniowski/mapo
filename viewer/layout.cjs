@@ -68,12 +68,12 @@
 
   /**
    * The sidebar width at which the tabs fit in one row: the measured width of the tab bar plus the panel's
-   * border, capped so it cannot take over the window.
+   * border and a pixel of slack (browsers round measured widths), capped so it cannot take over the window.
    */
-  function fitSide({ tabsWidth, viewport, detail, overlay, border = 1 }) {
+  function fitSide({ tabsWidth, viewport, detail, overlay, border = 1, slack = 1 }) {
     const cap = Math.min(FIT_CAP, Math.floor(viewport * FIT_SHARE));
     const room = limits({ viewport, side: MIN_SIDE, detail, overlay }).sideMax;
-    return clamp(Math.ceil(tabsWidth) + border, MIN_SIDE, Math.min(cap, room));
+    return clamp(Math.ceil(tabsWidth) + border + slack, MIN_SIDE, Math.min(cap, room));
   }
 
   /** Widths at page load: what was saved, else the fitted sidebar and the default detail width, then fitted to the window. */
