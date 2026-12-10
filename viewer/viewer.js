@@ -93,7 +93,7 @@ const links = (M.derived.repo && M.derived.repo.links) || {};
 const headSha = M.derived.repo && M.derived.repo.head;
 
 // ───────────────────────── state ─────────────────────────
-const S = { sel: null, flow: null, step: 0, dtab: "overview", wide: false, tab: "questions", dimsOff: new Set(), statusOff: new Set(), onlyOpen: false, q: "", zoom: 1 };
+const S = { sel: null, flow: null, step: 0, dtab: "overview", wrap: false, tab: "questions", dimsOff: new Set(), statusOff: new Set(), onlyOpen: false, q: "", zoom: 1 };
 
 // ───────────────────────── header ─────────────────────────
 function renderHeader() {
@@ -727,8 +727,9 @@ function renderDetail() {
   }
   if (cur) {
     kids.unshift(h("button", { class: "icon-btn close", "aria-label": "Close details", onclick: () => select(null) }, "✕"),
-      h("button", { class: "icon-btn close wide-btn", "aria-label": "Widen or narrow the panel", title: "Widen / narrow", onclick: () => { S.wide = !S.wide; document.getElementById("app").classList.toggle("wide", S.wide); } }, "⇔"));
+      h("button", { class: "chip wrap-btn", "aria-pressed": String(S.wrap), title: "Wrap long lines in code and diffs, so nothing scrolls sideways", onclick: () => setWrap(!S.wrap) }, "Wrap lines"));
   }
+  el.classList.toggle("wrap", S.wrap);
   el.replaceChildren(...kids.flat(2).filter(Boolean));
   el.scrollTop = 0;
 }
@@ -748,17 +749,77 @@ function intro() {
     h("p", { class: "note", text: "Drift = the design (planned) compared with git (actual). Status comes from the feature's commit list, not from tests." }));
 }
 
+// ───────────────────────── resizable detail panel ─────────────────────────
+const store = {
+  get(k) { try { return localStorage.getItem(k); } catch (_) { return null; } },
+  set(k, v) { try { localStorage.setItem(k, v); } catch (_) { /* storage blocked: the setting just does not persist */ } },
+};
+
+function setWrap(on) {
+  S.wrap = on;
+  store.set("codematrix-wrap", on ? "1" : "0");
+  $("#detail").classList.toggle("wrap", on);
+  const b = document.querySelector(".wrap-btn");
+  if (b) b.setAttribute("aria-pressed", String(on));
+}
+
+function initSplitter() {
+  const sp = $("#splitter"), root = document.documentElement;
+  const MIN = 300, DEFAULT = 380;
+  const overlay = () => getComputedStyle($("#detail")).position === "fixed";
+  const maxW = () => (overlay() ? window.innerWidth * 0.96 : window.innerWidth - $("#side").getBoundingClientRect().width - 7 - 220);
+  const clamp = (w) => Math.round(Math.max(MIN, Math.min(Math.max(MIN, maxW()), w)));
+  let width = DEFAULT;
+  const apply = (w, persist) => {
+    width = clamp(w);
+    root.style.setProperty("--detail-w", width + "px");
+    sp.setAttribute("aria-valuenow", String(width));
+    sp.setAttribute("aria-valuemax", String(Math.round(maxW())));
+    if (persist) store.set("codematrix-detail-w", String(width));
+  };
+  const saved = parseInt(store.get("codematrix-detail-w"), 10);
+  apply(saved > 0 ? saved : DEFAULT, false);
+
+  sp.addEventListener("pointerdown", (e) => {
+    sp.setPointerCapture(e.pointerId);
+    document.body.classList.add("dragging");
+    const move = (ev) => apply(window.innerWidth - ev.clientX - 3, false);
+    const up = () => {
+      document.body.classList.remove("dragging");
+      sp.removeEventListener("pointermove", move);
+      sp.removeEventListener("pointerup", up);
+      sp.removeEventListener("pointercancel", up);
+      store.set("codematrix-detail-w", String(width));
+    };
+    sp.addEventListener("pointermove", move);
+    sp.addEventListener("pointerup", up);
+    sp.addEventListener("pointercancel", up);
+    e.preventDefault();
+  });
+  sp.addEventListener("dblclick", () => apply(DEFAULT, true));
+  sp.addEventListener("keydown", (e) => {
+    const step = e.shiftKey ? 96 : 24;
+    if (e.key === "ArrowLeft") { apply(width + step, true); e.preventDefault(); }
+    else if (e.key === "ArrowRight") { apply(width - step, true); e.preventDefault(); }
+    else if (e.key === "Home") { apply(MIN, true); e.preventDefault(); }
+    else if (e.key === "End") { apply(maxW(), true); e.preventDefault(); }
+  });
+  window.addEventListener("resize", () => apply(width, false));
+}
+
 // ───────────────────────── boot ─────────────────────────
 function applyTheme(t) {
   if (t) document.documentElement.setAttribute("data-theme", t); else document.documentElement.removeAttribute("data-theme");
 }
 function boot() {
-  try { const t = localStorage.getItem("codematrix-theme"); if (t) applyTheme(t); } catch (_) { /* storage blocked */ }
+  { const t = store.get("codematrix-theme"); if (t) applyTheme(t); }
+  S.wrap = store.get("codematrix-wrap") === "1";
+  initSplitter();
   $("#theme").addEventListener("click", () => {
     const cur = document.documentElement.getAttribute("data-theme") || (matchMedia("(prefers-color-scheme: dark)").matches ? "dark" : "light");
     const next = cur === "dark" ? "light" : "dark";
     applyTheme(next);
-    try { localStorage.setItem("codematrix-theme", next); } catch (_) { /* ignore */ }
+    store.set("codematrix-theme", next);
   });
   renderHeader();
   renderToolbar();
