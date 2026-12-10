@@ -33,12 +33,11 @@ Round two, after trying the first version (orbs scattered with captions undernea
 - **Captions are an option**: `inside` the orb (the default: compact and readable, names broken at camelCase, dots and spaces, up to three lines), `below` it, or `beside` it (too small at the zoom a whole map needs).
 - **Three looks**: `glossy` balls, `glass` rings, `flat` discs. **Size**: `uniform` (default; sizing by connections made the field uneven) or by connections. Changing an option restarts the mode.
 
-Behaviour:
+Behaviour (round three: **nothing moves** when you interact; the first version flew the selected orb toward the viewer and re-arranged its neighbours, which was disorienting and hid the rest):
 
-- **Select an orb** (in the graph, or anything from the left panel): it comes toward you (phase A), then the camera steps back (phase B) and the components it is connected to settle around it: what it depends on on the left, what depends on it on the right, with the connections lit, the type of each written on it, and lights travelling along them. Everything else recedes and fades.
-- **Move the pointer over the empty background** and the focus steps aside: every orb comes back into view at full strength (the selected one stays marked, its connections stay lit) so any other can be chosen; leaving the stage returns to the focus. Dimmed orbs stay clickable.
-- **Click a connected orb** to move the focus to it. **Escape** sends everything home. Selecting a question, risk, flow or commit lifts the components it concerns.
-- Drag to pan, wheel to zoom, double-click to reset; the mouse tilts the view a little; a slow orbit when idle; a starfield behind, with parallax.
+- **Hover an orb**: it grows, the orbs it is connected to stay in colour (slightly enlarged), everything else turns grey, and its connections light up, are named (`calls`, `reads`, ...) and carry travelling lights. The emphasised orbs are painted on top.
+- **Click an orb** (or choose anything in the left panel): the same emphasis stays after the pointer leaves, until Escape. Hovering another orb meanwhile shows that orb's neighbourhood; leaving it returns to the selection. Selecting a question, risk, flow or commit emphasises the components it concerns.
+- Orbs only ever move when the page opens (they arrive from the back, lane by lane). Drag to pan, wheel to zoom, double-click to reset; the mouse tilts the whole view a little (the orbs keep their places in it); a slow orbit when idle; a starfield behind, with parallax.
 - Clicks go to the real nodes, so the detail panel, the left panel and the keyboard are the real ones.
 
 ## Lively side panels

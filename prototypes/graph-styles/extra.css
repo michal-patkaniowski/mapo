@@ -136,3 +136,13 @@ body.p-ui #detail.p-same .cl, body.p-ui #detail.p-same .dl { animation: none; }
 @media (prefers-reduced-motion: reduce) { body.p-ui #detail.p-same > * { animation: none !important; } }
 
 .o-halo { opacity: .13; }
+
+/* ── immersive: nothing moves; the orb under the pointer grows and what it is not connected to turns grey ── */
+.o-grey-body { opacity: 0; transition: opacity .28s; pointer-events: none; }
+.o-orb.o-grey .o-grey-body { opacity: .97; }
+.o-orb .o-halo { transition: opacity .28s; }
+.o-orb.o-grey .o-halo { opacity: 0; }
+.o-orb.o-grey .o-in, .o-orb.o-grey .o-name, .o-orb.o-grey .o-label, .o-orb.o-grey .o-sub, .o-orb.o-grey .o-glyph { opacity: .55; }
+.look-glass .o-grey-body { fill: color-mix(in srgb, var(--untouched) 14%, transparent); stroke: var(--untouched); stroke-width: 2.4; }
+.look-flat .o-grey-body { fill: var(--untouched); stroke: none; }
+.o-orb.o-sel .o-body { stroke-width: 2.4; }
