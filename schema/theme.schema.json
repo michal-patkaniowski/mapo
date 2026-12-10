@@ -1,0 +1,69 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://mapo.local/schema/theme.schema.json",
+  "title": "mapo theme",
+  "description": "How a map looks. Goes in the data folder's config.json (`theme`), in a feature.json (`theme`, overriding the folder's) or in a preset file (`themes/<name>.json`). Never changes what a map says. `mapo validate` is the enforcer: it also checks values, contrast and image files.",
+  "type": "object",
+  "additionalProperties": false,
+  "properties": {
+    "preset": { "type": "string", "pattern": "^[a-z0-9-]{1,40}$", "description": "A shipped preset (light, dark) or themes/<name>.json in the data folder. A preset file cannot name another preset." },
+    "mode": { "enum": ["auto", "light", "dark"], "description": "Starting palette. auto follows the system; the reader's toggle still works." },
+    "brand": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "name": { "type": "string", "maxLength": 80, "description": "Shown above the title and in the tab title (\"<feature> · <name>\")." },
+        "logo": { "type": "string", "description": "An image file (svg, png, jpg, webp, gif, ico; at most 128 KB; path relative to the file that names it) or a text of up to 4 characters." },
+        "favicon": { "type": "string", "description": "An image file; defaults to the logo when that is an image." },
+        "helpUrl": { "type": "string", "pattern": "^https?://", "description": "Link to your own instructions for using these maps, shown next to \"Powered by Mapo\"." },
+        "helpLabel": { "type": "string", "maxLength": 60 }
+      }
+    },
+    "fonts": { "type": "object", "additionalProperties": false, "properties": { "ui": { "$ref": "#/$defs/fontStack" }, "mono": { "$ref": "#/$defs/fontStack" } } },
+    "colors": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": { "light": { "$ref": "#/$defs/palette" }, "dark": { "$ref": "#/$defs/palette" } }
+    },
+    "syntax": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": { "light": { "$ref": "#/$defs/syntaxPalette" }, "dark": { "$ref": "#/$defs/syntaxPalette" } }
+    },
+    "graph": {
+      "type": "object",
+      "additionalProperties": false,
+      "description": "How the graph is drawn. Only `flat` is drawn in this version; the other values are accepted and fall back to flat with a warning.",
+      "properties": {
+        "style": { "enum": ["flat", "modern", "spectacular"] },
+        "motion": { "enum": ["auto", "off"] },
+        "depth": { "type": "number", "minimum": 0, "maximum": 100 },
+        "picker": { "type": "boolean" }
+      }
+    }
+  },
+  "$defs": {
+    "color": { "type": "string", "pattern": "^(#([0-9a-fA-F]{3,4}|[0-9a-fA-F]{6}|[0-9a-fA-F]{8})|(rgb|rgba|hsl|hsla)\\([^)]*\\))$", "description": "#rgb, #rrggbb, #rrggbbaa, rgb(), rgba(), hsl() or hsla()." },
+    "fontStack": { "type": "string", "pattern": "^[A-Za-z0-9 ,.'\"_-]{1,200}$" },
+    "palette": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "bg": { "$ref": "#/$defs/color" }, "panel": { "$ref": "#/$defs/color" }, "panel2": { "$ref": "#/$defs/color" }, "line": { "$ref": "#/$defs/color" },
+        "text": { "$ref": "#/$defs/color" }, "muted": { "$ref": "#/$defs/color" }, "accent": { "$ref": "#/$defs/color" }, "accentSoft": { "$ref": "#/$defs/color" },
+        "new": { "$ref": "#/$defs/color" }, "modified": { "$ref": "#/$defs/color" }, "deleted": { "$ref": "#/$defs/color" }, "missing": { "$ref": "#/$defs/color" },
+        "untouched": { "$ref": "#/$defs/color" }, "unbuilt": { "$ref": "#/$defs/color" },
+        "question": { "$ref": "#/$defs/color" }, "risk": { "$ref": "#/$defs/color" }, "ok": { "$ref": "#/$defs/color" }, "warn": { "$ref": "#/$defs/color" },
+        "dimensions": { "type": "object", "description": "Edge colours by vocabulary dimension id.", "additionalProperties": { "$ref": "#/$defs/color" } }
+      }
+    },
+    "syntaxPalette": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "keyword": { "$ref": "#/$defs/color" }, "string": { "$ref": "#/$defs/color" }, "comment": { "$ref": "#/$defs/color" }, "number": { "$ref": "#/$defs/color" },
+        "function": { "$ref": "#/$defs/color" }, "type": { "$ref": "#/$defs/color" }, "variable": { "$ref": "#/$defs/color" }, "attribute": { "$ref": "#/$defs/color" }
+      }
+    }
+  }
+}
