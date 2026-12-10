@@ -1,0 +1,37 @@
+---
+name: codematrix-feature-map
+description: Create or update a codematrix feature.json (the interactive feature map) from a spec/design and the commits that implement it. Use when a design PR or implementation PR needs its map written or refreshed.
+---
+
+# Writing a codematrix feature map
+
+codematrix shows one feature on one screen. You write `feature.json` (the judgment); the tool derives the rest from git.
+Never write `derived.json`; run `codematrix refresh`.
+
+## Steps
+
+1. Find the spec (OpenSpec change, Spec Kit, Kiro, ADR, plain design doc) and the feature's commits (`git log`, PR).
+2. Create `<CODEMATRIX_DIR>/features/<id>/feature.json` (default dir `.codematrix`). Shape: `schema/feature.schema.json`.
+3. Fill, in this order:
+   - `groups`: 4-6 swimlanes in data-flow order (e.g. entry, gating, write path, persistence, tests).
+   - `components`: one per class/function/table/test that matters. Give each `id`, `name`, `kind`, `group`, `role` (one sentence: what it does *here*), `planned`, and a real `path` (+ `symbol`, or `region` and `anchor`).
+   - `edges`: relationships that explain the flow (`calls`, `dispatches_to`, `reads`, `writes`, `passes_to`, `depends_on`, `tests`). Only ones that help someone understand; not every import.
+   - `requirements`, `questions`, `risks`, `decisions`, `flows` (3-10 steps each, each step names a component).
+   - `commits.items`: the feature's commits, with a short `note` where the commit message is not self-explanatory.
+4. Run `codematrix validate`, then `codematrix refresh`, read the warnings and the Drift tab, fix, then `codematrix build`.
+
+## Rules
+
+- **`planned` comes from the design, not from the code.** In a design PR every component is `new`/`modified`/`untouched` as the design says, with no commits yet. In an implementation PR keep `planned` as designed; components you add because the design missed them get `planned: "unplanned"`. Do not rewrite `planned` to match what was built: the difference is the point.
+- **Components not built yet** have no `path` (kind `concept`). Use `deferred: true` only when the postponement was a decision.
+- **Never invent a path or symbol.** Check it exists (`git show <head>:<path>`); `refresh` warns when it cannot find one.
+- **Every claim points at the spec** with `refs: [{ "doc", "heading" }]` (or `quote`). Prefer headings; avoid line numbers. `./x.md` is relative to the feature folder, anything else to the repo.
+- **Questions** need `affects` (components or flow steps `flowId.stepId`). A `resolved` question needs `resolvedBy` pointing at a decision with a `rationale`.
+- **Risks** have `severity` (low/medium/high), `status` (open/mitigated/accepted), `mitigation`, `affects`.
+- **Ids** are unique across the whole file (components, requirements, questions, risks, decisions, flows).
+- If an edge type is missing from the vocabulary, add it to `<dir>/vocabulary.json` with a `dimension` instead of using an unknown name.
+- If you could not verify something (a status, a root cause), write it as a question, not as a fact.
+
+## Updating after implementation work
+
+Add new commits to `commits.items`, add components the design did not foresee (`planned: "unplanned"`), tick questions that were settled (add the decision), re-run `refresh`, and read Drift: every "not built" or "not in design" entry deserves either a note in the PR or a new question.
