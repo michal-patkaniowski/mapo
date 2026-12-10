@@ -5,3 +5,5 @@ node_modules/
 **/.codematrix/dist/
 # private examples (built from non-public repositories)
 examples-private/
+# no dependencies, so a lockfile only adds noise
+package-lock.json
