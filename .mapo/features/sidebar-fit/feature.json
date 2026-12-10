@@ -22,7 +22,7 @@
 
   "components": [
     {
-      "id": "layout-rules", "name": "layout.cjs", "kind": "class", "group": "rules",
+      "id": "layout-rules", "name": "layout.cjs", "kind": "module", "group": "rules",
       "path": "viewer/layout.cjs", "planned": "new",
       "role": "Pure functions deciding how wide each panel may be: limits given the other panel, fitting both to the window, and the sidebar width that fits the tabs in one row. No DOM, so it is unit tested.",
       "refs": [{ "doc": "openspec/changes/sidebar-fit/design.md", "heading": "One width rule for both panels, as pure functions" }]
@@ -70,7 +70,7 @@
       "refs": [{ "doc": "openspec/changes/sidebar-fit/proposal.md", "heading": "Impact" }]
     },
     {
-      "id": "build", "name": "build.mjs", "kind": "class", "group": "viewer",
+      "id": "build", "name": "build.mjs", "kind": "module", "group": "viewer",
       "path": "lib/build.mjs", "planned": "modified",
       "role": "Inlines layout.cjs into the page like the other scripts.",
       "refs": [{ "doc": "openspec/changes/sidebar-fit/proposal.md", "heading": "Impact" }]
@@ -95,7 +95,7 @@
       "refs": []
     },
     {
-      "id": "readme", "name": "README", "kind": "config", "group": "quality",
+      "id": "readme", "name": "README", "kind": "doc", "group": "quality",
       "path": "README.md", "planned": "modified",
       "role": "Documents both panels, the keys, the fit-to-tabs double-click and the minimum graph width.",
       "refs": [{ "doc": "openspec/changes/sidebar-fit/tasks.md", "quote": "README and ROADMAP updated" }]

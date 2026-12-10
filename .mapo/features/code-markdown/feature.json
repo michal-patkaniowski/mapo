@@ -65,7 +65,7 @@
       "refs": []
     },
     {
-      "id": "readme", "name": "README", "kind": "config", "group": "quality",
+      "id": "readme", "name": "README", "kind": "doc", "group": "quality",
       "path": "README.md", "planned": "modified",
       "role": "Describes the formatted Code tab, the toggle and the block marks.",
       "refs": [{ "doc": "openspec/changes/code-markdown/tasks.md", "quote": "README updated" }]

@@ -21,7 +21,8 @@
     { "id": "decision", "label": "Decision" }
   ],
   "componentKinds": [
-    { "id": "class",    "label": "Class / module", "glyph": "C" },
+    { "id": "class",    "label": "Class",          "glyph": "C" },
+    { "id": "module",   "label": "Module / file",  "glyph": "M" },
     { "id": "function", "label": "Function",       "glyph": "ƒ" },
     { "id": "type",     "label": "Type / schema",  "glyph": "T" },
     { "id": "tool",     "label": "Tool / API",     "glyph": "⚙" },
@@ -29,6 +30,7 @@
     { "id": "config",   "label": "Config / flag",  "glyph": "⚑" },
     { "id": "script",   "label": "Script",         "glyph": "›" },
     { "id": "test",     "label": "Test",           "glyph": "✓" },
+    { "id": "doc",      "label": "Document",       "glyph": "¶" },
     { "id": "ui",       "label": "UI",             "glyph": "▢" },
     { "id": "external", "label": "External system","glyph": "⇄" },
     { "id": "concept",  "label": "Concept (no code yet)", "glyph": "◌" }

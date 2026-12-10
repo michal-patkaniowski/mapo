@@ -14,7 +14,7 @@ Never write `derived.json`; run `mapo refresh`.
 2. Create `<MAPO_DIR>/features/<id>/feature.json` (default dir `.mapo`). Shape: `schema/feature.schema.json`.
 3. Fill, in this order:
    - `groups`: 4-6 swimlanes in data-flow order (e.g. entry, gating, write path, persistence, tests).
-   - `components`: one per class/function/table/test that matters. Give each `id`, `name`, `kind`, `group`, `role` (one sentence: what it does *here*), `planned`, and a real `path` (+ `symbol`, or `region` and `anchor`).
+   - `components`: one per class, function, module (file), table, test or document that matters. Give each `id`, `name`, `kind`, `group`, `role` (one sentence: what it does *here*), `planned`, and a real `path` (+ `symbol`, or `region` and `anchor`).
    - `edges`: relationships that explain the flow (`calls`, `dispatches_to`, `reads`, `writes`, `passes_to`, `depends_on`, `tests`). Only ones that help someone understand; not every import.
    - `requirements`, `questions`, `risks`, `decisions`, `flows` (3-10 steps each, each step names a component).
    - `commits.items`: the feature's commits, with a short `note` where the commit message is not self-explanatory.
