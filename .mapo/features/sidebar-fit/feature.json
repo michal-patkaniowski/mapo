@@ -1,0 +1,282 @@
+{
+  "schemaVersion": "0.1",
+  "id": "sidebar-fit",
+  "title": "A resizable left panel and a tab bar that never scrolls sideways",
+  "summary": "The sidebar was a fixed 320 px and its six tabs scrolled sideways, hiding Commits and Drift. Now it can be dragged like the right panel, the tabs wrap instead of scrolling, a double-click fits them in one row, and both panels share one width rule so the graph never disappears. Designed first (OpenSpec change merged before any code), then implemented in three commits and checked in a real browser.",
+  "status": "implemented",
+  "spec": { "tool": "openspec", "root": "openspec/changes/sidebar-fit" },
+  "commits": {
+    "head": "4b2311e",
+    "items": [
+      { "sha": "7c45e87", "note": "Width rules as pure functions (limits, fit to window, fit to tabs) with unit tests" },
+      { "sha": "13ba0f2", "note": "Left splitter, shared splitter code, wrapping tab bar, double-click fit; found and fixed a 1 px measuring bug in the browser" },
+      { "sha": "4b2311e", "note": "README, roadmap and tasks" }
+    ]
+  },
+  "groups": [
+    { "id": "rules", "label": "Width rules" },
+    { "id": "viewer", "label": "Viewer" },
+    { "id": "quality", "label": "Tests & docs" },
+    { "id": "later", "label": "Later" }
+  ],
+
+  "components": [
+    {
+      "id": "layout-rules", "name": "layout.cjs", "kind": "class", "group": "rules",
+      "path": "viewer/layout.cjs", "planned": "new",
+      "role": "Pure functions deciding how wide each panel may be: limits given the other panel, fitting both to the window, and the sidebar width that fits the tabs in one row. No DOM, so it is unit tested.",
+      "refs": [{ "doc": "openspec/changes/sidebar-fit/design.md", "heading": "One width rule for both panels, as pure functions" }]
+    },
+    {
+      "id": "tab-measure", "name": "tabsWidth", "kind": "function", "group": "viewer",
+      "path": "viewer/viewer.js", "symbol": "tabsWidth", "planned": "new",
+      "role": "Measures the tab bar's natural width in one row (a temporary 'measure' class, fractional width) so the sidebar can be fitted to it.",
+      "refs": [{ "doc": "openspec/changes/sidebar-fit/design.md", "heading": "Double-click on the left splitter fits the tabs" }]
+    },
+    {
+      "id": "make-splitter", "name": "makeSplitter", "kind": "function", "group": "viewer",
+      "path": "viewer/viewer.js", "symbol": "makeSplitter", "planned": "new",
+      "role": "One draggable edge used by both panels: pointer drag, arrow keys, Home/End, double-click. The caller says what a position means; the widths come from layout.cjs.",
+      "refs": [{ "doc": "openspec/changes/sidebar-fit/tasks.md", "quote": "One splitter implementation shared by both panels" }]
+    },
+    {
+      "id": "init-layout", "name": "initLayout", "kind": "function", "group": "viewer",
+      "path": "viewer/viewer.js", "symbol": "initLayout", "planned": "modified",
+      "role": "Start-up, dragging, keyboard, double-click and window resize for both panels. Replaces the right-panel-only initSplitter, so the design counted it as a change to that code, not a new function.",
+      "refs": [{ "doc": "openspec/changes/sidebar-fit/design.md", "heading": "Context" }]
+    },
+    {
+      "id": "render-tabs", "name": "renderTabs", "kind": "function", "group": "viewer",
+      "path": "viewer/viewer.js", "symbol": "renderTabs", "planned": "untouched",
+      "role": "Builds the tab buttons. The design claimed the wrapping fix is CSS only; this stayed untouched, which confirms it.",
+      "refs": [{ "doc": "openspec/changes/sidebar-fit/design.md", "heading": "Wrap the tabs instead of scrolling them" }]
+    },
+    {
+      "id": "boot", "name": "boot", "kind": "function", "group": "viewer",
+      "path": "viewer/viewer.js", "symbol": "boot", "planned": "untouched",
+      "role": "Page start-up. Not in the design, but the layout has to be initialised after the tabs exist (their width decides the default) and before the graph is fitted, so the order changed.",
+      "refs": []
+    },
+    {
+      "id": "viewer-css", "name": "viewer.css", "kind": "ui", "group": "viewer",
+      "path": "viewer/viewer.css", "planned": "modified",
+      "role": "Five-column grid with two splitters, flex-wrap tabs, the temporary measuring mode, and the narrow and phone layouts.",
+      "refs": [{ "doc": "openspec/changes/sidebar-fit/proposal.md", "heading": "Impact" }]
+    },
+    {
+      "id": "viewer-html", "name": "viewer.html", "kind": "ui", "group": "viewer",
+      "path": "viewer/viewer.html", "planned": "modified",
+      "role": "A second splitter element and a script slot for layout.cjs.",
+      "refs": [{ "doc": "openspec/changes/sidebar-fit/proposal.md", "heading": "Impact" }]
+    },
+    {
+      "id": "build", "name": "build.mjs", "kind": "class", "group": "viewer",
+      "path": "lib/build.mjs", "planned": "modified",
+      "role": "Inlines layout.cjs into the page like the other scripts.",
+      "refs": [{ "doc": "openspec/changes/sidebar-fit/proposal.md", "heading": "Impact" }]
+    },
+
+    {
+      "id": "layout-tests", "name": "layout.test.mjs", "kind": "test", "group": "quality",
+      "path": "test/layout.test.mjs", "planned": "new",
+      "role": "Limits, clamping, fitting to the window (including a 500-case property test that the graph keeps its minimum width), fitting the tabs, start-up widths.",
+      "refs": [{ "doc": "openspec/changes/sidebar-fit/tasks.md", "quote": "pure functions" }]
+    },
+    {
+      "id": "core-tests", "name": "core.test.mjs", "kind": "test", "group": "quality",
+      "path": "test/core.test.mjs", "planned": "untouched",
+      "role": "Counts the inlined script blocks in the built page, so adding a script slot meant updating it. The design did not anticipate that.",
+      "refs": []
+    },
+    {
+      "id": "highlight-tests", "name": "highlight.test.mjs", "kind": "test", "group": "quality",
+      "path": "test/highlight.test.mjs", "planned": "untouched",
+      "role": "Checks the template's placeholders; needed the new layout slot added.",
+      "refs": []
+    },
+    {
+      "id": "readme", "name": "README", "kind": "config", "group": "quality",
+      "path": "README.md", "planned": "modified",
+      "role": "Documents both panels, the keys, the fit-to-tabs double-click and the minimum graph width.",
+      "refs": [{ "doc": "openspec/changes/sidebar-fit/tasks.md", "quote": "README and ROADMAP updated" }]
+    },
+
+    {
+      "id": "collapse-sidebar", "name": "Collapse the sidebar", "kind": "concept", "group": "later",
+      "planned": "new", "deferred": true,
+      "role": "Shrink the left panel to a thin strip for people who only want the graph. Left out on purpose.",
+      "refs": [{ "doc": "openspec/changes/sidebar-fit/tasks.md", "quote": "Collapse the sidebar to a thin strip" }]
+    }
+  ],
+
+  "edges": [
+    { "from": "boot", "to": "render-tabs", "type": "calls", "note": "via applyState" },
+    { "from": "boot", "to": "init-layout", "type": "calls", "note": "after the tabs exist, before the graph is fitted" },
+    { "from": "init-layout", "to": "layout-rules", "type": "calls", "note": "initialWidths, clampSide/Detail, fitToViewport, fitSide" },
+    { "from": "init-layout", "to": "make-splitter", "type": "calls", "note": "once per panel" },
+    { "from": "init-layout", "to": "tab-measure", "type": "calls" },
+    { "from": "tab-measure", "to": "render-tabs", "type": "reads", "note": "measures the buttons it built" },
+    { "from": "tab-measure", "to": "viewer-css", "type": "depends_on", "note": "the temporary .measure class" },
+    { "from": "init-layout", "to": "viewer-css", "type": "writes", "note": "--side-w and --detail-w" },
+    { "from": "init-layout", "to": "viewer-html", "type": "depends_on", "note": "#split-side and #split-detail" },
+    { "from": "build", "to": "layout-rules", "type": "passes_to", "note": "inlined into the page" },
+    { "from": "build", "to": "viewer-html", "type": "depends_on", "note": "fills the /*__LAYOUT__*/ slot" },
+    { "from": "layout-tests", "to": "layout-rules", "type": "tests" },
+    { "from": "core-tests", "to": "build", "type": "tests", "note": "script-block count" },
+    { "from": "highlight-tests", "to": "viewer-html", "type": "tests", "note": "placeholders" },
+    { "from": "collapse-sidebar", "to": "init-layout", "type": "depends_on", "note": "planned" }
+  ],
+
+  "requirements": [
+    {
+      "id": "R-resize-left", "text": "The left panel is resizable by dragging",
+      "refs": [{ "doc": "openspec/changes/sidebar-fit/specs/sidebar-fit/spec.md", "heading": "Requirement: The left panel is resizable by dragging" }],
+      "satisfiedBy": ["make-splitter", "init-layout", "viewer-html", "viewer-css"],
+      "verifiedBy": ["layout-tests"]
+    },
+    {
+      "id": "R-tabs-wrap", "text": "The tab bar never scrolls sideways",
+      "refs": [{ "doc": "openspec/changes/sidebar-fit/specs/sidebar-fit/spec.md", "heading": "Requirement: The tab bar never scrolls sideways" }],
+      "satisfiedBy": ["viewer-css"],
+      "verifiedBy": []
+    },
+    {
+      "id": "R-fit-tabs", "text": "Fit the tabs on request and at first load",
+      "refs": [{ "doc": "openspec/changes/sidebar-fit/specs/sidebar-fit/spec.md", "heading": "Requirement: Fit the tabs on request and at first load" }],
+      "satisfiedBy": ["tab-measure", "layout-rules", "init-layout"],
+      "verifiedBy": ["layout-tests"]
+    },
+    {
+      "id": "R-stage-min", "text": "The graph area keeps a usable size",
+      "refs": [{ "doc": "openspec/changes/sidebar-fit/specs/sidebar-fit/spec.md", "heading": "Requirement: The graph area keeps a usable size" }],
+      "satisfiedBy": ["layout-rules", "init-layout"],
+      "verifiedBy": ["layout-tests"]
+    }
+  ],
+
+  "flows": [
+    {
+      "id": "F-load", "title": "First load picks the panel widths",
+      "summary": "No saved width: the sidebar starts wide enough for its tabs.",
+      "steps": [
+        { "id": "s1", "component": "boot", "label": "The page renders the header, graph and tabs, then initialises the layout" },
+        { "id": "s2", "component": "render-tabs", "label": "Six tab buttons with counts exist, so they can be measured" },
+        { "id": "s3", "component": "init-layout", "label": "Reads the saved widths (none on a first visit)" },
+        { "id": "s4", "component": "tab-measure", "label": "Adds the measuring class, reads the bar's fractional width in one row, removes the class", "data": "pixels" },
+        { "id": "s5", "component": "layout-rules", "label": "initialWidths: fitted sidebar (tabs + border + 1 px, capped at 420 px and 35% of the window) and the default detail width, then fitToViewport", "data": "{ side, detail }" },
+        { "id": "s6", "component": "viewer-css", "label": "--side-w and --detail-w set the grid columns; the tabs end up in a single row" }
+      ]
+    },
+    {
+      "id": "F-drag", "title": "Reader drags the left edge",
+      "steps": [
+        { "id": "s1", "component": "make-splitter", "label": "Pointer down on the edge; each move reports the pointer position" },
+        { "id": "s2", "component": "init-layout", "label": "Turns the position into a width and calls setSide" },
+        { "id": "s3", "component": "layout-rules", "label": "clampSide keeps it between the minimum and what the detail panel and the graph minimum leave", "data": "width in px" },
+        { "id": "s4", "component": "viewer-css", "label": "The grid column changes; the tabs wrap or unwrap by themselves" }
+      ]
+    },
+    {
+      "id": "F-fit", "title": "Double-click fits the tabs",
+      "steps": [
+        { "id": "s1", "component": "make-splitter", "label": "dblclick on the left edge" },
+        { "id": "s2", "component": "tab-measure", "label": "Measures the tabs in one row again, so font or count changes are respected" },
+        { "id": "s3", "component": "layout-rules", "label": "fitSide caps it and keeps room for the graph" },
+        { "id": "s4", "component": "init-layout", "label": "Applies and saves the width" }
+      ]
+    }
+  ],
+
+  "questions": [
+    {
+      "id": "Q-browser-test", "status": "open",
+      "text": "The layout was verified by a 25-check script run in a real browser, but that script lives outside the repository (it needs a browser library). Add a browser smoke test to CI without adding a dependency to the project?",
+      "affects": ["init-layout", "make-splitter", "viewer-css"],
+      "refs": []
+    },
+    {
+      "id": "Q-shared-widths", "status": "open",
+      "text": "Saved widths are stored under fixed keys, so every map served from the same origin shares them. Should widths be remembered per map instead?",
+      "affects": ["init-layout"],
+      "refs": [{ "doc": "openspec/changes/sidebar-fit/design.md", "heading": "Open Questions" }]
+    },
+    {
+      "id": "Q-collapse", "status": "deferred",
+      "text": "Should the sidebar be collapsible to a thin strip?",
+      "affects": ["collapse-sidebar"],
+      "refs": [{ "doc": "openspec/changes/sidebar-fit/design.md", "heading": "Open Questions" }]
+    },
+    {
+      "id": "Q-overlay-width", "status": "resolved", "resolvedBy": "D-overlay",
+      "text": "Does the narrow overlay layout (windows under 1100 px) need its own default width?",
+      "affects": ["layout-rules", "init-layout"],
+      "refs": [{ "doc": "openspec/changes/sidebar-fit/design.md", "heading": "Open Questions" }]
+    }
+  ],
+
+  "risks": [
+    {
+      "id": "RK-measure", "severity": "medium", "status": "mitigated",
+      "text": "The fitted width depends on measuring text in the browser, and browsers round. The design named fonts; the rounding was not foreseen.",
+      "mitigation": "Found in the first browser run: the fitted panel was one pixel too narrow, so the last tab wrapped. Fixed by reading the fractional width instead of scrollWidth and adding a pixel of slack; the browser check now fails if the tabs do not fit in one row after the double-click.",
+      "affects": ["tab-measure", "layout-rules"],
+      "mitigatedBy": ["tab-measure", "layout-rules"],
+      "refs": [{ "doc": "openspec/changes/sidebar-fit/design.md", "heading": "Risks / Trade-offs" }]
+    },
+    {
+      "id": "RK-graph-squeeze", "severity": "high", "status": "mitigated",
+      "text": "Two draggable panels can squeeze the graph to nothing, and the old right-panel limit used a hard-coded 220 px that ignored the other panel's saved width.",
+      "mitigation": "One shared rule (layout.cjs) with a minimum graph width, covered by a 500-case property test; the window-resize handler shrinks both panels proportionally.",
+      "affects": ["layout-rules", "init-layout"],
+      "mitigatedBy": ["layout-rules", "layout-tests"],
+      "refs": [{ "doc": "openspec/changes/sidebar-fit/design.md", "heading": "Risks / Trade-offs" }]
+    },
+    {
+      "id": "RK-wrap-height", "severity": "low", "status": "accepted",
+      "text": "When the tabs wrap, the list below them moves down by a row.",
+      "mitigation": "Accepted: hiding tabs behind an overflow menu was the alternative, and was rejected.",
+      "affects": ["viewer-css"],
+      "refs": [{ "doc": "openspec/changes/sidebar-fit/design.md", "heading": "Risks / Trade-offs" }]
+    }
+  ],
+
+  "decisions": [
+    {
+      "id": "D-wrap", "date": "2026-12-10",
+      "text": "Wrap the tabs onto more rows instead of scrolling them, with no change to the tab-building code.",
+      "rationale": "Nothing is hidden and nothing needs a gesture. Icons need learning, an overflow menu hides tabs behind a click, and the count badges are part of why a tab is worth opening.",
+      "refs": [{ "doc": "openspec/changes/sidebar-fit/design.md", "heading": "Wrap the tabs instead of scrolling them" }]
+    },
+    {
+      "id": "D-shared-rules", "date": "2026-12-10",
+      "text": "Put the width limits in a DOM-free module used by both splitters.",
+      "rationale": "The limits depend on both panels at once. Duplicating the right panel's clamp for the left one is how the two would drift apart, and pure functions can be property tested.",
+      "refs": [{ "doc": "openspec/changes/sidebar-fit/design.md", "heading": "One width rule for both panels, as pure functions" }]
+    },
+    {
+      "id": "D-fit-dblclick", "date": "2026-12-10",
+      "text": "Double-click on the left edge fits the tabs; on the right edge it still resets to the default width.",
+      "rationale": "For the left panel the useful reset is 'wide enough for the tabs', measured from the real buttons so it follows font and count changes.",
+      "refs": [{ "doc": "openspec/changes/sidebar-fit/design.md", "heading": "Double-click on the left splitter fits the tabs" }]
+    },
+    {
+      "id": "D-first-load", "date": "2026-12-10",
+      "text": "With no saved width the sidebar starts at the fitted width (capped at 420 px and 35% of the window).",
+      "rationale": "A first-time reader sees every tab without touching anything, and a small laptop does not lose its graph.",
+      "refs": [{ "doc": "openspec/changes/sidebar-fit/design.md", "heading": "First load uses the fitted width" }]
+    },
+    {
+      "id": "D-overlay", "date": "2026-12-10",
+      "text": "The narrow overlay layout uses the same fitted default and saved width as the wide one, limited by its own rule (the sidebar and the graph share the row; the detail panel floats).",
+      "rationale": "A second default would be a second setting to explain; the limit function already knows about the overlay case.",
+      "resolves": ["Q-overlay-width"],
+      "refs": [{ "doc": "openspec/changes/sidebar-fit/design.md", "heading": "Open Questions" }]
+    },
+    {
+      "id": "D-measure-slack", "date": "2026-12-10",
+      "text": "Measure the tab bar's fractional width and add a pixel of slack to the fitted width.",
+      "rationale": "scrollWidth is rounded, which made the fitted panel one pixel too narrow in the first browser run.",
+      "refs": []
+    }
+  ]
+}
