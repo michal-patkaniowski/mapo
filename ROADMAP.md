@@ -56,5 +56,5 @@ Status: `[ ]` open, `[x]` done.
 - [ ] "Explain this component" using Claude with the spec excerpt, diff and relationships as context
 
 ## Open decisions
-- [ ] Final name before the first public release (the current name may collide with an existing project; to be evaluated)
-- [ ] License
+- [ ] Final name before the first public release (the current name collides with an existing GitHub project in the same niche; candidates under evaluation)
+- [x] Licence: MIT (decided 2026-12-10)
