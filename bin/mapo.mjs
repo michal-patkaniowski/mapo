@@ -6,6 +6,7 @@ import { readJson, writeJson } from "../lib/util.mjs";
 import { validateFeature } from "../lib/validate.mjs";
 import { refreshFeature, pinRefs } from "../lib/refresh.mjs";
 import { loadVocabulary, renderHtml, buildModel } from "../lib/build.mjs";
+import { resolveTheme } from "../lib/theme.mjs";
 
 const HELP = `mapo - interactive feature map for spec-driven development
 
@@ -53,9 +54,16 @@ function pickFeatures(env, id) {
 function doValidate(env, id, strict) {
   const p = featurePaths(env, id);
   const feature = readJson(p.feature);
-  const { errors, warnings } = validateFeature(feature, loadVocabulary(env), { strict });
+  const vocabulary = loadVocabulary(env);
+  const { errors, warnings } = validateFeature(feature, vocabulary, { strict });
+  const theme = resolveTheme({ env, feature, featureDir: p.dir, vocabulary });
+  for (const i of theme.issues) {
+    const text = `theme: ${i.path ? `${i.path}: ` : ""}${i.message}`;
+    if (i.level === "error") errors.push(text); else if (i.level === "warn") (strict ? errors : warnings).push(text); else console.log(`  note  ${text}`);
+  }
   for (const w of warnings) console.warn(`  warn  ${w}`);
   for (const e of errors) console.error(`  ERROR ${e}`);
+  for (const pr of theme.presets) console.log(`  theme preset ${pr}`);
   console.log(`${id}: ${errors.length} error(s), ${warnings.length} warning(s)`);
   return errors.length === 0;
 }
@@ -83,10 +91,13 @@ function doBuild(env, id, out) {
   const feature = readJson(p.feature);
   const derived = fs.existsSync(p.derived) ? readJson(p.derived) : null;
   if (!derived) console.warn(`  note: no derived.json for ${id} - run "mapo refresh ${id}" for git data`);
-  const model = buildModel({ feature, vocabulary: loadVocabulary(env), derived });
+  const vocabulary = loadVocabulary(env);
+  const model = buildModel({ feature, vocabulary, derived });
+  const theme = resolveTheme({ env, feature, featureDir: p.dir, vocabulary });
+  for (const i of theme.issues) if (i.level !== "info") console.warn(`  warn  theme: ${i.path ? `${i.path}: ` : ""}${i.message}`);
   const file = out ? path.resolve(out) : path.join(env.dir, "dist", `${id}.html`);
   fs.mkdirSync(path.dirname(file), { recursive: true });
-  fs.writeFileSync(file, renderHtml(model), "utf8");
+  fs.writeFileSync(file, renderHtml(model, { theme }), "utf8");
   console.log(`${id}: wrote ${file} (${(fs.statSync(file).size / 1024).toFixed(0)} KB)`);
 }
 

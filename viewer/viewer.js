@@ -87,8 +87,9 @@ const DRIFT = {
   "path-missing": { label: "PATH NOT FOUND", color: "var(--risk)" },
 };
 const STATUS_LABEL = { new: "new", modified: "modified", deleted: "deleted", untouched: "unchanged", unbuilt: "not built", missing: "path missing", unknown: "unknown" };
-const statusVar = (a) => ({ new: "var(--new)", modified: "var(--modified)", deleted: "var(--deleted)", missing: "var(--deleted)", untouched: "var(--untouched)" }[a] || "var(--unbuilt)");
-const dimColor = new Map(M.vocabulary.dimensions.map((d) => [d.id, d.color]));
+const statusVar = (a) => ({ new: "var(--new)", modified: "var(--modified)", deleted: "var(--deleted)", missing: "var(--missing)", untouched: "var(--untouched)" }[a] || "var(--unbuilt)");
+// Edge colours come from CSS custom properties (--dim-<id>), written at build time from the vocabulary and the theme; an id that cannot be a property name is drawn in the neutral colour.
+const dimCss = (id) => (/^[A-Za-z][A-Za-z0-9_-]*$/.test(id || "") ? `var(--dim-${id}, var(--untouched))` : "var(--untouched)");
 const dimLabel = new Map(M.vocabulary.dimensions.map((d) => [d.id, d.label]));
 const kindGlyph = new Map(M.vocabulary.componentKinds.map((k) => [k.id, k.glyph]));
 const links = (M.derived.repo && M.derived.repo.links) || {};
@@ -122,48 +123,20 @@ function renderHeader() {
 }
 
 // ───────────────────────── graph ─────────────────────────
-const W = 206, H = 66, LANE_PAD = 12, LANE_GAP = 62, HEAD = 40, ROW_GAP = 14;
-const pos = new Map();
+const SC = window.MapoScene; // geometry of the graph (viewer/scene.cjs): pure, knows nothing about colours
+const { W, H, LANE_PAD, edgePath } = SC;
+let pos = new Map();
 let SVG_W = 0, SVG_H = 0;
 const nodeEls = new Map();
 const edgeEls = [];
 let flowG = null;
 
-function layout() {
-  const lanes = (M.groups || []).map((g) => ({ ...g, items: [] }));
-  const other = { id: "__other", label: "Other", items: [] };
-  for (const c of M.components) (lanes.find((l) => l.id === c.group) || other).items.push(c);
-  if (other.items.length) lanes.push(other);
-  const used = lanes.filter((l) => l.items.length);
-  let x = 16, maxH = 0;
-  used.forEach((l, i) => {
-    l.x = x;
-    l.items.forEach((c, j) => pos.set(c.id, { x: x + LANE_PAD, y: HEAD + 10 + j * (H + ROW_GAP), lane: i }));
-    l.h = HEAD + 10 + l.items.length * (H + ROW_GAP) + 4;
-    maxH = Math.max(maxH, l.h);
-    x += W + LANE_PAD * 2 + LANE_GAP;
-  });
-  SVG_W = x - LANE_GAP + 16;
-  SVG_H = maxH + 16;
-  return used;
-}
-
-function edgePath(a, b) {
-  const ay = a.y + H / 2, by = b.y + H / 2;
-  if (a.lane < b.lane) {
-    const x1 = a.x + W, x2 = b.x, dx = Math.max(40, (x2 - x1) / 2);
-    return `M${x1},${ay} C${x1 + dx},${ay} ${x2 - dx},${by} ${x2},${by}`;
-  }
-  if (a.lane > b.lane) {
-    const x1 = a.x, x2 = b.x + W, dx = Math.max(40, (x1 - x2) / 2);
-    return `M${x1},${ay} C${x1 - dx},${ay} ${x2 + dx},${by} ${x2},${by}`;
-  }
-  const x = a.x + W, off = 34 + Math.min(46, Math.abs(ay - by) / 5);
-  return `M${x},${ay} C${x + off},${ay} ${x + off},${by} ${x},${by}`;
-}
-
 function renderGraph() {
-  const lanes = layout();
+  const scene = SC.buildScene(M.components, M.groups);
+  const lanes = scene.lanes;
+  pos = scene.nodes;
+  SVG_W = scene.width;
+  SVG_H = scene.height;
   const svg = $("#graph");
   svg.replaceChildren();
   svg.setAttribute("viewBox", `0 0 ${SVG_W} ${SVG_H}`);
@@ -172,7 +145,7 @@ function renderGraph() {
   const usedDims = new Set(M.edges.map((e) => e.dimension));
   for (const d of usedDims) {
     defs.append(s("marker", { id: `ar-${d}`, markerWidth: 8, markerHeight: 8, refX: 7, refY: 4, orient: "auto", markerUnits: "userSpaceOnUse" },
-      s("path", { d: "M0,0 L8,4 L0,8 z", fill: dimColor.get(d) || "#999" })));
+      s("path", { d: "M0,0 L8,4 L0,8 z", fill: dimCss(d) })));
   }
   svg.append(defs);
 
@@ -187,7 +160,7 @@ function renderGraph() {
     const a = pos.get(e.from), b = pos.get(e.to);
     const planned = !isBuilt(comp.get(e.from)) || !isBuilt(comp.get(e.to));
     const p = s("path", {
-      class: "edge" + (planned ? " planned" : ""), d: edgePath(a, b), stroke: dimColor.get(e.dimension) || "#999", "marker-end": `url(#ar-${e.dimension})`,
+      class: "edge" + (planned ? " planned" : ""), d: edgePath(a, b), stroke: dimCss(e.dimension), "marker-end": `url(#ar-${e.dimension})`,
     }, s("title", {}, `${e.from} —${e.type}→ ${e.to}${e.note ? `\n${e.note}` : ""}${e.known ? "" : "\n(edge type not in vocabulary)"}`));
     gEdges.append(p);
     edgeEls.push({ el: p, e });
@@ -226,8 +199,8 @@ function renderGraph() {
       bx -= 4;
     };
     const oq = openQ(c.id).length, orr = openR(c.id).length;
-    badge(oq, "#7a4cd8", "?");
-    badge(orr, "#d64545", "!");
+    badge(oq, "var(--q)", "?");
+    badge(orr, "var(--risk)", "!");
 
     g.addEventListener("click", () => select("component", c.id));
     g.addEventListener("keydown", (ev) => { if (ev.key === "Enter" || ev.key === " ") { ev.preventDefault(); select("component", c.id); } });
@@ -274,7 +247,7 @@ function renderToolbar() {
   $("#legend").replaceChildren(h("span", { text: "Edges:" }), ...dims.map((d) => {
     const cb = h("input", { type: "checkbox", checked: true });
     cb.addEventListener("change", () => { cb.checked ? S.dimsOff.delete(d) : S.dimsOff.add(d); applyState(); });
-    return h("label", {}, cb, h("span", { class: "swatch", style: `background:${dimColor.get(d)}` }), dimLabel.get(d) || d);
+    return h("label", {}, cb, h("span", { class: "swatch", style: `background:${dimCss(d)}` }), dimLabel.get(d) || d);
   }), h("span", { class: "note", text: "dashed = planned, not built" }));
 }
 
@@ -585,7 +558,7 @@ function componentOverview(c) {
   const edgeLines = (list, dir) => list.filter((x) => comp.has(dir === "out" ? x.to : x.from)).map((x) => {
     const other = dir === "out" ? x.to : x.from;
     return h("div", { class: "edgeline" }, dir === "in" ? chip(other) : null,
-      h("span", { class: "edgetype", style: `background:${dimColor.get(x.dimension) || "#999"}`, text: `${dir === "in" ? "→ " : ""}${x.type}${dir === "out" ? " →" : ""}` }),
+      h("span", { class: "edgetype", style: `background:${dimCss(x.dimension)}`, text: `${dir === "in" ? "→ " : ""}${x.type}${dir === "out" ? " →" : ""}` }),
       dir === "out" ? chip(other) : null, x.note ? h("span", { class: "note", text: x.note }) : null);
   });
   const reqSat = M.requirements.filter((r) => (r.satisfiedBy || []).includes(c.id)).map((r) => r.id);

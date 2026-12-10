@@ -142,5 +142,5 @@ test("highlighting never changes the text: every tracked source file round-trips
 
 test("viewer.html has the placeholders the build fills", () => {
   const html = fs.readFileSync(path.join(root, "viewer", "viewer.html"), "utf8");
-  for (const p of ["/*__CSS__*/", "/*__HL__*/", "/*__MD__*/", "/*__LAYOUT__*/", "/*__JS__*/", "/*__MODEL__*/null"]) assert.ok(html.includes(p), p);
+  for (const p of ["/*__CSS__*/", "/*__HL__*/", "/*__MD__*/", "/*__LAYOUT__*/", "/*__SCENE__*/", "/*__JS__*/", "/*__MODEL__*/null"]) assert.ok(html.includes(p), p);
 });

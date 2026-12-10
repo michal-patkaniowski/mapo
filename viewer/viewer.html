@@ -1,5 +1,5 @@
 <!doctype html>
-<html lang="en">
+<html lang="en" data-theme-slot>
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
@@ -7,13 +7,14 @@
 <style>
 /*__CSS__*/
 </style>
+<!--__THEME__-->
 </head>
 <body>
 <div id="app">
   <header id="top">
     <div class="brand">
-      <span class="logo" aria-hidden="true">◈</span>
-      <div class="titles">
+      <!--__LOGO__-->
+      <div class="titles"><!--__BRANDNAME__-->
         <h1 id="title"></h1>
         <div id="meta" class="meta"></div>
       </div>
@@ -25,6 +26,7 @@
   <aside id="side">
     <nav id="tabs" role="tablist"></nav>
     <div id="tabpanel" role="tabpanel"></div>
+    <footer id="powered"><!--__POWERED__--></footer>
   </aside>
 
   <div id="split-side" role="separator" aria-orientation="vertical" aria-label="Resize the left panel" tabindex="0" title="Drag to resize · double-click to fit the tabs · arrow keys when focused"></div>
@@ -60,6 +62,9 @@ const MODEL = /*__MODEL__*/null;
 </script>
 <script>
 /*__LAYOUT__*/
+</script>
+<script>
+/*__SCENE__*/
 </script>
 <script>
 /*__JS__*/
