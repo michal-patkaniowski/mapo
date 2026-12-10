@@ -97,7 +97,9 @@ function main() {
   const env = resolveEnv(flags);
 
   if (cmd === "list") {
-    for (const f of listFeatures(env)) console.log(f);
+    const found = listFeatures(env);
+    for (const f of found) console.log(f);
+    if (!found.length) console.error(`No features in ${env.featuresDir} (run codematrix from the folder that contains .codematrix/, or pass --dir)`);
     return;
   }
   const ids = pickFeatures(env, id);

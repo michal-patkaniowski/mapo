@@ -12,6 +12,8 @@ Status: `[ ]` open, `[x]` done.
 - [x] Code, commit diffs and scoped history embedded in the page; local-only commit labels
 - [x] Detail panel resized by dragging; wrap-lines toggle
 - [x] Syntax highlighting with a built-in tokenizer
+- [x] Spec excerpts rendered as formatted markdown (safe), source references as highlighted code
+- [x] `codematrix` runnable as a command (`npm link`, global install from GitHub, or `npm run codematrix`)
 - [x] Self-hosted example: this project's own feature map, designed first, planned vs actual
 
 ## Next (likely first, driven by real use)

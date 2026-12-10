@@ -17,15 +17,31 @@ It is language-agnostic (git + text files) and spec-tool-agnostic (references ar
 
 > Status: MVP. This repository documents itself: the map of its own *inline-review* feature is in `.codematrix/`. See [ROADMAP.md](ROADMAP.md).
 
+## Install
+
+Requires Node 18+ and git. There are no dependencies to install. Pick one way to run it:
+
+| | How | Command you type |
+|---|---|---|
+| **A. Global command** (recommended) | from a clone: `npm link` (undo: `npm unlink -g codematrix`) | `codematrix <command>` |
+| **B. Straight from GitHub** | `npm install -g github:michal-patkaniowski/codematrix` (a private repository needs `npm install -g git+ssh://git@github.com/michal-patkaniowski/codematrix.git`) | `codematrix <command>` |
+| **C. Nothing installed** | inside the clone: `npm run codematrix -- <command>` (the `--` is required) or `node bin/codematrix.mjs <command>` | as shown |
+
+`npm link` and `npm install -g` put a `codematrix` shim in npm's global bin folder, so that folder must be on your PATH (it normally is).
+On Windows PowerShell, if it says that running scripts is disabled, use cmd or Git Bash, or run `Set-ExecutionPolicy -Scope CurrentUser RemoteSigned` once.
+
 ## Quick start
 
-Requires Node 18+ and git. No dependencies.
+See this project's own feature map first:
 
 ```bash
-git clone <this repo> && cd codematrix
-node bin/codematrix.mjs all          # validate + refresh from git + build
+git clone https://github.com/michal-patkaniowski/codematrix && cd codematrix
+npm link                 # once, so that `codematrix` works everywhere (or use option C above)
+codematrix all           # validate + refresh from git + build
 # open .codematrix/dist/inline-review.html
 ```
+
+(`npm run example` does the same without installing anything.)
 
 In your own repository:
 
@@ -36,6 +52,8 @@ codematrix validate
 codematrix refresh      # git + spec files -> derived.json
 codematrix build        # -> .codematrix/dist/my-feature.html
 ```
+
+`codematrix` always works on the folder you run it in: it looks for `.codematrix/` there (or the folder named by `--dir` / `CODEMATRIX_DIR`).
 
 ## Commands
 
@@ -101,7 +119,7 @@ Anything that makes a claim points at a spec document with a locator, never a co
 ```
 
 Resolution order: heading, then quote, then line range (a hint only; line numbers rot). Paths starting with `./` are relative to the feature folder, everything else to the repository.
-The resolved text is embedded, so reviewers read it next to the component without opening the file.
+The resolved text is embedded, so reviewers read it next to the component without opening the file. Markdown is shown formatted (headings, lists, task checkboxes, tables, code, links) with a raw/formatted toggle, and a reference to a source file is shown as highlighted code. The renderer builds DOM nodes from a parsed tree, never HTML strings: markup inside a spec is displayed as text, and only `http(s)` and `mailto` links are clickable.
 
 ## Vocabulary (extensible)
 
