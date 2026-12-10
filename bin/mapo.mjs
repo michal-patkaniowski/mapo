@@ -6,7 +6,7 @@ import { readJson, writeJson } from "../lib/util.mjs";
 import { validateFeature } from "../lib/validate.mjs";
 import { refreshFeature, pinRefs } from "../lib/refresh.mjs";
 import { loadVocabulary, renderHtml, buildModel } from "../lib/build.mjs";
-import { resolveTheme } from "../lib/theme.mjs";
+import { resolveTheme, checkGraphSize } from "../lib/theme.mjs";
 
 const HELP = `mapo - interactive feature map for spec-driven development
 
@@ -57,6 +57,7 @@ function doValidate(env, id, strict) {
   const vocabulary = loadVocabulary(env);
   const { errors, warnings } = validateFeature(feature, vocabulary, { strict });
   const theme = resolveTheme({ env, feature, featureDir: p.dir, vocabulary });
+  checkGraphSize(theme.merged, (feature.components || []).length, theme.issues);
   for (const i of theme.issues) {
     const text = `theme: ${i.path ? `${i.path}: ` : ""}${i.message}`;
     if (i.level === "error") errors.push(text); else if (i.level === "warn") (strict ? errors : warnings).push(text); else console.log(`  note  ${text}`);
@@ -94,6 +95,7 @@ function doBuild(env, id, out) {
   const vocabulary = loadVocabulary(env);
   const model = buildModel({ feature, vocabulary, derived });
   const theme = resolveTheme({ env, feature, featureDir: p.dir, vocabulary });
+  checkGraphSize(theme.merged, (feature.components || []).length, theme.issues);
   for (const i of theme.issues) if (i.level !== "info") console.warn(`  warn  theme: ${i.path ? `${i.path}: ` : ""}${i.message}`);
   const file = out ? path.resolve(out) : path.join(env.dir, "dist", `${id}.html`);
   fs.mkdirSync(path.dirname(file), { recursive: true });

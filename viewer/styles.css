@@ -1,0 +1,101 @@
+/* Graph styles: the legend, the style picker, the cards of the "modern" look and the motion of the side panels.
+ * Nothing here applies to the "flat" style except the legend's colours. styles.js puts classes on <body>:
+ *   g-<style>     the style in force (g-flat, g-modern, g-spectacular, g-immersive)     g-rich   any style but flat
+ *   fx-<effect>   an effect that is on (fx-cards, fx-panels, ...)                        g-still  nothing may move
+ * Every colour comes from a token (a custom property), never a literal, so a theme restyles all of it. */
+
+/* ── the legend: every item carries the colour of the edge kind it switches (all styles) ── */
+#legend label input[type="checkbox"] { accent-color: var(--c, var(--accent)); }
+
+/* ── the legend and toolbar in the richer styles ─────────────────────── */
+body.g-rich #toolbar, body.g-rich #legend { background: color-mix(in srgb, var(--panel) 76%, transparent); backdrop-filter: blur(8px); }
+body.g-rich #legend { position: relative; gap: 8px 9px; padding: 8px 14px; align-items: center; border-bottom-color: transparent; }
+body.g-rich #legend::after { content: ""; position: absolute; left: 0; right: 0; bottom: -1px; height: 1px; background: linear-gradient(90deg, transparent, var(--accent), transparent); opacity: .55; }
+body.g-rich #legend > span:first-child { font-size: 10.5px; letter-spacing: .1em; text-transform: uppercase; color: var(--muted); }
+body.g-rich #legend label { position: relative; gap: 7px; padding: 3px 12px 3px 10px; border-radius: 999px; color: var(--text);
+  border: 1px solid color-mix(in srgb, var(--c, var(--line)) 40%, var(--line)); background: color-mix(in srgb, var(--panel2) 78%, transparent);
+  transition: transform .16s, border-color .2s, opacity .25s, box-shadow .25s, background .25s; }
+body.g-rich #legend label:hover { transform: translateY(-1px); border-color: var(--c, var(--accent)); }
+body.g-rich #legend label input { position: absolute; opacity: 0; width: 1px; height: 1px; pointer-events: none; }
+body.g-rich #legend label::before { content: ""; width: 10px; height: 10px; border-radius: 50%; border: 2px solid var(--c, var(--accent)); box-sizing: border-box; flex: none; transition: background .2s, box-shadow .2s; }
+body.g-rich #legend label:has(input:checked)::before { background: var(--c, var(--accent)); box-shadow: 0 0 8px var(--c, var(--accent)); }
+body.g-rich #legend label:has(input:checked) { background: color-mix(in srgb, var(--c, var(--accent)) 13%, color-mix(in srgb, var(--panel2) 78%, transparent)); box-shadow: 0 5px 14px -6px color-mix(in srgb, var(--c, var(--accent)) 75%, transparent); }
+body.g-rich #legend label:has(input:not(:checked)) { opacity: .45; }
+body.g-rich #legend label:has(input:not(:checked)) .swatch { filter: grayscale(1); }
+body.g-rich #legend label:has(input:focus-visible) { outline: 2px solid var(--c, var(--accent)); outline-offset: 2px; }
+body.g-rich #legend .swatch { position: relative; width: 20px; height: 4px; border-radius: 3px; isolation: isolate; }
+body.g-rich #legend .swatch::after { content: ""; position: absolute; inset: -2px -1px; background: inherit; filter: blur(5px); opacity: .9; border-radius: 4px; z-index: -1; }
+body.g-rich #legend .note { margin-left: auto; font-style: normal; display: inline-flex; align-items: center; gap: 7px; }
+body.g-rich #legend .note::before { content: ""; width: 22px; border-top: 2px dashed currentColor; opacity: .7; }
+body.g-rich .chip { background: color-mix(in srgb, var(--panel) 80%, transparent); backdrop-filter: blur(4px); transition: transform .16s, border-color .2s, opacity .25s, box-shadow .25s; }
+body.g-rich .chip:hover { transform: translateY(-1px); border-color: var(--accent); }
+body.g-rich .chip[aria-pressed="true"] { box-shadow: 0 5px 14px -7px color-mix(in srgb, var(--accent) 55%, transparent); }
+body.g-rich .chip .dot { position: relative; isolation: isolate; }
+body.g-rich .chip .dot::after { content: ""; position: absolute; inset: -3px; background: inherit; filter: blur(4px); opacity: .85; border-radius: 50%; z-index: -1; }
+body.g-rich #search { transition: box-shadow .2s, border-color .2s; }
+body.g-rich #search:focus { outline: none; border-color: var(--accent); box-shadow: 0 0 0 3px color-mix(in srgb, var(--accent) 28%, transparent); }
+body.g-rich .icon-btn { transition: box-shadow .2s, border-color .2s, transform .15s; }
+body.g-rich .icon-btn:hover { border-color: var(--accent); box-shadow: 0 0 12px -2px color-mix(in srgb, var(--accent) 55%, transparent); transform: translateY(-1px); }
+
+/* ── the picker ─────────────────────────────────────────────────────── */
+#styles-gear { font-size: 15px; line-height: 1; transition: transform .35s, color .2s; }
+#styles-gear:hover, #styles-gear:focus-visible, #styles-gear[aria-expanded="true"] { color: var(--accent); transform: rotate(70deg); }
+#styles-panel { position: absolute; top: 46px; right: 12px; z-index: 30; width: 270px; max-height: calc(100% - 60px); overflow: auto; padding: 10px 12px 12px; border-radius: 10px;
+  border: 1px solid var(--line); background: color-mix(in srgb, var(--panel) 94%, transparent); backdrop-filter: blur(8px); box-shadow: var(--shadow); font-size: 12px; }
+#styles-panel[hidden] { display: none; }
+#styles-panel h3 { margin: 0 0 8px; font-size: 12px; letter-spacing: .08em; text-transform: uppercase; color: var(--muted); }
+#styles-panel label.row { display: grid; grid-template-columns: 74px 1fr; align-items: center; gap: 8px; margin: 6px 0; }
+#styles-panel label.check { display: flex; align-items: center; gap: 7px; margin: 4px 0; }
+#styles-panel select { width: 100%; font: inherit; color: var(--text); background: var(--panel2); border: 1px solid var(--line); border-radius: 6px; padding: 3px 5px; }
+#styles-panel details { margin-top: 8px; }
+#styles-panel summary { cursor: pointer; color: var(--muted); }
+#styles-panel .note { margin: 6px 0 0; color: var(--muted); }
+#styles-panel .reset { margin-top: 10px; width: 100%; border: 1px solid var(--line); background: var(--panel2); border-radius: 6px; padding: 4px 8px; }
+#styles-panel .reset:hover { border-color: var(--accent); }
+
+/* ── "modern": cards ────────────────────────────────────────────────── */
+body.fx-cards .lane-bg { rx: 18px; fill: color-mix(in srgb, var(--panel) 62%, transparent); stroke: transparent; }
+body.fx-cards .lane-title { letter-spacing: .1em; }
+body.fx-cards .node .box { rx: 13px; stroke: color-mix(in srgb, var(--line) 55%, transparent); filter: drop-shadow(0 7px 9px rgba(10, 20, 40, .2)); }
+body.fx-cards .node .stripe { rx: 3px; x: 7px; y: 12px; height: 42px; width: 4px; }
+body.fx-cards .node:hover .box { stroke: var(--accent); }
+body.fx-cards .node.sel .box { stroke-width: 2; }
+body.fx-cards .edge { stroke-width: 1.8; }
+body.fx-cards .edge.hl { stroke-width: 2.6; }
+
+/* ── the side panels: motion when another item is chosen ─────────────── */
+@keyframes s-rise { from { opacity: 0; transform: translateY(12px); filter: blur(4px); } to { opacity: 1; transform: none; filter: none; } }
+@keyframes s-line { from { opacity: 0; transform: translateX(-8px); } to { opacity: 1; transform: none; } }
+@keyframes s-fade { from { opacity: 0; } to { opacity: 1; } }
+@keyframes s-from-left { from { opacity: 0; transform: translateX(-30px); } }
+@keyframes s-from-right { from { opacity: 0; transform: translateX(30px); } }
+@keyframes s-from-top { from { opacity: 0; transform: translateY(-16px); } }
+@keyframes s-scan { 0% { transform: translateY(-110%); } 100% { transform: translateY(var(--sweep, 700px)); } }
+@keyframes s-tab { from { transform: scaleX(0); } to { transform: scaleX(1); } }
+body.fx-panels.s-boot #top { animation: s-from-top .6s cubic-bezier(.2, .8, .2, 1) both; }
+body.fx-panels.s-boot #side { animation: s-from-left .7s cubic-bezier(.2, .8, .2, 1) .1s both; }
+body.fx-panels.s-boot #detail { animation: s-from-right .7s cubic-bezier(.2, .8, .2, 1) .15s both; }
+/* styles.js numbers the children of the panels (--i) so each arrives a little after the one before */
+body.fx-panels #detail:not(.same-item) > *, body.fx-panels #tabpanel:not(.same-item) > * { animation: s-rise .44s cubic-bezier(.2, .8, .2, 1) both; animation-delay: calc(var(--i, 0) * 42ms); }
+body.fx-panels #detail:not(.same-item) .cl, body.fx-panels #detail:not(.same-item) .dl { animation: s-line .32s ease-out both; animation-delay: calc(120ms + var(--i, 0) * 12ms); }
+/* the same item redrawn (its own tab changed): only a short fade */
+body.fx-panels #detail.same-item > * { animation: s-fade .2s ease-out both; }
+body.fx-panels .card { transition: transform .18s, box-shadow .18s, border-color .18s, background .18s; }
+body.fx-panels .card:hover { transform: translateY(-2px); box-shadow: var(--shadow); }
+body.fx-panels .card[aria-current="true"] { border-color: var(--accent); box-shadow: 0 0 0 1px var(--accent), 0 6px 18px color-mix(in srgb, var(--accent) 22%, transparent); }
+body.fx-panels #tabs button, body.fx-panels .dtabs button { position: relative; transition: color .2s, background .2s; border-bottom-color: transparent !important; }
+body.fx-panels #tabs button[aria-selected="true"]::after, body.fx-panels .dtabs button[aria-selected="true"]::after { content: ""; position: absolute; left: 0; right: 0; bottom: -2px; height: 2px; background: var(--accent); transform-origin: 0 50%; animation: s-tab .3s ease-out both; box-shadow: 0 0 8px var(--accent); }
+body.fx-panels .pill { transition: transform .15s; }
+body.fx-panels .pill:hover { transform: translateY(-1px); }
+body.fx-panels.s-boot #legend > *, body.fx-panels.s-boot #statusChips > * { animation: s-rise .5s cubic-bezier(.2, .8, .2, 1) both; animation-delay: calc(250ms + var(--i, 0) * 55ms); }
+/* a light sweep over the detail panel when another item is chosen */
+#sweep { position: fixed; pointer-events: none; overflow: hidden; z-index: 25; display: none; }
+body.fx-panels #sweep { display: block; }
+#sweep::before { content: ""; position: absolute; left: 0; right: 0; top: 0; height: 110px; transform: translateY(-110%);
+  background: linear-gradient(to bottom, transparent, color-mix(in srgb, var(--accent) 20%, transparent) 70%, color-mix(in srgb, var(--accent) 55%, transparent) 99%, transparent); }
+#sweep.go::before { animation: s-scan .85s cubic-bezier(.3, .1, .3, 1) both; }
+/* The header controls of the detail panel are floats; an animated block would paint over them and swallow the click, so they stay above. */
+body.fx-panels #detail > .close, body.fx-panels #detail > .wrap-btn { position: relative; z-index: 6; }
+
+body.g-still *, body.g-still *::before, body.g-still *::after { animation: none !important; }
+@media (prefers-reduced-motion: reduce) { #sweep.go::before { animation: none; } }
