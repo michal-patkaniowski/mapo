@@ -306,6 +306,21 @@ test("refreshFeature embeds patches, scoped history diffs, source with blame; pu
   assert.deepEqual(two.source.blame.map((i) => two.source.shas[i].inFeature), [false, true, false]); // only the changed line is attributed to the feature
 });
 
+test("a whole-file component keeps its blame: the final newline does not add a line", () => {
+  const repo = tmp();
+  git(repo, "init", "-q");
+  fs.writeFileSync(path.join(repo, "doc.md"), "# Title\n\nold text\n");
+  git(repo, "add", "-A"); git(repo, "commit", "-qm", "baseline");
+  fs.writeFileSync(path.join(repo, "doc.md"), "# Title\n\nnew text\n");
+  git(repo, "add", "-A"); git(repo, "commit", "-qm", "edit");
+  const sha = git(repo, "rev-parse", "HEAD");
+  const feature = { id: "t", title: "T", commits: { items: [{ sha }] }, components: [{ id: "doc", name: "doc", path: "doc.md", planned: "modified" }] };
+  const s = refreshFeature({ feature, env: { repo, config: {} }, featureDir: repo }).components.doc.source;
+  assert.deepEqual(s.lines, ["# Title", "", "new text"]);
+  assert.equal(s.total, 3);
+  assert.deepEqual(s.blame.map((i) => s.shas[i].inFeature), [false, false, true]);
+});
+
 test("refreshFeature caps embedded diffs and says how much was cut", () => {
   const repo = tmp();
   git(repo, "init", "-q");
