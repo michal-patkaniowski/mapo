@@ -6,10 +6,10 @@
   "status": "implemented",
   "spec": { "tool": "openspec", "root": "openspec/changes/code-markdown" },
   "commits": {
-    "head": "17102a9",
+    "head": "b585e8c",
     "items": [
-      { "sha": "54450fd", "note": "Fix found on the way: the final newline counted as an extra line, so blame silently failed for every whole-file component" },
-      { "sha": "17102a9", "note": "Formatted markdown in the Code tab, block-level change marks, toggle to source; parser records block line ranges" }
+      { "sha": "0021a05", "note": "Fix found on the way: the final newline counted as an extra line, so blame silently failed for every whole-file component" },
+      { "sha": "b585e8c", "note": "Formatted markdown in the Code tab, block-level change marks, toggle to source; parser records block line ranges" }
     ]
   },
   "groups": [

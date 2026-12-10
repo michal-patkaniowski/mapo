@@ -1,9 +1,9 @@
 {
   "schemaVersion": "0.1",
-  "generatedAt": "2026-12-10T17:53:09.591Z",
+  "generatedAt": "2026-12-10T17:54:52.359Z",
   "repo": {
-    "head": "17102a9b6a7bc54f7a1e5a944f62bae12cb6f2f3",
-    "headShort": "17102a9b",
+    "head": "b585e8c42cdf815dda9c33d81e8868b19fc7b781",
+    "headShort": "b585e8c4",
     "remote": "git@github.com:michal-patkaniowski/mapo.git",
     "hasRemoteRefs": true,
     "name": "mapo",
@@ -14,8 +14,8 @@
   },
   "commits": [
     {
-      "sha": "54450fd3e9248994171eb6d5ef71b02e5396d7dc",
-      "short": "54450fd",
+      "sha": "0021a058b0388603f57fbfcde26ccd8c3603f02c",
+      "short": "0021a05",
       "date": "2026-12-10T18:52:21+01:00",
       "author": "Michał Patkaniowski",
       "subject": "fix(refresh): whole-file components keep their blame - the final newline no longer counts as an extra line",
@@ -35,7 +35,7 @@
       ],
       "note": "Fix found on the way: the final newline counted as an extra line, so blame silently failed for every whole-file component",
       "body": "",
-      "pushed": false,
+      "pushed": true,
       "patch": [
         {
           "path": "lib/refresh.mjs",
@@ -56,8 +56,8 @@
       ]
     },
     {
-      "sha": "17102a9b6a7bc54f7a1e5a944f62bae12cb6f2f3",
-      "short": "17102a9",
+      "sha": "b585e8c42cdf815dda9c33d81e8868b19fc7b781",
+      "short": "b585e8c",
       "date": "2026-12-10T18:52:21+01:00",
       "author": "Michał Patkaniowski",
       "subject": "feat(viewer): markdown files are formatted in the Code tab with block-level change marks and a toggle to source; parser records block line ranges",
@@ -101,7 +101,7 @@
       ],
       "note": "Formatted markdown in the Code tab, block-level change marks, toggle to source; parser records block line ranges",
       "body": "",
-      "pushed": false,
+      "pushed": true,
       "patch": [
         {
           "path": "README.md",
@@ -164,13 +164,13 @@
       "lines": 229,
       "history": [
         {
-          "sha": "17102a9b6a7bc54f7a1e5a944f62bae12cb6f2f3",
-          "short": "17102a9",
+          "sha": "b585e8c42cdf815dda9c33d81e8868b19fc7b781",
+          "short": "b585e8c",
           "date": "2026-12-10T18:52:21+01:00",
           "author": "Michał Patkaniowski",
           "subject": "feat(viewer): markdown files are formatted in the Code tab with block-level change marks and a toggle to source; parser records block line ranges",
           "inFeature": true,
-          "pushed": false,
+          "pushed": true,
           "diff": "@@ -162,50 +163,59 @@\n-  function parseBlocks(lines) {\n+  function parseBlocks(lines, top) {\n     const out = [];\n-    let i = 0;\n-    while (i < lines.length) {\n+    let i = 0, blockStart = 0, sealed = 0;\n+    const seal = (stop) => {\n+      if (top && out.length > sealed) {\n+        let e = Math.min(stop, lines.length);\n+        while (e > blockStart + 1 && isBlank(lines[e - 1])) e--;\n+        out[out.length - 1].line = blockStart;\n+        out[out.length - 1].end = e;\n+      }\n+      sealed = out.length;\n+    };\n+    while (seal(i), blockStart = i, i < lines.length) {\n       const line = lines[i];\n       if (isBlank(line)) { i++; continue; }\n \n       if (/^\\s*<\\!--/.test(line)) { while (i < lines.length && !/-->/.test(lines[i])) i++; i++; continue; }\n \n       let m = FENCE_RE.exec(line);\n       if (m) {\n         const fence = m[1];\n         const body = [];\n         i++;\n         while (i < lines.length && !new RegExp(\"^\\\\s{0,3}\" + fence[0] + \"{\" + fence.length + \",}\\\\s*$\").test(lines[i])) body.push(lines[i++]);\n         i++;\n         out.push({ t: \"code\", lang: m[2] || \"\", text: body.join(\"\\n\") });\n         continue;\n       }\n       if ((m = HEADING_RE.exec(line))) { out.push({ t: \"h\", level: m[1].length, c: inline(m[2]) }); i++; continue; }\n       if (HR_RE.test(line)) { out.push({ t: \"hr\" }); i++; continue; }\n \n       if (/^\\s{0,3}>/.test(line)) {\n         const q = [];\n         while (i < lines.length && /^\\s{0,3}>/.test(lines[i])) q.push(lines[i++].replace(/^\\s{0,3}>\\s?/, \"\"));\n         out.push({ t: \"quote\", c: parseBlocks(q) });\n         continue;\n       }\n       if (LIST_RE.test(line)) {\n         const r = parseList(lines, i);\n         out.push(r.node);\n         i = r.next;\n         continue;\n       }\n       if (line.includes(\"|\") && i + 1 < lines.length && TABLE_SEP_RE.test(lines[i + 1]) && lines[i + 1].includes(\"-\")) {\n         const head = splitRow(line).map(inline);\n         i += 2;\n         const rows = [];\n         while (i < lines.length && !isBlank(lines[i]) && lines[i].includes(\"|\")) rows.push(splitRow(lines[i++]).map(inline));\n         out.push({ t: \"table\", head, rows });\n         continue;\n       }\n \n       const para = [line.trim()];\n       i++;\n       while (i < lines.length && !isBlank(lines[i]) && !startsBlock(lines[i])) para.push(lines[i++].trim());\n       out.push({ t: \"p\", c: inline(para.join(\" \")) });\n     }\n     return out;\n   }",
           "diffOmitted": 0
         },
@@ -316,13 +316,13 @@
         ],
         "shas": [
           {
-            "sha": "17102a9b6a7bc54f7a1e5a944f62bae12cb6f2f3",
-            "short": "17102a9",
+            "sha": "b585e8c42cdf815dda9c33d81e8868b19fc7b781",
+            "short": "b585e8c",
             "subject": "feat(viewer): markdown files are formatted in the Code tab with block-level change marks and a toggle to source; parser records block line ranges",
             "date": "2026-12-10T18:52:21+01:00",
             "author": "Michał Patkaniowski",
             "inFeature": true,
-            "pushed": false
+            "pushed": true
           },
           {
             "sha": "f4b279f34d73e359636532581efc25fb2b8c23f3",
@@ -337,7 +337,7 @@
       },
       "historyTotal": 2,
       "featureCommits": [
-        "17102a9b6a7bc54f7a1e5a944f62bae12cb6f2f3"
+        "b585e8c42cdf815dda9c33d81e8868b19fc7b781"
       ],
       "actual": "modified"
     },
@@ -351,13 +351,13 @@
       "lines": 220,
       "history": [
         {
-          "sha": "54450fd3e9248994171eb6d5ef71b02e5396d7dc",
-          "short": "54450fd",
+          "sha": "0021a058b0388603f57fbfcde26ccd8c3603f02c",
+          "short": "0021a05",
           "date": "2026-12-10T18:52:21+01:00",
           "author": "Michał Patkaniowski",
           "subject": "fix(refresh): whole-file components keep their blame - the final newline no longer counts as an extra line",
           "inFeature": true,
-          "pushed": false,
+          "pushed": true,
           "diff": "@@ -89,17 +89,18 @@\n   function sourceOf(c, text, region) {\n     const all = text.split(/\\r?\\n/);\n+    if (all.length > 1 && all[all.length - 1] === \"\") all.pop(); // a final newline ends the last line, it does not start another\n     const start = region ? region.start : 1;\n     const end = region ? Math.min(region.end, all.length) : all.length;\n     const last = Math.min(end, start + caps.source - 1);\n     const blame = blameLines(repo, head, c.path, start, last);\n     const index = new Map();\n     const shas = [];\n     const perLine = blame.map((b) => {\n       if (!index.has(b.sha)) { index.set(b.sha, shas.length); shas.push(shaInfo(b.sha)); }\n       return index.get(b.sha);\n     });\n     return {\n       start, end, shown: last, total: end - start + 1, truncated: last < end,\n       lines: all.slice(start - 1, last), blame: perLine.length === last - start + 1 ? perLine : [], shas,\n     };\n   }",
           "diffOmitted": 0
         },
@@ -430,19 +430,19 @@
             "pushed": true
           },
           {
-            "sha": "54450fd3e9248994171eb6d5ef71b02e5396d7dc",
-            "short": "54450fd",
+            "sha": "0021a058b0388603f57fbfcde26ccd8c3603f02c",
+            "short": "0021a05",
             "subject": "fix(refresh): whole-file components keep their blame - the final newline no longer counts as an extra line",
             "date": "2026-12-10T18:52:21+01:00",
             "author": "Michał Patkaniowski",
             "inFeature": true,
-            "pushed": false
+            "pushed": true
           }
         ]
       },
       "historyTotal": 2,
       "featureCommits": [
-        "54450fd3e9248994171eb6d5ef71b02e5396d7dc"
+        "0021a058b0388603f57fbfcde26ccd8c3603f02c"
       ],
       "actual": "modified"
     },
@@ -456,13 +456,13 @@
       "lines": 1000,
       "history": [
         {
-          "sha": "17102a9b6a7bc54f7a1e5a944f62bae12cb6f2f3",
-          "short": "17102a9",
+          "sha": "b585e8c42cdf815dda9c33d81e8868b19fc7b781",
+          "short": "b585e8c",
           "date": "2026-12-10T18:52:21+01:00",
           "author": "Michał Patkaniowski",
           "subject": "feat(viewer): markdown files are formatted in the Code tab with block-level change marks and a toggle to source; parser records block line ranges",
           "inFeature": true,
-          "pushed": false,
+          "pushed": true,
           "diff": "@@ -666,31 +686,42 @@\n function codeView(c) {\n   const src = c.derived.source;\n   if (!src) return [h(\"div\", { class: \"note\", text: c.path ? \"No source embedded — run \\\"mapo refresh\\\".\" : \"No code yet — this is a planned component.\" })];\n+  const canFormat = !!MDP && isMarkdownPath(c.path);\n+  if (canFormat && !S.mdSource) {\n+    const toggle = h(\"button\", { class: \"link md-toggle\", title: \"Switch between the formatted document and the line-by-line source\", onclick: () => { S.mdSource = true; renderDetail(); } }, \"source\");\n+    return [\n+      h(\"div\", { class: \"note\", text: `${c.path} · lines ${src.start}–${src.shown}${src.truncated ? ` of ${src.start + src.total - 1} (cut: maxSourceLines)` : \"\"} · at ${(headSha || \"\").slice(0, 8)}` }),\n+      (src.blame || []).length ? h(\"div\", { class: \"note\" }, h(\"span\", { class: \"legend-mark\" }), \" blocks changed by this feature's commits (click to open the commit)\") : null,\n+      h(\"div\", { class: \"md-bar\" }, toggle),\n+      markdownCode(c, src),\n+    ];\n+  }\n   const blame = src.blame || [];\n   const wrap = h(\"div\", { class: \"code\", role: \"region\", \"aria-label\": \"source\" });\n   const lang = HL ? HL.langOf(c.path) : null;\n   const toks = lang ? HL.highlight(src.lines, lang) : null;\n   src.lines.forEach((text, i) => {\n     const sh = blame.length ? src.shas[blame[i]] : null;\n     const feat = !!(sh && sh.inFeature);\n     const mark = feat\n       ? h(\"button\", { class: \"mark feat\", title: `${sh.short} ${sh.subject}\\n${fmtDate(sh.date)} · ${sh.author}`, \"aria-label\": `Changed by ${sh.short}: ${sh.subject}`, onclick: () => select(\"commit\", sh.sha, { comp: c.id }) })\n       : h(\"span\", { class: \"mark\", title: sh ? `${sh.short} ${sh.subject}\\n${fmtDate(sh.date)} · ${sh.author}` : \"\" });\n     wrap.append(h(\"div\", { class: `cl${feat ? \" feat\" : \"\"}` }, h(\"span\", { class: \"ln\", text: String(src.start + i) }), mark, h(\"span\", { class: \"tx\" }, ...(toks && toks[i].length ? spans(toks[i]) : [text || \" \"]))));\n   });\n \n   const counts = new Map();\n   blame.forEach((i) => counts.set(i, (counts.get(i) || 0) + 1));\n   const rows = [...counts.entries()].sort((a, b) => (src.shas[b[0]].inFeature - src.shas[a[0]].inFeature) || b[1] - a[1]).slice(0, 8).map(([i, n]) => {\n     const sh = src.shas[i];\n     return h(\"div\", { class: \"edgeline\" },\n       h(\"button\", { class: \"link\", onclick: () => (commitsBySha.has(sh.sha) ? select(\"commit\", sh.sha, { comp: c.id }) : null), disabled: !commitsBySha.has(sh.sha) }, sh.short),\n       h(\"span\", { text: `${n} line(s) · ${sh.subject}` }), sh.inFeature ? h(\"span\", { class: \"tag ok\", text: \"this feature\" }) : null, localTag(sh.pushed));\n   });\n   return [\n     h(\"div\", { class: \"note\", text: `${c.path} · lines ${src.start}–${src.shown}${src.truncated ? ` of ${src.start + src.total - 1} (cut: maxSourceLines)` : \"\"} · at ${(headSha || \"\").slice(0, 8)}` }),\n     blame.length ? h(\"div\", { class: \"note\" }, h(\"span\", { class: \"legend-mark\" }), \" lines last changed by this feature's commits (click to open the commit)\") : null,\n+    canFormat ? h(\"div\", { class: \"md-bar\" }, h(\"button\", { class: \"link md-toggle\", title: \"Switch between the formatted document and the line-by-line source\", onclick: () => { S.mdSource = false; renderDetail(); } }, \"formatted\")) : null,\n     wrap,\n     rows.length ? [h(\"h3\", { text: \"Who last changed these lines\" }), ...rows] : null,\n   ];\n }",
           "diffOmitted": 0
         },
@@ -614,13 +614,13 @@
             "pushed": true
           },
           {
-            "sha": "17102a9b6a7bc54f7a1e5a944f62bae12cb6f2f3",
-            "short": "17102a9",
+            "sha": "b585e8c42cdf815dda9c33d81e8868b19fc7b781",
+            "short": "b585e8c",
             "subject": "feat(viewer): markdown files are formatted in the Code tab with block-level change marks and a toggle to source; parser records block line ranges",
             "date": "2026-12-10T18:52:21+01:00",
             "author": "Michał Patkaniowski",
             "inFeature": true,
-            "pushed": false
+            "pushed": true
           },
           {
             "sha": "562787a681e7c11ebe888916a632399acbf116f0",
@@ -635,7 +635,7 @@
       },
       "historyTotal": 4,
       "featureCommits": [
-        "17102a9b6a7bc54f7a1e5a944f62bae12cb6f2f3"
+        "b585e8c42cdf815dda9c33d81e8868b19fc7b781"
       ],
       "actual": "modified"
     },
@@ -649,13 +649,13 @@
       "lines": 1000,
       "history": [
         {
-          "sha": "17102a9b6a7bc54f7a1e5a944f62bae12cb6f2f3",
-          "short": "17102a9",
+          "sha": "b585e8c42cdf815dda9c33d81e8868b19fc7b781",
+          "short": "b585e8c",
           "date": "2026-12-10T18:52:21+01:00",
           "author": "Michał Patkaniowski",
           "subject": "feat(viewer): markdown files are formatted in the Code tab with block-level change marks and a toggle to source; parser records block line ranges",
           "inFeature": true,
-          "pushed": false,
+          "pushed": true,
           "diff": "@@ -666,0 +669,16 @@\n+function markdownCode(c, src) {\n+  const blame = src.blame || [];\n+  const wrap = h(\"div\", { class: \"md mdview\", role: \"region\", \"aria-label\": \"formatted document\" });\n+  for (const b of MDP.parse(src.lines.join(\"\\n\"))) {\n+    let newest = null;\n+    for (let i = b.line; i < b.end; i++) {\n+      const sh = blame.length ? src.shas[blame[i]] : null;\n+      if (sh && sh.inFeature && (!newest || sh.date > newest.date)) newest = sh;\n+    }\n+    const mark = newest\n+      ? h(\"button\", { class: \"mark feat\", title: `${newest.short} ${newest.subject}\\n${fmtDate(newest.date)} · ${newest.author}`, \"aria-label\": `Changed by ${newest.short}: ${newest.subject}`, onclick: () => select(\"commit\", newest.sha, { comp: c.id }) })\n+      : h(\"span\", { class: \"mark\" });\n+    wrap.append(h(\"div\", { class: `mdb${newest ? \" feat\" : \"\"}` }, mark, h(\"div\", { class: \"mdb-body\" }, ...blockNodes([b]))));\n+  }\n+  return wrap;\n+}",
           "diffOmitted": 0
         }
@@ -704,19 +704,19 @@
         ],
         "shas": [
           {
-            "sha": "17102a9b6a7bc54f7a1e5a944f62bae12cb6f2f3",
-            "short": "17102a9",
+            "sha": "b585e8c42cdf815dda9c33d81e8868b19fc7b781",
+            "short": "b585e8c",
             "subject": "feat(viewer): markdown files are formatted in the Code tab with block-level change marks and a toggle to source; parser records block line ranges",
             "date": "2026-12-10T18:52:21+01:00",
             "author": "Michał Patkaniowski",
             "inFeature": true,
-            "pushed": false
+            "pushed": true
           }
         ]
       },
       "historyTotal": 1,
       "featureCommits": [
-        "17102a9b6a7bc54f7a1e5a944f62bae12cb6f2f3"
+        "b585e8c42cdf815dda9c33d81e8868b19fc7b781"
       ],
       "actual": "new"
     },
@@ -727,13 +727,13 @@
       "lines": 261,
       "history": [
         {
-          "sha": "17102a9b6a7bc54f7a1e5a944f62bae12cb6f2f3",
-          "short": "17102a9",
+          "sha": "b585e8c42cdf815dda9c33d81e8868b19fc7b781",
+          "short": "b585e8c",
           "date": "2026-12-10T18:52:21+01:00",
           "author": "Michał Patkaniowski",
           "subject": "feat(viewer): markdown files are formatted in the Code tab with block-level change marks and a toggle to source; parser records block line ranges",
           "inFeature": true,
-          "pushed": false,
+          "pushed": true,
           "diff": "@@ -236,6 +236,13 @@ body.dragging iframe { pointer-events: none; }\n .cl .mark { width: 6px; flex: none; margin-right: 8px; padding: 0; border: 0; background: transparent; }\n .cl .mark.feat { background: var(--accent); cursor: pointer; }\n .cl .tx { white-space: pre; padding-right: 12px; }\n+.mdview { border: 1px solid var(--line); border-radius: 6px; background: var(--bg); padding: 8px 10px 8px 0; margin: 6px 0; max-height: 560px; overflow: auto; font-size: 12.5px; }\n+.mdb { display: flex; }\n+.mdb.feat { background: color-mix(in srgb, var(--accent) 9%, transparent); }\n+.mdb .mark { width: 6px; flex: none; margin: 0 10px 0 0; padding: 0; border: 0; background: transparent; }\n+.mdb .mark.feat { background: var(--accent); cursor: pointer; }\n+.mdb-body { min-width: 0; flex: 1; }\n+.mdb-body > :first-child { margin-top: 2px; }\n .tk-k { color: var(--tk-k); }\n .tk-s { color: var(--tk-s); }\n .tk-c { color: var(--tk-c); font-style: italic; }",
           "diffOmitted": 0
         },
@@ -1390,19 +1390,19 @@
             "pushed": true
           },
           {
-            "sha": "17102a9b6a7bc54f7a1e5a944f62bae12cb6f2f3",
-            "short": "17102a9",
+            "sha": "b585e8c42cdf815dda9c33d81e8868b19fc7b781",
+            "short": "b585e8c",
             "subject": "feat(viewer): markdown files are formatted in the Code tab with block-level change marks and a toggle to source; parser records block line ranges",
             "date": "2026-12-10T18:52:21+01:00",
             "author": "Michał Patkaniowski",
             "inFeature": true,
-            "pushed": false
+            "pushed": true
           }
         ]
       },
       "historyTotal": 7,
       "featureCommits": [
-        "17102a9b6a7bc54f7a1e5a944f62bae12cb6f2f3"
+        "b585e8c42cdf815dda9c33d81e8868b19fc7b781"
       ],
       "actual": "modified",
       "add": 7,
@@ -1415,13 +1415,13 @@
       "lines": 119,
       "history": [
         {
-          "sha": "17102a9b6a7bc54f7a1e5a944f62bae12cb6f2f3",
-          "short": "17102a9",
+          "sha": "b585e8c42cdf815dda9c33d81e8868b19fc7b781",
+          "short": "b585e8c",
           "date": "2026-12-10T18:52:21+01:00",
           "author": "Michał Patkaniowski",
           "subject": "feat(viewer): markdown files are formatted in the Code tab with block-level change marks and a toggle to source; parser records block line ranges",
           "inFeature": true,
-          "pushed": false,
+          "pushed": true,
           "diff": "@@ -78,6 +78,23 @@ test(\"images and unsupported syntax degrade to text, never to markup\", () => {\n   assert.match(text(n), /<img src=x onerror=alert\\(1\\)>/);\n });\n \n+test(\"top-level blocks record the source lines they came from\", () => {\n+  const src = [\"# Title\", \"\", \"para one\", \"para two\", \"\", \"```js\", \"const a = 1;\", \"\", \"const b = 2;\", \"```\", \"\", \"- item\", \"  more\", \"- item 2\", \"\", \"| a | b |\", \"|---|---|\", \"| 1 | 2 |\", \"\", \"<!-- hidden\", \"-->\", \"\", \"last\"].join(\"\\n\");\n+  const spans = MD.parse(src).map((b) => [b.t, b.line, b.end]);\n+  assert.deepEqual(spans, [[\"h\", 0, 1], [\"p\", 2, 4], [\"code\", 5, 10], [\"ul\", 11, 14], [\"table\", 15, 18], [\"p\", 22, 23]]);\n+});\n+\n+test(\"an unclosed fence runs to the end and trailing blank lines are not part of a block\", () => {\n+  const b = MD.parse(\"intro\\n\\n```\\ncut here\\n\\n\");\n+  assert.deepEqual(b.map((x) => [x.t, x.line, x.end]), [[\"p\", 0, 1], [\"code\", 2, 4]]);\n+});\n+\n+test(\"nested blocks carry no line information\", () => {\n+  const [q] = MD.parse(\"> inner\\n> text\");\n+  assert.equal(q.t, \"quote\");\n+  assert.equal(q.c[0].line, undefined);\n+});\n+\n test(\"every markdown file in the repository parses and keeps its words\", () => {\n   const files = [];\n   const walk = (d) => {",
           "diffOmitted": 0
         },
@@ -1694,19 +1694,19 @@
             "pushed": true
           },
           {
-            "sha": "17102a9b6a7bc54f7a1e5a944f62bae12cb6f2f3",
-            "short": "17102a9",
+            "sha": "b585e8c42cdf815dda9c33d81e8868b19fc7b781",
+            "short": "b585e8c",
             "subject": "feat(viewer): markdown files are formatted in the Code tab with block-level change marks and a toggle to source; parser records block line ranges",
             "date": "2026-12-10T18:52:21+01:00",
             "author": "Michał Patkaniowski",
             "inFeature": true,
-            "pushed": false
+            "pushed": true
           }
         ]
       },
       "historyTotal": 2,
       "featureCommits": [
-        "17102a9b6a7bc54f7a1e5a944f62bae12cb6f2f3"
+        "b585e8c42cdf815dda9c33d81e8868b19fc7b781"
       ],
       "actual": "modified",
       "add": 17,
@@ -1719,13 +1719,13 @@
       "lines": 368,
       "history": [
         {
-          "sha": "54450fd3e9248994171eb6d5ef71b02e5396d7dc",
-          "short": "54450fd",
+          "sha": "0021a058b0388603f57fbfcde26ccd8c3603f02c",
+          "short": "0021a05",
           "date": "2026-12-10T18:52:21+01:00",
           "author": "Michał Patkaniowski",
           "subject": "fix(refresh): whole-file components keep their blame - the final newline no longer counts as an extra line",
           "inFeature": true,
-          "pushed": false,
+          "pushed": true,
           "diff": "@@ -306,6 +306,21 @@ test(\"refreshFeature embeds patches, scoped history diffs, source with blame; pu\n   assert.deepEqual(two.source.blame.map((i) => two.source.shas[i].inFeature), [false, true, false]); // only the changed line is attributed to the feature\n });\n \n+test(\"a whole-file component keeps its blame: the final newline does not add a line\", () => {\n+  const repo = tmp();\n+  git(repo, \"init\", \"-q\");\n+  fs.writeFileSync(path.join(repo, \"doc.md\"), \"# Title\\n\\nold text\\n\");\n+  git(repo, \"add\", \"-A\"); git(repo, \"commit\", \"-qm\", \"baseline\");\n+  fs.writeFileSync(path.join(repo, \"doc.md\"), \"# Title\\n\\nnew text\\n\");\n+  git(repo, \"add\", \"-A\"); git(repo, \"commit\", \"-qm\", \"edit\");\n+  const sha = git(repo, \"rev-parse\", \"HEAD\");\n+  const feature = { id: \"t\", title: \"T\", commits: { items: [{ sha }] }, components: [{ id: \"doc\", name: \"doc\", path: \"doc.md\", planned: \"modified\" }] };\n+  const s = refreshFeature({ feature, env: { repo, config: {} }, featureDir: repo }).components.doc.source;\n+  assert.deepEqual(s.lines, [\"# Title\", \"\", \"new text\"]);\n+  assert.equal(s.total, 3);\n+  assert.deepEqual(s.blame.map((i) => s.shas[i].inFeature), [false, false, true]);\n+});\n+\n test(\"refreshFeature caps embedded diffs and says how much was cut\", () => {\n   const repo = tmp();\n   git(repo, \"init\", \"-q\");",
           "diffOmitted": 0
         },
@@ -2629,13 +2629,13 @@
             "pushed": true
           },
           {
-            "sha": "54450fd3e9248994171eb6d5ef71b02e5396d7dc",
-            "short": "54450fd",
+            "sha": "0021a058b0388603f57fbfcde26ccd8c3603f02c",
+            "short": "0021a05",
             "subject": "fix(refresh): whole-file components keep their blame - the final newline no longer counts as an extra line",
             "date": "2026-12-10T18:52:21+01:00",
             "author": "Michał Patkaniowski",
             "inFeature": true,
-            "pushed": false
+            "pushed": true
           },
           {
             "sha": "dd69f500de5f12dff108fa87913d2a5245b3105f",
@@ -2659,7 +2659,7 @@
       },
       "historyTotal": 10,
       "featureCommits": [
-        "54450fd3e9248994171eb6d5ef71b02e5396d7dc"
+        "0021a058b0388603f57fbfcde26ccd8c3603f02c"
       ],
       "actual": "modified",
       "add": 15,
@@ -2672,13 +2672,13 @@
       "lines": 164,
       "history": [
         {
-          "sha": "17102a9b6a7bc54f7a1e5a944f62bae12cb6f2f3",
-          "short": "17102a9",
+          "sha": "b585e8c42cdf815dda9c33d81e8868b19fc7b781",
+          "short": "b585e8c",
           "date": "2026-12-10T18:52:21+01:00",
           "author": "Michał Patkaniowski",
           "subject": "feat(viewer): markdown files are formatted in the Code tab with block-level change marks and a toggle to source; parser records block line ranges",
           "inFeature": true,
-          "pushed": false,
+          "pushed": true,
           "diff": "@@ -86,6 +86,8 @@ and an `actual` value from git. The viewer labels the differences: **not built**\n \n ## Reading code and diffs in the page\n \n+A component whose file is markdown (`.md`, `.markdown`, `.mdx`) is shown in the Code tab as a formatted document, with a `source` toggle for the numbered lines. In the formatted view the paragraphs, lists, tables and code blocks that contain lines changed by the feature carry the same accent bar as in the source view; clicking it opens the commit.\n+\n `refresh` embeds, for the feature's own commits, the message, files and per-file diff; and for each component its source at the head revision,\n a blame line for every source line (lines last changed by a feature commit get a coloured mark), and a history whose diffs are scoped to that\n component (`git log -L` for a symbol, `git log --follow` for a file). Commits not reachable from any remote-tracking branch are labelled **local only**; with no remote",
           "diffOmitted": 0
         },
@@ -3154,13 +3154,13 @@
             "pushed": true
           },
           {
-            "sha": "17102a9b6a7bc54f7a1e5a944f62bae12cb6f2f3",
-            "short": "17102a9",
+            "sha": "b585e8c42cdf815dda9c33d81e8868b19fc7b781",
+            "short": "b585e8c",
             "subject": "feat(viewer): markdown files are formatted in the Code tab with block-level change marks and a toggle to source; parser records block line ranges",
             "date": "2026-12-10T18:52:21+01:00",
             "author": "Michał Patkaniowski",
             "inFeature": true,
-            "pushed": false
+            "pushed": true
           },
           {
             "sha": "4b2311e63032f701d2d73ba701d0b081c8233589",
@@ -3193,7 +3193,7 @@
       },
       "historyTotal": 9,
       "featureCommits": [
-        "17102a9b6a7bc54f7a1e5a944f62bae12cb6f2f3"
+        "b585e8c42cdf815dda9c33d81e8868b19fc7b781"
       ],
       "actual": "modified",
       "add": 2,
