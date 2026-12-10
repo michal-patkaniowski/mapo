@@ -237,3 +237,83 @@ test("loadVocabulary: repo vocabulary.json extends the default", () => {
   fs.writeFileSync(path.join(dir, "vocabulary.json"), JSON.stringify({ edgeTypes: [{ id: "owns", dimension: "structure" }] }));
   assert.ok(loadVocabulary({ dir }).edgeTypes.some((t) => t.id === "owns"));
 });
+
+// ── embedded diffs, source and blame ─────────────────────────────────
+import { capLines, splitPatchByFile, parseBlame, parseLogPatches } from "../lib/diff.mjs";
+
+test("splitPatchByFile: per-file diffs without headers, with counts", () => {
+  const patch = [
+    "diff --git a/a.txt b/a.txt", "index 111..222 100644", "--- a/a.txt", "+++ b/a.txt", "@@ -1,2 +1,2 @@", " same", "-old", "+new",
+    "diff --git a/b.txt b/b.txt", "new file mode 100644", "--- /dev/null", "+++ b/b.txt", "@@ -0,0 +1,2 @@", "+one", "+two",
+  ].join("\n");
+  const files = splitPatchByFile(patch);
+  assert.deepEqual(files.map((f) => [f.path, f.add, f.del]), [["a.txt", 1, 1], ["b.txt", 2, 0]]);
+  assert.ok(files[0].diff.startsWith("@@ -1,2 +1,2 @@"));
+  assert.ok(!files[0].diff.includes("index 111"));
+});
+
+test("capLines reports omitted lines", () => {
+  assert.deepEqual(capLines("a\nb\nc", 5), { text: "a\nb\nc", omitted: 0 });
+  assert.deepEqual(capLines("a\nb\nc\nd", 2), { text: "a\nb", omitted: 2 });
+});
+
+test("parseBlame: one sha per line in order", () => {
+  const sha1 = "a".repeat(40), sha2 = "b".repeat(40);
+  const out = [`${sha1} 1 1 2`, "author x", "\tline one", `${sha1} 2 2`, "\tline two", `${sha2} 9 3 1`, "author y", "\tline three"].join("\n");
+  assert.deepEqual(parseBlame(out).map((b) => [b.sha[0], b.line]), [["a", 1], ["a", 2], ["b", 3]]);
+});
+
+test("parseLogPatches: header line + scoped diff per record", () => {
+  const out = ["\x1eH1\x1fx", "", "diff --git a/f b/f", "--- a/f", "+++ b/f", "@@ -1 +1 @@", "-a", "+b", "\x1eH2\x1fy", "", "diff --git a/f b/f", "--- a/f", "+++ b/f", "@@ -2 +2 @@", "-c", "+d"].join("\n");
+  const recs = parseLogPatches(out);
+  assert.equal(recs.length, 2);
+  assert.equal(recs[0].header, "H1\x1fx");
+  assert.match(recs[1].diff, /^@@ -2 \+2 @@\n-c\n\+d$/);
+});
+
+test("refreshFeature embeds patches, scoped history diffs, source with blame; pushed is unknown without remotes", () => {
+  const repo = tmp();
+  git(repo, "init", "-q");
+  fs.writeFileSync(path.join(repo, "a.ts"), "export function one() {\n  return 1;\n}\n\nexport function two() {\n  return 2;\n}\n");
+  git(repo, "add", "-A"); git(repo, "commit", "-qm", "baseline");
+  fs.writeFileSync(path.join(repo, "a.ts"), "export function one() {\n  return 1;\n}\n\nexport function two() {\n  return 22;\n}\n");
+  fs.writeFileSync(path.join(repo, "secret.txt"), "do not embed\n");
+  git(repo, "add", "-A"); git(repo, "commit", "-qm", "change two\n\nbody text here");
+  const sha = git(repo, "rev-parse", "HEAD");
+  const feature = {
+    id: "t", title: "T", commits: { items: [{ sha }] },
+    components: [{ id: "two", name: "two", path: "a.ts", symbol: "two", planned: "modified" }, { id: "one", name: "one", path: "a.ts", symbol: "one", planned: "untouched" }],
+  };
+  const d = refreshFeature({ feature, env: { repo, config: { ignore: ["secret.txt"] } }, featureDir: repo });
+
+  const c = d.commits[0];
+  assert.equal(c.body, "body text here");
+  assert.equal(c.pushed, null);
+  assert.equal(d.repo.hasRemoteRefs, false);
+  const a = c.patch.find((f) => f.path === "a.ts");
+  assert.match(a.diff, /\+  return 22;/);
+  assert.equal(c.patch.find((f) => f.path === "secret.txt").ignored, true);
+  assert.equal(c.patch.find((f) => f.path === "secret.txt").diff, undefined);
+
+  const two = d.components.two;
+  assert.equal(two.history[0].inFeature, true);
+  assert.match(two.history[0].diff, /return 22/);
+  assert.doesNotMatch(two.history[0].diff, /function one/); // scoped to the symbol's range
+  assert.deepEqual(two.source.lines, ["export function two() {", "  return 22;", "}"]);
+  assert.equal(two.source.start, 5);
+  assert.deepEqual(two.source.blame.map((i) => two.source.shas[i].inFeature), [false, true, false]); // only the changed line is attributed to the feature
+});
+
+test("refreshFeature caps embedded diffs and says how much was cut", () => {
+  const repo = tmp();
+  git(repo, "init", "-q");
+  fs.writeFileSync(path.join(repo, "big.txt"), "x\n");
+  git(repo, "add", "-A"); git(repo, "commit", "-qm", "base");
+  fs.writeFileSync(path.join(repo, "big.txt"), Array.from({ length: 50 }, (_, i) => `line ${i}`).join("\n") + "\n");
+  git(repo, "add", "-A"); git(repo, "commit", "-qm", "grow");
+  const sha = git(repo, "rev-parse", "HEAD");
+  const d = refreshFeature({ feature: { id: "t", title: "T", commits: { items: [{ sha }] }, components: [] }, env: { repo, config: { maxDiffLinesPerFile: 10 } }, featureDir: repo });
+  const f = d.commits[0].patch[0];
+  assert.equal(f.diff.split("\n").length, 10);
+  assert.ok(f.omitted > 40);
+});
