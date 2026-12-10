@@ -13,6 +13,7 @@
 - [x] 2.5 Wide detail panel (a button; replaced by 2.6 after review)
 - [x] 2.6 Drag-to-resize detail panel with remembered width, keyboard support and optional line wrapping
 - [x] 2.7 Syntax highlighting without dependencies, shared by source and diffs
+- [ ] 2.8 Render spec excerpts as formatted markdown (safe: no raw HTML, restricted links) and non-markdown references as highlighted code
 
 ## 3. Quality
 - [x] 3.1 Tests for diff splitting and capping, blame parsing, local-only detection
