@@ -38,7 +38,8 @@ Status: `[ ]` open, `[x]` done.
 - [ ] Method-level nodes inside a class (expand/collapse)
 
 ## Viewer
-- [ ] **Resizable left panel.** The sidebar width should be adjustable by dragging, like the right panel. Today its tab bar (Questions, Risks, Spec, Flows, Commits, Drift) scrolls sideways when the panel is narrow. Either widen the panel to fit the tabs, or make the tabs adapt: wrap onto two rows, collapse to icons with a "more" menu, or auto-size the panel to its tabs
+- [x] Resizable left panel; the tab bar wraps instead of scrolling; double-click fits the tabs; both panels share one width rule (OpenSpec change `sidebar-fit`)
+- [ ] Collapse the left panel to a thin strip (left out of `sidebar-fit` on purpose)
 - [ ] **Theming and branding: every Mapo can be styled as its owner wants.** Needs agreement before building. Proposal to discuss:
   - a `theme` section in `config.json` with design tokens (colours for light and dark, accent, fonts, radius, graph lane colours, syntax colours) and a brand block (title, logo, favicon);
   - and/or a `theme.css` override file in the data folder that the build inlines after the defaults;

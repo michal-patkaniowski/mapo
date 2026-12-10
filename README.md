@@ -91,7 +91,7 @@ a blame line for every source line (lines last changed by a feature commit get a
 component (`git log -L` for a symbol, `git log --follow` for a file). Commits not reachable from any remote-tracking branch are labelled **local only**; with no remote
 configured, nothing is labelled because pushed state is unknown. Links to the hosting service remain as a secondary action.
 
-The detail panel is resized by dragging the line between the graph and the panel (the width is remembered; double-click resets it; with the line focused, the arrow keys move it, Shift for bigger steps). **Wrap lines** removes sideways scrolling in code and diffs.
+Both side panels are resized by dragging the line next to them (the widths are remembered; with a line focused, the arrow keys move it, Shift for bigger steps, Home and End jump to the limits). The graph always keeps a minimum width, however you drag or shrink the window. Double-click on the **left** line widens the panel exactly enough for all tabs to fit in one row (a narrower panel wraps the tabs onto more rows; they never scroll sideways); double-click on the **right** line resets that panel to its default width. **Wrap lines** removes sideways scrolling in code and diffs.
 
 Highlighting is done by a small built-in tokenizer (`viewer/highlight.cjs`, no dependencies) for JavaScript/TypeScript, PHP, Python, C-like languages (Java, C#, Go, Rust, C/C++, Kotlin, Swift...), JSON, CSS/SCSS, HTML/XML/Twig/Vue and YAML/shell. Other file types are shown plain. It is approximate (no regex literals, heredocs or nested template expressions): at worst a colour is wrong, the text never is.
 
