@@ -2,340 +2,1103 @@
   "schemaVersion": "0.1",
   "id": "inline-review",
   "title": "Review code and commit diffs inside the map",
-  "summary": "Embed commit diffs, component source with per-line attribution and scoped history in the generated data, and show them in the viewer, so reviewers do not leave the page, need no login, and can read unpushed commits. Designed first (OpenSpec change committed before any code), then implemented in four commits.",
+  "summary": "Embed commit diffs, component source with per-line attribution and scoped history in the generated data, and show them in the viewer, so reviewers do not leave the page, need no login, and can read unpushed commits. Designed first (OpenSpec change committed before any code), then implemented in seven commits; a second round of design (resizable panel, syntax highlighting) was added to the same change after review and implemented first-design-then-code again.",
   "status": "implemented",
-  "spec": { "tool": "openspec", "root": "openspec/changes/inline-review" },
+  "spec": {
+    "tool": "openspec",
+    "root": "openspec/changes/inline-review"
+  },
   "commits": {
-    "head": "b53cd78",
+    "head": "f64a99a",
     "items": [
-      { "sha": "75504c9", "note": "Collection side: diffs, scoped history diffs, source + blame, local-only detection" },
-      { "sha": "a45cfae", "note": "Viewer side: code view, history, commit view, Commits tab, wide panel" },
-      { "sha": "4db0a52", "note": "Test of the 'local only' positive case against a bare remote" },
-      { "sha": "b53cd78", "note": "README: what is embedded, caps, disclosure warning" }
+      {
+        "sha": "75504c9",
+        "note": "Collection side: diffs, scoped history diffs, source + blame, local-only detection"
+      },
+      {
+        "sha": "a45cfae",
+        "note": "Viewer side: code view, history, commit view, Commits tab, wide panel"
+      },
+      {
+        "sha": "4db0a52",
+        "note": "Test of the 'local only' positive case against a bare remote"
+      },
+      {
+        "sha": "b53cd78",
+        "note": "README: what is embedded, caps, disclosure warning"
+      },
+      {
+        "sha": "2580888",
+        "note": "Detail panel resized by dragging a splitter; wrap-lines toggle; widen button removed"
+      },
+      {
+        "sha": "2b529a2",
+        "note": "Syntax highlighting with a built-in tokenizer"
+      },
+      {
+        "sha": "f64a99a",
+        "note": "README and roadmap for both"
+      }
     ]
   },
   "groups": [
-    { "id": "collect", "label": "Collect (refresh)" },
-    { "id": "show", "label": "Viewer" },
-    { "id": "quality", "label": "Tests & docs" },
-    { "id": "later", "label": "Later" }
+    {
+      "id": "collect",
+      "label": "Collect (refresh)"
+    },
+    {
+      "id": "show",
+      "label": "Viewer"
+    },
+    {
+      "id": "quality",
+      "label": "Tests & docs"
+    },
+    {
+      "id": "later",
+      "label": "Later"
+    }
   ],
-
   "components": [
     {
-      "id": "refresh", "name": "refreshFeature", "kind": "function", "group": "collect",
-      "path": "lib/refresh.mjs", "symbol": "refreshFeature", "planned": "modified",
+      "id": "refresh",
+      "name": "refreshFeature",
+      "kind": "function",
+      "group": "collect",
+      "path": "lib/refresh.mjs",
+      "symbol": "refreshFeature",
+      "planned": "modified",
       "role": "Builds derived.json. Now also embeds per-file commit patches, scoped history diffs, component source with blame, and pushed state, within configurable caps.",
-      "refs": [{ "doc": "openspec/changes/inline-review/design.md", "heading": "Snapshot at refresh time" }]
+      "refs": [
+        {
+          "doc": "openspec/changes/inline-review/design.md",
+          "heading": "Snapshot at refresh time"
+        }
+      ]
     },
     {
-      "id": "commit-patch", "name": "commitPatch", "kind": "function", "group": "collect",
-      "path": "lib/git.mjs", "symbol": "commitPatch", "planned": "new",
+      "id": "commit-patch",
+      "name": "commitPatch",
+      "kind": "function",
+      "group": "collect",
+      "path": "lib/git.mjs",
+      "symbol": "commitPatch",
+      "planned": "new",
       "role": "Per-file diffs of one commit via git show.",
-      "refs": [{ "doc": "openspec/changes/inline-review/design.md", "heading": "Two kinds of diff" }]
+      "refs": [
+        {
+          "doc": "openspec/changes/inline-review/design.md",
+          "heading": "Two kinds of diff"
+        }
+      ]
     },
     {
-      "id": "history-with-diff", "name": "historyWithDiff", "kind": "function", "group": "collect",
-      "path": "lib/git.mjs", "symbol": "historyWithDiff", "planned": "new",
+      "id": "history-with-diff",
+      "name": "historyWithDiff",
+      "kind": "function",
+      "group": "collect",
+      "path": "lib/git.mjs",
+      "symbol": "historyWithDiff",
+      "planned": "new",
       "role": "History of a file or a line range where every entry carries the diff scoped to that file or range (git log -L / --follow with -p).",
-      "refs": [{ "doc": "openspec/changes/inline-review/design.md", "heading": "Two kinds of diff" }]
+      "refs": [
+        {
+          "doc": "openspec/changes/inline-review/design.md",
+          "heading": "Two kinds of diff"
+        }
+      ]
     },
     {
-      "id": "blame-lines", "name": "blameLines", "kind": "function", "group": "collect",
-      "path": "lib/git.mjs", "symbol": "blameLines", "planned": "new",
+      "id": "blame-lines",
+      "name": "blameLines",
+      "kind": "function",
+      "group": "collect",
+      "path": "lib/git.mjs",
+      "symbol": "blameLines",
+      "planned": "new",
       "role": "The commit that last changed each line of a range, from git blame --porcelain.",
-      "refs": [{ "doc": "openspec/changes/inline-review/design.md", "heading": "Source with attribution" }]
+      "refs": [
+        {
+          "doc": "openspec/changes/inline-review/design.md",
+          "heading": "Source with attribution"
+        }
+      ]
     },
     {
-      "id": "remote-shas", "name": "remoteShas", "kind": "function", "group": "collect",
-      "path": "lib/git.mjs", "symbol": "remoteShas", "planned": "new",
+      "id": "remote-shas",
+      "name": "remoteShas",
+      "kind": "function",
+      "group": "collect",
+      "path": "lib/git.mjs",
+      "symbol": "remoteShas",
+      "planned": "new",
       "role": "Set of commits reachable from remote-tracking refs, or null when there are none (pushed state unknown).",
-      "refs": [{ "doc": "openspec/changes/inline-review/design.md", "heading": "Local-only detection" }]
+      "refs": [
+        {
+          "doc": "openspec/changes/inline-review/design.md",
+          "heading": "Local-only detection"
+        }
+      ]
     },
     {
-      "id": "diff-module", "name": "diff.mjs", "kind": "class", "group": "collect",
-      "path": "lib/diff.mjs", "planned": "new",
+      "id": "diff-module",
+      "name": "diff.mjs",
+      "kind": "class",
+      "group": "collect",
+      "path": "lib/diff.mjs",
+      "planned": "new",
       "role": "Pure text helpers: split a patch per file, cap long text and report the cut, parse blame and git log -p output.",
-      "refs": [{ "doc": "openspec/changes/inline-review/proposal.md", "heading": "Impact" }]
+      "refs": [
+        {
+          "doc": "openspec/changes/inline-review/proposal.md",
+          "heading": "Impact"
+        }
+      ]
     },
     {
-      "id": "model", "name": "model.mjs", "kind": "class", "group": "collect",
-      "path": "lib/model.mjs", "planned": "modified",
+      "id": "model",
+      "name": "model.mjs",
+      "kind": "class",
+      "group": "collect",
+      "path": "lib/model.mjs",
+      "planned": "modified",
       "role": "Turns authored + derived data into the viewer's model. The proposal listed it as affected; it already passes derived data through untouched.",
-      "refs": [{ "doc": "openspec/changes/inline-review/proposal.md", "heading": "Impact" }]
+      "refs": [
+        {
+          "doc": "openspec/changes/inline-review/proposal.md",
+          "heading": "Impact"
+        }
+      ]
     },
-
     {
-      "id": "diff-view", "name": "diffView", "kind": "function", "group": "show",
-      "path": "viewer/viewer.js", "symbol": "diffView", "planned": "new",
+      "id": "diff-view",
+      "name": "diffView",
+      "kind": "function",
+      "group": "show",
+      "path": "viewer/viewer.js",
+      "symbol": "diffView",
+      "planned": "new",
       "role": "Renders unified diff text with added/removed/hunk lines coloured, and announces how many lines were cut.",
-      "refs": [{ "doc": "openspec/changes/inline-review/design.md", "heading": "Own diff renderer" }]
+      "refs": [
+        {
+          "doc": "openspec/changes/inline-review/design.md",
+          "heading": "Own diff renderer"
+        }
+      ]
     },
     {
-      "id": "detail-commit", "name": "detailCommit", "kind": "function", "group": "show",
-      "path": "viewer/viewer.js", "symbol": "detailCommit", "planned": "new",
+      "id": "detail-commit",
+      "name": "detailCommit",
+      "kind": "function",
+      "group": "show",
+      "path": "viewer/viewer.js",
+      "symbol": "detailCommit",
+      "planned": "new",
       "role": "Commit view: message, body, local-only/pushed label, files with their diffs, components touched.",
-      "refs": [{ "doc": "openspec/changes/inline-review/specs/inline-review/spec.md", "heading": "Requirement: Commit diffs are viewable inside the tool" }]
+      "refs": [
+        {
+          "doc": "openspec/changes/inline-review/specs/inline-review/spec.md",
+          "heading": "Requirement: Commit diffs are viewable inside the tool"
+        }
+      ]
     },
     {
-      "id": "tab-commits", "name": "tabCommits", "kind": "function", "group": "show",
-      "path": "viewer/viewer.js", "symbol": "tabCommits", "planned": "new",
+      "id": "tab-commits",
+      "name": "tabCommits",
+      "kind": "function",
+      "group": "show",
+      "path": "viewer/viewer.js",
+      "symbol": "tabCommits",
+      "planned": "new",
       "role": "Sidebar tab listing the feature's commits, oldest first.",
-      "refs": [{ "doc": "openspec/changes/inline-review/tasks.md", "heading": "2. Show (viewer)" }]
+      "refs": [
+        {
+          "doc": "openspec/changes/inline-review/tasks.md",
+          "heading": "2. Show (viewer)"
+        }
+      ]
     },
     {
-      "id": "code-view", "name": "codeView", "kind": "function", "group": "show",
-      "path": "viewer/viewer.js", "symbol": "codeView", "planned": "new",
+      "id": "code-view",
+      "name": "codeView",
+      "kind": "function",
+      "group": "show",
+      "path": "viewer/viewer.js",
+      "symbol": "codeView",
+      "planned": "new",
       "role": "A component's source with line numbers, a mark on lines last changed by a feature commit, and a summary of who last changed the lines.",
-      "refs": [{ "doc": "openspec/changes/inline-review/specs/inline-review/spec.md", "heading": "Requirement: Component code is viewable with feature attribution" }]
+      "refs": [
+        {
+          "doc": "openspec/changes/inline-review/specs/inline-review/spec.md",
+          "heading": "Requirement: Component code is viewable with feature attribution"
+        }
+      ]
     },
     {
-      "id": "local-tag", "name": "localTag", "kind": "function", "group": "show",
-      "path": "viewer/viewer.js", "symbol": "localTag", "planned": "new",
+      "id": "local-tag",
+      "name": "localTag",
+      "kind": "function",
+      "group": "show",
+      "path": "viewer/viewer.js",
+      "symbol": "localTag",
+      "planned": "new",
       "role": "The 'local only' label; absent when pushed state is unknown.",
-      "refs": [{ "doc": "openspec/changes/inline-review/specs/inline-review/spec.md", "heading": "Requirement: Local-only commits are identified" }]
+      "refs": [
+        {
+          "doc": "openspec/changes/inline-review/specs/inline-review/spec.md",
+          "heading": "Requirement: Local-only commits are identified"
+        }
+      ]
     },
     {
-      "id": "render-detail", "name": "renderDetail", "kind": "function", "group": "show",
-      "path": "viewer/viewer.js", "symbol": "renderDetail", "planned": "modified",
-      "role": "Detail panel router; gained the commit view and the widen/narrow toggle.",
-      "refs": [{ "doc": "openspec/changes/inline-review/tasks.md", "quote": "Wide detail panel" }]
+      "id": "render-detail",
+      "name": "renderDetail",
+      "kind": "function",
+      "group": "show",
+      "path": "viewer/viewer.js",
+      "symbol": "renderDetail",
+      "planned": "modified",
+      "role": "Detail panel router; gained the commit view and the wrap-lines button. The widen button added earlier is gone: the splitter replaced it.",
+      "refs": [
+        {
+          "doc": "openspec/changes/inline-review/tasks.md",
+          "quote": "Wide detail panel"
+        }
+      ]
     },
     {
-      "id": "history-view", "name": "historyView", "kind": "function", "group": "show",
-      "path": "viewer/viewer.js", "symbol": "historyView", "planned": "unplanned",
+      "id": "history-view",
+      "name": "historyView",
+      "kind": "function",
+      "group": "show",
+      "path": "viewer/viewer.js",
+      "symbol": "historyView",
+      "planned": "unplanned",
       "role": "A component's history as expandable entries, each with the diff scoped to that component. The design said history diffs exist; it did not plan a separate view.",
-      "refs": [{ "doc": "openspec/changes/inline-review/design.md", "heading": "Two kinds of diff" }]
+      "refs": [
+        {
+          "doc": "openspec/changes/inline-review/design.md",
+          "heading": "Two kinds of diff"
+        }
+      ]
     },
     {
-      "id": "detail-component", "name": "detailComponent", "kind": "function", "group": "show",
-      "path": "viewer/viewer.js", "symbol": "detailComponent", "planned": "untouched",
+      "id": "detail-component",
+      "name": "detailComponent",
+      "kind": "function",
+      "group": "show",
+      "path": "viewer/viewer.js",
+      "symbol": "detailComponent",
+      "planned": "untouched",
       "role": "Component panel. Was one long page; now Overview / Code / History sub-tabs so the new content has room. Not in the design.",
       "refs": []
     },
     {
-      "id": "viewer-css", "name": "viewer.css", "kind": "ui", "group": "show",
-      "path": "viewer/viewer.css", "planned": "modified",
+      "id": "detail-splitter",
+      "name": "initSplitter",
+      "kind": "function",
+      "group": "show",
+      "path": "viewer/viewer.js",
+      "symbol": "initSplitter",
+      "planned": "new",
+      "role": "Drag handle between the graph and the detail panel: pointer drag, arrow keys, double-click reset, width clamped to the screen and remembered in localStorage.",
+      "refs": [
+        {
+          "doc": "openspec/changes/inline-review/specs/inline-review/spec.md",
+          "heading": "Requirement: The detail panel is resizable by dragging"
+        }
+      ]
+    },
+    {
+      "id": "wrap-toggle",
+      "name": "setWrap",
+      "kind": "function",
+      "group": "show",
+      "path": "viewer/viewer.js",
+      "symbol": "setWrap",
+      "planned": "new",
+      "role": "Wrap-lines switch for code and diffs so a wide file can be read without sideways scrolling; remembered.",
+      "refs": [
+        {
+          "doc": "openspec/changes/inline-review/specs/inline-review/spec.md",
+          "heading": "Requirement: The detail panel is resizable by dragging"
+        }
+      ]
+    },
+    {
+      "id": "viewer-css",
+      "name": "viewer.css",
+      "kind": "ui",
+      "group": "show",
+      "path": "viewer/viewer.css",
+      "planned": "modified",
       "role": "Styles for diffs, the code view, sub-tabs, scrolling sidebar tabs and the wide panel.",
       "refs": []
     },
-
     {
-      "id": "tests", "name": "core.test.mjs", "kind": "test", "group": "quality",
-      "path": "test/core.test.mjs", "planned": "modified",
-      "role": "Covers patch splitting and capping, blame and log parsing, embedding against a throwaway repo, local-only detection against a bare remote, and that viewer.js parses. Viewer rendering is not tested automatically.",
-      "refs": [{ "doc": "openspec/changes/inline-review/tasks.md", "heading": "3. Quality" }]
+      "id": "build",
+      "name": "renderHtml",
+      "kind": "function",
+      "group": "show",
+      "path": "lib/build.mjs",
+      "symbol": "renderHtml",
+      "planned": "untouched",
+      "role": "Inlines the viewer's css, highlighter, script and the model into one HTML file. It had to learn about highlight.cjs, which the design did not foresee.",
+      "refs": []
     },
     {
-      "id": "readme", "name": "README", "kind": "config", "group": "quality",
-      "path": "README.md", "planned": "modified",
+      "id": "viewer-html",
+      "name": "viewer.html",
+      "kind": "ui",
+      "group": "show",
+      "path": "viewer/viewer.html",
+      "planned": "untouched",
+      "role": "The page template: gained the splitter element and a script slot for the highlighter. The design only talked about JS and CSS.",
+      "refs": []
+    },
+    {
+      "id": "tests",
+      "name": "core.test.mjs",
+      "kind": "test",
+      "group": "quality",
+      "path": "test/core.test.mjs",
+      "planned": "modified",
+      "role": "Covers patch splitting and capping, blame and log parsing, embedding against a throwaway repo, local-only detection against a bare remote, and the viewer's placeholders and script blocks. Viewer rendering and the splitter are verified by hand in a headless browser, not automatically.",
+      "refs": [
+        {
+          "doc": "openspec/changes/inline-review/tasks.md",
+          "heading": "3. Quality"
+        }
+      ]
+    },
+    {
+      "id": "highlight-tests",
+      "name": "highlight.test.mjs",
+      "kind": "test",
+      "group": "quality",
+      "path": "test/highlight.test.mjs",
+      "planned": "new",
+      "role": "Token kinds per language, multi-line comment and string state, and a round-trip check over every source file in the repository: the tokens always rebuild the original line.",
+      "refs": [
+        {
+          "doc": "openspec/changes/inline-review/specs/inline-review/spec.md",
+          "heading": "Requirement: Code and diffs are syntax highlighted"
+        }
+      ]
+    },
+    {
+      "id": "readme",
+      "name": "README",
+      "kind": "config",
+      "group": "quality",
+      "path": "README.md",
+      "planned": "modified",
       "role": "Documents what is embedded, the caps, local-only labels and the warning that the output contains source code.",
-      "refs": [{ "doc": "openspec/changes/inline-review/design.md", "heading": "Risks / Trade-offs" }]
-    },
-
-    {
-      "id": "syntax-highlight", "name": "Syntax highlighting", "kind": "concept", "group": "later",
-      "planned": "new", "deferred": true,
-      "role": "Deliberately left out of this change.",
-      "refs": [{ "doc": "openspec/changes/inline-review/tasks.md", "quote": "Syntax highlighting" }]
+      "refs": [
+        {
+          "doc": "openspec/changes/inline-review/design.md",
+          "heading": "Risks / Trade-offs"
+        }
+      ]
     },
     {
-      "id": "worktree-changes", "name": "Uncommitted changes", "kind": "concept", "group": "later",
-      "planned": "new", "deferred": true,
+      "id": "syntax-highlight",
+      "name": "highlight.cjs",
+      "kind": "class",
+      "group": "show",
+      "planned": "new",
+      "role": "Dependency-free tokenizer (js/ts, php, python, c-like, json, css, html/twig, yaml/sh). Returns tokens that always concatenate back to the input line; used by the code view and the diff view.",
+      "refs": [
+        {
+          "doc": "openspec/changes/inline-review/specs/inline-review/spec.md",
+          "heading": "Requirement: Code and diffs are syntax highlighted"
+        }
+      ],
+      "path": "viewer/highlight.cjs"
+    },
+    {
+      "id": "worktree-changes",
+      "name": "Uncommitted changes",
+      "kind": "concept",
+      "group": "later",
+      "planned": "new",
+      "deferred": true,
       "role": "Show work in progress that is not committed yet as a pseudo-commit. Deliberately left out.",
-      "refs": [{ "doc": "openspec/changes/inline-review/tasks.md", "quote": "Uncommitted working-tree changes" }]
+      "refs": [
+        {
+          "doc": "openspec/changes/inline-review/tasks.md",
+          "quote": "Uncommitted working-tree changes"
+        }
+      ]
     }
   ],
-
   "edges": [
-    { "from": "refresh", "to": "commit-patch", "type": "calls" },
-    { "from": "refresh", "to": "history-with-diff", "type": "calls" },
-    { "from": "refresh", "to": "blame-lines", "type": "calls" },
-    { "from": "refresh", "to": "remote-shas", "type": "calls" },
-    { "from": "refresh", "to": "diff-module", "type": "calls", "note": "capLines" },
-    { "from": "commit-patch", "to": "diff-module", "type": "calls", "note": "splitPatchByFile" },
-    { "from": "history-with-diff", "to": "diff-module", "type": "calls", "note": "parseLogPatches" },
-    { "from": "blame-lines", "to": "diff-module", "type": "calls", "note": "parseBlame" },
-    { "from": "refresh", "to": "model", "type": "passes_to", "note": "derived.json" },
-    { "from": "model", "to": "render-detail", "type": "passes_to", "note": "embedded as MODEL in the page" },
-    { "from": "render-detail", "to": "detail-commit", "type": "dispatches_to" },
-    { "from": "render-detail", "to": "detail-component", "type": "dispatches_to" },
-    { "from": "detail-component", "to": "code-view", "type": "calls" },
-    { "from": "detail-component", "to": "history-view", "type": "calls" },
-    { "from": "detail-commit", "to": "diff-view", "type": "calls" },
-    { "from": "detail-commit", "to": "local-tag", "type": "calls" },
-    { "from": "history-view", "to": "diff-view", "type": "calls" },
-    { "from": "history-view", "to": "local-tag", "type": "calls" },
-    { "from": "code-view", "to": "local-tag", "type": "calls" },
-    { "from": "tab-commits", "to": "detail-commit", "type": "dispatches_to", "note": "select('commit')" },
-    { "from": "tab-commits", "to": "local-tag", "type": "calls" },
-    { "from": "viewer-css", "to": "diff-view", "type": "depends_on", "note": "diff and code classes" },
-    { "from": "tests", "to": "refresh", "type": "tests" },
-    { "from": "tests", "to": "diff-module", "type": "tests" },
-    { "from": "tests", "to": "remote-shas", "type": "tests" },
-    { "from": "syntax-highlight", "to": "diff-view", "type": "depends_on", "note": "planned" },
-    { "from": "syntax-highlight", "to": "code-view", "type": "depends_on", "note": "planned" },
-    { "from": "worktree-changes", "to": "refresh", "type": "depends_on", "note": "planned" }
+    {
+      "from": "refresh",
+      "to": "commit-patch",
+      "type": "calls"
+    },
+    {
+      "from": "refresh",
+      "to": "history-with-diff",
+      "type": "calls"
+    },
+    {
+      "from": "refresh",
+      "to": "blame-lines",
+      "type": "calls"
+    },
+    {
+      "from": "refresh",
+      "to": "remote-shas",
+      "type": "calls"
+    },
+    {
+      "from": "refresh",
+      "to": "diff-module",
+      "type": "calls",
+      "note": "capLines"
+    },
+    {
+      "from": "commit-patch",
+      "to": "diff-module",
+      "type": "calls",
+      "note": "splitPatchByFile"
+    },
+    {
+      "from": "history-with-diff",
+      "to": "diff-module",
+      "type": "calls",
+      "note": "parseLogPatches"
+    },
+    {
+      "from": "blame-lines",
+      "to": "diff-module",
+      "type": "calls",
+      "note": "parseBlame"
+    },
+    {
+      "from": "refresh",
+      "to": "model",
+      "type": "passes_to",
+      "note": "derived.json"
+    },
+    {
+      "from": "model",
+      "to": "render-detail",
+      "type": "passes_to",
+      "note": "embedded as MODEL in the page"
+    },
+    {
+      "from": "render-detail",
+      "to": "detail-commit",
+      "type": "dispatches_to"
+    },
+    {
+      "from": "render-detail",
+      "to": "detail-component",
+      "type": "dispatches_to"
+    },
+    {
+      "from": "detail-component",
+      "to": "code-view",
+      "type": "calls"
+    },
+    {
+      "from": "detail-component",
+      "to": "history-view",
+      "type": "calls"
+    },
+    {
+      "from": "detail-commit",
+      "to": "diff-view",
+      "type": "calls"
+    },
+    {
+      "from": "detail-commit",
+      "to": "local-tag",
+      "type": "calls"
+    },
+    {
+      "from": "history-view",
+      "to": "diff-view",
+      "type": "calls"
+    },
+    {
+      "from": "history-view",
+      "to": "local-tag",
+      "type": "calls"
+    },
+    {
+      "from": "code-view",
+      "to": "local-tag",
+      "type": "calls"
+    },
+    {
+      "from": "tab-commits",
+      "to": "detail-commit",
+      "type": "dispatches_to",
+      "note": "select('commit')"
+    },
+    {
+      "from": "tab-commits",
+      "to": "local-tag",
+      "type": "calls"
+    },
+    {
+      "from": "viewer-css",
+      "to": "diff-view",
+      "type": "depends_on",
+      "note": "diff and code classes"
+    },
+    {
+      "from": "tests",
+      "to": "refresh",
+      "type": "tests"
+    },
+    {
+      "from": "tests",
+      "to": "diff-module",
+      "type": "tests"
+    },
+    {
+      "from": "tests",
+      "to": "remote-shas",
+      "type": "tests"
+    },
+    {
+      "from": "worktree-changes",
+      "to": "refresh",
+      "type": "depends_on",
+      "note": "planned"
+    },
+    {
+      "from": "diff-view",
+      "to": "syntax-highlight",
+      "type": "calls",
+      "note": "per line, separate old/new state"
+    },
+    {
+      "from": "code-view",
+      "to": "syntax-highlight",
+      "type": "calls"
+    },
+    {
+      "from": "viewer-css",
+      "to": "syntax-highlight",
+      "type": "depends_on",
+      "note": "token colours (tk-*)"
+    },
+    {
+      "from": "render-detail",
+      "to": "wrap-toggle",
+      "type": "calls"
+    },
+    {
+      "from": "detail-splitter",
+      "to": "viewer-css",
+      "type": "depends_on",
+      "note": "--detail-w and the grid column"
+    },
+    {
+      "from": "highlight-tests",
+      "to": "syntax-highlight",
+      "type": "tests"
+    },
+    {
+      "from": "build",
+      "to": "syntax-highlight",
+      "type": "passes_to",
+      "note": "inlined into the page"
+    },
+    {
+      "from": "build",
+      "to": "viewer-html",
+      "type": "depends_on",
+      "note": "fills its placeholders"
+    },
+    {
+      "from": "viewer-html",
+      "to": "detail-splitter",
+      "type": "contains",
+      "note": "the #splitter element"
+    }
   ],
-
   "requirements": [
     {
-      "id": "R-diffs", "text": "Commit diffs are viewable inside the tool",
-      "refs": [{ "doc": "openspec/changes/inline-review/specs/inline-review/spec.md", "heading": "Requirement: Commit diffs are viewable inside the tool" }],
-      "satisfiedBy": ["detail-commit", "diff-view", "tab-commits", "commit-patch", "diff-module", "refresh"],
-      "verifiedBy": ["tests"]
+      "id": "R-diffs",
+      "text": "Commit diffs are viewable inside the tool",
+      "refs": [
+        {
+          "doc": "openspec/changes/inline-review/specs/inline-review/spec.md",
+          "heading": "Requirement: Commit diffs are viewable inside the tool"
+        }
+      ],
+      "satisfiedBy": [
+        "detail-commit",
+        "diff-view",
+        "tab-commits",
+        "commit-patch",
+        "diff-module",
+        "refresh"
+      ],
+      "verifiedBy": [
+        "tests"
+      ]
     },
     {
-      "id": "R-code", "text": "Component code is viewable with feature attribution",
-      "refs": [{ "doc": "openspec/changes/inline-review/specs/inline-review/spec.md", "heading": "Requirement: Component code is viewable with feature attribution" }],
-      "satisfiedBy": ["code-view", "blame-lines", "refresh"],
-      "verifiedBy": ["tests"]
+      "id": "R-code",
+      "text": "Component code is viewable with feature attribution",
+      "refs": [
+        {
+          "doc": "openspec/changes/inline-review/specs/inline-review/spec.md",
+          "heading": "Requirement: Component code is viewable with feature attribution"
+        }
+      ],
+      "satisfiedBy": [
+        "code-view",
+        "blame-lines",
+        "refresh"
+      ],
+      "verifiedBy": [
+        "tests"
+      ]
     },
     {
-      "id": "R-local", "text": "Local-only commits are identified",
-      "refs": [{ "doc": "openspec/changes/inline-review/specs/inline-review/spec.md", "heading": "Requirement: Local-only commits are identified" }],
-      "satisfiedBy": ["remote-shas", "local-tag", "refresh"],
-      "verifiedBy": ["tests"]
+      "id": "R-local",
+      "text": "Local-only commits are identified",
+      "refs": [
+        {
+          "doc": "openspec/changes/inline-review/specs/inline-review/spec.md",
+          "heading": "Requirement: Local-only commits are identified"
+        }
+      ],
+      "satisfiedBy": [
+        "remote-shas",
+        "local-tag",
+        "refresh"
+      ],
+      "verifiedBy": [
+        "tests"
+      ]
     },
     {
-      "id": "R-caps", "text": "Embedded content is capped and truncation is visible",
-      "refs": [{ "doc": "openspec/changes/inline-review/specs/inline-review/spec.md", "heading": "Requirement: Embedded content is capped and truncation is visible" }],
-      "satisfiedBy": ["diff-module", "refresh", "diff-view"],
-      "verifiedBy": ["tests"]
+      "id": "R-caps",
+      "text": "Embedded content is capped and truncation is visible",
+      "refs": [
+        {
+          "doc": "openspec/changes/inline-review/specs/inline-review/spec.md",
+          "heading": "Requirement: Embedded content is capped and truncation is visible"
+        }
+      ],
+      "satisfiedBy": [
+        "diff-module",
+        "refresh",
+        "diff-view"
+      ],
+      "verifiedBy": [
+        "tests"
+      ]
+    },
+    {
+      "id": "R-resize",
+      "text": "The detail panel is resizable by dragging",
+      "refs": [
+        {
+          "doc": "openspec/changes/inline-review/specs/inline-review/spec.md",
+          "heading": "Requirement: The detail panel is resizable by dragging"
+        }
+      ],
+      "satisfiedBy": [
+        "detail-splitter",
+        "wrap-toggle",
+        "viewer-css"
+      ],
+      "verifiedBy": []
+    },
+    {
+      "id": "R-highlight",
+      "text": "Code and diffs are syntax highlighted",
+      "refs": [
+        {
+          "doc": "openspec/changes/inline-review/specs/inline-review/spec.md",
+          "heading": "Requirement: Code and diffs are syntax highlighted"
+        }
+      ],
+      "satisfiedBy": [
+        "syntax-highlight",
+        "diff-view",
+        "code-view"
+      ],
+      "verifiedBy": [
+        "highlight-tests"
+      ]
     }
   ],
-
   "flows": [
     {
-      "id": "F-commit", "title": "A reader opens a commit's diff",
+      "id": "F-commit",
+      "title": "A reader opens a commit's diff",
       "summary": "From git to the screen, with no network at read time.",
       "steps": [
-        { "id": "s1", "component": "refresh", "label": "refresh walks the feature's commits and asks git for each patch" },
-        { "id": "s2", "component": "commit-patch", "label": "git show -U3 for the commit", "data": "unified patch text" },
-        { "id": "s3", "component": "diff-module", "label": "Split per file, headers stripped, each file capped (capLines)", "data": "[{ path, add, del, diff, omitted }]" },
-        { "id": "s4", "component": "tab-commits", "label": "Reader picks the commit in the Commits tab" },
-        { "id": "s5", "component": "detail-commit", "label": "Message, body, files and components touched" },
-        { "id": "s6", "component": "diff-view", "label": "Each file's diff is drawn; a cut announces how many lines are missing" }
+        {
+          "id": "s1",
+          "component": "refresh",
+          "label": "refresh walks the feature's commits and asks git for each patch"
+        },
+        {
+          "id": "s2",
+          "component": "commit-patch",
+          "label": "git show -U3 for the commit",
+          "data": "unified patch text"
+        },
+        {
+          "id": "s3",
+          "component": "diff-module",
+          "label": "Split per file, headers stripped, each file capped (capLines)",
+          "data": "[{ path, add, del, diff, omitted }]"
+        },
+        {
+          "id": "s4",
+          "component": "tab-commits",
+          "label": "Reader picks the commit in the Commits tab"
+        },
+        {
+          "id": "s5",
+          "component": "detail-commit",
+          "label": "Message, body, files and components touched"
+        },
+        {
+          "id": "s6",
+          "component": "diff-view",
+          "label": "Each file's diff is drawn; a cut announces how many lines are missing"
+        }
       ]
     },
     {
-      "id": "F-code", "title": "A reader sees which lines the feature wrote",
+      "id": "F-code",
+      "title": "A reader sees which lines the feature wrote",
       "steps": [
-        { "id": "s1", "component": "refresh", "label": "For each component: source text at the head revision" },
-        { "id": "s2", "component": "blame-lines", "label": "git blame --porcelain for the same lines", "data": "one sha per line" },
-        { "id": "s3", "component": "diff-module", "label": "parseBlame turns porcelain output into [{ sha, line }]" },
-        { "id": "s4", "component": "detail-component", "label": "Reader opens a component and switches to the Code sub-tab" },
-        { "id": "s5", "component": "code-view", "label": "Lines last changed by a feature commit get a mark; clicking opens that commit" }
+        {
+          "id": "s1",
+          "component": "refresh",
+          "label": "For each component: source text at the head revision"
+        },
+        {
+          "id": "s2",
+          "component": "blame-lines",
+          "label": "git blame --porcelain for the same lines",
+          "data": "one sha per line"
+        },
+        {
+          "id": "s3",
+          "component": "diff-module",
+          "label": "parseBlame turns porcelain output into [{ sha, line }]"
+        },
+        {
+          "id": "s4",
+          "component": "detail-component",
+          "label": "Reader opens a component and switches to the Code sub-tab"
+        },
+        {
+          "id": "s5",
+          "component": "code-view",
+          "label": "Lines last changed by a feature commit get a mark; clicking opens that commit"
+        }
       ]
     },
     {
-      "id": "F-local", "title": "Is this commit pushed?",
+      "id": "F-local",
+      "title": "Is this commit pushed?",
       "steps": [
-        { "id": "s1", "component": "remote-shas", "label": "git rev-list --remotes, or null when there are no remote-tracking refs", "data": "Set<sha> | null" },
-        { "id": "s2", "component": "refresh", "label": "Each commit gets pushed: true / false / null" },
-        { "id": "s3", "component": "local-tag", "label": "Only pushed === false shows 'local only'; null shows nothing" }
+        {
+          "id": "s1",
+          "component": "remote-shas",
+          "label": "git rev-list --remotes, or null when there are no remote-tracking refs",
+          "data": "Set<sha> | null"
+        },
+        {
+          "id": "s2",
+          "component": "refresh",
+          "label": "Each commit gets pushed: true / false / null"
+        },
+        {
+          "id": "s3",
+          "component": "local-tag",
+          "label": "Only pushed === false shows 'local only'; null shows nothing"
+        }
       ]
     }
   ],
-
   "questions": [
     {
-      "id": "Q-wide-panel", "status": "open",
-      "text": "The widened detail panel squeezes the graph to a sliver on laptop screens. Should widening also collapse the sidebar, or should diffs open in an overlay?",
-      "affects": ["render-detail", "viewer-css"],
-      "refs": [{ "doc": "openspec/changes/inline-review/tasks.md", "quote": "Wide detail panel" }]
+      "id": "Q-wide-panel",
+      "status": "resolved",
+      "text": "The widened detail panel squeezes the graph to a sliver on laptop screens, and a fixed-size button cannot fit both a narrow signature and a 200-character line. How should the width be chosen?",
+      "affects": [
+        "render-detail",
+        "viewer-css",
+        "detail-splitter"
+      ],
+      "refs": [
+        {
+          "doc": "openspec/changes/inline-review/tasks.md",
+          "quote": "Wide detail panel"
+        }
+      ],
+      "resolvedBy": "D-splitter"
     },
     {
-      "id": "Q-viewer-tests", "status": "open",
+      "id": "Q-viewer-tests",
+      "status": "open",
       "text": "Viewer rendering is verified by hand in a headless browser and by a syntax check. Add an automated browser smoke test without making the project depend on a browser library?",
-      "affects": ["tests", "detail-commit", "code-view"],
+      "affects": [
+        "tests",
+        "detail-commit",
+        "code-view"
+      ],
       "refs": []
     },
     {
-      "id": "Q-history-diffs", "status": "resolved", "resolvedBy": "D-scoped",
+      "id": "Q-history-diffs",
+      "status": "resolved",
+      "resolvedBy": "D-scoped",
       "text": "Should history entries from outside the feature also carry a diff? They are the bulk of the size.",
-      "affects": ["refresh", "history-with-diff", "history-view"],
-      "refs": [{ "doc": "openspec/changes/inline-review/design.md", "heading": "Open Questions" }]
+      "affects": [
+        "refresh",
+        "history-with-diff",
+        "history-view"
+      ],
+      "refs": [
+        {
+          "doc": "openspec/changes/inline-review/design.md",
+          "heading": "Open Questions"
+        }
+      ]
     },
     {
-      "id": "Q-highlight", "status": "deferred",
+      "id": "Q-highlight",
+      "status": "resolved",
       "text": "Syntax highlighting: vendor a small highlighter, or leave plain text?",
-      "affects": ["syntax-highlight", "code-view", "diff-view"],
-      "refs": [{ "doc": "openspec/changes/inline-review/design.md", "heading": "Open Questions" }]
+      "affects": [
+        "syntax-highlight",
+        "code-view",
+        "diff-view"
+      ],
+      "refs": [
+        {
+          "doc": "openspec/changes/inline-review/design.md",
+          "heading": "Open Questions"
+        }
+      ],
+      "resolvedBy": "D-highlighter"
     },
     {
-      "id": "Q-worktree", "status": "deferred",
+      "id": "Q-worktree",
+      "status": "deferred",
       "text": "Should uncommitted working-tree changes appear as a pseudo-commit for work in progress?",
-      "affects": ["worktree-changes", "refresh"],
-      "refs": [{ "doc": "openspec/changes/inline-review/design.md", "heading": "Open Questions" }]
+      "affects": [
+        "worktree-changes",
+        "refresh"
+      ],
+      "refs": [
+        {
+          "doc": "openspec/changes/inline-review/design.md",
+          "heading": "Open Questions"
+        }
+      ]
+    },
+    {
+      "id": "Q-splitter-tests",
+      "status": "open",
+      "text": "The splitter (drag, persistence, clamping, overlay mode) has no automated test; it was checked in a headless browser by hand. Worth a browser smoke test in CI?",
+      "affects": [
+        "detail-splitter",
+        "tests"
+      ],
+      "refs": []
     }
   ],
-
   "risks": [
     {
-      "id": "RK-disclosure", "severity": "high", "status": "mitigated",
+      "id": "RK-disclosure",
+      "severity": "high",
+      "status": "mitigated",
       "text": "The built HTML and derived.json now contain source code, diffs and commit messages. Publishing them publishes the code.",
       "mitigation": "README states it prominently; the ignore list keeps chosen paths out of embedded diffs; private examples live in a git-ignored folder. Nothing stops someone publishing the file anyway.",
-      "affects": ["refresh", "readme"],
-      "mitigatedBy": ["readme"],
-      "refs": [{ "doc": "openspec/changes/inline-review/design.md", "heading": "Risks / Trade-offs" }]
+      "affects": [
+        "refresh",
+        "readme"
+      ],
+      "mitigatedBy": [
+        "readme"
+      ],
+      "refs": [
+        {
+          "doc": "openspec/changes/inline-review/design.md",
+          "heading": "Risks / Trade-offs"
+        }
+      ]
     },
     {
-      "id": "RK-size", "severity": "medium", "status": "mitigated",
+      "id": "RK-size",
+      "severity": "medium",
+      "status": "mitigated",
       "text": "Embedded source and diffs make the output megabytes instead of kilobytes.",
       "mitigation": "Caps per file, per commit, per history entry and per component; scoped diffs instead of whole commits. Measured on one real feature of 8 commits in a large repository: about 1.2 MB.",
-      "affects": ["refresh", "diff-module"],
-      "mitigatedBy": ["diff-module"],
-      "refs": [{ "doc": "openspec/changes/inline-review/design.md", "heading": "Risks / Trade-offs" }]
+      "affects": [
+        "refresh",
+        "diff-module"
+      ],
+      "mitigatedBy": [
+        "diff-module"
+      ],
+      "refs": [
+        {
+          "doc": "openspec/changes/inline-review/design.md",
+          "heading": "Risks / Trade-offs"
+        }
+      ]
     },
     {
-      "id": "RK-truncation", "severity": "low", "status": "mitigated",
+      "id": "RK-truncation",
+      "severity": "low",
+      "status": "mitigated",
       "text": "A capped diff can hide the interesting part.",
       "mitigation": "Every cut is announced with the number of missing lines and the setting to raise.",
-      "affects": ["diff-view"],
-      "mitigatedBy": ["diff-view"],
-      "refs": [{ "doc": "openspec/changes/inline-review/design.md", "heading": "Risks / Trade-offs" }]
+      "affects": [
+        "diff-view"
+      ],
+      "mitigatedBy": [
+        "diff-view"
+      ],
+      "refs": [
+        {
+          "doc": "openspec/changes/inline-review/design.md",
+          "heading": "Risks / Trade-offs"
+        }
+      ]
     },
     {
-      "id": "RK-refresh-speed", "severity": "medium", "status": "open",
+      "id": "RK-refresh-speed",
+      "severity": "medium",
+      "status": "open",
       "text": "git log -L per component is slow on large repositories: refreshing 26 components took about 20 seconds against a repository of about 2,300 commits. This was not foreseen in the design.",
       "mitigation": "Not yet mitigated. Ideas: cache per (path, head) in derived.json, run components in parallel, skip history for untouched components.",
-      "affects": ["history-with-diff", "refresh"],
+      "affects": [
+        "history-with-diff",
+        "refresh"
+      ],
       "refs": []
+    },
+    {
+      "id": "RK-highlight-approx",
+      "severity": "low",
+      "status": "accepted",
+      "text": "The tokenizer is approximate: regex literals, heredocs and nested template expressions are not understood, so some tokens get the wrong colour.",
+      "mitigation": "Accepted. The failure mode is colour only: a test rebuilds every line of every source file in the repository from its tokens and compares it with the original, so the text can never be altered.",
+      "affects": [
+        "syntax-highlight"
+      ],
+      "mitigatedBy": [
+        "highlight-tests"
+      ],
+      "refs": [
+        {
+          "doc": "openspec/changes/inline-review/specs/inline-review/spec.md",
+          "heading": "Requirement: Code and diffs are syntax highlighted"
+        }
+      ]
     }
   ],
-
   "decisions": [
     {
-      "id": "D-snapshot", "date": "2026-12-10",
+      "id": "D-snapshot",
+      "date": "2026-12-10",
       "text": "Embed the text at refresh time instead of fetching it when the page is opened.",
       "rationale": "A static file must work offline and from file://, a hosting API needs a token for private repositories, and it cannot see commits that are not pushed.",
-      "refs": [{ "doc": "openspec/changes/inline-review/design.md", "heading": "Snapshot at refresh time" }]
+      "refs": [
+        {
+          "doc": "openspec/changes/inline-review/design.md",
+          "heading": "Snapshot at refresh time"
+        }
+      ]
     },
     {
-      "id": "D-scoped", "date": "2026-12-10",
+      "id": "D-scoped",
+      "date": "2026-12-10",
       "text": "History entries carry a diff scoped to the component (the symbol's line range or the file), capped at 160 lines, for every commit including those outside the feature.",
       "rationale": "A reader wants to know what happened to this function, not a thousand-line commit; scoping and the cap keep the size manageable.",
-      "resolves": ["Q-history-diffs"],
-      "refs": [{ "doc": "openspec/changes/inline-review/design.md", "heading": "Two kinds of diff" }]
+      "resolves": [
+        "Q-history-diffs"
+      ],
+      "refs": [
+        {
+          "doc": "openspec/changes/inline-review/design.md",
+          "heading": "Two kinds of diff"
+        }
+      ]
     },
     {
-      "id": "D-blame", "date": "2026-12-10",
+      "id": "D-blame",
+      "date": "2026-12-10",
       "text": "Attribute each embedded source line to the commit that last changed it, and mark the feature's lines.",
       "rationale": "It answers 'which lines did the feature write' without opening a diff.",
-      "refs": [{ "doc": "openspec/changes/inline-review/design.md", "heading": "Source with attribution" }]
+      "refs": [
+        {
+          "doc": "openspec/changes/inline-review/design.md",
+          "heading": "Source with attribution"
+        }
+      ]
     },
     {
-      "id": "D-local-only", "date": "2026-12-10",
+      "id": "D-local-only",
+      "date": "2026-12-10",
       "text": "A commit is local only when no remote-tracking ref reaches it; with no remote-tracking refs the state is unknown and nothing is labelled.",
       "rationale": "Guessing 'local' for a repository that simply has no remote would put a false warning on every commit.",
-      "refs": [{ "doc": "openspec/changes/inline-review/design.md", "heading": "Local-only detection" }]
+      "refs": [
+        {
+          "doc": "openspec/changes/inline-review/design.md",
+          "heading": "Local-only detection"
+        }
+      ]
     },
     {
-      "id": "D-subtabs", "date": "2026-12-10",
+      "id": "D-subtabs",
+      "date": "2026-12-10",
       "text": "Split the component panel into Overview / Code / History sub-tabs.",
       "rationale": "Source and diffs are long; stacked under the overview they pushed everything else out of view. The design had not considered the panel's structure.",
       "refs": []
+    },
+    {
+      "id": "D-splitter",
+      "date": "2026-12-10",
+      "text": "Resize the detail panel by dragging a splitter (pointer and keyboard, double-click to reset, width remembered) and offer a wrap-lines switch; remove the widen button.",
+      "rationale": "The right width depends on the file and the screen, so a button with one fixed size cannot be right. Wrapping lets a reader see whole lines when even a wide panel is not enough.",
+      "resolves": [
+        "Q-wide-panel"
+      ],
+      "refs": [
+        {
+          "doc": "openspec/changes/inline-review/specs/inline-review/spec.md",
+          "heading": "Requirement: The detail panel is resizable by dragging"
+        }
+      ]
+    },
+    {
+      "id": "D-highlighter",
+      "date": "2026-12-10",
+      "text": "Write a small tokenizer instead of vendoring a highlighting library.",
+      "rationale": "The output must stay one self-contained file with no network access and no dependencies; an approximate highlighter is enough because errors only change colour, and a round-trip test guarantees the text.",
+      "resolves": [
+        "Q-highlight"
+      ],
+      "refs": [
+        {
+          "doc": "openspec/changes/inline-review/design.md",
+          "heading": "Own diff renderer"
+        }
+      ]
     }
   ]
 }

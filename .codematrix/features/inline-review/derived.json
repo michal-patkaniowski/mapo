@@ -1,9 +1,9 @@
 {
   "schemaVersion": "0.1",
-  "generatedAt": "2026-12-10T14:50:20.781Z",
+  "generatedAt": "2026-12-10T14:56:26.801Z",
   "repo": {
-    "head": "b53cd78517bbf8545cea31efcdfa245d6f7be0a9",
-    "headShort": "b53cd785",
+    "head": "f64a99a060dc5c3217c8e146dd0bea0ed102388a",
+    "headShort": "f64a99a0",
     "remote": null,
     "hasRemoteRefs": false,
     "name": "codematrix",
@@ -192,6 +192,215 @@
           "del": 1,
           "diff": "@@ -2,4 +2,130 @@\n \n An interactive map of one feature or epic, for teams that build with AI and spec-driven development.\n \n-(Full documentation arrives with the first release commit.)\n+When an assistant writes most of the code, reviewers read a design document and a diff but lose the picture in between:\n+*which class does this open question belong to, what is new versus changed, what did the design promise that never got\n+built, what exactly did this commit do to that function.* codematrix puts all of that on one screen, in one HTML file you can\n+open offline.\n+\n+- **Components** (classes, functions, tables, tests, planned-but-unbuilt ideas) in swimlanes, coloured by what git says happened to them.\n+- **Open questions, risks, decisions and requirements** attached to the exact components they concern.\n+- **Flows** you can step through, with the data crossing each hop.\n+- **Drift**: the design (planned) compared with git (actual).\n+- **Code and diffs inside the page**: each component's source with the lines the feature wrote marked, every commit's diff, the history of a function scoped to that function. Works logged out, offline, and for commits that are not pushed yet.\n+\n+It is language-agnostic (git + text files) and spec-tool-agnostic (references are locators into markdown: OpenSpec, Spec Kit, Kiro, plain docs).\n+\n+> Status: MVP. This repository documents itself: the map of its own *inline-review* feature is in `.codematrix/`. See [ROADMAP.md](ROADMAP.md).\n+\n+## Quick start\n+\n+Requires Node 18+ and git. No dependencies.\n+\n+```bash\n+git clone <this repo> && cd codematrix\n+node bin/codematrix.mjs all          # validate + refresh from git + build\n+# open .codematrix/dist/inline-review.html\n+```\n+\n+In your own repository:\n+\n+```bash\n+mkdir -p .codematrix/features/my-feature\n+# have an assistant write .codematrix/features/my-feature/feature.json (instructions: skill/SKILL.md, shape: schema/feature.schema.json)\n+codematrix validate\n+codematrix refresh      # git + spec files -> derived.json\n+codematrix build        # -> .codematrix/dist/my-feature.html\n+```\n+\n+## Commands\n+\n+| Command | What it does |\n+|---|---|\n+| `validate [id]` | Structure, unique ids, edge endpoints, vocabulary. `--strict` turns warnings into errors (for CI). |\n+| `refresh [id]` | Reads git and the spec files, writes `derived.json`. Needs the repository. |\n+| `pin [id]` | Stores the current hash of every spec reference. Later edits to that text show as \"changed since pinned\". |\n+| `build [id]` | Writes the self-contained HTML. Needs only `feature.json` + `derived.json`. |\n+| `all [id]` | validate, refresh, build. |\n+| `list` | Lists the features in the data folder. |\n+\n+Settings come from flags, environment or a `.env` in the working directory: `--dir` / `CODEMATRIX_DIR` (data folder, default `.codematrix`) and `--repo` / `CODEMATRIX_REPO` (the git repository the features describe; also settable as `repo` in `config.json`).\n+\n+## Authored vs derived\n+\n+| Authored in `feature.json` (needs judgment; reviewed in the PR) | Derived into `derived.json` (never hand-edited) |\n+|---|---|\n+| Components, their role and *planned* change | Actual status per component: new / modified / deleted / unchanged / not built |\n+| Relationships between components | Commit history per file or symbol; which commits belong to the feature |\n+| Flows, requirements, questions, risks, decisions | Commit diffs, component source with per-line attribution, local-only flags |\n+| The list of commits that make up the feature | Files the feature changed that no component claims; resolved spec excerpts |\n+\n+Keeping derived data out of the authored file is what stops the map from rotting: whatever can go stale is regenerated.\n+\n+### Planned vs actual (drift)\n+\n+Every component has a `planned` value from the design (`new`, `modified`, `deleted`, `untouched`, or `unplanned` for things the design did not mention)\n+and an `actual` value from git. The viewer labels the differences: **not built**, **deferred**, **not in design**, **unplanned change**, **differs from plan**.\n+\n+## Reading code and diffs in the page\n+\n+`refresh` embeds, for the feature's own commits, the message, files and per-file diff; and for each component its source at the head revision,\n+a blame line for every source line (lines last changed by a feature commit get a coloured mark), and a history whose diffs are scoped to that\n+component (`git log -L` for a symbol, `git log --follow` for a file). Commits not reachable from any remote-tracking branch are labelled **local only**; with no remote\n+configured, nothing is labelled because pushed state is unknown. Links to the hosting service remain as a secondary action.\n+\n+Embedded text is capped, and a cut is always announced. Defaults can be changed in `config.json`:\n+\n+| Key | Default | Meaning |\n+|---|---|---|\n+| `maxDiffLinesPerFile` | 400 | lines of one file's diff in a feature commit |\n+| `maxCommitDiffLines` | 1500 | lines across all files of one feature commit |\n+| `maxHistoryDiffLines` | 160 | lines of one scoped history diff |\n+| `maxSourceLines` | 400 | lines of source (and blame) per component |\n+| `historyLimit` | 12 | history entries per component |\n+| `ignore` | `[]` | globs; matching files are listed but their diff is not embedded, and they are not reported as unmapped |\n+| `links` | from `origin` | `{ \"blob\": \".../{sha}/{path}#L{line}\", \"commit\": \".../{sha}\" }` templates |\n+\n+> **The built HTML and `derived.json` contain source code, diffs and commit messages.** Treat them like the repository itself: do not publish them for a private codebase.\n+> Use `ignore` to keep sensitive paths out, and keep private examples in a git-ignored folder.\n+\n+## Spec references\n+\n+Anything that makes a claim points at a spec document with a locator, never a copy:\n+\n+```json\n+{ \"doc\": \"openspec/changes/x/design.md\", \"heading\": \"Decisions > Gated by code\", \"quote\": \"optional fallback\", \"lines\": [20, 30] }\n+```\n+\n+Resolution order: heading, then quote, then line range (a hint only; line numbers rot). Paths starting with `./` are relative to the feature folder, everything else to the repository.\n+The resolved text is embedded, so reviewers read it next to the component without opening the file.\n+\n+## Vocabulary (extensible)\n+\n+`schema/vocabulary.default.json` defines dimensions (control flow, data flow, dependency, traceability, risk/decision, history...), component kinds and edge types.\n+A repository extends it in `<dir>/vocabulary.json` (entries merge by id). Unknown edge types are accepted with a warning and shown as \"Unclassified\". Inverse edges are derived, not stored.\n+\n+## Layout\n+\n+```\n+bin/ lib/ viewer/       CLI, logic, HTML viewer sources\n+schema/                 feature.schema.json, vocabulary.default.json\n+skill/SKILL.md          instructions for an assistant: how to author and update feature.json\n+openspec/               this project's own design documents (OpenSpec layout)\n+.codematrix/            this project's own feature map (the example)\n+  config.json   vocabulary.json (optional)   features/<id>/feature.json + derived.json   dist/ (built, git-ignored)\n+```\n+\n+## Limits to know about\n+\n+- **Status comes from the feature's commit list**, which is authored. There is no automatic \"which commits belong to this feature\" yet.\n+- **Symbol-level history** uses `git log -L` over a line range found by a heuristic (or a pinned `region`). \"New vs modified\" for a symbol is decided by whether an `anchor` text existed before the feature's first commit. Renames are reported as delete + add. On large repositories `refresh` can take tens of seconds.\n+- **Relationships are authored**, not extracted from code (yet). Drift is therefore about components, not edges.\n+- **\"Has linked test\"** means a test is attached to a requirement in `feature.json`. codematrix does not run tests.\n+- Uncommitted working-tree changes are not shown; only commits.\n+- No syntax highlighting yet.\n+\n+## Tests\n+\n+```bash\n+node --test test/\n+```",
           "omitted": 0
+        }
+      ]
+    },
+    {
+      "sha": "2580888c4c2a3748ba84e1827da398db04fe94a1",
+      "short": "2580888",
+      "date": "2026-12-10T15:51:46+01:00",
+      "author": "Michał Patkaniowski",
+      "subject": "feat(viewer): resize the detail panel by dragging a splitter (remembered, keyboard, double-click reset) and wrap-lines toggle; drop the widen button",
+      "files": [
+        {
+          "status": "M",
+          "path": "viewer/viewer.css",
+          "add": 20,
+          "del": 7
+        },
+        {
+          "status": "M",
+          "path": "viewer/viewer.html",
+          "add": 1,
+          "del": 0
+        },
+        {
+          "status": "M",
+          "path": "viewer/viewer.js",
+          "add": 65,
+          "del": 4
+        }
+      ],
+      "note": "Detail panel resized by dragging a splitter; wrap-lines toggle; widen button removed",
+      "body": "",
+      "pushed": null,
+      "patch": [
+        {
+          "path": "viewer/viewer.css",
+          "status": "M",
+          "add": 20,
+          "del": 7,
+          "diff": "@@ -4,6 +4,7 @@\n   --new: #1f9d55; --modified: #c98a00; --deleted: #d64545; --untouched: #8793a3; --unbuilt: #8793a3;\n   --q: #7a4cd8; --risk: #d64545; --ok: #1f9d55; --warn: #c98a00;\n   --shadow: 0 1px 2px rgba(20, 30, 50, .08), 0 4px 14px rgba(20, 30, 50, .06);\n+  --detail-w: 380px;\n   --font: system-ui, -apple-system, \"Segoe UI\", Roboto, sans-serif;\n   --mono: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;\n }\n@@ -33,9 +34,9 @@ code, .mono { font-family: var(--mono); font-size: 12px; }\n \n #app {\n   display: grid; height: 100vh;\n-  grid-template-columns: 320px minmax(0, 1fr) 380px;\n+  grid-template-columns: 320px minmax(0, 1fr) 7px var(--detail-w);\n   grid-template-rows: auto minmax(0, 1fr);\n-  grid-template-areas: \"top top top\" \"side stage detail\";\n+  grid-template-areas: \"top top top top\" \"side stage split detail\";\n }\n \n #top { grid-area: top; display: flex; align-items: center; gap: 16px; padding: 10px 16px; background: var(--panel); border-bottom: 1px solid var(--line); }\n@@ -157,20 +158,32 @@ details > summary { cursor: pointer; padding: 2px 0; }\n \n @media (max-width: 1100px) {\n   #app { grid-template-columns: 280px minmax(0, 1fr); grid-template-areas: \"top top\" \"side stage\"; }\n-  #app #detail { position: fixed; right: 0; top: 0; bottom: 0; width: min(380px, 92vw); z-index: 5; box-shadow: var(--shadow); }\n-  #app #detail { display: none; }\n+  #app #detail { position: fixed; right: 0; top: 0; bottom: 0; width: min(var(--detail-w), 96vw); z-index: 5; box-shadow: var(--shadow); }\n+  #app #detail, #app #splitter { display: none; }\n   #app.has-sel #detail { display: block; }\n+  #app.has-sel #splitter { display: block; position: fixed; top: 0; bottom: 0; right: min(var(--detail-w), 96vw); margin-right: -3px; z-index: 6; }\n }\n @media (max-width: 720px) {\n   #app { grid-template-columns: minmax(0, 1fr); grid-template-rows: auto auto minmax(0, 1fr); grid-template-areas: \"top\" \"side\" \"stage\"; height: auto; min-height: 100vh; }\n   #side { max-height: 40vh; border-right: 0; border-bottom: 1px solid var(--line); }\n   #stage { min-height: 70vh; }\n   .counts { display: none; }\n+  #app.has-sel #splitter { display: none; }\n+  #app #detail { width: 100vw; }\n }\n .close { float: right; margin: -4px -4px 0 8px; }\n-.wide-btn { margin-right: 4px; }\n-#app.wide { grid-template-columns: 300px minmax(0, 1fr) min(900px, 58vw); }\n-@media (max-width: 1100px) { #app.wide #detail { width: min(900px, 96vw); } }\n+.wrap-btn { float: right; margin: -2px 6px 0 0; }\n+\n+#splitter { grid-area: split; cursor: col-resize; background: var(--line); width: 7px; position: relative; touch-action: none; outline: none; }\n+#splitter::after { content: \"\"; position: absolute; left: 2px; top: 50%; height: 36px; width: 3px; margin-top: -18px; border-radius: 2px; background: var(--muted); opacity: .5; }\n+#splitter:hover, #splitter:focus-visible, body.dragging #splitter { background: var(--accent); }\n+#splitter:hover::after, #splitter:focus-visible::after, body.dragging #splitter::after { background: #fff; opacity: .9; }\n+body.dragging { cursor: col-resize; user-select: none; }\n+body.dragging iframe { pointer-events: none; }\n+\n+#detail.wrap .dl, #detail.wrap .cl .tx { white-space: pre-wrap; overflow-wrap: anywhere; min-width: 0; }\n+#detail.wrap .cl { min-width: 0; }\n+#detail.wrap .diff, #detail.wrap .code { overflow-x: hidden; }\n \n .dtabs { display: flex; gap: 2px; border-bottom: 1px solid var(--line); margin: 12px 0 4px; }\n .dtabs button { border: 0; background: none; padding: 7px 12px; color: var(--muted); border-bottom: 2px solid transparent; }",
+          "omitted": 0
+        },
+        {
+          "path": "viewer/viewer.html",
+          "status": "M",
+          "add": 1,
+          "del": 0,
+          "diff": "@@ -44,6 +44,7 @@\n     <div id=\"flowbar\" hidden></div>\n   </main>\n \n+  <div id=\"splitter\" role=\"separator\" aria-orientation=\"vertical\" aria-label=\"Resize the details panel\" aria-valuemin=\"300\" tabindex=\"0\" title=\"Drag to resize · double-click to reset · arrow keys when focused\"></div>\n   <aside id=\"detail\" aria-live=\"polite\"></aside>\n </div>\n <script>",
+          "omitted": 0
+        },
+        {
+          "path": "viewer/viewer.js",
+          "status": "M",
+          "add": 65,
+          "del": 4,
+          "diff": "@@ -93,7 +93,7 @@ const links = (M.derived.repo && M.derived.repo.links) || {};\n const headSha = M.derived.repo && M.derived.repo.head;\n \n // ───────────────────────── state ─────────────────────────\n-const S = { sel: null, flow: null, step: 0, dtab: \"overview\", wide: false, tab: \"questions\", dimsOff: new Set(), statusOff: new Set(), onlyOpen: false, q: \"\", zoom: 1 };\n+const S = { sel: null, flow: null, step: 0, dtab: \"overview\", wrap: false, tab: \"questions\", dimsOff: new Set(), statusOff: new Set(), onlyOpen: false, q: \"\", zoom: 1 };\n \n // ───────────────────────── header ─────────────────────────\n function renderHeader() {\n@@ -727,8 +727,9 @@ function renderDetail() {\n   }\n   if (cur) {\n     kids.unshift(h(\"button\", { class: \"icon-btn close\", \"aria-label\": \"Close details\", onclick: () => select(null) }, \"✕\"),\n-      h(\"button\", { class: \"icon-btn close wide-btn\", \"aria-label\": \"Widen or narrow the panel\", title: \"Widen / narrow\", onclick: () => { S.wide = !S.wide; document.getElementById(\"app\").classList.toggle(\"wide\", S.wide); } }, \"⇔\"));\n+      h(\"button\", { class: \"chip wrap-btn\", \"aria-pressed\": String(S.wrap), title: \"Wrap long lines in code and diffs, so nothing scrolls sideways\", onclick: () => setWrap(!S.wrap) }, \"Wrap lines\"));\n   }\n+  el.classList.toggle(\"wrap\", S.wrap);\n   el.replaceChildren(...kids.flat(2).filter(Boolean));\n   el.scrollTop = 0;\n }\n@@ -748,17 +749,77 @@ function intro() {\n     h(\"p\", { class: \"note\", text: \"Drift = the design (planned) compared with git (actual). Status comes from the feature's commit list, not from tests.\" }));\n }\n \n+// ───────────────────────── resizable detail panel ─────────────────────────\n+const store = {\n+  get(k) { try { return localStorage.getItem(k); } catch (_) { return null; } },\n+  set(k, v) { try { localStorage.setItem(k, v); } catch (_) { /* storage blocked: the setting just does not persist */ } },\n+};\n+\n+function setWrap(on) {\n+  S.wrap = on;\n+  store.set(\"codematrix-wrap\", on ? \"1\" : \"0\");\n+  $(\"#detail\").classList.toggle(\"wrap\", on);\n+  const b = document.querySelector(\".wrap-btn\");\n+  if (b) b.setAttribute(\"aria-pressed\", String(on));\n+}\n+\n+function initSplitter() {\n+  const sp = $(\"#splitter\"), root = document.documentElement;\n+  const MIN = 300, DEFAULT = 380;\n+  const overlay = () => getComputedStyle($(\"#detail\")).position === \"fixed\";\n+  const maxW = () => (overlay() ? window.innerWidth * 0.96 : window.innerWidth - $(\"#side\").getBoundingClientRect().width - 7 - 220);\n+  const clamp = (w) => Math.round(Math.max(MIN, Math.min(Math.max(MIN, maxW()), w)));\n+  let width = DEFAULT;\n+  const apply = (w, persist) => {\n+    width = clamp(w);\n+    root.style.setProperty(\"--detail-w\", width + \"px\");\n+    sp.setAttribute(\"aria-valuenow\", String(width));\n+    sp.setAttribute(\"aria-valuemax\", String(Math.round(maxW())));\n+    if (persist) store.set(\"codematrix-detail-w\", String(width));\n+  };\n+  const saved = parseInt(store.get(\"codematrix-detail-w\"), 10);\n+  apply(saved > 0 ? saved : DEFAULT, false);\n+\n+  sp.addEventListener(\"pointerdown\", (e) => {\n+    sp.setPointerCapture(e.pointerId);\n+    document.body.classList.add(\"dragging\");\n+    const move = (ev) => apply(window.innerWidth - ev.clientX - 3, false);\n+    const up = () => {\n+      document.body.classList.remove(\"dragging\");\n+      sp.removeEventListener(\"pointermove\", move);\n+      sp.removeEventListener(\"pointerup\", up);\n+      sp.removeEventListener(\"pointercancel\", up);\n+      store.set(\"codematrix-detail-w\", String(width));\n+    };\n+    sp.addEventListener(\"pointermove\", move);\n+    sp.addEventListener(\"pointerup\", up);\n+    sp.addEventListener(\"pointercancel\", up);\n+    e.preventDefault();\n+  });\n+  sp.addEventListener(\"dblclick\", () => apply(DEFAULT, true));\n+  sp.addEventListener(\"keydown\", (e) => {\n+    const step = e.shiftKey ? 96 : 24;\n+    if (e.key === \"ArrowLeft\") { apply(width + step, true); e.preventDefault(); }\n+    else if (e.key === \"ArrowRight\") { apply(width - step, true); e.preventDefault(); }\n+    else if (e.key === \"Home\") { apply(MIN, true); e.preventDefault(); }\n+    else if (e.key === \"End\") { apply(maxW(), true); e.preventDefault(); }\n+  });\n+  window.addEventListener(\"resize\", () => apply(width, false));\n+}\n+\n // ───────────────────────── boot ─────────────────────────\n function applyTheme(t) {\n   if (t) document.documentElement.setAttribute(\"data-theme\", t); else document.documentElement.removeAttribute(\"data-theme\");\n }\n function boot() {\n-  try { const t = localStorage.getItem(\"codematrix-theme\"); if (t) applyTheme(t); } catch (_) { /* storage blocked */ }\n+  { const t = store.get(\"codematrix-theme\"); if (t) applyTheme(t); }\n+  S.wrap = store.get(\"codematrix-wrap\") === \"1\";\n+  initSplitter();\n   $(\"#theme\").addEventListener(\"click\", () => {\n     const cur = document.documentElement.getAttribute(\"data-theme\") || (matchMedia(\"(prefers-color-scheme: dark)\").matches ? \"dark\" : \"light\");\n     const next = cur === \"dark\" ? \"light\" : \"dark\";\n     applyTheme(next);\n-    try { localStorage.setItem(\"codematrix-theme\", next); } catch (_) { /* ignore */ }\n+    store.set(\"codematrix-theme\", next);\n   });\n   renderHeader();\n   renderToolbar();",
+          "omitted": 0
+        }
+      ]
+    },
+    {
+      "sha": "2b529a2e3fa4bf9f2b1a50c610009125bb9c0015",
+      "short": "2b529a2",
+      "date": "2026-12-10T15:55:23+01:00",
+      "author": "Michał Patkaniowski",
+      "subject": "feat(viewer): dependency-free syntax highlighting for source and diffs (js/ts, php, python, c-like, json, css, html/twig, yaml/sh)",
+      "files": [
+        {
+          "status": "M",
+          "path": "lib/build.mjs",
+          "add": 2,
+          "del": 0
+        },
+        {
+          "status": "M",
+          "path": "test/core.test.mjs",
+          "add": 2,
+          "del": 1
+        },
+        {
+          "status": "A",
+          "path": "test/highlight.test.mjs",
+          "add": 146,
+          "del": 0
+        },
+        {
+          "status": "A",
+          "path": "viewer/highlight.cjs",
+          "add": 229,
+          "del": 0
+        },
+        {
+          "status": "M",
+          "path": "viewer/viewer.css",
+          "add": 11,
+          "del": 0
+        },
+        {
+          "status": "M",
+          "path": "viewer/viewer.html",
+          "add": 3,
+          "del": 0
+        },
+        {
+          "status": "M",
+          "path": "viewer/viewer.js",
+          "add": 25,
+          "del": 5
+        }
+      ],
+      "note": "Syntax highlighting with a built-in tokenizer",
+      "body": "",
+      "pushed": null,
+      "patch": [
+        {
+          "path": "lib/build.mjs",
+          "status": "M",
+          "add": 2,
+          "del": 0,
+          "diff": "@@ -18,9 +18,11 @@ export function renderHtml(model, { title } = {}) {\n   const html = fs.readFileSync(path.join(dir, \"viewer.html\"), \"utf8\");\n   const css = fs.readFileSync(path.join(dir, \"viewer.css\"), \"utf8\");\n   const js = fs.readFileSync(path.join(dir, \"viewer.js\"), \"utf8\");\n+  const hl = fs.readFileSync(path.join(dir, \"highlight.cjs\"), \"utf8\");\n   // function replacers: the inlined text may contain \"$&\" sequences that String.replace would interpret\n   return html\n     .replace(\"/*__CSS__*/\", () => css)\n+    .replace(\"/*__HL__*/\", () => hl)\n     .replace(\"/*__JS__*/\", () => js)\n     .replace(\"/*__MODEL__*/null\", () => scriptSafeJson(model))\n     .replace(\"<!--__TITLE__-->\", () => escapeHtml(title ?? model.feature.title ?? \"codematrix\"));",
+          "omitted": 0
+        },
+        {
+          "path": "test/core.test.mjs",
+          "status": "M",
+          "add": 2,
+          "del": 1,
+          "diff": "@@ -171,7 +171,8 @@ test(\"renderHtml: inlines the model and survives '$&' in the data\", () => {\n   const model = buildModel({ feature: { id: \"f\", title: \"T $& </script> x\" }, vocabulary: vocab, derived: null });\n   const html = renderHtml(model);\n   assert.ok(html.includes(\"const MODEL = {\"));\n-  assert.equal((html.match(/<\\/script>/g) || []).length, 2); // exactly the two script blocks of the template\n+  assert.equal((html.match(/<\\/script>/g) || []).length, 3); // exactly the template's script blocks: model, highlighter, viewer\n+  assert.ok(!html.includes(\"<\" + \"!--\"), \"no HTML comment opener may reach an inlined script\");\n   assert.ok(!html.includes(\"/*__MODEL__*/\"));\n });",
+          "omitted": 0
+        },
+        {
+          "path": "test/highlight.test.mjs",
+          "status": "A",
+          "add": 146,
+          "del": 0,
+          "diff": "@@ -0,0 +1,146 @@\n+import { test } from \"node:test\";\n+import assert from \"node:assert/strict\";\n+import fs from \"node:fs\";\n+import path from \"node:path\";\n+import { createRequire } from \"node:module\";\n+import { fileURLToPath } from \"node:url\";\n+\n+const require = createRequire(import.meta.url);\n+const HL = require(\"../viewer/highlight.cjs\");\n+const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), \"..\");\n+\n+const kinds = (tokens) => Object.fromEntries(tokens.filter(([t]) => t).map(([t, s]) => [s, t]));\n+const join = (tokens) => tokens.map(([, s]) => s).join(\"\");\n+const tok = (line, lang, st = HL.createState()) => HL.tokenizeLine(line, lang, st);\n+\n+test(\"langOf maps extensions and leaves unknown ones plain\", () => {\n+  assert.equal(HL.langOf(\"src/a.ts\"), \"js\");\n+  assert.equal(HL.langOf(\"src/Foo.PHP\"), \"php\");\n+  assert.equal(HL.langOf(\"app/app.component.html\"), \"markup\");\n+  assert.equal(HL.langOf(\"config/services.yaml\"), \"hash\");\n+  assert.equal(HL.langOf(\"README.md\"), null);\n+  assert.equal(HL.langOf(\"Makefile\"), null);\n+  assert.equal(HL.langOf(\"\"), null);\n+});\n+\n+test(\"typescript: keywords, strings, numbers, calls, types, comments\", () => {\n+  const k = kinds(tok(\"export async function load(id: string): Promise<User> { return fetch('/x', 42); } // done\", \"js\"));\n+  assert.equal(k[\"export\"], \"k\");\n+  assert.equal(k[\"async\"], \"k\");\n+  assert.equal(k[\"function\"], \"k\");\n+  assert.equal(k[\"load\"], \"f\");\n+  assert.equal(k[\"Promise\"], \"t\");\n+  assert.equal(k[\"User\"], \"t\");\n+  assert.equal(k[\"'/x'\"], \"s\");\n+  assert.equal(k[\"42\"], \"n\");\n+  assert.equal(k[\"fetch\"], \"f\");\n+  assert.equal(k[\"// done\"], \"c\");\n+});\n+\n+test(\"comment markers inside strings are not comments\", () => {\n+  const k = kinds(tok('const u = \"http://example.com/*x*/\"; // real', \"js\"));\n+  assert.equal(k['\"http://example.com/*x*/\"'], \"s\");\n+  assert.equal(k[\"// real\"], \"c\");\n+});\n+\n+test(\"block comments and template literals carry across lines\", () => {\n+  const st = HL.createState();\n+  assert.equal(tok(\"/* start\", \"js\", st)[0][0], \"c\");\n+  assert.equal(tok(\"still comment\", \"js\", st)[0][0], \"c\");\n+  const end = tok(\"end */ const x = 1;\", \"js\", st);\n+  assert.deepEqual(end[0], [\"c\", \"end */\"]);\n+  assert.equal(kinds(end)[\"const\"], \"k\");\n+\n+  const st2 = HL.createState();\n+  tok(\"const s = `line one\", \"js\", st2);\n+  assert.equal(tok(\"line two ${x}\", \"js\", st2)[0][0], \"s\");\n+  const closed = tok(\"done` + 1\", \"js\", st2);\n+  assert.equal(closed[0][0], \"s\");\n+  assert.equal(kinds(closed)[\"1\"], \"n\");\n+});\n+\n+test(\"php: variables, # comments but not #[attributes], tags\", () => {\n+  const k = kinds(tok(\"<?php public function save(User $user): void { # note\", \"php\"));\n+  assert.equal(k[\"<?php\"], \"k\");\n+  assert.equal(k[\"public\"], \"k\");\n+  assert.equal(k[\"save\"], \"f\");\n+  assert.equal(k[\"User\"], \"t\");\n+  assert.equal(k[\"$user\"], \"v\");\n+  assert.equal(k[\"# note\"], \"c\");\n+  const attr = tok(\"#[Route('/x')]\", \"php\");\n+  assert.notEqual(attr[0][0], \"c\");\n+});\n+\n+test(\"python: triple-quoted strings span lines\", () => {\n+  const st = HL.createState();\n+  assert.equal(tok('\"\"\"docstring', \"py\", st)[0][0], \"s\");\n+  assert.equal(tok(\"more text\", \"py\", st)[0][0], \"s\");\n+  const end = tok('end\"\"\" + 1', \"py\", st);\n+  assert.equal(end[0][0], \"s\");\n+  assert.equal(kinds(tok(\"def f(self): # c\", \"py\"))[\"def\"], \"k\");\n+});\n+\n+test(\"json: keys are attributes, values strings/numbers/literals\", () => {\n+  const k = kinds(tok('  \"name\": \"codematrix\", \"n\": 3, \"ok\": true', \"json\"));\n+  assert.equal(k['\"name\"'], \"a\");\n+  assert.equal(k['\"codematrix\"'], \"s\");\n+  assert.equal(k[\"3\"], \"n\");\n+  assert.equal(k[\"true\"], \"k\");\n+});\n+\n+test(\"markup: tags, attributes, strings, comments, interpolation\", () => {\n+  const st = HL.createState();\n+  const k = kinds(tok('<div class=\"a\" *ngIf=\"ok\">{{ name }}</div> <!-- c -->', \"markup\", st));\n+  assert.equal(k[\"<div\"], \"k\");\n+  assert.equal(k[\"class\"], \"a\");\n+  assert.equal(k['\"a\"'], \"s\");\n+  assert.equal(k[\"*ngIf\"], \"a\");\n+  assert.equal(k[\"{{ name }}\"], \"v\");\n+  assert.equal(k[\"</div\"], \"k\");\n+  assert.equal(k[\"<!-- c -->\"], \"c\");\n+  const st2 = HL.createState();\n+  assert.equal(tok(\"<!-- open\", \"markup\", st2)[0][0], \"c\");\n+  assert.equal(tok(\"closes -->\", \"markup\", st2)[0][0], \"c\");\n+  assert.equal(st2.comment, false);\n+});\n+\n+test(\"css: properties, colours, at-rules, variables\", () => {\n+  const k = kinds(tok(\"  color: #fff; margin: 0 12px; --accent: red;\", \"css\"));\n+  assert.equal(k[\"color\"], \"a\");\n+  assert.equal(k[\"#fff\"], \"n\");\n+  assert.equal(k[\"12px\"], \"n\");\n+  assert.equal(k[\"--accent\"], \"v\");\n+  assert.equal(kinds(tok(\"@media (max-width: 720px) {\", \"css\"))[\"@media\"], \"k\");\n+});\n+\n+test(\"unknown language and very long lines stay plain\", () => {\n+  assert.deepEqual(tok(\"anything at all\", \"nope\"), [[\"\", \"anything at all\"]]);\n+  const long = \"const a = 1; \".repeat(400);\n+  assert.deepEqual(tok(long, \"js\"), [[\"\", long]]);\n+});\n+\n+test(\"highlighting never changes the text: every tracked source file round-trips line by line\", () => {\n+  const files = [];\n+  const walk = (dir) => {\n+    for (const e of fs.readdirSync(dir, { withFileTypes: true })) {\n+      if (e.name === \".git\" || e.name === \"node_modules\" || e.name === \"dist\") continue;\n+      const p = path.join(dir, e.name);\n+      if (e.isDirectory()) walk(p); else if (HL.langOf(p)) files.push(p);\n+    }\n+  };\n+  walk(root);\n+  assert.ok(files.length >= 8, \"found sample files\");\n+  let lines = 0;\n+  for (const f of files) {\n+    const lang = HL.langOf(f);\n+    const text = fs.readFileSync(f, \"utf8\").split(/\\r?\\n/);\n+    const toks = HL.highlight(text, lang);\n+    text.forEach((l, i) => { assert.equal(join(toks[i]), l, `${path.relative(root, f)}:${i + 1}`); lines++; });\n+  }\n+  assert.ok(lines > 500);\n+});\n+\n+test(\"viewer.html has the placeholders the build fills\", () => {\n+  const html = fs.readFileSync(path.join(root, \"viewer\", \"viewer.html\"), \"utf8\");\n+  for (const p of [\"/*__CSS__*/\", \"/*__HL__*/\", \"/*__JS__*/\", \"/*__MODEL__*/null\"]) assert.ok(html.includes(p), p);\n+});",
+          "omitted": 0
+        },
+        {
+          "path": "viewer/highlight.cjs",
+          "status": "A",
+          "add": 229,
+          "del": 0,
+          "diff": "@@ -0,0 +1,229 @@\n+/**\n+ * A small, dependency-free syntax highlighter for the viewer. It is approximate on purpose (no regex\n+ * literals, heredocs or nested template expressions): its failure mode is a wrong colour, never wrong\n+ * text. Every function returns tokens whose texts concatenate back to the exact input line.\n+ *\n+ * Token types: k keyword, s string, c comment, n number, f function/method name, t type/constant,\n+ * v variable, a attribute/key, \"\" plain.\n+ *\n+ * Works in the browser (window.CodematrixHighlight) and in node (require), so it can be unit tested.\n+ */\n+(function (root, factory) {\n+  const api = factory();\n+  if (typeof module === \"object\" && module.exports) module.exports = api;\n+  else root.CodematrixHighlight = api;\n+})(typeof self !== \"undefined\" ? self : this, function () {\n+  \"use strict\";\n+\n+  const words = (s) => new Set(s.split(/\\s+/).filter(Boolean));\n+  const MAX_LINE = 2000; // longer lines (minified code) are left plain\n+\n+  const JS_KW = words(`break case catch class const continue debugger default delete do else enum export extends finally for from\n+    function if implements import in instanceof interface let new of return static super switch this throw try typeof var void while\n+    with yield async await type namespace readonly private public protected abstract as null undefined true false declare get set\n+    keyof infer is satisfies override module require`);\n+  const PHP_KW = words(`abstract and array as break callable case catch class clone const continue declare default do echo else\n+    elseif empty enddeclare endfor endforeach endif endswitch endwhile enum extends final finally fn for foreach function global if\n+    implements include include_once instanceof insteadof interface isset list match namespace new null or print private protected\n+    public readonly require require_once return static switch throw trait try unset use var while xor yield true false self parent\n+    int string bool float mixed void iterable object never`);\n+  const PY_KW = words(`False None True and as assert async await break class continue def del elif else except finally for from\n+    global if import in is lambda nonlocal not or pass raise return try while with yield self cls match case`);\n+  const CLIKE_KW = words(`abstract as async await base bool break byte case catch char class const continue decimal default defer\n+    delegate do double else enum event explicit extends extern false final finally fixed float fn for foreach func go goto if impl\n+    implements import in instanceof int interface internal is let lock long loop match mod mut namespace new null object operator\n+    out override package private protected pub public readonly ref return sealed select short signed sizeof static string struct\n+    super switch synchronized this throw throws trait true try type typeof uint unsafe unsigned use using val var virtual void\n+    volatile when where while yield`);\n+  const DATA_KW = words(\"true false null yes no on off True False None\");\n+\n+  const LANGS = {\n+    js: { kw: JS_KW, line: [\"//\"], block: [\"/*\", \"*/\"], quotes: [\"'\", '\"', \"`\"], multi: [\"`\"] },\n+    php: { kw: PHP_KW, line: [\"//\", \"#\"], block: [\"/*\", \"*/\"], quotes: [\"'\", '\"', \"`\"], multi: [], dollar: true, phpTags: true },\n+    py: { kw: PY_KW, line: [\"#\"], block: null, quotes: [\"'\", '\"'], multi: ['\"\"\"', \"'''\"] },\n+    clike: { kw: CLIKE_KW, line: [\"//\"], block: [\"/*\", \"*/\"], quotes: [\"'\", '\"', \"`\"], multi: [] },\n+    json: { kw: DATA_KW, line: [], block: null, quotes: ['\"'], multi: [], keyColon: true },\n+    hash: { kw: DATA_KW, line: [\"#\"], block: null, quotes: [\"'\", '\"'], multi: [], keyColon: true },\n+    css: { kw: new Set(), line: [], block: [\"/*\", \"*/\"], quotes: [\"'\", '\"'], multi: [], css: true },\n+    markup: { markup: true },\n+  };\n+\n+  const EXT = {\n+    ts: \"js\", tsx: \"js\", js: \"js\", jsx: \"js\", mjs: \"js\", cjs: \"js\",\n+    php: \"php\", phtml: \"php\",\n+    py: \"py\",\n+    java: \"clike\", kt: \"clike\", kts: \"clike\", cs: \"clike\", go: \"clike\", rs: \"clike\", c: \"clike\", h: \"clike\", cpp: \"clike\", hpp: \"clike\", swift: \"clike\", scala: \"clike\", dart: \"clike\",\n+    json: \"json\", jsonc: \"json\",\n+    css: \"css\", scss: \"css\", less: \"css\",\n+    html: \"markup\", htm: \"markup\", xml: \"markup\", twig: \"markup\", vue: \"markup\", svg: \"markup\", xhtml: \"markup\",\n+    yml: \"hash\", yaml: \"hash\", sh: \"hash\", bash: \"hash\", ini: \"hash\", toml: \"hash\", env: \"hash\", conf: \"hash\",\n+  };\n+\n+  function langOf(path) {\n+    const m = /\\.([A-Za-z0-9]+)$/.exec(path || \"\");\n+    return m && EXT[m[1].toLowerCase()] ? EXT[m[1].toLowerCase()] : null;\n+  }\n+\n+  const createState = () => ({ block: false, multi: null, tag: false, comment: false });\n+  const cloneState = (st) => ({ ...st });\n+\n+  const ID_START = /[A-Za-z_$¡-￿]/;\n+  const ID = /[A-Za-z_$¡-￿][\\w$¡-￿]*/y;\n+  const NUM = /(?:0[xX][\\da-fA-F_]+|\\d[\\d_]*(?:\\.\\d+)?(?:[eE][+-]?\\d+)?)[A-Za-z%]*/y;\n+  const HEX_COLOR = /#[\\da-fA-F]{3,8}\\b/y;\n+\n+  function make(out) {\n+    let plain = \"\";\n+    return {\n+      plain(t) { plain += t; },\n+      push(type, t) {\n+        if (!t) return;\n+        if (plain) { out.push([\"\", plain]); plain = \"\"; }\n+        const last = out[out.length - 1];\n+        if (last && last[0] === type) last[1] += t; else out.push([type, t]);\n+      },\n+      end() { if (plain) { out.push([\"\", plain]); plain = \"\"; } },\n+    };\n+  }\n+\n+  /** Index just after the closing delimiter `d` (honouring backslash escapes) searching from `i`, or -1. */\n+  function findClose(line, i, d) {\n+    for (let j = i; j < line.length; j++) {\n+      if (line[j] === \"\\\\\") { j++; continue; }\n+      if (line.startsWith(d, j)) return j + d.length;\n+    }\n+    return -1;\n+  }\n+\n+  function nextNonSpace(line, i) {\n+    while (i < line.length && (line[i] === \" \" || line[i] === \"\\t\")) i++;\n+    return line[i];\n+  }\n+\n+  function tokenizeMarkup(line, st, out) {\n+    const o = make(out);\n+    let i = 0;\n+    while (i < line.length) {\n+      if (st.comment) {\n+        const e = line.indexOf(\"-->\", i);\n+        if (e < 0) { o.push(\"c\", line.slice(i)); i = line.length; } else { o.push(\"c\", line.slice(i, e + 3)); i = e + 3; st.comment = false; }\n+        continue;\n+      }\n+      if (!st.tag) {\n+        if (line.startsWith(\"<\" + \"!--\", i)) {\n+          const e = line.indexOf(\"-->\", i + 4);\n+          if (e >= 0) { o.push(\"c\", line.slice(i, e + 3)); i = e + 3; }\n+          else { o.push(\"c\", line.slice(i)); i = line.length; st.comment = true; }\n+          continue;\n+        }\n+        const m = /^<\\/?[A-Za-z][\\w:.-]*/.exec(line.slice(i));\n+        if (m) { o.push(\"k\", m[0]); i += m[0].length; st.tag = true; continue; }\n+        const mu = /^(\\{\\{[^}]*\\}\\}|\\{%[^%]*%\\}|\\{#[^#]*#\\})/.exec(line.slice(i));\n+        if (mu) { o.push(\"v\", mu[0]); i += mu[0].length; continue; }\n+        o.plain(line[i]); i++;\n+        continue;\n+      }\n+      const ch = line[i];\n+      if (ch === \">\" || (ch === \"/\" && line[i + 1] === \">\")) { o.plain(ch === \">\" ? \">\" : \"/>\"); i += ch === \">\" ? 1 : 2; st.tag = false; continue; }\n+      if (ch === '\"' || ch === \"'\") {\n+        const e = line.indexOf(ch, i + 1);\n+        const end = e < 0 ? line.length : e + 1;\n+        o.push(\"s\", line.slice(i, end)); i = end; continue;\n+      }\n+      const a = /^[^\\s=>/\"']+/.exec(line.slice(i));\n+      if (a) { o.push(\"a\", a[0]); i += a[0].length; continue; }\n+      o.plain(ch); i++;\n+    }\n+    o.end();\n+  }\n+\n+  /** Tokenise one line with the spec for `lang`, updating `st` (multi-line comment/string state). */\n+  function tokenizeLine(line, lang, st) {\n+    const out = [];\n+    const spec = LANGS[lang];\n+    if (!spec || line.length > MAX_LINE) { if (line) out.push([\"\", line]); return out; }\n+    if (spec.markup) { tokenizeMarkup(line, st, out); return out; }\n+\n+    const o = make(out);\n+    let i = 0;\n+    const L = line.length;\n+    while (i < L) {\n+      // continuation of a multi-line comment or string\n+      if (st.block) {\n+        const e = line.indexOf(spec.block[1], i);\n+        if (e < 0) { o.push(\"c\", line.slice(i)); i = L; } else { o.push(\"c\", line.slice(i, e + spec.block[1].length)); i = e + spec.block[1].length; st.block = false; }\n+        continue;\n+      }\n+      if (st.multi) {\n+        const e = findClose(line, i, st.multi);\n+        if (e < 0) { o.push(\"s\", line.slice(i)); i = L; } else { o.push(\"s\", line.slice(i, e)); i = e; st.multi = null; }\n+        continue;\n+      }\n+\n+      if (spec.block && line.startsWith(spec.block[0], i)) {\n+        const e = line.indexOf(spec.block[1], i + spec.block[0].length);\n+        if (e < 0) { o.push(\"c\", line.slice(i)); i = L; st.block = true; } else { o.push(\"c\", line.slice(i, e + spec.block[1].length)); i = e + spec.block[1].length; }\n+        continue;\n+      }\n+      const lc = spec.line.find((p) => line.startsWith(p, i) && !(p === \"#\" && spec.phpTags && line[i + 1] === \"[\") && !(p === \"#\" && spec.css));\n+      if (lc) { o.push(\"c\", line.slice(i)); i = L; continue; }\n+\n+      if (spec.phpTags && (line.startsWith(\"<?php\", i) || line.startsWith(\"<?=\", i) || line.startsWith(\"?>\", i))) {\n+        const t = line.startsWith(\"<?php\", i) ? \"<?php\" : line.startsWith(\"<?=\", i) ? \"<?=\" : \"?>\";\n+        o.push(\"k\", t); i += t.length; continue;\n+      }\n+\n+      const ch = line[i];\n+      const multi = spec.multi.find((d) => line.startsWith(d, i));\n+      if (multi) {\n+        const e = findClose(line, i + multi.length, multi);\n+        if (e < 0) { o.push(\"s\", line.slice(i)); i = L; st.multi = multi; } else { o.push(\"s\", line.slice(i, e)); i = e; }\n+        continue;\n+      }\n+      if (spec.quotes.includes(ch)) {\n+        const e = findClose(line, i + 1, ch);\n+        if (e < 0) { o.push(\"s\", line.slice(i)); i = L; if (spec.multi.includes(ch)) st.multi = ch; continue; }\n+        const key = spec.keyColon && nextNonSpace(line, e) === \":\";\n+        o.push(key ? \"a\" : \"s\", line.slice(i, e)); i = e;\n+        continue;\n+      }\n+\n+      if (spec.css && ch === \"#\") { HEX_COLOR.lastIndex = i; const m = HEX_COLOR.exec(line); if (m) { o.push(\"n\", m[0]); i += m[0].length; continue; } }\n+      if (spec.css && ch === \"@\") { ID.lastIndex = i + 1; const m = ID.exec(line); if (m) { o.push(\"k\", \"@\" + m[0]); i += 1 + m[0].length; continue; } }\n+      if (spec.css && ch === \"-\" && line[i + 1] === \"-\") { const m = /^--[\\w-]+/.exec(line.slice(i)); if (m) { o.push(\"v\", m[0]); i += m[0].length; continue; } }\n+\n+      if (/\\d/.test(ch)) { NUM.lastIndex = i; const m = NUM.exec(line); if (m) { o.push(\"n\", m[0]); i += m[0].length; continue; } }\n+\n+      if (spec.dollar && ch === \"$\" && ID_START.test(line[i + 1] || \"\")) {\n+        ID.lastIndex = i + 1; const m = ID.exec(line);\n+        if (m) { o.push(\"v\", \"$\" + m[0]); i += 1 + m[0].length; continue; }\n+      }\n+      if (ID_START.test(ch)) {\n+        ID.lastIndex = i; const m = ID.exec(line);\n+        const w = m[0];\n+        const after = nextNonSpace(line, i + w.length);\n+        let type = \"\";\n+        if (spec.css) type = after === \":\" && !line.slice(i + w.length).startsWith(\"::\") ? \"a\" : /^[A-Z]/.test(w) ? \"t\" : \"\";\n+        else if (spec.kw.has(w)) type = \"k\";\n+        else if (spec.keyColon && after === \":\") type = \"a\";\n+        else if (after === \"(\") type = \"f\";\n+        else if (/^[A-Z][A-Za-z0-9_]*$/.test(w) && w.length > 1) type = \"t\";\n+        if (type) o.push(type, w); else o.plain(w);\n+        i += w.length;\n+        continue;\n+      }\n+      o.plain(ch);\n+      i++;\n+    }\n+    o.end();\n+    return out;\n+  }\n+\n+  /** Tokenise many lines (state carried across them). Returns one token array per line. */\n+  function highlight(lines, lang) {\n+    const st = createState();\n+    return lines.map((l) => tokenizeLine(l, lang, st));\n+  }\n+\n+  return { langOf, createState, cloneState, tokenizeLine, highlight, LANGS: Object.keys(LANGS) };\n+});",
+          "omitted": 0
+        },
+        {
+          "path": "viewer/viewer.css",
+          "status": "M",
+          "add": 11,
+          "del": 0,
+          "diff": "@@ -5,6 +5,7 @@\n   --q: #7a4cd8; --risk: #d64545; --ok: #1f9d55; --warn: #c98a00;\n   --shadow: 0 1px 2px rgba(20, 30, 50, .08), 0 4px 14px rgba(20, 30, 50, .06);\n   --detail-w: 380px;\n+  --tk-k: #cf222e; --tk-s: #0a3069; --tk-c: #5b6572; --tk-n: #0550ae; --tk-f: #8250df; --tk-t: #953800; --tk-v: #0550ae; --tk-a: #116329;\n   --font: system-ui, -apple-system, \"Segoe UI\", Roboto, sans-serif;\n   --mono: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;\n }\n@@ -15,6 +16,7 @@\n     --new: #3fb97a; --modified: #e0a526; --deleted: #f06a6a; --untouched: #8793a3; --unbuilt: #8793a3;\n     --q: #a98bff; --risk: #f06a6a; --ok: #3fb97a; --warn: #e0a526;\n     --shadow: 0 1px 2px rgba(0, 0, 0, .4), 0 4px 14px rgba(0, 0, 0, .3);\n+    --tk-k: #ff7b72; --tk-s: #a5d6ff; --tk-c: #8b949e; --tk-n: #79c0ff; --tk-f: #d2a8ff; --tk-t: #ffa657; --tk-v: #79c0ff; --tk-a: #7ee787;\n   }\n }\n :root[data-theme=\"dark\"] {\n@@ -23,6 +25,7 @@\n   --new: #3fb97a; --modified: #e0a526; --deleted: #f06a6a; --untouched: #8793a3; --unbuilt: #8793a3;\n   --q: #a98bff; --risk: #f06a6a; --ok: #3fb97a; --warn: #e0a526;\n   --shadow: 0 1px 2px rgba(0, 0, 0, .4), 0 4px 14px rgba(0, 0, 0, .3);\n+  --tk-k: #ff7b72; --tk-s: #a5d6ff; --tk-c: #8b949e; --tk-n: #79c0ff; --tk-f: #d2a8ff; --tk-t: #ffa657; --tk-v: #79c0ff; --tk-a: #7ee787;\n }\n \n * { box-sizing: border-box; }\n@@ -203,6 +206,14 @@ body.dragging iframe { pointer-events: none; }\n .cl .mark { width: 6px; flex: none; margin-right: 8px; padding: 0; border: 0; background: transparent; }\n .cl .mark.feat { background: var(--accent); cursor: pointer; }\n .cl .tx { white-space: pre; padding-right: 12px; }\n+.tk-k { color: var(--tk-k); }\n+.tk-s { color: var(--tk-s); }\n+.tk-c { color: var(--tk-c); font-style: italic; }\n+.tk-n { color: var(--tk-n); }\n+.tk-f { color: var(--tk-f); }\n+.tk-t { color: var(--tk-t); }\n+.tk-v { color: var(--tk-v); }\n+.tk-a { color: var(--tk-a); }\n .legend-mark { display: inline-block; width: 6px; height: 12px; background: var(--accent); vertical-align: -2px; border-radius: 1px; }\n \n details.hist { border-bottom: 1px dashed var(--line); padding: 4px 0; }",
+          "omitted": 0
+        },
+        {
+          "path": "viewer/viewer.html",
+          "status": "M",
+          "add": 3,
+          "del": 0,
+          "diff": "@@ -51,6 +51,9 @@\n const MODEL = /*__MODEL__*/null;\n </script>\n <script>\n+/*__HL__*/\n+</script>\n+<script>\n /*__JS__*/\n </script>\n </body>",
+          "omitted": 0
+        },
+        {
+          "path": "viewer/viewer.js",
+          "status": "M",
+          "add": 25,
+          "del": 5,
+          "diff": "@@ -2,6 +2,7 @@\n \"use strict\";\n const M = MODEL;\n const NS = \"http://www.w3.org/2000/svg\";\n+const HL = window.CodematrixHighlight || null; // syntax highlighter (viewer/highlight.cjs); the page works without it\n \n // ───────────────────────── helpers ─────────────────────────\n const $ = (s) => document.querySelector(s);\n@@ -573,12 +574,29 @@ function detailComponent(c) {\n // ───────────────────────── diffs, code, commits ─────────────────────────\n const localTag = (pushed) => (pushed === false ? h(\"span\", { class: \"tag warn\", title: \"Not reachable from any remote-tracking branch\", text: \"local only\" }) : null);\n \n-function diffView(text, omitted) {\n+/** Token arrays -> span nodes (plain text stays a text node). */\n+const spans = (tokens) => tokens.map(([t, s]) => (t ? h(\"span\", { class: `tk-${t}`, text: s }) : s));\n+\n+/**\n+ * Unified diff text, coloured by line kind. With a path of a known language the code part of each line is\n+ * also syntax highlighted; old and new side keep separate tokenizer state so a removed line cannot\n+ * leave the added lines inside a comment.\n+ */\n+function diffView(text, omitted, path) {\n   if (!text) return h(\"div\", { class: \"note\", text: \"No diff available.\" });\n   const box = h(\"div\", { class: \"diff\", role: \"region\", \"aria-label\": \"diff\" });\n+  const lang = HL && path ? HL.langOf(path) : null;\n+  let stOld = lang ? HL.createState() : null, stNew = lang ? HL.createState() : null;\n   for (const line of text.split(\"\\n\")) {\n     const kind = line.startsWith(\"@@\") ? \"hunk\" : line.startsWith(\"+\") ? \"add\" : line.startsWith(\"-\") ? \"del\" : \"ctx\";\n-    box.append(h(\"div\", { class: `dl ${kind}`, text: line || \" \" }));\n+    if (kind === \"hunk\") { if (lang) { stOld = HL.createState(); stNew = HL.createState(); } box.append(h(\"div\", { class: \"dl hunk\", text: line })); continue; }\n+    if (!lang || line.startsWith(\"\\\\\")) { box.append(h(\"div\", { class: `dl ${kind}`, text: line || \" \" })); continue; }\n+    const code = line.slice(1);\n+    let toks;\n+    if (kind === \"add\") toks = HL.tokenizeLine(code, lang, stNew);\n+    else if (kind === \"del\") toks = HL.tokenizeLine(code, lang, stOld);\n+    else { toks = HL.tokenizeLine(code, lang, stNew); HL.tokenizeLine(code, lang, stOld); }\n+    box.append(h(\"div\", { class: `dl ${kind}` }, line.slice(0, 1) || \" \", ...spans(toks)));\n   }\n   if (omitted) box.append(h(\"div\", { class: \"dl more\", text: `… ${omitted} more line(s) not embedded (raise maxDiffLinesPerFile / maxHistoryDiffLines in config.json)` }));\n   return box;\n@@ -589,13 +607,15 @@ function codeView(c) {\n   if (!src) return [h(\"div\", { class: \"note\", text: c.path ? \"No source embedded — run \\\"codematrix refresh\\\".\" : \"No code yet — this is a planned component.\" })];\n   const blame = src.blame || [];\n   const wrap = h(\"div\", { class: \"code\", role: \"region\", \"aria-label\": \"source\" });\n+  const lang = HL ? HL.langOf(c.path) : null;\n+  const toks = lang ? HL.highlight(src.lines, lang) : null;\n   src.lines.forEach((text, i) => {\n     const sh = blame.length ? src.shas[blame[i]] : null;\n     const feat = !!(sh && sh.inFeature);\n     const mark = feat\n       ? h(\"button\", { class: \"mark feat\", title: `${sh.short} ${sh.subject}\\n${fmtDate(sh.date)} · ${sh.author}`, \"aria-label\": `Changed by ${sh.short}: ${sh.subject}`, onclick: () => select(\"commit\", sh.sha, { comp: c.id }) })\n       : h(\"span\", { class: \"mark\", title: sh ? `${sh.short} ${sh.subject}\\n${fmtDate(sh.date)} · ${sh.author}` : \"\" });\n-    wrap.append(h(\"div\", { class: `cl${feat ? \" feat\" : \"\"}` }, h(\"span\", { class: \"ln\", text: String(src.start + i) }), mark, h(\"span\", { class: \"tx\", text: text || \" \" })));\n+    wrap.append(h(\"div\", { class: `cl${feat ? \" feat\" : \"\"}` }, h(\"span\", { class: \"ln\", text: String(src.start + i) }), mark, h(\"span\", { class: \"tx\" }, ...(toks && toks[i].length ? spans(toks[i]) : [text || \" \"]))));\n   });\n \n   const counts = new Map();\n@@ -624,7 +644,7 @@ function historyView(c) {\n       h(\"summary\", {}, h(\"span\", { class: \"sha\", text: k.short }), \" \", k.subject, \" \", k.inFeature ? h(\"span\", { class: \"tag ok\", text: \"this feature\" }) : null, \" \", localTag(k.pushed)),\n       h(\"div\", { class: \"note\", text: `${fmtDate(k.date)} · ${k.author}${note ? ` · ${note}` : \"\"}` }),\n       commitsBySha.has(k.sha) ? h(\"button\", { class: \"link\", onclick: () => select(\"commit\", k.sha, { comp: c.id }) }, \"open the whole commit\") : null,\n-      diffView(k.diff, k.diffOmitted));\n+      diffView(k.diff, k.diffOmitted, c.path));\n   });\n   const more = c.derived.historyTotal > hist.length ? h(\"div\", { class: \"note\", text: `…and ${c.derived.historyTotal - hist.length} older commit(s) not embedded` }) : null;\n   return [h(\"div\", { class: \"note\", text: `Newest first; ${scope}.` }), ...items, more];\n@@ -637,7 +657,7 @@ function detailCommit(sha) {\n   const touched = M.components.filter((c) => (c.derived.featureCommits || []).includes(sha)).map((c) => c.id);\n   const files = (k.patch || []).map((f) => h(\"details\", { class: \"hist\", open: (k.patch || []).length <= 3 },\n     h(\"summary\", {}, h(\"span\", { class: `tag ${f.status === \"A\" ? \"ok\" : f.status === \"D\" ? \"bad\" : \"\"}`, text: f.status }), \" \", h(\"span\", { class: \"mono\", text: f.path }), \" \", h(\"span\", { class: \"note\", text: `+${f.add} −${f.del}` })),\n-    f.ignored ? h(\"div\", { class: \"note\", text: \"Diff left out: path matches the ignore list in config.json.\" }) : diffView(f.diff, f.omitted),\n+    f.ignored ? h(\"div\", { class: \"note\", text: \"Diff left out: path matches the ignore list in config.json.\" }) : diffView(f.diff, f.omitted, f.path),\n     chipsRow(M.components.filter((c) => c.path === f.path).map((c) => c.id))));\n   return [\n     h(\"h2\", { text: k.subject }),",
+          "omitted": 0
+        }
+      ]
+    },
+    {
+      "sha": "f64a99a060dc5c3217c8e146dd0bea0ed102388a",
+      "short": "f64a99a",
+      "date": "2026-12-10T15:55:37+01:00",
+      "author": "Michał Patkaniowski",
+      "subject": "docs: README and roadmap for the resizable panel and syntax highlighting",
+      "files": [
+        {
+          "status": "M",
+          "path": "README.md",
+          "add": 6,
+          "del": 3
+        },
+        {
+          "status": "M",
+          "path": "ROADMAP.md",
+          "add": 8,
+          "del": 1
+        }
+      ],
+      "note": "README and roadmap for both",
+      "body": "",
+      "pushed": null,
+      "patch": [
+        {
+          "path": "README.md",
+          "status": "M",
+          "add": 6,
+          "del": 3,
+          "diff": "@@ -11,7 +11,7 @@ open offline.\n - **Open questions, risks, decisions and requirements** attached to the exact components they concern.\n - **Flows** you can step through, with the data crossing each hop.\n - **Drift**: the design (planned) compared with git (actual).\n-- **Code and diffs inside the page**: each component's source with the lines the feature wrote marked, every commit's diff, the history of a function scoped to that function. Works logged out, offline, and for commits that are not pushed yet.\n+- **Code and diffs inside the page**, syntax highlighted: each component's source with the lines the feature wrote marked, every commit's diff, the history of a function scoped to that function. Works logged out, offline, and for commits that are not pushed yet.\n \n It is language-agnostic (git + text files) and spec-tool-agnostic (references are locators into markdown: OpenSpec, Spec Kit, Kiro, plain docs).\n \n@@ -73,6 +73,10 @@ a blame line for every source line (lines last changed by a feature commit get a\n component (`git log -L` for a symbol, `git log --follow` for a file). Commits not reachable from any remote-tracking branch are labelled **local only**; with no remote\n configured, nothing is labelled because pushed state is unknown. Links to the hosting service remain as a secondary action.\n \n+The detail panel is resized by dragging the line between the graph and the panel (the width is remembered; double-click resets it; with the line focused, the arrow keys move it, Shift for bigger steps). **Wrap lines** removes sideways scrolling in code and diffs.\n+\n+Highlighting is done by a small built-in tokenizer (`viewer/highlight.cjs`, no dependencies) for JavaScript/TypeScript, PHP, Python, C-like languages (Java, C#, Go, Rust, C/C++, Kotlin, Swift...), JSON, CSS/SCSS, HTML/XML/Twig/Vue and YAML/shell. Other file types are shown plain. It is approximate (no regex literals, heredocs or nested template expressions): at worst a colour is wrong, the text never is.\n+\n Embedded text is capped, and a cut is always announced. Defaults can be changed in `config.json`:\n \n | Key | Default | Meaning |\n@@ -107,7 +111,7 @@ A repository extends it in `<dir>/vocabulary.json` (entries merge by id). Unknow\n ## Layout\n \n ```\n-bin/ lib/ viewer/       CLI, logic, HTML viewer sources\n+bin/ lib/ viewer/       CLI, logic, HTML viewer sources (viewer.js, viewer.css, highlight.cjs)\n schema/                 feature.schema.json, vocabulary.default.json\n skill/SKILL.md          instructions for an assistant: how to author and update feature.json\n openspec/               this project's own design documents (OpenSpec layout)\n@@ -122,7 +126,6 @@ openspec/               this project's own design documents (OpenSpec layout)\n - **Relationships are authored**, not extracted from code (yet). Drift is therefore about components, not edges.\n - **\"Has linked test\"** means a test is attached to a requirement in `feature.json`. codematrix does not run tests.\n - Uncommitted working-tree changes are not shown; only commits.\n-- No syntax highlighting yet.\n \n ## Tests",
+          "omitted": 0
+        },
+        {
+          "path": "ROADMAP.md",
+          "status": "M",
+          "add": 8,
+          "del": 1,
+          "ignored": true
         }
       ]
     }
@@ -1137,12 +1346,23 @@
     "diff-view": {
       "exists": true,
       "region": {
-        "start": 576,
-        "end": 585
+        "start": 585,
+        "end": 603
       },
       "symbolFound": true,
-      "lines": 783,
+      "lines": 864,
       "history": [
+        {
+          "sha": "2b529a2e3fa4bf9f2b1a50c610009125bb9c0015",
+          "short": "2b529a2",
+          "date": "2026-12-10T15:55:23+01:00",
+          "author": "Michał Patkaniowski",
+          "subject": "feat(viewer): dependency-free syntax highlighting for source and diffs (js/ts, php, python, c-like, json, css, html/twig, yaml/sh)",
+          "inFeature": true,
+          "pushed": null,
+          "diff": "@@ -576,10 +585,19 @@\n-function diffView(text, omitted) {\n+function diffView(text, omitted, path) {\n   if (!text) return h(\"div\", { class: \"note\", text: \"No diff available.\" });\n   const box = h(\"div\", { class: \"diff\", role: \"region\", \"aria-label\": \"diff\" });\n+  const lang = HL && path ? HL.langOf(path) : null;\n+  let stOld = lang ? HL.createState() : null, stNew = lang ? HL.createState() : null;\n   for (const line of text.split(\"\\n\")) {\n     const kind = line.startsWith(\"@@\") ? \"hunk\" : line.startsWith(\"+\") ? \"add\" : line.startsWith(\"-\") ? \"del\" : \"ctx\";\n-    box.append(h(\"div\", { class: `dl ${kind}`, text: line || \" \" }));\n+    if (kind === \"hunk\") { if (lang) { stOld = HL.createState(); stNew = HL.createState(); } box.append(h(\"div\", { class: \"dl hunk\", text: line })); continue; }\n+    if (!lang || line.startsWith(\"\\\\\")) { box.append(h(\"div\", { class: `dl ${kind}`, text: line || \" \" })); continue; }\n+    const code = line.slice(1);\n+    let toks;\n+    if (kind === \"add\") toks = HL.tokenizeLine(code, lang, stNew);\n+    else if (kind === \"del\") toks = HL.tokenizeLine(code, lang, stOld);\n+    else { toks = HL.tokenizeLine(code, lang, stNew); HL.tokenizeLine(code, lang, stOld); }\n+    box.append(h(\"div\", { class: `dl ${kind}` }, line.slice(0, 1) || \" \", ...spans(toks)));\n   }\n   if (omitted) box.append(h(\"div\", { class: \"dl more\", text: `… ${omitted} more line(s) not embedded (raise maxDiffLinesPerFile / maxHistoryDiffLines in config.json)` }));\n   return box;\n }",
+          "diffOmitted": 0
+        },
         {
           "sha": "a45cfae5de64c1fe41108e91d30aaacc06cc525b",
           "short": "a45cfae",
@@ -1156,18 +1376,27 @@
         }
       ],
       "source": {
-        "start": 576,
-        "end": 585,
-        "shown": 585,
-        "total": 10,
+        "start": 585,
+        "end": 603,
+        "shown": 603,
+        "total": 19,
         "truncated": false,
         "lines": [
-          "function diffView(text, omitted) {",
+          "function diffView(text, omitted, path) {",
           "  if (!text) return h(\"div\", { class: \"note\", text: \"No diff available.\" });",
           "  const box = h(\"div\", { class: \"diff\", role: \"region\", \"aria-label\": \"diff\" });",
+          "  const lang = HL && path ? HL.langOf(path) : null;",
+          "  let stOld = lang ? HL.createState() : null, stNew = lang ? HL.createState() : null;",
           "  for (const line of text.split(\"\\n\")) {",
           "    const kind = line.startsWith(\"@@\") ? \"hunk\" : line.startsWith(\"+\") ? \"add\" : line.startsWith(\"-\") ? \"del\" : \"ctx\";",
-          "    box.append(h(\"div\", { class: `dl ${kind}`, text: line || \" \" }));",
+          "    if (kind === \"hunk\") { if (lang) { stOld = HL.createState(); stNew = HL.createState(); } box.append(h(\"div\", { class: \"dl hunk\", text: line })); continue; }",
+          "    if (!lang || line.startsWith(\"\\\\\")) { box.append(h(\"div\", { class: `dl ${kind}`, text: line || \" \" })); continue; }",
+          "    const code = line.slice(1);",
+          "    let toks;",
+          "    if (kind === \"add\") toks = HL.tokenizeLine(code, lang, stNew);",
+          "    else if (kind === \"del\") toks = HL.tokenizeLine(code, lang, stOld);",
+          "    else { toks = HL.tokenizeLine(code, lang, stNew); HL.tokenizeLine(code, lang, stOld); }",
+          "    box.append(h(\"div\", { class: `dl ${kind}` }, line.slice(0, 1) || \" \", ...spans(toks)));",
           "  }",
           "  if (omitted) box.append(h(\"div\", { class: \"dl more\", text: `… ${omitted} more line(s) not embedded (raise maxDiffLinesPerFile / maxHistoryDiffLines in config.json)` }));",
           "  return box;",
@@ -1175,6 +1404,12 @@
         ],
         "blame": [
           0,
+          1,
+          1,
+          0,
+          0,
+          1,
+          1,
           0,
           0,
           0,
@@ -1183,9 +1418,21 @@
           0,
           0,
           0,
-          0
+          1,
+          1,
+          1,
+          1
         ],
         "shas": [
+          {
+            "sha": "2b529a2e3fa4bf9f2b1a50c610009125bb9c0015",
+            "short": "2b529a2",
+            "subject": "feat(viewer): dependency-free syntax highlighting for source and diffs (js/ts, php, python, c-like, json, css, html/twig, yaml/sh)",
+            "date": "2026-12-10T15:55:23+01:00",
+            "author": "Michał Patkaniowski",
+            "inFeature": true,
+            "pushed": null
+          },
           {
             "sha": "a45cfae5de64c1fe41108e91d30aaacc06cc525b",
             "short": "a45cfae",
@@ -1197,8 +1444,9 @@
           }
         ]
       },
-      "historyTotal": 1,
+      "historyTotal": 2,
       "featureCommits": [
+        "2b529a2e3fa4bf9f2b1a50c610009125bb9c0015",
         "a45cfae5de64c1fe41108e91d30aaacc06cc525b"
       ],
       "actual": "new"
@@ -1206,12 +1454,23 @@
     "detail-commit": {
       "exists": true,
       "region": {
-        "start": 633,
-        "end": 652
+        "start": 653,
+        "end": 672
       },
       "symbolFound": true,
-      "lines": 783,
+      "lines": 864,
       "history": [
+        {
+          "sha": "2b529a2e3fa4bf9f2b1a50c610009125bb9c0015",
+          "short": "2b529a2",
+          "date": "2026-12-10T15:55:23+01:00",
+          "author": "Michał Patkaniowski",
+          "subject": "feat(viewer): dependency-free syntax highlighting for source and diffs (js/ts, php, python, c-like, json, css, html/twig, yaml/sh)",
+          "inFeature": true,
+          "pushed": null,
+          "diff": "@@ -633,20 +653,20 @@\n function detailCommit(sha) {\n   const k = commitsBySha.get(sha);\n   if (!k) return [h(\"div\", { class: \"note\", text: \"Commit not embedded.\" })];\n   const url = links.commit ? fill(links.commit, { sha: k.sha }) : null;\n   const touched = M.components.filter((c) => (c.derived.featureCommits || []).includes(sha)).map((c) => c.id);\n   const files = (k.patch || []).map((f) => h(\"details\", { class: \"hist\", open: (k.patch || []).length <= 3 },\n     h(\"summary\", {}, h(\"span\", { class: `tag ${f.status === \"A\" ? \"ok\" : f.status === \"D\" ? \"bad\" : \"\"}`, text: f.status }), \" \", h(\"span\", { class: \"mono\", text: f.path }), \" \", h(\"span\", { class: \"note\", text: `+${f.add} −${f.del}` })),\n-    f.ignored ? h(\"div\", { class: \"note\", text: \"Diff left out: path matches the ignore list in config.json.\" }) : diffView(f.diff, f.omitted),\n+    f.ignored ? h(\"div\", { class: \"note\", text: \"Diff left out: path matches the ignore list in config.json.\" }) : diffView(f.diff, f.omitted, f.path),\n     chipsRow(M.components.filter((c) => c.path === f.path).map((c) => c.id))));\n   return [\n     h(\"h2\", { text: k.subject }),\n     h(\"div\", { class: \"chiprow\" }, h(\"span\", { class: \"tag\", text: k.short }), h(\"span\", { class: \"tag\", text: fmtDate(k.date) }), h(\"span\", { class: \"tag\", text: k.author }),\n       h(\"span\", { class: \"tag ok\", text: \"this feature\" }), localTag(k.pushed), k.pushed === true ? h(\"span\", { class: \"tag\", text: \"pushed\" }) : null),\n     url ? h(\"p\", { class: \"note\" }, h(\"a\", { href: url, target: \"_blank\", rel: \"noopener\", text: \"open on the hosting service\" })) : null,\n     k.note ? h(\"p\", { class: \"lede\", text: k.note }) : null,\n     k.body ? h(\"div\", { class: \"excerpt\", text: k.body }) : null,\n     h(\"h3\", { text: `Files (${(k.patch || []).length})` }), ...files,\n     h(\"h3\", { text: \"Components touched\" }), chipsRow(touched),\n   ];\n }",
+          "diffOmitted": 0
+        },
         {
           "sha": "a45cfae5de64c1fe41108e91d30aaacc06cc525b",
           "short": "a45cfae",
@@ -1225,9 +1484,9 @@
         }
       ],
       "source": {
-        "start": 633,
-        "end": 652,
-        "shown": 652,
+        "start": 653,
+        "end": 672,
+        "shown": 672,
         "total": 20,
         "truncated": false,
         "lines": [
@@ -1238,7 +1497,7 @@
           "  const touched = M.components.filter((c) => (c.derived.featureCommits || []).includes(sha)).map((c) => c.id);",
           "  const files = (k.patch || []).map((f) => h(\"details\", { class: \"hist\", open: (k.patch || []).length <= 3 },",
           "    h(\"summary\", {}, h(\"span\", { class: `tag ${f.status === \"A\" ? \"ok\" : f.status === \"D\" ? \"bad\" : \"\"}`, text: f.status }), \" \", h(\"span\", { class: \"mono\", text: f.path }), \" \", h(\"span\", { class: \"note\", text: `+${f.add} −${f.del}` })),",
-          "    f.ignored ? h(\"div\", { class: \"note\", text: \"Diff left out: path matches the ignore list in config.json.\" }) : diffView(f.diff, f.omitted),",
+          "    f.ignored ? h(\"div\", { class: \"note\", text: \"Diff left out: path matches the ignore list in config.json.\" }) : diffView(f.diff, f.omitted, f.path),",
           "    chipsRow(M.components.filter((c) => c.path === f.path).map((c) => c.id))));",
           "  return [",
           "    h(\"h2\", { text: k.subject }),",
@@ -1260,7 +1519,7 @@
           0,
           0,
           0,
-          0,
+          1,
           0,
           0,
           0,
@@ -1283,11 +1542,21 @@
             "author": "Michał Patkaniowski",
             "inFeature": true,
             "pushed": null
+          },
+          {
+            "sha": "2b529a2e3fa4bf9f2b1a50c610009125bb9c0015",
+            "short": "2b529a2",
+            "subject": "feat(viewer): dependency-free syntax highlighting for source and diffs (js/ts, php, python, c-like, json, css, html/twig, yaml/sh)",
+            "date": "2026-12-10T15:55:23+01:00",
+            "author": "Michał Patkaniowski",
+            "inFeature": true,
+            "pushed": null
           }
         ]
       },
-      "historyTotal": 1,
+      "historyTotal": 2,
       "featureCommits": [
+        "2b529a2e3fa4bf9f2b1a50c610009125bb9c0015",
         "a45cfae5de64c1fe41108e91d30aaacc06cc525b"
       ],
       "actual": "new"
@@ -1295,11 +1564,11 @@
     "tab-commits": {
       "exists": true,
       "region": {
-        "start": 655,
-        "end": 661
+        "start": 675,
+        "end": 681
       },
       "symbolFound": true,
-      "lines": 783,
+      "lines": 864,
       "history": [
         {
           "sha": "a45cfae5de64c1fe41108e91d30aaacc06cc525b",
@@ -1314,9 +1583,9 @@
         }
       ],
       "source": {
-        "start": 655,
-        "end": 661,
-        "shown": 661,
+        "start": 675,
+        "end": 681,
+        "shown": 681,
         "total": 7,
         "truncated": false,
         "lines": [
@@ -1358,12 +1627,23 @@
     "code-view": {
       "exists": true,
       "region": {
-        "start": 587,
-        "end": 615
+        "start": 605,
+        "end": 635
       },
       "symbolFound": true,
-      "lines": 783,
+      "lines": 864,
       "history": [
+        {
+          "sha": "2b529a2e3fa4bf9f2b1a50c610009125bb9c0015",
+          "short": "2b529a2",
+          "date": "2026-12-10T15:55:23+01:00",
+          "author": "Michał Patkaniowski",
+          "subject": "feat(viewer): dependency-free syntax highlighting for source and diffs (js/ts, php, python, c-like, json, css, html/twig, yaml/sh)",
+          "inFeature": true,
+          "pushed": null,
+          "diff": "@@ -587,29 +605,31 @@\n function codeView(c) {\n   const src = c.derived.source;\n   if (!src) return [h(\"div\", { class: \"note\", text: c.path ? \"No source embedded — run \\\"codematrix refresh\\\".\" : \"No code yet — this is a planned component.\" })];\n   const blame = src.blame || [];\n   const wrap = h(\"div\", { class: \"code\", role: \"region\", \"aria-label\": \"source\" });\n+  const lang = HL ? HL.langOf(c.path) : null;\n+  const toks = lang ? HL.highlight(src.lines, lang) : null;\n   src.lines.forEach((text, i) => {\n     const sh = blame.length ? src.shas[blame[i]] : null;\n     const feat = !!(sh && sh.inFeature);\n     const mark = feat\n       ? h(\"button\", { class: \"mark feat\", title: `${sh.short} ${sh.subject}\\n${fmtDate(sh.date)} · ${sh.author}`, \"aria-label\": `Changed by ${sh.short}: ${sh.subject}`, onclick: () => select(\"commit\", sh.sha, { comp: c.id }) })\n       : h(\"span\", { class: \"mark\", title: sh ? `${sh.short} ${sh.subject}\\n${fmtDate(sh.date)} · ${sh.author}` : \"\" });\n-    wrap.append(h(\"div\", { class: `cl${feat ? \" feat\" : \"\"}` }, h(\"span\", { class: \"ln\", text: String(src.start + i) }), mark, h(\"span\", { class: \"tx\", text: text || \" \" })));\n+    wrap.append(h(\"div\", { class: `cl${feat ? \" feat\" : \"\"}` }, h(\"span\", { class: \"ln\", text: String(src.start + i) }), mark, h(\"span\", { class: \"tx\" }, ...(toks && toks[i].length ? spans(toks[i]) : [text || \" \"]))));\n   });\n \n   const counts = new Map();\n   blame.forEach((i) => counts.set(i, (counts.get(i) || 0) + 1));\n   const rows = [...counts.entries()].sort((a, b) => (src.shas[b[0]].inFeature - src.shas[a[0]].inFeature) || b[1] - a[1]).slice(0, 8).map(([i, n]) => {\n     const sh = src.shas[i];\n     return h(\"div\", { class: \"edgeline\" },\n       h(\"button\", { class: \"link\", onclick: () => (commitsBySha.has(sh.sha) ? select(\"commit\", sh.sha, { comp: c.id }) : null), disabled: !commitsBySha.has(sh.sha) }, sh.short),\n       h(\"span\", { text: `${n} line(s) · ${sh.subject}` }), sh.inFeature ? h(\"span\", { class: \"tag ok\", text: \"this feature\" }) : null, localTag(sh.pushed));\n   });\n   return [\n     h(\"div\", { class: \"note\", text: `${c.path} · lines ${src.start}–${src.shown}${src.truncated ? ` of ${src.start + src.total - 1} (cut: maxSourceLines)` : \"\"} · at ${(headSha || \"\").slice(0, 8)}` }),\n     blame.length ? h(\"div\", { class: \"note\" }, h(\"span\", { class: \"legend-mark\" }), \" lines last changed by this feature's commits (click to open the commit)\") : null,\n     wrap,\n     rows.length ? [h(\"h3\", { text: \"Who last changed these lines\" }), ...rows] : null,\n   ];\n }",
+          "diffOmitted": 0
+        },
         {
           "sha": "a45cfae5de64c1fe41108e91d30aaacc06cc525b",
           "short": "a45cfae",
@@ -1377,10 +1657,10 @@
         }
       ],
       "source": {
-        "start": 587,
-        "end": 615,
-        "shown": 615,
-        "total": 29,
+        "start": 605,
+        "end": 635,
+        "shown": 635,
+        "total": 31,
         "truncated": false,
         "lines": [
           "function codeView(c) {",
@@ -1388,13 +1668,15 @@
           "  if (!src) return [h(\"div\", { class: \"note\", text: c.path ? \"No source embedded — run \\\"codematrix refresh\\\".\" : \"No code yet — this is a planned component.\" })];",
           "  const blame = src.blame || [];",
           "  const wrap = h(\"div\", { class: \"code\", role: \"region\", \"aria-label\": \"source\" });",
+          "  const lang = HL ? HL.langOf(c.path) : null;",
+          "  const toks = lang ? HL.highlight(src.lines, lang) : null;",
           "  src.lines.forEach((text, i) => {",
           "    const sh = blame.length ? src.shas[blame[i]] : null;",
           "    const feat = !!(sh && sh.inFeature);",
           "    const mark = feat",
           "      ? h(\"button\", { class: \"mark feat\", title: `${sh.short} ${sh.subject}\\n${fmtDate(sh.date)} · ${sh.author}`, \"aria-label\": `Changed by ${sh.short}: ${sh.subject}`, onclick: () => select(\"commit\", sh.sha, { comp: c.id }) })",
           "      : h(\"span\", { class: \"mark\", title: sh ? `${sh.short} ${sh.subject}\\n${fmtDate(sh.date)} · ${sh.author}` : \"\" });",
-          "    wrap.append(h(\"div\", { class: `cl${feat ? \" feat\" : \"\"}` }, h(\"span\", { class: \"ln\", text: String(src.start + i) }), mark, h(\"span\", { class: \"tx\", text: text || \" \" })));",
+          "    wrap.append(h(\"div\", { class: `cl${feat ? \" feat\" : \"\"}` }, h(\"span\", { class: \"ln\", text: String(src.start + i) }), mark, h(\"span\", { class: \"tx\" }, ...(toks && toks[i].length ? spans(toks[i]) : [text || \" \"]))));",
           "  });",
           "",
           "  const counts = new Map();",
@@ -1419,13 +1701,15 @@
           0,
           0,
           0,
+          1,
+          1,
           0,
           0,
           0,
           0,
           0,
           0,
-          0,
+          1,
           0,
           0,
           0,
@@ -1453,11 +1737,21 @@
             "author": "Michał Patkaniowski",
             "inFeature": true,
             "pushed": null
+          },
+          {
+            "sha": "2b529a2e3fa4bf9f2b1a50c610009125bb9c0015",
+            "short": "2b529a2",
+            "subject": "feat(viewer): dependency-free syntax highlighting for source and diffs (js/ts, php, python, c-like, json, css, html/twig, yaml/sh)",
+            "date": "2026-12-10T15:55:23+01:00",
+            "author": "Michał Patkaniowski",
+            "inFeature": true,
+            "pushed": null
           }
         ]
       },
-      "historyTotal": 1,
+      "historyTotal": 2,
       "featureCommits": [
+        "2b529a2e3fa4bf9f2b1a50c610009125bb9c0015",
         "a45cfae5de64c1fe41108e91d30aaacc06cc525b"
       ],
       "actual": "new"
@@ -1465,11 +1759,11 @@
     "local-tag": {
       "exists": true,
       "region": {
-        "start": 574,
-        "end": 574
+        "start": 575,
+        "end": 575
       },
       "symbolFound": true,
-      "lines": 783,
+      "lines": 864,
       "history": [
         {
           "sha": "a45cfae5de64c1fe41108e91d30aaacc06cc525b",
@@ -1484,9 +1778,9 @@
         }
       ],
       "source": {
-        "start": 574,
-        "end": 574,
-        "shown": 574,
+        "start": 575,
+        "end": 575,
+        "shown": 575,
         "total": 1,
         "truncated": false,
         "lines": [
@@ -1516,12 +1810,23 @@
     "render-detail": {
       "exists": true,
       "region": {
-        "start": 711,
-        "end": 734
+        "start": 731,
+        "end": 755
       },
       "symbolFound": true,
-      "lines": 783,
+      "lines": 864,
       "history": [
+        {
+          "sha": "2580888c4c2a3748ba84e1827da398db04fe94a1",
+          "short": "2580888",
+          "date": "2026-12-10T15:51:46+01:00",
+          "author": "Michał Patkaniowski",
+          "subject": "feat(viewer): resize the detail panel by dragging a splitter (remembered, keyboard, double-click reset) and wrap-lines toggle; drop the widen button",
+          "inFeature": true,
+          "pushed": null,
+          "diff": "@@ -711,24 +711,25 @@\n function renderDetail() {\n   const el = $(\"#detail\");\n   const cur = S.sel;\n   let kids;\n   if (!cur) kids = [intro()];\n   else if (cur.type === \"component\") kids = detailComponent(comp.get(cur.id));\n   else if (cur.type === \"question\") kids = detailQuestion(qs.get(cur.id));\n   else if (cur.type === \"risk\") kids = detailRisk(rks.get(cur.id));\n   else if (cur.type === \"requirement\") kids = detailRequirement(reqs.get(cur.id));\n   else if (cur.type === \"decision\") kids = detailDecision(decs.get(cur.id));\n   else if (cur.type === \"flow\") kids = detailFlow(flows.get(cur.id), -1);\n   else if (cur.type === \"commit\") kids = detailCommit(cur.id);\n   else if (cur.type === \"step\") {\n     const f = flows.get(S.flow), st = f.steps[S.step];\n     kids = [h(\"div\", { class: \"note\", text: `${f.title} — step ${S.step + 1}/${f.steps.length}` }), h(\"p\", { class: \"lede\", text: st.label }), st.data ? h(\"div\", { class: \"chiprow\" }, h(\"span\", { class: \"tag\", text: `data: ${st.data}` })) : null,\n       ...(st.refs && st.refs.length ? [h(\"h3\", { text: \"Spec\" }), refBlocks(`${f.id}.${st.id}`, st.refs, true)] : []), h(\"hr\"), ...detailComponent(comp.get(st.component))];\n   }\n   if (cur) {\n     kids.unshift(h(\"button\", { class: \"icon-btn close\", \"aria-label\": \"Close details\", onclick: () => select(null) }, \"✕\"),\n-      h(\"button\", { class: \"icon-btn close wide-btn\", \"aria-label\": \"Widen or narrow the panel\", title: \"Widen / narrow\", onclick: () => { S.wide = !S.wide; document.getElementById(\"app\").classList.toggle(\"wide\", S.wide); } }, \"⇔\"));\n+      h(\"button\", { class: \"chip wrap-btn\", \"aria-pressed\": String(S.wrap), title: \"Wrap long lines in code and diffs, so nothing scrolls sideways\", onclick: () => setWrap(!S.wrap) }, \"Wrap lines\"));\n   }\n+  el.classList.toggle(\"wrap\", S.wrap);\n   el.replaceChildren(...kids.flat(2).filter(Boolean));\n   el.scrollTop = 0;\n }",
+          "diffOmitted": 0
+        },
         {
           "sha": "a45cfae5de64c1fe41108e91d30aaacc06cc525b",
           "short": "a45cfae",
@@ -1546,10 +1851,10 @@
         }
       ],
       "source": {
-        "start": 711,
-        "end": 734,
-        "shown": 734,
-        "total": 24,
+        "start": 731,
+        "end": 755,
+        "shown": 755,
+        "total": 25,
         "truncated": false,
         "lines": [
           "function renderDetail() {",
@@ -1571,8 +1876,9 @@
           "  }",
           "  if (cur) {",
           "    kids.unshift(h(\"button\", { class: \"icon-btn close\", \"aria-label\": \"Close details\", onclick: () => select(null) }, \"✕\"),",
-          "      h(\"button\", { class: \"icon-btn close wide-btn\", \"aria-label\": \"Widen or narrow the panel\", title: \"Widen / narrow\", onclick: () => { S.wide = !S.wide; document.getElementById(\"app\").classList.toggle(\"wide\", S.wide); } }, \"⇔\"));",
+          "      h(\"button\", { class: \"chip wrap-btn\", \"aria-pressed\": String(S.wrap), title: \"Wrap long lines in code and diffs, so nothing scrolls sideways\", onclick: () => setWrap(!S.wrap) }, \"Wrap lines\"));",
           "  }",
+          "  el.classList.toggle(\"wrap\", S.wrap);",
           "  el.replaceChildren(...kids.flat(2).filter(Boolean));",
           "  el.scrollTop = 0;",
           "}"
@@ -1597,8 +1903,9 @@
           0,
           1,
           1,
+          2,
           1,
-          1,
+          2,
           0,
           0,
           0
@@ -1621,11 +1928,21 @@
             "author": "Michał Patkaniowski",
             "inFeature": true,
             "pushed": null
+          },
+          {
+            "sha": "2580888c4c2a3748ba84e1827da398db04fe94a1",
+            "short": "2580888",
+            "subject": "feat(viewer): resize the detail panel by dragging a splitter (remembered, keyboard, double-click reset) and wrap-lines toggle; drop the widen button",
+            "date": "2026-12-10T15:51:46+01:00",
+            "author": "Michał Patkaniowski",
+            "inFeature": true,
+            "pushed": null
           }
         ]
       },
-      "historyTotal": 2,
+      "historyTotal": 3,
       "featureCommits": [
+        "2580888c4c2a3748ba84e1827da398db04fe94a1",
         "a45cfae5de64c1fe41108e91d30aaacc06cc525b"
       ],
       "actual": "modified"
@@ -1633,12 +1950,23 @@
     "history-view": {
       "exists": true,
       "region": {
-        "start": 617,
-        "end": 631
+        "start": 637,
+        "end": 651
       },
       "symbolFound": true,
-      "lines": 783,
+      "lines": 864,
       "history": [
+        {
+          "sha": "2b529a2e3fa4bf9f2b1a50c610009125bb9c0015",
+          "short": "2b529a2",
+          "date": "2026-12-10T15:55:23+01:00",
+          "author": "Michał Patkaniowski",
+          "subject": "feat(viewer): dependency-free syntax highlighting for source and diffs (js/ts, php, python, c-like, json, css, html/twig, yaml/sh)",
+          "inFeature": true,
+          "pushed": null,
+          "diff": "@@ -617,15 +637,15 @@\n function historyView(c) {\n   const hist = c.derived.history || [];\n   if (!hist.length) return [h(\"div\", { class: \"note\", text: c.path ? \"No history found.\" : \"No code yet.\" })];\n   const scope = c.derived.region ? `the diff shows only lines ${c.derived.region.start}–${c.derived.region.end} as they are at head` : \"the diff shows this file only\";\n   const items = hist.map((k) => {\n     const note = commitsBySha.has(k.sha) && commitsBySha.get(k.sha).note;\n     return h(\"details\", { class: `hist${k.inFeature ? \"\" : \" other\"}` },\n       h(\"summary\", {}, h(\"span\", { class: \"sha\", text: k.short }), \" \", k.subject, \" \", k.inFeature ? h(\"span\", { class: \"tag ok\", text: \"this feature\" }) : null, \" \", localTag(k.pushed)),\n       h(\"div\", { class: \"note\", text: `${fmtDate(k.date)} · ${k.author}${note ? ` · ${note}` : \"\"}` }),\n       commitsBySha.has(k.sha) ? h(\"button\", { class: \"link\", onclick: () => select(\"commit\", k.sha, { comp: c.id }) }, \"open the whole commit\") : null,\n-      diffView(k.diff, k.diffOmitted));\n+      diffView(k.diff, k.diffOmitted, c.path));\n   });\n   const more = c.derived.historyTotal > hist.length ? h(\"div\", { class: \"note\", text: `…and ${c.derived.historyTotal - hist.length} older commit(s) not embedded` }) : null;\n   return [h(\"div\", { class: \"note\", text: `Newest first; ${scope}.` }), ...items, more];\n }",
+          "diffOmitted": 0
+        },
         {
           "sha": "a45cfae5de64c1fe41108e91d30aaacc06cc525b",
           "short": "a45cfae",
@@ -1652,9 +1980,9 @@
         }
       ],
       "source": {
-        "start": 617,
-        "end": 631,
-        "shown": 631,
+        "start": 637,
+        "end": 651,
+        "shown": 651,
         "total": 15,
         "truncated": false,
         "lines": [
@@ -1668,7 +1996,7 @@
           "      h(\"summary\", {}, h(\"span\", { class: \"sha\", text: k.short }), \" \", k.subject, \" \", k.inFeature ? h(\"span\", { class: \"tag ok\", text: \"this feature\" }) : null, \" \", localTag(k.pushed)),",
           "      h(\"div\", { class: \"note\", text: `${fmtDate(k.date)} · ${k.author}${note ? ` · ${note}` : \"\"}` }),",
           "      commitsBySha.has(k.sha) ? h(\"button\", { class: \"link\", onclick: () => select(\"commit\", k.sha, { comp: c.id }) }, \"open the whole commit\") : null,",
-          "      diffView(k.diff, k.diffOmitted));",
+          "      diffView(k.diff, k.diffOmitted, c.path));",
           "  });",
           "  const more = c.derived.historyTotal > hist.length ? h(\"div\", { class: \"note\", text: `…and ${c.derived.historyTotal - hist.length} older commit(s) not embedded` }) : null;",
           "  return [h(\"div\", { class: \"note\", text: `Newest first; ${scope}.` }), ...items, more];",
@@ -1685,7 +2013,7 @@
           0,
           0,
           0,
-          0,
+          1,
           0,
           0,
           0,
@@ -1700,11 +2028,21 @@
             "author": "Michał Patkaniowski",
             "inFeature": true,
             "pushed": null
+          },
+          {
+            "sha": "2b529a2e3fa4bf9f2b1a50c610009125bb9c0015",
+            "short": "2b529a2",
+            "subject": "feat(viewer): dependency-free syntax highlighting for source and diffs (js/ts, php, python, c-like, json, css, html/twig, yaml/sh)",
+            "date": "2026-12-10T15:55:23+01:00",
+            "author": "Michał Patkaniowski",
+            "inFeature": true,
+            "pushed": null
           }
         ]
       },
-      "historyTotal": 1,
+      "historyTotal": 2,
       "featureCommits": [
+        "2b529a2e3fa4bf9f2b1a50c610009125bb9c0015",
         "a45cfae5de64c1fe41108e91d30aaacc06cc525b"
       ],
       "actual": "new"
@@ -1712,11 +2050,11 @@
     "detail-component": {
       "exists": true,
       "region": {
-        "start": 564,
-        "end": 571
+        "start": 565,
+        "end": 572
       },
       "symbolFound": true,
-      "lines": 783,
+      "lines": 864,
       "history": [
         {
           "sha": "a45cfae5de64c1fe41108e91d30aaacc06cc525b",
@@ -1731,9 +2069,9 @@
         }
       ],
       "source": {
-        "start": 564,
-        "end": 571,
-        "shown": 571,
+        "start": 565,
+        "end": 572,
+        "shown": 572,
         "total": 8,
         "truncated": false,
         "lines": [
@@ -1774,12 +2112,232 @@
       ],
       "actual": "modified"
     },
+    "detail-splitter": {
+      "exists": true,
+      "region": {
+        "start": 786,
+        "end": 828
+      },
+      "symbolFound": true,
+      "lines": 864,
+      "history": [
+        {
+          "sha": "2580888c4c2a3748ba84e1827da398db04fe94a1",
+          "short": "2580888",
+          "date": "2026-12-10T15:51:46+01:00",
+          "author": "Michał Patkaniowski",
+          "subject": "feat(viewer): resize the detail panel by dragging a splitter (remembered, keyboard, double-click reset) and wrap-lines toggle; drop the widen button",
+          "inFeature": true,
+          "pushed": null,
+          "diff": "@@ -751,0 +766,43 @@\n+function initSplitter() {\n+  const sp = $(\"#splitter\"), root = document.documentElement;\n+  const MIN = 300, DEFAULT = 380;\n+  const overlay = () => getComputedStyle($(\"#detail\")).position === \"fixed\";\n+  const maxW = () => (overlay() ? window.innerWidth * 0.96 : window.innerWidth - $(\"#side\").getBoundingClientRect().width - 7 - 220);\n+  const clamp = (w) => Math.round(Math.max(MIN, Math.min(Math.max(MIN, maxW()), w)));\n+  let width = DEFAULT;\n+  const apply = (w, persist) => {\n+    width = clamp(w);\n+    root.style.setProperty(\"--detail-w\", width + \"px\");\n+    sp.setAttribute(\"aria-valuenow\", String(width));\n+    sp.setAttribute(\"aria-valuemax\", String(Math.round(maxW())));\n+    if (persist) store.set(\"codematrix-detail-w\", String(width));\n+  };\n+  const saved = parseInt(store.get(\"codematrix-detail-w\"), 10);\n+  apply(saved > 0 ? saved : DEFAULT, false);\n+\n+  sp.addEventListener(\"pointerdown\", (e) => {\n+    sp.setPointerCapture(e.pointerId);\n+    document.body.classList.add(\"dragging\");\n+    const move = (ev) => apply(window.innerWidth - ev.clientX - 3, false);\n+    const up = () => {\n+      document.body.classList.remove(\"dragging\");\n+      sp.removeEventListener(\"pointermove\", move);\n+      sp.removeEventListener(\"pointerup\", up);\n+      sp.removeEventListener(\"pointercancel\", up);\n+      store.set(\"codematrix-detail-w\", String(width));\n+    };\n+    sp.addEventListener(\"pointermove\", move);\n+    sp.addEventListener(\"pointerup\", up);\n+    sp.addEventListener(\"pointercancel\", up);\n+    e.preventDefault();\n+  });\n+  sp.addEventListener(\"dblclick\", () => apply(DEFAULT, true));\n+  sp.addEventListener(\"keydown\", (e) => {\n+    const step = e.shiftKey ? 96 : 24;\n+    if (e.key === \"ArrowLeft\") { apply(width + step, true); e.preventDefault(); }\n+    else if (e.key === \"ArrowRight\") { apply(width - step, true); e.preventDefault(); }\n+    else if (e.key === \"Home\") { apply(MIN, true); e.preventDefault(); }\n+    else if (e.key === \"End\") { apply(maxW(), true); e.preventDefault(); }\n+  });\n+  window.addEventListener(\"resize\", () => apply(width, false));\n+}",
+          "diffOmitted": 0
+        }
+      ],
+      "source": {
+        "start": 786,
+        "end": 828,
+        "shown": 828,
+        "total": 43,
+        "truncated": false,
+        "lines": [
+          "function initSplitter() {",
+          "  const sp = $(\"#splitter\"), root = document.documentElement;",
+          "  const MIN = 300, DEFAULT = 380;",
+          "  const overlay = () => getComputedStyle($(\"#detail\")).position === \"fixed\";",
+          "  const maxW = () => (overlay() ? window.innerWidth * 0.96 : window.innerWidth - $(\"#side\").getBoundingClientRect().width - 7 - 220);",
+          "  const clamp = (w) => Math.round(Math.max(MIN, Math.min(Math.max(MIN, maxW()), w)));",
+          "  let width = DEFAULT;",
+          "  const apply = (w, persist) => {",
+          "    width = clamp(w);",
+          "    root.style.setProperty(\"--detail-w\", width + \"px\");",
+          "    sp.setAttribute(\"aria-valuenow\", String(width));",
+          "    sp.setAttribute(\"aria-valuemax\", String(Math.round(maxW())));",
+          "    if (persist) store.set(\"codematrix-detail-w\", String(width));",
+          "  };",
+          "  const saved = parseInt(store.get(\"codematrix-detail-w\"), 10);",
+          "  apply(saved > 0 ? saved : DEFAULT, false);",
+          "",
+          "  sp.addEventListener(\"pointerdown\", (e) => {",
+          "    sp.setPointerCapture(e.pointerId);",
+          "    document.body.classList.add(\"dragging\");",
+          "    const move = (ev) => apply(window.innerWidth - ev.clientX - 3, false);",
+          "    const up = () => {",
+          "      document.body.classList.remove(\"dragging\");",
+          "      sp.removeEventListener(\"pointermove\", move);",
+          "      sp.removeEventListener(\"pointerup\", up);",
+          "      sp.removeEventListener(\"pointercancel\", up);",
+          "      store.set(\"codematrix-detail-w\", String(width));",
+          "    };",
+          "    sp.addEventListener(\"pointermove\", move);",
+          "    sp.addEventListener(\"pointerup\", up);",
+          "    sp.addEventListener(\"pointercancel\", up);",
+          "    e.preventDefault();",
+          "  });",
+          "  sp.addEventListener(\"dblclick\", () => apply(DEFAULT, true));",
+          "  sp.addEventListener(\"keydown\", (e) => {",
+          "    const step = e.shiftKey ? 96 : 24;",
+          "    if (e.key === \"ArrowLeft\") { apply(width + step, true); e.preventDefault(); }",
+          "    else if (e.key === \"ArrowRight\") { apply(width - step, true); e.preventDefault(); }",
+          "    else if (e.key === \"Home\") { apply(MIN, true); e.preventDefault(); }",
+          "    else if (e.key === \"End\") { apply(maxW(), true); e.preventDefault(); }",
+          "  });",
+          "  window.addEventListener(\"resize\", () => apply(width, false));",
+          "}"
+        ],
+        "blame": [
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0
+        ],
+        "shas": [
+          {
+            "sha": "2580888c4c2a3748ba84e1827da398db04fe94a1",
+            "short": "2580888",
+            "subject": "feat(viewer): resize the detail panel by dragging a splitter (remembered, keyboard, double-click reset) and wrap-lines toggle; drop the widen button",
+            "date": "2026-12-10T15:51:46+01:00",
+            "author": "Michał Patkaniowski",
+            "inFeature": true,
+            "pushed": null
+          }
+        ]
+      },
+      "historyTotal": 1,
+      "featureCommits": [
+        "2580888c4c2a3748ba84e1827da398db04fe94a1"
+      ],
+      "actual": "new"
+    },
+    "wrap-toggle": {
+      "exists": true,
+      "region": {
+        "start": 778,
+        "end": 784
+      },
+      "symbolFound": true,
+      "lines": 864,
+      "history": [
+        {
+          "sha": "2580888c4c2a3748ba84e1827da398db04fe94a1",
+          "short": "2580888",
+          "date": "2026-12-10T15:51:46+01:00",
+          "author": "Michał Patkaniowski",
+          "subject": "feat(viewer): resize the detail panel by dragging a splitter (remembered, keyboard, double-click reset) and wrap-lines toggle; drop the widen button",
+          "inFeature": true,
+          "pushed": null,
+          "diff": "@@ -751,0 +758,7 @@\n+function setWrap(on) {\n+  S.wrap = on;\n+  store.set(\"codematrix-wrap\", on ? \"1\" : \"0\");\n+  $(\"#detail\").classList.toggle(\"wrap\", on);\n+  const b = document.querySelector(\".wrap-btn\");\n+  if (b) b.setAttribute(\"aria-pressed\", String(on));\n+}",
+          "diffOmitted": 0
+        }
+      ],
+      "source": {
+        "start": 778,
+        "end": 784,
+        "shown": 784,
+        "total": 7,
+        "truncated": false,
+        "lines": [
+          "function setWrap(on) {",
+          "  S.wrap = on;",
+          "  store.set(\"codematrix-wrap\", on ? \"1\" : \"0\");",
+          "  $(\"#detail\").classList.toggle(\"wrap\", on);",
+          "  const b = document.querySelector(\".wrap-btn\");",
+          "  if (b) b.setAttribute(\"aria-pressed\", String(on));",
+          "}"
+        ],
+        "blame": [
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0
+        ],
+        "shas": [
+          {
+            "sha": "2580888c4c2a3748ba84e1827da398db04fe94a1",
+            "short": "2580888",
+            "subject": "feat(viewer): resize the detail panel by dragging a splitter (remembered, keyboard, double-click reset) and wrap-lines toggle; drop the widen button",
+            "date": "2026-12-10T15:51:46+01:00",
+            "author": "Michał Patkaniowski",
+            "inFeature": true,
+            "pushed": null
+          }
+        ]
+      },
+      "historyTotal": 1,
+      "featureCommits": [
+        "2580888c4c2a3748ba84e1827da398db04fe94a1"
+      ],
+      "actual": "new"
+    },
     "viewer-css": {
       "exists": true,
       "region": null,
       "symbolFound": null,
-      "lines": 200,
+      "lines": 224,
       "history": [
+        {
+          "sha": "2b529a2e3fa4bf9f2b1a50c610009125bb9c0015",
+          "short": "2b529a2",
+          "date": "2026-12-10T15:55:23+01:00",
+          "author": "Michał Patkaniowski",
+          "subject": "feat(viewer): dependency-free syntax highlighting for source and diffs (js/ts, php, python, c-like, json, css, html/twig, yaml/sh)",
+          "inFeature": true,
+          "pushed": null,
+          "diff": "@@ -5,6 +5,7 @@\n   --q: #7a4cd8; --risk: #d64545; --ok: #1f9d55; --warn: #c98a00;\n   --shadow: 0 1px 2px rgba(20, 30, 50, .08), 0 4px 14px rgba(20, 30, 50, .06);\n   --detail-w: 380px;\n+  --tk-k: #cf222e; --tk-s: #0a3069; --tk-c: #5b6572; --tk-n: #0550ae; --tk-f: #8250df; --tk-t: #953800; --tk-v: #0550ae; --tk-a: #116329;\n   --font: system-ui, -apple-system, \"Segoe UI\", Roboto, sans-serif;\n   --mono: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;\n }\n@@ -15,6 +16,7 @@\n     --new: #3fb97a; --modified: #e0a526; --deleted: #f06a6a; --untouched: #8793a3; --unbuilt: #8793a3;\n     --q: #a98bff; --risk: #f06a6a; --ok: #3fb97a; --warn: #e0a526;\n     --shadow: 0 1px 2px rgba(0, 0, 0, .4), 0 4px 14px rgba(0, 0, 0, .3);\n+    --tk-k: #ff7b72; --tk-s: #a5d6ff; --tk-c: #8b949e; --tk-n: #79c0ff; --tk-f: #d2a8ff; --tk-t: #ffa657; --tk-v: #79c0ff; --tk-a: #7ee787;\n   }\n }\n :root[data-theme=\"dark\"] {\n@@ -23,6 +25,7 @@\n   --new: #3fb97a; --modified: #e0a526; --deleted: #f06a6a; --untouched: #8793a3; --unbuilt: #8793a3;\n   --q: #a98bff; --risk: #f06a6a; --ok: #3fb97a; --warn: #e0a526;\n   --shadow: 0 1px 2px rgba(0, 0, 0, .4), 0 4px 14px rgba(0, 0, 0, .3);\n+  --tk-k: #ff7b72; --tk-s: #a5d6ff; --tk-c: #8b949e; --tk-n: #79c0ff; --tk-f: #d2a8ff; --tk-t: #ffa657; --tk-v: #79c0ff; --tk-a: #7ee787;\n }\n \n * { box-sizing: border-box; }\n@@ -203,6 +206,14 @@ body.dragging iframe { pointer-events: none; }\n .cl .mark { width: 6px; flex: none; margin-right: 8px; padding: 0; border: 0; background: transparent; }\n .cl .mark.feat { background: var(--accent); cursor: pointer; }\n .cl .tx { white-space: pre; padding-right: 12px; }\n+.tk-k { color: var(--tk-k); }\n+.tk-s { color: var(--tk-s); }\n+.tk-c { color: var(--tk-c); font-style: italic; }\n+.tk-n { color: var(--tk-n); }\n+.tk-f { color: var(--tk-f); }\n+.tk-t { color: var(--tk-t); }\n+.tk-v { color: var(--tk-v); }\n+.tk-a { color: var(--tk-a); }\n .legend-mark { display: inline-block; width: 6px; height: 12px; background: var(--accent); vertical-align: -2px; border-radius: 1px; }\n \n details.hist { border-bottom: 1px dashed var(--line); padding: 4px 0; }",
+          "diffOmitted": 0
+        },
+        {
+          "sha": "2580888c4c2a3748ba84e1827da398db04fe94a1",
+          "short": "2580888",
+          "date": "2026-12-10T15:51:46+01:00",
+          "author": "Michał Patkaniowski",
+          "subject": "feat(viewer): resize the detail panel by dragging a splitter (remembered, keyboard, double-click reset) and wrap-lines toggle; drop the widen button",
+          "inFeature": true,
+          "pushed": null,
+          "diff": "@@ -4,6 +4,7 @@\n   --new: #1f9d55; --modified: #c98a00; --deleted: #d64545; --untouched: #8793a3; --unbuilt: #8793a3;\n   --q: #7a4cd8; --risk: #d64545; --ok: #1f9d55; --warn: #c98a00;\n   --shadow: 0 1px 2px rgba(20, 30, 50, .08), 0 4px 14px rgba(20, 30, 50, .06);\n+  --detail-w: 380px;\n   --font: system-ui, -apple-system, \"Segoe UI\", Roboto, sans-serif;\n   --mono: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;\n }\n@@ -33,9 +34,9 @@ code, .mono { font-family: var(--mono); font-size: 12px; }\n \n #app {\n   display: grid; height: 100vh;\n-  grid-template-columns: 320px minmax(0, 1fr) 380px;\n+  grid-template-columns: 320px minmax(0, 1fr) 7px var(--detail-w);\n   grid-template-rows: auto minmax(0, 1fr);\n-  grid-template-areas: \"top top top\" \"side stage detail\";\n+  grid-template-areas: \"top top top top\" \"side stage split detail\";\n }\n \n #top { grid-area: top; display: flex; align-items: center; gap: 16px; padding: 10px 16px; background: var(--panel); border-bottom: 1px solid var(--line); }\n@@ -157,20 +158,32 @@ details > summary { cursor: pointer; padding: 2px 0; }\n \n @media (max-width: 1100px) {\n   #app { grid-template-columns: 280px minmax(0, 1fr); grid-template-areas: \"top top\" \"side stage\"; }\n-  #app #detail { position: fixed; right: 0; top: 0; bottom: 0; width: min(380px, 92vw); z-index: 5; box-shadow: var(--shadow); }\n-  #app #detail { display: none; }\n+  #app #detail { position: fixed; right: 0; top: 0; bottom: 0; width: min(var(--detail-w), 96vw); z-index: 5; box-shadow: var(--shadow); }\n+  #app #detail, #app #splitter { display: none; }\n   #app.has-sel #detail { display: block; }\n+  #app.has-sel #splitter { display: block; position: fixed; top: 0; bottom: 0; right: min(var(--detail-w), 96vw); margin-right: -3px; z-index: 6; }\n }\n @media (max-width: 720px) {\n   #app { grid-template-columns: minmax(0, 1fr); grid-template-rows: auto auto minmax(0, 1fr); grid-template-areas: \"top\" \"side\" \"stage\"; height: auto; min-height: 100vh; }\n   #side { max-height: 40vh; border-right: 0; border-bottom: 1px solid var(--line); }\n   #stage { min-height: 70vh; }\n   .counts { display: none; }\n+  #app.has-sel #splitter { display: none; }\n+  #app #detail { width: 100vw; }\n }\n .close { float: right; margin: -4px -4px 0 8px; }\n-.wide-btn { margin-right: 4px; }\n-#app.wide { grid-template-columns: 300px minmax(0, 1fr) min(900px, 58vw); }\n-@media (max-width: 1100px) { #app.wide #detail { width: min(900px, 96vw); } }\n+.wrap-btn { float: right; margin: -2px 6px 0 0; }\n+\n+#splitter { grid-area: split; cursor: col-resize; background: var(--line); width: 7px; position: relative; touch-action: none; outline: none; }\n+#splitter::after { content: \"\"; position: absolute; left: 2px; top: 50%; height: 36px; width: 3px; margin-top: -18px; border-radius: 2px; background: var(--muted); opacity: .5; }\n+#splitter:hover, #splitter:focus-visible, body.dragging #splitter { background: var(--accent); }\n+#splitter:hover::after, #splitter:focus-visible::after, body.dragging #splitter::after { background: #fff; opacity: .9; }\n+body.dragging { cursor: col-resize; user-select: none; }\n+body.dragging iframe { pointer-events: none; }\n+\n+#detail.wrap .dl, #detail.wrap .cl .tx { white-space: pre-wrap; overflow-wrap: anywhere; min-width: 0; }\n+#detail.wrap .cl { min-width: 0; }\n+#detail.wrap .diff, #detail.wrap .code { overflow-x: hidden; }\n \n .dtabs { display: flex; gap: 2px; border-bottom: 1px solid var(--line); margin: 12px 0 4px; }\n .dtabs button { border: 0; background: none; padding: 7px 12px; color: var(--muted); border-bottom: 2px solid transparent; }",
+          "diffOmitted": 0
+        },
         {
           "sha": "a45cfae5de64c1fe41108e91d30aaacc06cc525b",
           "short": "a45cfae",
@@ -1805,9 +2363,9 @@
       ],
       "source": {
         "start": 1,
-        "end": 200,
-        "shown": 200,
-        "total": 200,
+        "end": 224,
+        "shown": 224,
+        "total": 224,
         "truncated": false,
         "lines": [
           ":root {",
@@ -1816,6 +2374,8 @@
           "  --new: #1f9d55; --modified: #c98a00; --deleted: #d64545; --untouched: #8793a3; --unbuilt: #8793a3;",
           "  --q: #7a4cd8; --risk: #d64545; --ok: #1f9d55; --warn: #c98a00;",
           "  --shadow: 0 1px 2px rgba(20, 30, 50, .08), 0 4px 14px rgba(20, 30, 50, .06);",
+          "  --detail-w: 380px;",
+          "  --tk-k: #cf222e; --tk-s: #0a3069; --tk-c: #5b6572; --tk-n: #0550ae; --tk-f: #8250df; --tk-t: #953800; --tk-v: #0550ae; --tk-a: #116329;",
           "  --font: system-ui, -apple-system, \"Segoe UI\", Roboto, sans-serif;",
           "  --mono: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;",
           "}",
@@ -1826,6 +2386,7 @@
           "    --new: #3fb97a; --modified: #e0a526; --deleted: #f06a6a; --untouched: #8793a3; --unbuilt: #8793a3;",
           "    --q: #a98bff; --risk: #f06a6a; --ok: #3fb97a; --warn: #e0a526;",
           "    --shadow: 0 1px 2px rgba(0, 0, 0, .4), 0 4px 14px rgba(0, 0, 0, .3);",
+          "    --tk-k: #ff7b72; --tk-s: #a5d6ff; --tk-c: #8b949e; --tk-n: #79c0ff; --tk-f: #d2a8ff; --tk-t: #ffa657; --tk-v: #79c0ff; --tk-a: #7ee787;",
           "  }",
           "}",
           ":root[data-theme=\"dark\"] {",
@@ -1834,6 +2395,7 @@
           "  --new: #3fb97a; --modified: #e0a526; --deleted: #f06a6a; --untouched: #8793a3; --unbuilt: #8793a3;",
           "  --q: #a98bff; --risk: #f06a6a; --ok: #3fb97a; --warn: #e0a526;",
           "  --shadow: 0 1px 2px rgba(0, 0, 0, .4), 0 4px 14px rgba(0, 0, 0, .3);",
+          "  --tk-k: #ff7b72; --tk-s: #a5d6ff; --tk-c: #8b949e; --tk-n: #79c0ff; --tk-f: #d2a8ff; --tk-t: #ffa657; --tk-v: #79c0ff; --tk-a: #7ee787;",
           "}",
           "",
           "* { box-sizing: border-box; }",
@@ -1845,9 +2407,9 @@
           "",
           "#app {",
           "  display: grid; height: 100vh;",
-          "  grid-template-columns: 320px minmax(0, 1fr) 380px;",
+          "  grid-template-columns: 320px minmax(0, 1fr) 7px var(--detail-w);",
           "  grid-template-rows: auto minmax(0, 1fr);",
-          "  grid-template-areas: \"top top top\" \"side stage detail\";",
+          "  grid-template-areas: \"top top top top\" \"side stage split detail\";",
           "}",
           "",
           "#top { grid-area: top; display: flex; align-items: center; gap: 16px; padding: 10px 16px; background: var(--panel); border-bottom: 1px solid var(--line); }",
@@ -1969,20 +2531,32 @@
           "",
           "@media (max-width: 1100px) {",
           "  #app { grid-template-columns: 280px minmax(0, 1fr); grid-template-areas: \"top top\" \"side stage\"; }",
-          "  #app #detail { position: fixed; right: 0; top: 0; bottom: 0; width: min(380px, 92vw); z-index: 5; box-shadow: var(--shadow); }",
-          "  #app #detail { display: none; }",
+          "  #app #detail { position: fixed; right: 0; top: 0; bottom: 0; width: min(var(--detail-w), 96vw); z-index: 5; box-shadow: var(--shadow); }",
+          "  #app #detail, #app #splitter { display: none; }",
           "  #app.has-sel #detail { display: block; }",
+          "  #app.has-sel #splitter { display: block; position: fixed; top: 0; bottom: 0; right: min(var(--detail-w), 96vw); margin-right: -3px; z-index: 6; }",
           "}",
           "@media (max-width: 720px) {",
           "  #app { grid-template-columns: minmax(0, 1fr); grid-template-rows: auto auto minmax(0, 1fr); grid-template-areas: \"top\" \"side\" \"stage\"; height: auto; min-height: 100vh; }",
           "  #side { max-height: 40vh; border-right: 0; border-bottom: 1px solid var(--line); }",
           "  #stage { min-height: 70vh; }",
           "  .counts { display: none; }",
+          "  #app.has-sel #splitter { display: none; }",
+          "  #app #detail { width: 100vw; }",
           "}",
           ".close { float: right; margin: -4px -4px 0 8px; }",
-          ".wide-btn { margin-right: 4px; }",
-          "#app.wide { grid-template-columns: 300px minmax(0, 1fr) min(900px, 58vw); }",
-          "@media (max-width: 1100px) { #app.wide #detail { width: min(900px, 96vw); } }",
+          ".wrap-btn { float: right; margin: -2px 6px 0 0; }",
+          "",
+          "#splitter { grid-area: split; cursor: col-resize; background: var(--line); width: 7px; position: relative; touch-action: none; outline: none; }",
+          "#splitter::after { content: \"\"; position: absolute; left: 2px; top: 50%; height: 36px; width: 3px; margin-top: -18px; border-radius: 2px; background: var(--muted); opacity: .5; }",
+          "#splitter:hover, #splitter:focus-visible, body.dragging #splitter { background: var(--accent); }",
+          "#splitter:hover::after, #splitter:focus-visible::after, body.dragging #splitter::after { background: #fff; opacity: .9; }",
+          "body.dragging { cursor: col-resize; user-select: none; }",
+          "body.dragging iframe { pointer-events: none; }",
+          "",
+          "#detail.wrap .dl, #detail.wrap .cl .tx { white-space: pre-wrap; overflow-wrap: anywhere; min-width: 0; }",
+          "#detail.wrap .cl { min-width: 0; }",
+          "#detail.wrap .diff, #detail.wrap .code { overflow-x: hidden; }",
           "",
           ".dtabs { display: flex; gap: 2px; border-bottom: 1px solid var(--line); margin: 12px 0 4px; }",
           ".dtabs button { border: 0; background: none; padding: 7px 12px; color: var(--muted); border-bottom: 2px solid transparent; }",
@@ -2002,6 +2576,14 @@
           ".cl .mark { width: 6px; flex: none; margin-right: 8px; padding: 0; border: 0; background: transparent; }",
           ".cl .mark.feat { background: var(--accent); cursor: pointer; }",
           ".cl .tx { white-space: pre; padding-right: 12px; }",
+          ".tk-k { color: var(--tk-k); }",
+          ".tk-s { color: var(--tk-s); }",
+          ".tk-c { color: var(--tk-c); font-style: italic; }",
+          ".tk-n { color: var(--tk-n); }",
+          ".tk-f { color: var(--tk-f); }",
+          ".tk-t { color: var(--tk-t); }",
+          ".tk-v { color: var(--tk-v); }",
+          ".tk-a { color: var(--tk-a); }",
           ".legend-mark { display: inline-block; width: 6px; height: 12px; background: var(--accent); vertical-align: -2px; border-radius: 1px; }",
           "",
           "details.hist { border-bottom: 1px dashed var(--line); padding: 4px 0; }",
@@ -2023,6 +2605,24 @@
             "pushed": null
           },
           {
+            "sha": "2580888c4c2a3748ba84e1827da398db04fe94a1",
+            "short": "2580888",
+            "subject": "feat(viewer): resize the detail panel by dragging a splitter (remembered, keyboard, double-click reset) and wrap-lines toggle; drop the widen button",
+            "date": "2026-12-10T15:51:46+01:00",
+            "author": "Michał Patkaniowski",
+            "inFeature": true,
+            "pushed": null
+          },
+          {
+            "sha": "2b529a2e3fa4bf9f2b1a50c610009125bb9c0015",
+            "short": "2b529a2",
+            "subject": "feat(viewer): dependency-free syntax highlighting for source and diffs (js/ts, php, python, c-like, json, css, html/twig, yaml/sh)",
+            "date": "2026-12-10T15:55:23+01:00",
+            "author": "Michał Patkaniowski",
+            "inFeature": true,
+            "pushed": null
+          },
+          {
             "sha": "a45cfae5de64c1fe41108e91d30aaacc06cc525b",
             "short": "a45cfae",
             "subject": "feat(viewer): code view with feature-line attribution, scoped history diffs, commit view, Commits tab, local-only label, wide panel",
@@ -2033,20 +2633,279 @@
           }
         ]
       },
-      "historyTotal": 2,
+      "historyTotal": 4,
       "featureCommits": [
+        "2b529a2e3fa4bf9f2b1a50c610009125bb9c0015",
+        "2580888c4c2a3748ba84e1827da398db04fe94a1",
         "a45cfae5de64c1fe41108e91d30aaacc06cc525b"
       ],
       "actual": "modified",
-      "add": 30,
-      "del": 2
+      "add": 61,
+      "del": 9
+    },
+    "build": {
+      "exists": true,
+      "region": {
+        "start": 16,
+        "end": 29
+      },
+      "symbolFound": true,
+      "lines": 36,
+      "history": [
+        {
+          "sha": "2b529a2e3fa4bf9f2b1a50c610009125bb9c0015",
+          "short": "2b529a2",
+          "date": "2026-12-10T15:55:23+01:00",
+          "author": "Michał Patkaniowski",
+          "subject": "feat(viewer): dependency-free syntax highlighting for source and diffs (js/ts, php, python, c-like, json, css, html/twig, yaml/sh)",
+          "inFeature": true,
+          "pushed": null,
+          "diff": "@@ -16,12 +16,14 @@\n export function renderHtml(model, { title } = {}) {\n   const dir = path.join(ROOT, \"viewer\");\n   const html = fs.readFileSync(path.join(dir, \"viewer.html\"), \"utf8\");\n   const css = fs.readFileSync(path.join(dir, \"viewer.css\"), \"utf8\");\n   const js = fs.readFileSync(path.join(dir, \"viewer.js\"), \"utf8\");\n+  const hl = fs.readFileSync(path.join(dir, \"highlight.cjs\"), \"utf8\");\n   // function replacers: the inlined text may contain \"$&\" sequences that String.replace would interpret\n   return html\n     .replace(\"/*__CSS__*/\", () => css)\n+    .replace(\"/*__HL__*/\", () => hl)\n     .replace(\"/*__JS__*/\", () => js)\n     .replace(\"/*__MODEL__*/null\", () => scriptSafeJson(model))\n     .replace(\"<!--__TITLE__-->\", () => escapeHtml(title ?? model.feature.title ?? \"codematrix\"));\n }",
+          "diffOmitted": 0
+        },
+        {
+          "sha": "ed01da01875a92fdfe3bc922e076eeb2b73359fa",
+          "short": "ed01da0",
+          "date": "2026-12-10T15:25:07+01:00",
+          "author": "Michał Patkaniowski",
+          "subject": "feat: model, validation and CLI (validate, refresh, pin, build, all)",
+          "inFeature": false,
+          "pushed": null,
+          "diff": "@@ -0,0 +16,12 @@\n+export function renderHtml(model, { title } = {}) {\n+  const dir = path.join(ROOT, \"viewer\");\n+  const html = fs.readFileSync(path.join(dir, \"viewer.html\"), \"utf8\");\n+  const css = fs.readFileSync(path.join(dir, \"viewer.css\"), \"utf8\");\n+  const js = fs.readFileSync(path.join(dir, \"viewer.js\"), \"utf8\");\n+  // function replacers: the inlined text may contain \"$&\" sequences that String.replace would interpret\n+  return html\n+    .replace(\"/*__CSS__*/\", () => css)\n+    .replace(\"/*__JS__*/\", () => js)\n+    .replace(\"/*__MODEL__*/null\", () => scriptSafeJson(model))\n+    .replace(\"<!--__TITLE__-->\", () => escapeHtml(title ?? model.feature.title ?? \"codematrix\"));\n+}",
+          "diffOmitted": 0
+        }
+      ],
+      "source": {
+        "start": 16,
+        "end": 29,
+        "shown": 29,
+        "total": 14,
+        "truncated": false,
+        "lines": [
+          "export function renderHtml(model, { title } = {}) {",
+          "  const dir = path.join(ROOT, \"viewer\");",
+          "  const html = fs.readFileSync(path.join(dir, \"viewer.html\"), \"utf8\");",
+          "  const css = fs.readFileSync(path.join(dir, \"viewer.css\"), \"utf8\");",
+          "  const js = fs.readFileSync(path.join(dir, \"viewer.js\"), \"utf8\");",
+          "  const hl = fs.readFileSync(path.join(dir, \"highlight.cjs\"), \"utf8\");",
+          "  // function replacers: the inlined text may contain \"$&\" sequences that String.replace would interpret",
+          "  return html",
+          "    .replace(\"/*__CSS__*/\", () => css)",
+          "    .replace(\"/*__HL__*/\", () => hl)",
+          "    .replace(\"/*__JS__*/\", () => js)",
+          "    .replace(\"/*__MODEL__*/null\", () => scriptSafeJson(model))",
+          "    .replace(\"<!--__TITLE__-->\", () => escapeHtml(title ?? model.feature.title ?? \"codematrix\"));",
+          "}"
+        ],
+        "blame": [
+          0,
+          0,
+          0,
+          0,
+          0,
+          1,
+          0,
+          0,
+          0,
+          1,
+          0,
+          0,
+          0,
+          0
+        ],
+        "shas": [
+          {
+            "sha": "ed01da01875a92fdfe3bc922e076eeb2b73359fa",
+            "short": "ed01da0",
+            "subject": "feat: model, validation and CLI (validate, refresh, pin, build, all)",
+            "date": "2026-12-10T15:25:07+01:00",
+            "author": "Michał Patkaniowski",
+            "inFeature": false,
+            "pushed": null
+          },
+          {
+            "sha": "2b529a2e3fa4bf9f2b1a50c610009125bb9c0015",
+            "short": "2b529a2",
+            "subject": "feat(viewer): dependency-free syntax highlighting for source and diffs (js/ts, php, python, c-like, json, css, html/twig, yaml/sh)",
+            "date": "2026-12-10T15:55:23+01:00",
+            "author": "Michał Patkaniowski",
+            "inFeature": true,
+            "pushed": null
+          }
+        ]
+      },
+      "historyTotal": 2,
+      "featureCommits": [
+        "2b529a2e3fa4bf9f2b1a50c610009125bb9c0015"
+      ],
+      "actual": "modified"
+    },
+    "viewer-html": {
+      "exists": true,
+      "region": null,
+      "symbolFound": null,
+      "lines": 61,
+      "history": [
+        {
+          "sha": "2b529a2e3fa4bf9f2b1a50c610009125bb9c0015",
+          "short": "2b529a2",
+          "date": "2026-12-10T15:55:23+01:00",
+          "author": "Michał Patkaniowski",
+          "subject": "feat(viewer): dependency-free syntax highlighting for source and diffs (js/ts, php, python, c-like, json, css, html/twig, yaml/sh)",
+          "inFeature": true,
+          "pushed": null,
+          "diff": "@@ -51,6 +51,9 @@\n const MODEL = /*__MODEL__*/null;\n </script>\n <script>\n+/*__HL__*/\n+</script>\n+<script>\n /*__JS__*/\n </script>\n </body>",
+          "diffOmitted": 0
+        },
+        {
+          "sha": "2580888c4c2a3748ba84e1827da398db04fe94a1",
+          "short": "2580888",
+          "date": "2026-12-10T15:51:46+01:00",
+          "author": "Michał Patkaniowski",
+          "subject": "feat(viewer): resize the detail panel by dragging a splitter (remembered, keyboard, double-click reset) and wrap-lines toggle; drop the widen button",
+          "inFeature": true,
+          "pushed": null,
+          "diff": "@@ -44,6 +44,7 @@\n     <div id=\"flowbar\" hidden></div>\n   </main>\n \n+  <div id=\"splitter\" role=\"separator\" aria-orientation=\"vertical\" aria-label=\"Resize the details panel\" aria-valuemin=\"300\" tabindex=\"0\" title=\"Drag to resize · double-click to reset · arrow keys when focused\"></div>\n   <aside id=\"detail\" aria-live=\"polite\"></aside>\n </div>\n <script>",
+          "diffOmitted": 0
+        },
+        {
+          "sha": "6187bf3eb00d4e3c1b8769d371ca11fb7dd0a42b",
+          "short": "6187bf3",
+          "date": "2026-12-10T15:25:08+01:00",
+          "author": "Michał Patkaniowski",
+          "subject": "feat: single-file HTML viewer - swimlane graph, questions, risks, spec, flows, drift",
+          "inFeature": false,
+          "pushed": null,
+          "diff": "@@ -0,0 +1,56 @@\n+<!doctype html>\n+<html lang=\"en\">\n+<head>\n+<meta charset=\"utf-8\">\n+<meta name=\"viewport\" content=\"width=device-width, initial-scale=1\">\n+<title><!--__TITLE__--></title>\n+<style>\n+/*__CSS__*/\n+</style>\n+</head>\n+<body>\n+<div id=\"app\">\n+  <header id=\"top\">\n+    <div class=\"brand\">\n+      <span class=\"logo\" aria-hidden=\"true\">◈</span>\n+      <div class=\"titles\">\n+        <h1 id=\"title\"></h1>\n+        <div id=\"meta\" class=\"meta\"></div>\n+      </div>\n+    </div>\n+    <div id=\"counts\" class=\"counts\"></div>\n+    <button id=\"theme\" class=\"icon-btn\" title=\"Toggle light/dark\" aria-label=\"Toggle light/dark\">◐</button>\n+  </header>\n+\n+  <aside id=\"side\">\n+    <nav id=\"tabs\" role=\"tablist\"></nav>\n+    <div id=\"tabpanel\" role=\"tabpanel\"></div>\n+  </aside>\n+\n+  <main id=\"stage\">\n+    <div id=\"toolbar\">\n+      <input id=\"search\" type=\"search\" placeholder=\"Find component, path, symbol…\" aria-label=\"Find component\">\n+      <div id=\"statusChips\" class=\"chips\"></div>\n+      <label class=\"toggle\"><input id=\"onlyOpen\" type=\"checkbox\"> open questions only</label>\n+      <span class=\"spacer\"></span>\n+      <div class=\"zoom\">\n+        <button id=\"zoomOut\" class=\"icon-btn\" aria-label=\"Zoom out\">−</button>\n+        <button id=\"zoomFit\" class=\"icon-btn\" aria-label=\"Fit to screen\">⤢</button>\n+        <button id=\"zoomIn\" class=\"icon-btn\" aria-label=\"Zoom in\">+</button>\n+      </div>\n+    </div>\n+    <div id=\"legend\"></div>\n+    <div id=\"canvas\"><svg id=\"graph\" role=\"img\" aria-label=\"Component graph\"></svg></div>\n+    <div id=\"flowbar\" hidden></div>\n+  </main>\n+\n+  <aside id=\"detail\" aria-live=\"polite\"></aside>\n+</div>\n+<script>\n+const MODEL = /*__MODEL__*/null;\n+</script>\n+<script>\n+/*__JS__*/\n+</script>\n+</body>\n+</html>",
+          "diffOmitted": 0
+        }
+      ],
+      "source": {
+        "start": 1,
+        "end": 61,
+        "shown": 61,
+        "total": 61,
+        "truncated": false,
+        "lines": [
+          "<!doctype html>",
+          "<html lang=\"en\">",
+          "<head>",
+          "<meta charset=\"utf-8\">",
+          "<meta name=\"viewport\" content=\"width=device-width, initial-scale=1\">",
+          "<title><!--__TITLE__--></title>",
+          "<style>",
+          "/*__CSS__*/",
+          "</style>",
+          "</head>",
+          "<body>",
+          "<div id=\"app\">",
+          "  <header id=\"top\">",
+          "    <div class=\"brand\">",
+          "      <span class=\"logo\" aria-hidden=\"true\">◈</span>",
+          "      <div class=\"titles\">",
+          "        <h1 id=\"title\"></h1>",
+          "        <div id=\"meta\" class=\"meta\"></div>",
+          "      </div>",
+          "    </div>",
+          "    <div id=\"counts\" class=\"counts\"></div>",
+          "    <button id=\"theme\" class=\"icon-btn\" title=\"Toggle light/dark\" aria-label=\"Toggle light/dark\">◐</button>",
+          "  </header>",
+          "",
+          "  <aside id=\"side\">",
+          "    <nav id=\"tabs\" role=\"tablist\"></nav>",
+          "    <div id=\"tabpanel\" role=\"tabpanel\"></div>",
+          "  </aside>",
+          "",
+          "  <main id=\"stage\">",
+          "    <div id=\"toolbar\">",
+          "      <input id=\"search\" type=\"search\" placeholder=\"Find component, path, symbol…\" aria-label=\"Find component\">",
+          "      <div id=\"statusChips\" class=\"chips\"></div>",
+          "      <label class=\"toggle\"><input id=\"onlyOpen\" type=\"checkbox\"> open questions only</label>",
+          "      <span class=\"spacer\"></span>",
+          "      <div class=\"zoom\">",
+          "        <button id=\"zoomOut\" class=\"icon-btn\" aria-label=\"Zoom out\">−</button>",
+          "        <button id=\"zoomFit\" class=\"icon-btn\" aria-label=\"Fit to screen\">⤢</button>",
+          "        <button id=\"zoomIn\" class=\"icon-btn\" aria-label=\"Zoom in\">+</button>",
+          "      </div>",
+          "    </div>",
+          "    <div id=\"legend\"></div>",
+          "    <div id=\"canvas\"><svg id=\"graph\" role=\"img\" aria-label=\"Component graph\"></svg></div>",
+          "    <div id=\"flowbar\" hidden></div>",
+          "  </main>",
+          "",
+          "  <div id=\"splitter\" role=\"separator\" aria-orientation=\"vertical\" aria-label=\"Resize the details panel\" aria-valuemin=\"300\" tabindex=\"0\" title=\"Drag to resize · double-click to reset · arrow keys when focused\"></div>",
+          "  <aside id=\"detail\" aria-live=\"polite\"></aside>",
+          "</div>",
+          "<script>",
+          "const MODEL = /*__MODEL__*/null;",
+          "</script>",
+          "<script>",
+          "/*__HL__*/",
+          "</script>",
+          "<script>",
+          "/*__JS__*/",
+          "</script>",
+          "</body>",
+          "</html>",
+          ""
+        ],
+        "blame": [],
+        "shas": [
+          {
+            "sha": "6187bf3eb00d4e3c1b8769d371ca11fb7dd0a42b",
+            "short": "6187bf3",
+            "subject": "feat: single-file HTML viewer - swimlane graph, questions, risks, spec, flows, drift",
+            "date": "2026-12-10T15:25:08+01:00",
+            "author": "Michał Patkaniowski",
+            "inFeature": false,
+            "pushed": null
+          },
+          {
+            "sha": "2580888c4c2a3748ba84e1827da398db04fe94a1",
+            "short": "2580888",
+            "subject": "feat(viewer): resize the detail panel by dragging a splitter (remembered, keyboard, double-click reset) and wrap-lines toggle; drop the widen button",
+            "date": "2026-12-10T15:51:46+01:00",
+            "author": "Michał Patkaniowski",
+            "inFeature": true,
+            "pushed": null
+          },
+          {
+            "sha": "2b529a2e3fa4bf9f2b1a50c610009125bb9c0015",
+            "short": "2b529a2",
+            "subject": "feat(viewer): dependency-free syntax highlighting for source and diffs (js/ts, php, python, c-like, json, css, html/twig, yaml/sh)",
+            "date": "2026-12-10T15:55:23+01:00",
+            "author": "Michał Patkaniowski",
+            "inFeature": true,
+            "pushed": null
+          }
+        ]
+      },
+      "historyTotal": 3,
+      "featureCommits": [
+        "2b529a2e3fa4bf9f2b1a50c610009125bb9c0015",
+        "2580888c4c2a3748ba84e1827da398db04fe94a1"
+      ],
+      "actual": "modified",
+      "add": 4,
+      "del": 0
     },
     "tests": {
       "exists": true,
       "region": null,
       "symbolFound": null,
-      "lines": 351,
+      "lines": 352,
       "history": [
+        {
+          "sha": "2b529a2e3fa4bf9f2b1a50c610009125bb9c0015",
+          "short": "2b529a2",
+          "date": "2026-12-10T15:55:23+01:00",
+          "author": "Michał Patkaniowski",
+          "subject": "feat(viewer): dependency-free syntax highlighting for source and diffs (js/ts, php, python, c-like, json, css, html/twig, yaml/sh)",
+          "inFeature": true,
+          "pushed": null,
+          "diff": "@@ -171,7 +171,8 @@ test(\"renderHtml: inlines the model and survives '$&' in the data\", () => {\n   const model = buildModel({ feature: { id: \"f\", title: \"T $& </script> x\" }, vocabulary: vocab, derived: null });\n   const html = renderHtml(model);\n   assert.ok(html.includes(\"const MODEL = {\"));\n-  assert.equal((html.match(/<\\/script>/g) || []).length, 2); // exactly the two script blocks of the template\n+  assert.equal((html.match(/<\\/script>/g) || []).length, 3); // exactly the template's script blocks: model, highlighter, viewer\n+  assert.ok(!html.includes(\"<\" + \"!--\"), \"no HTML comment opener may reach an inlined script\");\n   assert.ok(!html.includes(\"/*__MODEL__*/\"));\n });",
+          "diffOmitted": 0
+        },
         {
           "sha": "4db0a52f321a9ae1ad6e5003621fbb703529095b",
           "short": "4db0a52",
@@ -2094,9 +2953,9 @@
       ],
       "source": {
         "start": 1,
-        "end": 351,
-        "shown": 351,
-        "total": 351,
+        "end": 352,
+        "shown": 352,
+        "total": 352,
         "truncated": false,
         "lines": [
           "import { test } from \"node:test\";",
@@ -2272,7 +3131,8 @@
           "  const model = buildModel({ feature: { id: \"f\", title: \"T $& </script> x\" }, vocabulary: vocab, derived: null });",
           "  const html = renderHtml(model);",
           "  assert.ok(html.includes(\"const MODEL = {\"));",
-          "  assert.equal((html.match(/<\\/script>/g) || []).length, 2); // exactly the two script blocks of the template",
+          "  assert.equal((html.match(/<\\/script>/g) || []).length, 3); // exactly the template's script blocks: model, highlighter, viewer",
+          "  assert.ok(!html.includes(\"<\" + \"!--\"), \"no HTML comment opener may reach an inlined script\");",
           "  assert.ok(!html.includes(\"/*__MODEL__*/\"));",
           "});",
           "",
@@ -2463,6 +3323,15 @@
             "pushed": null
           },
           {
+            "sha": "2b529a2e3fa4bf9f2b1a50c610009125bb9c0015",
+            "short": "2b529a2",
+            "subject": "feat(viewer): dependency-free syntax highlighting for source and diffs (js/ts, php, python, c-like, json, css, html/twig, yaml/sh)",
+            "date": "2026-12-10T15:55:23+01:00",
+            "author": "Michał Patkaniowski",
+            "inFeature": true,
+            "pushed": null
+          },
+          {
             "sha": "75504c958ffaeeed166732f7062e930f4e5bdfd9",
             "short": "75504c9",
             "subject": "feat(refresh): embed commit diffs, component-scoped history diffs, source with blame, local-only detection",
@@ -2491,22 +3360,228 @@
           }
         ]
       },
-      "historyTotal": 4,
+      "historyTotal": 5,
       "featureCommits": [
+        "2b529a2e3fa4bf9f2b1a50c610009125bb9c0015",
         "4db0a52f321a9ae1ad6e5003621fbb703529095b",
         "a45cfae5de64c1fe41108e91d30aaacc06cc525b",
         "75504c958ffaeeed166732f7062e930f4e5bdfd9"
       ],
       "actual": "modified",
-      "add": 111,
+      "add": 113,
+      "del": 1
+    },
+    "highlight-tests": {
+      "exists": true,
+      "region": null,
+      "symbolFound": null,
+      "lines": 147,
+      "history": [
+        {
+          "sha": "2b529a2e3fa4bf9f2b1a50c610009125bb9c0015",
+          "short": "2b529a2",
+          "date": "2026-12-10T15:55:23+01:00",
+          "author": "Michał Patkaniowski",
+          "subject": "feat(viewer): dependency-free syntax highlighting for source and diffs (js/ts, php, python, c-like, json, css, html/twig, yaml/sh)",
+          "inFeature": true,
+          "pushed": null,
+          "diff": "@@ -0,0 +1,146 @@\n+import { test } from \"node:test\";\n+import assert from \"node:assert/strict\";\n+import fs from \"node:fs\";\n+import path from \"node:path\";\n+import { createRequire } from \"node:module\";\n+import { fileURLToPath } from \"node:url\";\n+\n+const require = createRequire(import.meta.url);\n+const HL = require(\"../viewer/highlight.cjs\");\n+const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), \"..\");\n+\n+const kinds = (tokens) => Object.fromEntries(tokens.filter(([t]) => t).map(([t, s]) => [s, t]));\n+const join = (tokens) => tokens.map(([, s]) => s).join(\"\");\n+const tok = (line, lang, st = HL.createState()) => HL.tokenizeLine(line, lang, st);\n+\n+test(\"langOf maps extensions and leaves unknown ones plain\", () => {\n+  assert.equal(HL.langOf(\"src/a.ts\"), \"js\");\n+  assert.equal(HL.langOf(\"src/Foo.PHP\"), \"php\");\n+  assert.equal(HL.langOf(\"app/app.component.html\"), \"markup\");\n+  assert.equal(HL.langOf(\"config/services.yaml\"), \"hash\");\n+  assert.equal(HL.langOf(\"README.md\"), null);\n+  assert.equal(HL.langOf(\"Makefile\"), null);\n+  assert.equal(HL.langOf(\"\"), null);\n+});\n+\n+test(\"typescript: keywords, strings, numbers, calls, types, comments\", () => {\n+  const k = kinds(tok(\"export async function load(id: string): Promise<User> { return fetch('/x', 42); } // done\", \"js\"));\n+  assert.equal(k[\"export\"], \"k\");\n+  assert.equal(k[\"async\"], \"k\");\n+  assert.equal(k[\"function\"], \"k\");\n+  assert.equal(k[\"load\"], \"f\");\n+  assert.equal(k[\"Promise\"], \"t\");\n+  assert.equal(k[\"User\"], \"t\");\n+  assert.equal(k[\"'/x'\"], \"s\");\n+  assert.equal(k[\"42\"], \"n\");\n+  assert.equal(k[\"fetch\"], \"f\");\n+  assert.equal(k[\"// done\"], \"c\");\n+});\n+\n+test(\"comment markers inside strings are not comments\", () => {\n+  const k = kinds(tok('const u = \"http://example.com/*x*/\"; // real', \"js\"));\n+  assert.equal(k['\"http://example.com/*x*/\"'], \"s\");\n+  assert.equal(k[\"// real\"], \"c\");\n+});\n+\n+test(\"block comments and template literals carry across lines\", () => {\n+  const st = HL.createState();\n+  assert.equal(tok(\"/* start\", \"js\", st)[0][0], \"c\");\n+  assert.equal(tok(\"still comment\", \"js\", st)[0][0], \"c\");\n+  const end = tok(\"end */ const x = 1;\", \"js\", st);\n+  assert.deepEqual(end[0], [\"c\", \"end */\"]);\n+  assert.equal(kinds(end)[\"const\"], \"k\");\n+\n+  const st2 = HL.createState();\n+  tok(\"const s = `line one\", \"js\", st2);\n+  assert.equal(tok(\"line two ${x}\", \"js\", st2)[0][0], \"s\");\n+  const closed = tok(\"done` + 1\", \"js\", st2);\n+  assert.equal(closed[0][0], \"s\");\n+  assert.equal(kinds(closed)[\"1\"], \"n\");\n+});\n+\n+test(\"php: variables, # comments but not #[attributes], tags\", () => {\n+  const k = kinds(tok(\"<?php public function save(User $user): void { # note\", \"php\"));\n+  assert.equal(k[\"<?php\"], \"k\");\n+  assert.equal(k[\"public\"], \"k\");\n+  assert.equal(k[\"save\"], \"f\");\n+  assert.equal(k[\"User\"], \"t\");\n+  assert.equal(k[\"$user\"], \"v\");\n+  assert.equal(k[\"# note\"], \"c\");\n+  const attr = tok(\"#[Route('/x')]\", \"php\");\n+  assert.notEqual(attr[0][0], \"c\");\n+});\n+\n+test(\"python: triple-quoted strings span lines\", () => {\n+  const st = HL.createState();\n+  assert.equal(tok('\"\"\"docstring', \"py\", st)[0][0], \"s\");\n+  assert.equal(tok(\"more text\", \"py\", st)[0][0], \"s\");\n+  const end = tok('end\"\"\" + 1', \"py\", st);\n+  assert.equal(end[0][0], \"s\");\n+  assert.equal(kinds(tok(\"def f(self): # c\", \"py\"))[\"def\"], \"k\");\n+});\n+\n+test(\"json: keys are attributes, values strings/numbers/literals\", () => {\n+  const k = kinds(tok('  \"name\": \"codematrix\", \"n\": 3, \"ok\": true', \"json\"));\n+  assert.equal(k['\"name\"'], \"a\");\n+  assert.equal(k['\"codematrix\"'], \"s\");\n+  assert.equal(k[\"3\"], \"n\");\n+  assert.equal(k[\"true\"], \"k\");\n+});\n+\n+test(\"markup: tags, attributes, strings, comments, interpolation\", () => {\n+  const st = HL.createState();\n+  const k = kinds(tok('<div class=\"a\" *ngIf=\"ok\">{{ name }}</div> <!-- c -->', \"markup\", st));\n+  assert.equal(k[\"<div\"], \"k\");\n+  assert.equal(k[\"class\"], \"a\");\n+  assert.equal(k['\"a\"'], \"s\");\n+  assert.equal(k[\"*ngIf\"], \"a\");\n+  assert.equal(k[\"{{ name }}\"], \"v\");\n+  assert.equal(k[\"</div\"], \"k\");\n+  assert.equal(k[\"<!-- c -->\"], \"c\");\n+  const st2 = HL.createState();\n+  assert.equal(tok(\"<!-- open\", \"markup\", st2)[0][0], \"c\");\n+  assert.equal(tok(\"closes -->\", \"markup\", st2)[0][0], \"c\");\n+  assert.equal(st2.comment, false);\n+});\n+\n+test(\"css: properties, colours, at-rules, variables\", () => {\n+  const k = kinds(tok(\"  color: #fff; margin: 0 12px; --accent: red;\", \"css\"));\n+  assert.equal(k[\"color\"], \"a\");\n+  assert.equal(k[\"#fff\"], \"n\");\n+  assert.equal(k[\"12px\"], \"n\");\n+  assert.equal(k[\"--accent\"], \"v\");\n+  assert.equal(kinds(tok(\"@media (max-width: 720px) {\", \"css\"))[\"@media\"], \"k\");\n+});\n+\n+test(\"unknown language and very long lines stay plain\", () => {\n+  assert.deepEqual(tok(\"anything at all\", \"nope\"), [[\"\", \"anything at all\"]]);\n+  const long = \"const a = 1; \".repeat(400);\n+  assert.deepEqual(tok(long, \"js\"), [[\"\", long]]);\n+});\n+\n+test(\"highlighting never changes the text: every tracked source file round-trips line by line\", () => {\n+  const files = [];\n+  const walk = (dir) => {\n+    for (const e of fs.readdirSync(dir, { withFileTypes: true })) {\n+      if (e.name === \".git\" || e.name === \"node_modules\" || e.name === \"dist\") continue;\n+      const p = path.join(dir, e.name);\n+      if (e.isDirectory()) walk(p); else if (HL.langOf(p)) files.push(p);\n+    }\n+  };\n+  walk(root);\n+  assert.ok(files.length >= 8, \"found sample files\");\n+  let lines = 0;\n+  for (const f of files) {\n+    const lang = HL.langOf(f);\n+    const text = fs.readFileSync(f, \"utf8\").split(/\\r?\\n/);\n+    const toks = HL.highlight(text, lang);\n+    text.forEach((l, i) => { assert.equal(join(toks[i]), l, `${path.relative(root, f)}:${i + 1}`); lines++; });\n+  }\n+  assert.ok(lines > 500);\n+});\n+\n+test(\"viewer.html has the placeholders the build fills\", () => {\n+  const html = fs.readFileSync(path.join(root, \"viewer\", \"viewer.html\"), \"utf8\");\n+  for (const p of [\"/*__CSS__*/\", \"/*__HL__*/\", \"/*__JS__*/\", \"/*__MODEL__*/null\"]) assert.ok(html.includes(p), p);\n+});",
+          "diffOmitted": 0
+        }
+      ],
+      "source": {
+        "start": 1,
+        "end": 147,
+        "shown": 147,
+        "total": 147,
+        "truncated": false,
+        "lines": [
+          "import { test } from \"node:test\";",
+          "import assert from \"node:assert/strict\";",
+          "import fs from \"node:fs\";",
+          "import path from \"node:path\";",
+          "import { createRequire } from \"node:module\";",
+          "import { fileURLToPath } from \"node:url\";",
+          "",
+          "const require = createRequire(import.meta.url);",
+          "const HL = require(\"../viewer/highlight.cjs\");",
+          "const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), \"..\");",
+          "",
+          "const kinds = (tokens) => Object.fromEntries(tokens.filter(([t]) => t).map(([t, s]) => [s, t]));",
+          "const join = (tokens) => tokens.map(([, s]) => s).join(\"\");",
+          "const tok = (line, lang, st = HL.createState()) => HL.tokenizeLine(line, lang, st);",
+          "",
+          "test(\"langOf maps extensions and leaves unknown ones plain\", () => {",
+          "  assert.equal(HL.langOf(\"src/a.ts\"), \"js\");",
+          "  assert.equal(HL.langOf(\"src/Foo.PHP\"), \"php\");",
+          "  assert.equal(HL.langOf(\"app/app.component.html\"), \"markup\");",
+          "  assert.equal(HL.langOf(\"config/services.yaml\"), \"hash\");",
+          "  assert.equal(HL.langOf(\"README.md\"), null);",
+          "  assert.equal(HL.langOf(\"Makefile\"), null);",
+          "  assert.equal(HL.langOf(\"\"), null);",
+          "});",
+          "",
+          "test(\"typescript: keywords, strings, numbers, calls, types, comments\", () => {",
+          "  const k = kinds(tok(\"export async function load(id: string): Promise<User> { return fetch('/x', 42); } // done\", \"js\"));",
+          "  assert.equal(k[\"export\"], \"k\");",
+          "  assert.equal(k[\"async\"], \"k\");",
+          "  assert.equal(k[\"function\"], \"k\");",
+          "  assert.equal(k[\"load\"], \"f\");",
+          "  assert.equal(k[\"Promise\"], \"t\");",
+          "  assert.equal(k[\"User\"], \"t\");",
+          "  assert.equal(k[\"'/x'\"], \"s\");",
+          "  assert.equal(k[\"42\"], \"n\");",
+          "  assert.equal(k[\"fetch\"], \"f\");",
+          "  assert.equal(k[\"// done\"], \"c\");",
+          "});",
+          "",
+          "test(\"comment markers inside strings are not comments\", () => {",
+          "  const k = kinds(tok('const u = \"http://example.com/*x*/\"; // real', \"js\"));",
+          "  assert.equal(k['\"http://example.com/*x*/\"'], \"s\");",
+          "  assert.equal(k[\"// real\"], \"c\");",
+          "});",
+          "",
+          "test(\"block comments and template literals carry across lines\", () => {",
+          "  const st = HL.createState();",
+          "  assert.equal(tok(\"/* start\", \"js\", st)[0][0], \"c\");",
+          "  assert.equal(tok(\"still comment\", \"js\", st)[0][0], \"c\");",
+          "  const end = tok(\"end */ const x = 1;\", \"js\", st);",
+          "  assert.deepEqual(end[0], [\"c\", \"end */\"]);",
+          "  assert.equal(kinds(end)[\"const\"], \"k\");",
+          "",
+          "  const st2 = HL.createState();",
+          "  tok(\"const s = `line one\", \"js\", st2);",
+          "  assert.equal(tok(\"line two ${x}\", \"js\", st2)[0][0], \"s\");",
+          "  const closed = tok(\"done` + 1\", \"js\", st2);",
+          "  assert.equal(closed[0][0], \"s\");",
+          "  assert.equal(kinds(closed)[\"1\"], \"n\");",
+          "});",
+          "",
+          "test(\"php: variables, # comments but not #[attributes], tags\", () => {",
+          "  const k = kinds(tok(\"<?php public function save(User $user): void { # note\", \"php\"));",
+          "  assert.equal(k[\"<?php\"], \"k\");",
+          "  assert.equal(k[\"public\"], \"k\");",
+          "  assert.equal(k[\"save\"], \"f\");",
+          "  assert.equal(k[\"User\"], \"t\");",
+          "  assert.equal(k[\"$user\"], \"v\");",
+          "  assert.equal(k[\"# note\"], \"c\");",
+          "  const attr = tok(\"#[Route('/x')]\", \"php\");",
+          "  assert.notEqual(attr[0][0], \"c\");",
+          "});",
+          "",
+          "test(\"python: triple-quoted strings span lines\", () => {",
+          "  const st = HL.createState();",
+          "  assert.equal(tok('\"\"\"docstring', \"py\", st)[0][0], \"s\");",
+          "  assert.equal(tok(\"more text\", \"py\", st)[0][0], \"s\");",
+          "  const end = tok('end\"\"\" + 1', \"py\", st);",
+          "  assert.equal(end[0][0], \"s\");",
+          "  assert.equal(kinds(tok(\"def f(self): # c\", \"py\"))[\"def\"], \"k\");",
+          "});",
+          "",
+          "test(\"json: keys are attributes, values strings/numbers/literals\", () => {",
+          "  const k = kinds(tok('  \"name\": \"codematrix\", \"n\": 3, \"ok\": true', \"json\"));",
+          "  assert.equal(k['\"name\"'], \"a\");",
+          "  assert.equal(k['\"codematrix\"'], \"s\");",
+          "  assert.equal(k[\"3\"], \"n\");",
+          "  assert.equal(k[\"true\"], \"k\");",
+          "});",
+          "",
+          "test(\"markup: tags, attributes, strings, comments, interpolation\", () => {",
+          "  const st = HL.createState();",
+          "  const k = kinds(tok('<div class=\"a\" *ngIf=\"ok\">{{ name }}</div> <!-- c -->', \"markup\", st));",
+          "  assert.equal(k[\"<div\"], \"k\");",
+          "  assert.equal(k[\"class\"], \"a\");",
+          "  assert.equal(k['\"a\"'], \"s\");",
+          "  assert.equal(k[\"*ngIf\"], \"a\");",
+          "  assert.equal(k[\"{{ name }}\"], \"v\");",
+          "  assert.equal(k[\"</div\"], \"k\");",
+          "  assert.equal(k[\"<!-- c -->\"], \"c\");",
+          "  const st2 = HL.createState();",
+          "  assert.equal(tok(\"<!-- open\", \"markup\", st2)[0][0], \"c\");",
+          "  assert.equal(tok(\"closes -->\", \"markup\", st2)[0][0], \"c\");",
+          "  assert.equal(st2.comment, false);",
+          "});",
+          "",
+          "test(\"css: properties, colours, at-rules, variables\", () => {",
+          "  const k = kinds(tok(\"  color: #fff; margin: 0 12px; --accent: red;\", \"css\"));",
+          "  assert.equal(k[\"color\"], \"a\");",
+          "  assert.equal(k[\"#fff\"], \"n\");",
+          "  assert.equal(k[\"12px\"], \"n\");",
+          "  assert.equal(k[\"--accent\"], \"v\");",
+          "  assert.equal(kinds(tok(\"@media (max-width: 720px) {\", \"css\"))[\"@media\"], \"k\");",
+          "});",
+          "",
+          "test(\"unknown language and very long lines stay plain\", () => {",
+          "  assert.deepEqual(tok(\"anything at all\", \"nope\"), [[\"\", \"anything at all\"]]);",
+          "  const long = \"const a = 1; \".repeat(400);",
+          "  assert.deepEqual(tok(long, \"js\"), [[\"\", long]]);",
+          "});",
+          "",
+          "test(\"highlighting never changes the text: every tracked source file round-trips line by line\", () => {",
+          "  const files = [];",
+          "  const walk = (dir) => {",
+          "    for (const e of fs.readdirSync(dir, { withFileTypes: true })) {",
+          "      if (e.name === \".git\" || e.name === \"node_modules\" || e.name === \"dist\") continue;",
+          "      const p = path.join(dir, e.name);",
+          "      if (e.isDirectory()) walk(p); else if (HL.langOf(p)) files.push(p);",
+          "    }",
+          "  };",
+          "  walk(root);",
+          "  assert.ok(files.length >= 8, \"found sample files\");",
+          "  let lines = 0;",
+          "  for (const f of files) {",
+          "    const lang = HL.langOf(f);",
+          "    const text = fs.readFileSync(f, \"utf8\").split(/\\r?\\n/);",
+          "    const toks = HL.highlight(text, lang);",
+          "    text.forEach((l, i) => { assert.equal(join(toks[i]), l, `${path.relative(root, f)}:${i + 1}`); lines++; });",
+          "  }",
+          "  assert.ok(lines > 500);",
+          "});",
+          "",
+          "test(\"viewer.html has the placeholders the build fills\", () => {",
+          "  const html = fs.readFileSync(path.join(root, \"viewer\", \"viewer.html\"), \"utf8\");",
+          "  for (const p of [\"/*__CSS__*/\", \"/*__HL__*/\", \"/*__JS__*/\", \"/*__MODEL__*/null\"]) assert.ok(html.includes(p), p);",
+          "});",
+          ""
+        ],
+        "blame": [],
+        "shas": [
+          {
+            "sha": "2b529a2e3fa4bf9f2b1a50c610009125bb9c0015",
+            "short": "2b529a2",
+            "subject": "feat(viewer): dependency-free syntax highlighting for source and diffs (js/ts, php, python, c-like, json, css, html/twig, yaml/sh)",
+            "date": "2026-12-10T15:55:23+01:00",
+            "author": "Michał Patkaniowski",
+            "inFeature": true,
+            "pushed": null
+          }
+        ]
+      },
+      "historyTotal": 1,
+      "featureCommits": [
+        "2b529a2e3fa4bf9f2b1a50c610009125bb9c0015"
+      ],
+      "actual": "new",
+      "add": 146,
       "del": 0
     },
     "readme": {
       "exists": true,
       "region": null,
       "symbolFound": null,
-      "lines": 132,
+      "lines": 135,
       "history": [
+        {
+          "sha": "f64a99a060dc5c3217c8e146dd0bea0ed102388a",
+          "short": "f64a99a",
+          "date": "2026-12-10T15:55:37+01:00",
+          "author": "Michał Patkaniowski",
+          "subject": "docs: README and roadmap for the resizable panel and syntax highlighting",
+          "inFeature": true,
+          "pushed": null,
+          "diff": "@@ -11,7 +11,7 @@ open offline.\n - **Open questions, risks, decisions and requirements** attached to the exact components they concern.\n - **Flows** you can step through, with the data crossing each hop.\n - **Drift**: the design (planned) compared with git (actual).\n-- **Code and diffs inside the page**: each component's source with the lines the feature wrote marked, every commit's diff, the history of a function scoped to that function. Works logged out, offline, and for commits that are not pushed yet.\n+- **Code and diffs inside the page**, syntax highlighted: each component's source with the lines the feature wrote marked, every commit's diff, the history of a function scoped to that function. Works logged out, offline, and for commits that are not pushed yet.\n \n It is language-agnostic (git + text files) and spec-tool-agnostic (references are locators into markdown: OpenSpec, Spec Kit, Kiro, plain docs).\n \n@@ -73,6 +73,10 @@ a blame line for every source line (lines last changed by a feature commit get a\n component (`git log -L` for a symbol, `git log --follow` for a file). Commits not reachable from any remote-tracking branch are labelled **local only**; with no remote\n configured, nothing is labelled because pushed state is unknown. Links to the hosting service remain as a secondary action.\n \n+The detail panel is resized by dragging the line between the graph and the panel (the width is remembered; double-click resets it; with the line focused, the arrow keys move it, Shift for bigger steps). **Wrap lines** removes sideways scrolling in code and diffs.\n+\n+Highlighting is done by a small built-in tokenizer (`viewer/highlight.cjs`, no dependencies) for JavaScript/TypeScript, PHP, Python, C-like languages (Java, C#, Go, Rust, C/C++, Kotlin, Swift...), JSON, CSS/SCSS, HTML/XML/Twig/Vue and YAML/shell. Other file types are shown plain. It is approximate (no regex literals, heredocs or nested template expressions): at worst a colour is wrong, the text never is.\n+\n Embedded text is capped, and a cut is always announced. Defaults can be changed in `config.json`:\n \n | Key | Default | Meaning |\n@@ -107,7 +111,7 @@ A repository extends it in `<dir>/vocabulary.json` (entries merge by id). Unknow\n ## Layout\n \n ```\n-bin/ lib/ viewer/       CLI, logic, HTML viewer sources\n+bin/ lib/ viewer/       CLI, logic, HTML viewer sources (viewer.js, viewer.css, highlight.cjs)\n schema/                 feature.schema.json, vocabulary.default.json\n skill/SKILL.md          instructions for an assistant: how to author and update feature.json\n openspec/               this project's own design documents (OpenSpec layout)\n@@ -122,7 +126,6 @@ openspec/               this project's own design documents (OpenSpec layout)\n - **Relationships are authored**, not extracted from code (yet). Drift is therefore about components, not edges.\n - **\"Has linked test\"** means a test is attached to a requirement in `feature.json`. codematrix does not run tests.\n - Uncommitted working-tree changes are not shown; only commits.\n-- No syntax highlighting yet.\n \n ## Tests",
+          "diffOmitted": 0
+        },
         {
           "sha": "b53cd78517bbf8545cea31efcdfa245d6f7be0a9",
           "short": "b53cd78",
@@ -2532,9 +3607,9 @@
       ],
       "source": {
         "start": 1,
-        "end": 132,
-        "shown": 132,
-        "total": 132,
+        "end": 135,
+        "shown": 135,
+        "total": 135,
         "truncated": false,
         "lines": [
           "# codematrix",
@@ -2550,7 +3625,7 @@
           "- **Open questions, risks, decisions and requirements** attached to the exact components they concern.",
           "- **Flows** you can step through, with the data crossing each hop.",
           "- **Drift**: the design (planned) compared with git (actual).",
-          "- **Code and diffs inside the page**: each component's source with the lines the feature wrote marked, every commit's diff, the history of a function scoped to that function. Works logged out, offline, and for commits that are not pushed yet.",
+          "- **Code and diffs inside the page**, syntax highlighted: each component's source with the lines the feature wrote marked, every commit's diff, the history of a function scoped to that function. Works logged out, offline, and for commits that are not pushed yet.",
           "",
           "It is language-agnostic (git + text files) and spec-tool-agnostic (references are locators into markdown: OpenSpec, Spec Kit, Kiro, plain docs).",
           "",
@@ -2612,6 +3687,10 @@
           "component (`git log -L` for a symbol, `git log --follow` for a file). Commits not reachable from any remote-tracking branch are labelled **local only**; with no remote",
           "configured, nothing is labelled because pushed state is unknown. Links to the hosting service remain as a secondary action.",
           "",
+          "The detail panel is resized by dragging the line between the graph and the panel (the width is remembered; double-click resets it; with the line focused, the arrow keys move it, Shift for bigger steps). **Wrap lines** removes sideways scrolling in code and diffs.",
+          "",
+          "Highlighting is done by a small built-in tokenizer (`viewer/highlight.cjs`, no dependencies) for JavaScript/TypeScript, PHP, Python, C-like languages (Java, C#, Go, Rust, C/C++, Kotlin, Swift...), JSON, CSS/SCSS, HTML/XML/Twig/Vue and YAML/shell. Other file types are shown plain. It is approximate (no regex literals, heredocs or nested template expressions): at worst a colour is wrong, the text never is.",
+          "",
           "Embedded text is capped, and a cut is always announced. Defaults can be changed in `config.json`:",
           "",
           "| Key | Default | Meaning |",
@@ -2646,7 +3725,7 @@
           "## Layout",
           "",
           "```",
-          "bin/ lib/ viewer/       CLI, logic, HTML viewer sources",
+          "bin/ lib/ viewer/       CLI, logic, HTML viewer sources (viewer.js, viewer.css, highlight.cjs)",
           "schema/                 feature.schema.json, vocabulary.default.json",
           "skill/SKILL.md          instructions for an assistant: how to author and update feature.json",
           "openspec/               this project's own design documents (OpenSpec layout)",
@@ -2661,7 +3740,6 @@
           "- **Relationships are authored**, not extracted from code (yet). Drift is therefore about components, not edges.",
           "- **\"Has linked test\"** means a test is attached to a requirement in `feature.json`. codematrix does not run tests.",
           "- Uncommitted working-tree changes are not shown; only commits.",
-          "- No syntax highlighting yet.",
           "",
           "## Tests",
           "",
@@ -2689,20 +3767,303 @@
             "author": "Michał Patkaniowski",
             "inFeature": true,
             "pushed": null
+          },
+          {
+            "sha": "f64a99a060dc5c3217c8e146dd0bea0ed102388a",
+            "short": "f64a99a",
+            "subject": "docs: README and roadmap for the resizable panel and syntax highlighting",
+            "date": "2026-12-10T15:55:37+01:00",
+            "author": "Michał Patkaniowski",
+            "inFeature": true,
+            "pushed": null
           }
         ]
       },
-      "historyTotal": 2,
+      "historyTotal": 3,
       "featureCommits": [
+        "f64a99a060dc5c3217c8e146dd0bea0ed102388a",
         "b53cd78517bbf8545cea31efcdfa245d6f7be0a9"
       ],
       "actual": "modified",
-      "add": 127,
-      "del": 1
+      "add": 133,
+      "del": 4
     },
     "syntax-highlight": {
-      "actual": "unbuilt",
-      "exists": false
+      "exists": true,
+      "region": null,
+      "symbolFound": null,
+      "lines": 230,
+      "history": [
+        {
+          "sha": "2b529a2e3fa4bf9f2b1a50c610009125bb9c0015",
+          "short": "2b529a2",
+          "date": "2026-12-10T15:55:23+01:00",
+          "author": "Michał Patkaniowski",
+          "subject": "feat(viewer): dependency-free syntax highlighting for source and diffs (js/ts, php, python, c-like, json, css, html/twig, yaml/sh)",
+          "inFeature": true,
+          "pushed": null,
+          "diff": "@@ -0,0 +1,229 @@\n+/**\n+ * A small, dependency-free syntax highlighter for the viewer. It is approximate on purpose (no regex\n+ * literals, heredocs or nested template expressions): its failure mode is a wrong colour, never wrong\n+ * text. Every function returns tokens whose texts concatenate back to the exact input line.\n+ *\n+ * Token types: k keyword, s string, c comment, n number, f function/method name, t type/constant,\n+ * v variable, a attribute/key, \"\" plain.\n+ *\n+ * Works in the browser (window.CodematrixHighlight) and in node (require), so it can be unit tested.\n+ */\n+(function (root, factory) {\n+  const api = factory();\n+  if (typeof module === \"object\" && module.exports) module.exports = api;\n+  else root.CodematrixHighlight = api;\n+})(typeof self !== \"undefined\" ? self : this, function () {\n+  \"use strict\";\n+\n+  const words = (s) => new Set(s.split(/\\s+/).filter(Boolean));\n+  const MAX_LINE = 2000; // longer lines (minified code) are left plain\n+\n+  const JS_KW = words(`break case catch class const continue debugger default delete do else enum export extends finally for from\n+    function if implements import in instanceof interface let new of return static super switch this throw try typeof var void while\n+    with yield async await type namespace readonly private public protected abstract as null undefined true false declare get set\n+    keyof infer is satisfies override module require`);\n+  const PHP_KW = words(`abstract and array as break callable case catch class clone const continue declare default do echo else\n+    elseif empty enddeclare endfor endforeach endif endswitch endwhile enum extends final finally fn for foreach function global if\n+    implements include include_once instanceof insteadof interface isset list match namespace new null or print private protected\n+    public readonly require require_once return static switch throw trait try unset use var while xor yield true false self parent\n+    int string bool float mixed void iterable object never`);\n+  const PY_KW = words(`False None True and as assert async await break class continue def del elif else except finally for from\n+    global if import in is lambda nonlocal not or pass raise return try while with yield self cls match case`);\n+  const CLIKE_KW = words(`abstract as async await base bool break byte case catch char class const continue decimal default defer\n+    delegate do double else enum event explicit extends extern false final finally fixed float fn for foreach func go goto if impl\n+    implements import in instanceof int interface internal is let lock long loop match mod mut namespace new null object operator\n+    out override package private protected pub public readonly ref return sealed select short signed sizeof static string struct\n+    super switch synchronized this throw throws trait true try type typeof uint unsafe unsigned use using val var virtual void\n+    volatile when where while yield`);\n+  const DATA_KW = words(\"true false null yes no on off True False None\");\n+\n+  const LANGS = {\n+    js: { kw: JS_KW, line: [\"//\"], block: [\"/*\", \"*/\"], quotes: [\"'\", '\"', \"`\"], multi: [\"`\"] },\n+    php: { kw: PHP_KW, line: [\"//\", \"#\"], block: [\"/*\", \"*/\"], quotes: [\"'\", '\"', \"`\"], multi: [], dollar: true, phpTags: true },\n+    py: { kw: PY_KW, line: [\"#\"], block: null, quotes: [\"'\", '\"'], multi: ['\"\"\"', \"'''\"] },\n+    clike: { kw: CLIKE_KW, line: [\"//\"], block: [\"/*\", \"*/\"], quotes: [\"'\", '\"', \"`\"], multi: [] },\n+    json: { kw: DATA_KW, line: [], block: null, quotes: ['\"'], multi: [], keyColon: true },\n+    hash: { kw: DATA_KW, line: [\"#\"], block: null, quotes: [\"'\", '\"'], multi: [], keyColon: true },\n+    css: { kw: new Set(), line: [], block: [\"/*\", \"*/\"], quotes: [\"'\", '\"'], multi: [], css: true },\n+    markup: { markup: true },\n+  };\n+\n+  const EXT = {\n+    ts: \"js\", tsx: \"js\", js: \"js\", jsx: \"js\", mjs: \"js\", cjs: \"js\",\n+    php: \"php\", phtml: \"php\",\n+    py: \"py\",\n+    java: \"clike\", kt: \"clike\", kts: \"clike\", cs: \"clike\", go: \"clike\", rs: \"clike\", c: \"clike\", h: \"clike\", cpp: \"clike\", hpp: \"clike\", swift: \"clike\", scala: \"clike\", dart: \"clike\",\n+    json: \"json\", jsonc: \"json\",\n+    css: \"css\", scss: \"css\", less: \"css\",\n+    html: \"markup\", htm: \"markup\", xml: \"markup\", twig: \"markup\", vue: \"markup\", svg: \"markup\", xhtml: \"markup\",\n+    yml: \"hash\", yaml: \"hash\", sh: \"hash\", bash: \"hash\", ini: \"hash\", toml: \"hash\", env: \"hash\", conf: \"hash\",\n+  };\n+\n+  function langOf(path) {\n+    const m = /\\.([A-Za-z0-9]+)$/.exec(path || \"\");\n+    return m && EXT[m[1].toLowerCase()] ? EXT[m[1].toLowerCase()] : null;\n+  }\n+\n+  const createState = () => ({ block: false, multi: null, tag: false, comment: false });\n+  const cloneState = (st) => ({ ...st });\n+\n+  const ID_START = /[A-Za-z_$¡-￿]/;\n+  const ID = /[A-Za-z_$¡-￿][\\w$¡-￿]*/y;\n+  const NUM = /(?:0[xX][\\da-fA-F_]+|\\d[\\d_]*(?:\\.\\d+)?(?:[eE][+-]?\\d+)?)[A-Za-z%]*/y;\n+  const HEX_COLOR = /#[\\da-fA-F]{3,8}\\b/y;\n+\n+  function make(out) {\n+    let plain = \"\";\n+    return {\n+      plain(t) { plain += t; },\n+      push(type, t) {\n+        if (!t) return;\n+        if (plain) { out.push([\"\", plain]); plain = \"\"; }\n+        const last = out[out.length - 1];\n+        if (last && last[0] === type) last[1] += t; else out.push([type, t]);\n+      },\n+      end() { if (plain) { out.push([\"\", plain]); plain = \"\"; } },\n+    };\n+  }\n+\n+  /** Index just after the closing delimiter `d` (honouring backslash escapes) searching from `i`, or -1. */\n+  function findClose(line, i, d) {\n+    for (let j = i; j < line.length; j++) {\n+      if (line[j] === \"\\\\\") { j++; continue; }\n+      if (line.startsWith(d, j)) return j + d.length;\n+    }\n+    return -1;\n+  }\n+\n+  function nextNonSpace(line, i) {\n+    while (i < line.length && (line[i] === \" \" || line[i] === \"\\t\")) i++;\n+    return line[i];\n+  }\n+\n+  function tokenizeMarkup(line, st, out) {\n+    const o = make(out);\n+    let i = 0;\n+    while (i < line.length) {\n+      if (st.comment) {\n+        const e = line.indexOf(\"-->\", i);\n+        if (e < 0) { o.push(\"c\", line.slice(i)); i = line.length; } else { o.push(\"c\", line.slice(i, e + 3)); i = e + 3; st.comment = false; }\n+        continue;\n+      }\n+      if (!st.tag) {\n+        if (line.startsWith(\"<\" + \"!--\", i)) {\n+          const e = line.indexOf(\"-->\", i + 4);\n+          if (e >= 0) { o.push(\"c\", line.slice(i, e + 3)); i = e + 3; }\n+          else { o.push(\"c\", line.slice(i)); i = line.length; st.comment = true; }\n+          continue;\n+        }\n+        const m = /^<\\/?[A-Za-z][\\w:.-]*/.exec(line.slice(i));\n+        if (m) { o.push(\"k\", m[0]); i += m[0].length; st.tag = true; continue; }\n+        const mu = /^(\\{\\{[^}]*\\}\\}|\\{%[^%]*%\\}|\\{#[^#]*#\\})/.exec(line.slice(i));\n+        if (mu) { o.push(\"v\", mu[0]); i += mu[0].length; continue; }\n+        o.plain(line[i]); i++;\n+        continue;\n+      }\n+      const ch = line[i];\n+      if (ch === \">\" || (ch === \"/\" && line[i + 1] === \">\")) { o.plain(ch === \">\" ? \">\" : \"/>\"); i += ch === \">\" ? 1 : 2; st.tag = false; continue; }\n+      if (ch === '\"' || ch === \"'\") {\n+        const e = line.indexOf(ch, i + 1);\n+        const end = e < 0 ? line.length : e + 1;\n+        o.push(\"s\", line.slice(i, end)); i = end; continue;\n+      }\n+      const a = /^[^\\s=>/\"']+/.exec(line.slice(i));\n+      if (a) { o.push(\"a\", a[0]); i += a[0].length; continue; }\n+      o.plain(ch); i++;\n+    }\n+    o.end();\n+  }\n+\n+  /** Tokenise one line with the spec for `lang`, updating `st` (multi-line comment/string state). */\n+  function tokenizeLine(line, lang, st) {\n+    const out = [];\n+    const spec = LANGS[lang];\n+    if (!spec || line.length > MAX_LINE) { if (line) out.push([\"\", line]); return out; }\n+    if (spec.markup) { tokenizeMarkup(line, st, out); return out; }\n+\n+    const o = make(out);\n+    let i = 0;\n+    const L = line.length;\n+    while (i < L) {\n+      // continuation of a multi-line comment or string\n+      if (st.block) {\n+        const e = line.indexOf(spec.block[1], i);\n+        if (e < 0) { o.push(\"c\", line.slice(i)); i = L; } else { o.push(\"c\", line.slice(i, e + spec.block[1].length)); i = e + spec.block[1].length; st.block = false; }\n+        continue;\n+      }\n+      if (st.multi) {\n+        const e = findClose(line, i, st.multi);\n+        if (e < 0) { o.push(\"s\", line.slice(i)); i = L; } else { o.push(\"s\", line.slice(i, e)); i = e; st.multi = null; }",
+          "diffOmitted": 70
+        }
+      ],
+      "source": {
+        "start": 1,
+        "end": 230,
+        "shown": 230,
+        "total": 230,
+        "truncated": false,
+        "lines": [
+          "/**",
+          " * A small, dependency-free syntax highlighter for the viewer. It is approximate on purpose (no regex",
+          " * literals, heredocs or nested template expressions): its failure mode is a wrong colour, never wrong",
+          " * text. Every function returns tokens whose texts concatenate back to the exact input line.",
+          " *",
+          " * Token types: k keyword, s string, c comment, n number, f function/method name, t type/constant,",
+          " * v variable, a attribute/key, \"\" plain.",
+          " *",
+          " * Works in the browser (window.CodematrixHighlight) and in node (require), so it can be unit tested.",
+          " */",
+          "(function (root, factory) {",
+          "  const api = factory();",
+          "  if (typeof module === \"object\" && module.exports) module.exports = api;",
+          "  else root.CodematrixHighlight = api;",
+          "})(typeof self !== \"undefined\" ? self : this, function () {",
+          "  \"use strict\";",
+          "",
+          "  const words = (s) => new Set(s.split(/\\s+/).filter(Boolean));",
+          "  const MAX_LINE = 2000; // longer lines (minified code) are left plain",
+          "",
+          "  const JS_KW = words(`break case catch class const continue debugger default delete do else enum export extends finally for from",
+          "    function if implements import in instanceof interface let new of return static super switch this throw try typeof var void while",
+          "    with yield async await type namespace readonly private public protected abstract as null undefined true false declare get set",
+          "    keyof infer is satisfies override module require`);",
+          "  const PHP_KW = words(`abstract and array as break callable case catch class clone const continue declare default do echo else",
+          "    elseif empty enddeclare endfor endforeach endif endswitch endwhile enum extends final finally fn for foreach function global if",
+          "    implements include include_once instanceof insteadof interface isset list match namespace new null or print private protected",
+          "    public readonly require require_once return static switch throw trait try unset use var while xor yield true false self parent",
+          "    int string bool float mixed void iterable object never`);",
+          "  const PY_KW = words(`False None True and as assert async await break class continue def del elif else except finally for from",
+          "    global if import in is lambda nonlocal not or pass raise return try while with yield self cls match case`);",
+          "  const CLIKE_KW = words(`abstract as async await base bool break byte case catch char class const continue decimal default defer",
+          "    delegate do double else enum event explicit extends extern false final finally fixed float fn for foreach func go goto if impl",
+          "    implements import in instanceof int interface internal is let lock long loop match mod mut namespace new null object operator",
+          "    out override package private protected pub public readonly ref return sealed select short signed sizeof static string struct",
+          "    super switch synchronized this throw throws trait true try type typeof uint unsafe unsigned use using val var virtual void",
+          "    volatile when where while yield`);",
+          "  const DATA_KW = words(\"true false null yes no on off True False None\");",
+          "",
+          "  const LANGS = {",
+          "    js: { kw: JS_KW, line: [\"//\"], block: [\"/*\", \"*/\"], quotes: [\"'\", '\"', \"`\"], multi: [\"`\"] },",
+          "    php: { kw: PHP_KW, line: [\"//\", \"#\"], block: [\"/*\", \"*/\"], quotes: [\"'\", '\"', \"`\"], multi: [], dollar: true, phpTags: true },",
+          "    py: { kw: PY_KW, line: [\"#\"], block: null, quotes: [\"'\", '\"'], multi: ['\"\"\"', \"'''\"] },",
+          "    clike: { kw: CLIKE_KW, line: [\"//\"], block: [\"/*\", \"*/\"], quotes: [\"'\", '\"', \"`\"], multi: [] },",
+          "    json: { kw: DATA_KW, line: [], block: null, quotes: ['\"'], multi: [], keyColon: true },",
+          "    hash: { kw: DATA_KW, line: [\"#\"], block: null, quotes: [\"'\", '\"'], multi: [], keyColon: true },",
+          "    css: { kw: new Set(), line: [], block: [\"/*\", \"*/\"], quotes: [\"'\", '\"'], multi: [], css: true },",
+          "    markup: { markup: true },",
+          "  };",
+          "",
+          "  const EXT = {",
+          "    ts: \"js\", tsx: \"js\", js: \"js\", jsx: \"js\", mjs: \"js\", cjs: \"js\",",
+          "    php: \"php\", phtml: \"php\",",
+          "    py: \"py\",",
+          "    java: \"clike\", kt: \"clike\", kts: \"clike\", cs: \"clike\", go: \"clike\", rs: \"clike\", c: \"clike\", h: \"clike\", cpp: \"clike\", hpp: \"clike\", swift: \"clike\", scala: \"clike\", dart: \"clike\",",
+          "    json: \"json\", jsonc: \"json\",",
+          "    css: \"css\", scss: \"css\", less: \"css\",",
+          "    html: \"markup\", htm: \"markup\", xml: \"markup\", twig: \"markup\", vue: \"markup\", svg: \"markup\", xhtml: \"markup\",",
+          "    yml: \"hash\", yaml: \"hash\", sh: \"hash\", bash: \"hash\", ini: \"hash\", toml: \"hash\", env: \"hash\", conf: \"hash\",",
+          "  };",
+          "",
+          "  function langOf(path) {",
+          "    const m = /\\.([A-Za-z0-9]+)$/.exec(path || \"\");",
+          "    return m && EXT[m[1].toLowerCase()] ? EXT[m[1].toLowerCase()] : null;",
+          "  }",
+          "",
+          "  const createState = () => ({ block: false, multi: null, tag: false, comment: false });",
+          "  const cloneState = (st) => ({ ...st });",
+          "",
+          "  const ID_START = /[A-Za-z_$¡-￿]/;",
+          "  const ID = /[A-Za-z_$¡-￿][\\w$¡-￿]*/y;",
+          "  const NUM = /(?:0[xX][\\da-fA-F_]+|\\d[\\d_]*(?:\\.\\d+)?(?:[eE][+-]?\\d+)?)[A-Za-z%]*/y;",
+          "  const HEX_COLOR = /#[\\da-fA-F]{3,8}\\b/y;",
+          "",
+          "  function make(out) {",
+          "    let plain = \"\";",
+          "    return {",
+          "      plain(t) { plain += t; },",
+          "      push(type, t) {",
+          "        if (!t) return;",
+          "        if (plain) { out.push([\"\", plain]); plain = \"\"; }",
+          "        const last = out[out.length - 1];",
+          "        if (last && last[0] === type) last[1] += t; else out.push([type, t]);",
+          "      },",
+          "      end() { if (plain) { out.push([\"\", plain]); plain = \"\"; } },",
+          "    };",
+          "  }",
+          "",
+          "  /** Index just after the closing delimiter `d` (honouring backslash escapes) searching from `i`, or -1. */",
+          "  function findClose(line, i, d) {",
+          "    for (let j = i; j < line.length; j++) {",
+          "      if (line[j] === \"\\\\\") { j++; continue; }",
+          "      if (line.startsWith(d, j)) return j + d.length;",
+          "    }",
+          "    return -1;",
+          "  }",
+          "",
+          "  function nextNonSpace(line, i) {",
+          "    while (i < line.length && (line[i] === \" \" || line[i] === \"\\t\")) i++;",
+          "    return line[i];",
+          "  }",
+          "",
+          "  function tokenizeMarkup(line, st, out) {",
+          "    const o = make(out);",
+          "    let i = 0;",
+          "    while (i < line.length) {",
+          "      if (st.comment) {",
+          "        const e = line.indexOf(\"-->\", i);",
+          "        if (e < 0) { o.push(\"c\", line.slice(i)); i = line.length; } else { o.push(\"c\", line.slice(i, e + 3)); i = e + 3; st.comment = false; }",
+          "        continue;",
+          "      }",
+          "      if (!st.tag) {",
+          "        if (line.startsWith(\"<\" + \"!--\", i)) {",
+          "          const e = line.indexOf(\"-->\", i + 4);",
+          "          if (e >= 0) { o.push(\"c\", line.slice(i, e + 3)); i = e + 3; }",
+          "          else { o.push(\"c\", line.slice(i)); i = line.length; st.comment = true; }",
+          "          continue;",
+          "        }",
+          "        const m = /^<\\/?[A-Za-z][\\w:.-]*/.exec(line.slice(i));",
+          "        if (m) { o.push(\"k\", m[0]); i += m[0].length; st.tag = true; continue; }",
+          "        const mu = /^(\\{\\{[^}]*\\}\\}|\\{%[^%]*%\\}|\\{#[^#]*#\\})/.exec(line.slice(i));",
+          "        if (mu) { o.push(\"v\", mu[0]); i += mu[0].length; continue; }",
+          "        o.plain(line[i]); i++;",
+          "        continue;",
+          "      }",
+          "      const ch = line[i];",
+          "      if (ch === \">\" || (ch === \"/\" && line[i + 1] === \">\")) { o.plain(ch === \">\" ? \">\" : \"/>\"); i += ch === \">\" ? 1 : 2; st.tag = false; continue; }",
+          "      if (ch === '\"' || ch === \"'\") {",
+          "        const e = line.indexOf(ch, i + 1);",
+          "        const end = e < 0 ? line.length : e + 1;",
+          "        o.push(\"s\", line.slice(i, end)); i = end; continue;",
+          "      }",
+          "      const a = /^[^\\s=>/\"']+/.exec(line.slice(i));",
+          "      if (a) { o.push(\"a\", a[0]); i += a[0].length; continue; }",
+          "      o.plain(ch); i++;",
+          "    }",
+          "    o.end();",
+          "  }",
+          "",
+          "  /** Tokenise one line with the spec for `lang`, updating `st` (multi-line comment/string state). */",
+          "  function tokenizeLine(line, lang, st) {",
+          "    const out = [];",
+          "    const spec = LANGS[lang];",
+          "    if (!spec || line.length > MAX_LINE) { if (line) out.push([\"\", line]); return out; }",
+          "    if (spec.markup) { tokenizeMarkup(line, st, out); return out; }",
+          "",
+          "    const o = make(out);",
+          "    let i = 0;",
+          "    const L = line.length;",
+          "    while (i < L) {",
+          "      // continuation of a multi-line comment or string",
+          "      if (st.block) {",
+          "        const e = line.indexOf(spec.block[1], i);",
+          "        if (e < 0) { o.push(\"c\", line.slice(i)); i = L; } else { o.push(\"c\", line.slice(i, e + spec.block[1].length)); i = e + spec.block[1].length; st.block = false; }",
+          "        continue;",
+          "      }",
+          "      if (st.multi) {",
+          "        const e = findClose(line, i, st.multi);",
+          "        if (e < 0) { o.push(\"s\", line.slice(i)); i = L; } else { o.push(\"s\", line.slice(i, e)); i = e; st.multi = null; }",
+          "        continue;",
+          "      }",
+          "",
+          "      if (spec.block && line.startsWith(spec.block[0], i)) {",
+          "        const e = line.indexOf(spec.block[1], i + spec.block[0].length);",
+          "        if (e < 0) { o.push(\"c\", line.slice(i)); i = L; st.block = true; } else { o.push(\"c\", line.slice(i, e + spec.block[1].length)); i = e + spec.block[1].length; }",
+          "        continue;",
+          "      }",
+          "      const lc = spec.line.find((p) => line.startsWith(p, i) && !(p === \"#\" && spec.phpTags && line[i + 1] === \"[\") && !(p === \"#\" && spec.css));",
+          "      if (lc) { o.push(\"c\", line.slice(i)); i = L; continue; }",
+          "",
+          "      if (spec.phpTags && (line.startsWith(\"<?php\", i) || line.startsWith(\"<?=\", i) || line.startsWith(\"?>\", i))) {",
+          "        const t = line.startsWith(\"<?php\", i) ? \"<?php\" : line.startsWith(\"<?=\", i) ? \"<?=\" : \"?>\";",
+          "        o.push(\"k\", t); i += t.length; continue;",
+          "      }",
+          "",
+          "      const ch = line[i];",
+          "      const multi = spec.multi.find((d) => line.startsWith(d, i));",
+          "      if (multi) {",
+          "        const e = findClose(line, i + multi.length, multi);",
+          "        if (e < 0) { o.push(\"s\", line.slice(i)); i = L; st.multi = multi; } else { o.push(\"s\", line.slice(i, e)); i = e; }",
+          "        continue;",
+          "      }",
+          "      if (spec.quotes.includes(ch)) {",
+          "        const e = findClose(line, i + 1, ch);",
+          "        if (e < 0) { o.push(\"s\", line.slice(i)); i = L; if (spec.multi.includes(ch)) st.multi = ch; continue; }",
+          "        const key = spec.keyColon && nextNonSpace(line, e) === \":\";",
+          "        o.push(key ? \"a\" : \"s\", line.slice(i, e)); i = e;",
+          "        continue;",
+          "      }",
+          "",
+          "      if (spec.css && ch === \"#\") { HEX_COLOR.lastIndex = i; const m = HEX_COLOR.exec(line); if (m) { o.push(\"n\", m[0]); i += m[0].length; continue; } }",
+          "      if (spec.css && ch === \"@\") { ID.lastIndex = i + 1; const m = ID.exec(line); if (m) { o.push(\"k\", \"@\" + m[0]); i += 1 + m[0].length; continue; } }",
+          "      if (spec.css && ch === \"-\" && line[i + 1] === \"-\") { const m = /^--[\\w-]+/.exec(line.slice(i)); if (m) { o.push(\"v\", m[0]); i += m[0].length; continue; } }",
+          "",
+          "      if (/\\d/.test(ch)) { NUM.lastIndex = i; const m = NUM.exec(line); if (m) { o.push(\"n\", m[0]); i += m[0].length; continue; } }",
+          "",
+          "      if (spec.dollar && ch === \"$\" && ID_START.test(line[i + 1] || \"\")) {",
+          "        ID.lastIndex = i + 1; const m = ID.exec(line);",
+          "        if (m) { o.push(\"v\", \"$\" + m[0]); i += 1 + m[0].length; continue; }",
+          "      }",
+          "      if (ID_START.test(ch)) {",
+          "        ID.lastIndex = i; const m = ID.exec(line);",
+          "        const w = m[0];",
+          "        const after = nextNonSpace(line, i + w.length);",
+          "        let type = \"\";",
+          "        if (spec.css) type = after === \":\" && !line.slice(i + w.length).startsWith(\"::\") ? \"a\" : /^[A-Z]/.test(w) ? \"t\" : \"\";",
+          "        else if (spec.kw.has(w)) type = \"k\";",
+          "        else if (spec.keyColon && after === \":\") type = \"a\";",
+          "        else if (after === \"(\") type = \"f\";",
+          "        else if (/^[A-Z][A-Za-z0-9_]*$/.test(w) && w.length > 1) type = \"t\";",
+          "        if (type) o.push(type, w); else o.plain(w);",
+          "        i += w.length;",
+          "        continue;",
+          "      }",
+          "      o.plain(ch);",
+          "      i++;",
+          "    }",
+          "    o.end();",
+          "    return out;",
+          "  }",
+          "",
+          "  /** Tokenise many lines (state carried across them). Returns one token array per line. */",
+          "  function highlight(lines, lang) {",
+          "    const st = createState();",
+          "    return lines.map((l) => tokenizeLine(l, lang, st));",
+          "  }",
+          "",
+          "  return { langOf, createState, cloneState, tokenizeLine, highlight, LANGS: Object.keys(LANGS) };",
+          "});",
+          ""
+        ],
+        "blame": [],
+        "shas": [
+          {
+            "sha": "2b529a2e3fa4bf9f2b1a50c610009125bb9c0015",
+            "short": "2b529a2",
+            "subject": "feat(viewer): dependency-free syntax highlighting for source and diffs (js/ts, php, python, c-like, json, css, html/twig, yaml/sh)",
+            "date": "2026-12-10T15:55:23+01:00",
+            "author": "Michał Patkaniowski",
+            "inFeature": true,
+            "pushed": null
+          }
+        ]
+      },
+      "historyTotal": 1,
+      "featureCommits": [
+        "2b529a2e3fa4bf9f2b1a50c610009125bb9c0015"
+      ],
+      "actual": "new",
+      "add": 229,
+      "del": 0
     },
     "worktree-changes": {
       "actual": "unbuilt",
@@ -2845,10 +4206,10 @@
       "status": "ok",
       "how": "heading",
       "line": 8,
-      "endLine": 14,
-      "excerpt": "## 2. Show (viewer)\n- [x] 2.1 Diff renderer\n- [x] 2.2 Commit view (message, files, diffs) and a Commits tab\n- [x] 2.3 Code view per component with line numbers and feature-line marking\n- [x] 2.4 \"local only\" label\n- [x] 2.5 Wide detail panel",
+      "endLine": 16,
+      "excerpt": "## 2. Show (viewer)\n- [x] 2.1 Diff renderer\n- [x] 2.2 Commit view (message, files, diffs) and a Commits tab\n- [x] 2.3 Code view per component with line numbers and feature-line marking\n- [x] 2.4 \"local only\" label\n- [x] 2.5 Wide detail panel (a button; replaced by 2.6 after review)\n- [x] 2.6 Drag-to-resize detail panel with remembered width, keyboard support and optional line wrapping\n- [x] 2.7 Syntax highlighting without dependencies, shared by source and diffs",
       "truncated": false,
-      "hash": "fae4353c1ec6",
+      "hash": "e9e7ae73e2ee",
       "stale": false
     },
     "code-view#0": {
@@ -2887,10 +4248,10 @@
       "status": "ok",
       "how": "quote",
       "line": 8,
-      "endLine": 13,
-      "excerpt": "## 2. Show (viewer)\n- [x] 2.1 Diff renderer\n- [x] 2.2 Commit view (message, files, diffs) and a Commits tab\n- [x] 2.3 Code view per component with line numbers and feature-line marking\n- [x] 2.4 \"local only\" label\n- [x] 2.5 Wide detail panel",
+      "endLine": 15,
+      "excerpt": "## 2. Show (viewer)\n- [x] 2.1 Diff renderer\n- [x] 2.2 Commit view (message, files, diffs) and a Commits tab\n- [x] 2.3 Code view per component with line numbers and feature-line marking\n- [x] 2.4 \"local only\" label\n- [x] 2.5 Wide detail panel (a button; replaced by 2.6 after review)\n- [x] 2.6 Drag-to-resize detail panel with remembered width, keyboard support and optional line wrapping\n- [x] 2.7 Syntax highlighting without dependencies, shared by source and diffs",
       "truncated": false,
-      "hash": "fae4353c1ec6",
+      "hash": "e9e7ae73e2ee",
       "stale": false
     },
     "history-view#0": {
@@ -2907,6 +4268,34 @@
       "hash": "f523ab1cb70e",
       "stale": false
     },
+    "detail-splitter#0": {
+      "doc": "openspec/changes/inline-review/specs/inline-review/spec.md",
+      "external": false,
+      "file": "openspec/changes/inline-review/specs/inline-review/spec.md",
+      "label": "Requirement: The detail panel is resizable by dragging",
+      "status": "ok",
+      "how": "heading",
+      "line": 37,
+      "endLine": 48,
+      "excerpt": "### Requirement: The detail panel is resizable by dragging\nThe viewer SHALL let the reader resize the detail panel by dragging its left edge, SHALL remember the width, and SHALL\noffer line wrapping so long lines can be read without horizontal scrolling.\n\n#### Scenario: Reader widens the panel to read code\n- **WHEN** the reader drags the edge between the graph and the detail panel to the left\n- **THEN** the panel grows, the graph shrinks, and the width is restored the next time the page is opened\n\n#### Scenario: Keyboard use\n- **WHEN** the edge has focus and the reader presses the left or right arrow key\n- **THEN** the panel width changes in steps",
+      "truncated": false,
+      "hash": "5f572730d161",
+      "stale": false
+    },
+    "wrap-toggle#0": {
+      "doc": "openspec/changes/inline-review/specs/inline-review/spec.md",
+      "external": false,
+      "file": "openspec/changes/inline-review/specs/inline-review/spec.md",
+      "label": "Requirement: The detail panel is resizable by dragging",
+      "status": "ok",
+      "how": "heading",
+      "line": 37,
+      "endLine": 48,
+      "excerpt": "### Requirement: The detail panel is resizable by dragging\nThe viewer SHALL let the reader resize the detail panel by dragging its left edge, SHALL remember the width, and SHALL\noffer line wrapping so long lines can be read without horizontal scrolling.\n\n#### Scenario: Reader widens the panel to read code\n- **WHEN** the reader drags the edge between the graph and the detail panel to the left\n- **THEN** the panel grows, the graph shrinks, and the width is restored the next time the page is opened\n\n#### Scenario: Keyboard use\n- **WHEN** the edge has focus and the reader presses the left or right arrow key\n- **THEN** the panel width changes in steps",
+      "truncated": false,
+      "hash": "5f572730d161",
+      "stale": false
+    },
     "tests#0": {
       "doc": "openspec/changes/inline-review/tasks.md",
       "external": false,
@@ -2914,11 +4303,25 @@
       "label": "3. Quality",
       "status": "ok",
       "how": "heading",
-      "line": 15,
-      "endLine": 18,
+      "line": 17,
+      "endLine": 20,
       "excerpt": "## 3. Quality\n- [x] 3.1 Tests for diff splitting and capping, blame parsing, local-only detection\n- [x] 3.2 README: what is embedded, size, and the disclosure warning",
       "truncated": false,
       "hash": "c6ee86d23445",
+      "stale": false
+    },
+    "highlight-tests#0": {
+      "doc": "openspec/changes/inline-review/specs/inline-review/spec.md",
+      "external": false,
+      "file": "openspec/changes/inline-review/specs/inline-review/spec.md",
+      "label": "Requirement: Code and diffs are syntax highlighted",
+      "status": "ok",
+      "how": "heading",
+      "line": 49,
+      "endLine": 60,
+      "excerpt": "### Requirement: Code and diffs are syntax highlighted\nThe viewer SHALL colour keywords, strings, comments, numbers and types in source and diffs according to the file type,\nwithout network access or third-party libraries, and SHALL never change the text it displays.\n\n#### Scenario: Known file type\n- **WHEN** a TypeScript or PHP source file is shown\n- **THEN** its keywords, strings and comments are coloured\n\n#### Scenario: Unknown file type\n- **WHEN** a file with an unrecognised extension is shown\n- **THEN** it is shown as plain text",
+      "truncated": false,
+      "hash": "fb02d01609c5",
       "stale": false
     },
     "readme#0": {
@@ -2936,17 +4339,17 @@
       "stale": false
     },
     "syntax-highlight#0": {
-      "doc": "openspec/changes/inline-review/tasks.md",
+      "doc": "openspec/changes/inline-review/specs/inline-review/spec.md",
       "external": false,
-      "file": "openspec/changes/inline-review/tasks.md",
-      "label": "Syntax highlighting",
+      "file": "openspec/changes/inline-review/specs/inline-review/spec.md",
+      "label": "Requirement: Code and diffs are syntax highlighted",
       "status": "ok",
-      "how": "quote",
-      "line": 19,
-      "endLine": 21,
-      "excerpt": "## 4. Later (not in this change)\n- [ ] 4.1 Syntax highlighting\n- [ ] 4.2 Uncommitted working-tree changes",
+      "how": "heading",
+      "line": 49,
+      "endLine": 60,
+      "excerpt": "### Requirement: Code and diffs are syntax highlighted\nThe viewer SHALL colour keywords, strings, comments, numbers and types in source and diffs according to the file type,\nwithout network access or third-party libraries, and SHALL never change the text it displays.\n\n#### Scenario: Known file type\n- **WHEN** a TypeScript or PHP source file is shown\n- **THEN** its keywords, strings and comments are coloured\n\n#### Scenario: Unknown file type\n- **WHEN** a file with an unrecognised extension is shown\n- **THEN** it is shown as plain text",
       "truncated": false,
-      "hash": "dfca23cb583d",
+      "hash": "fb02d01609c5",
       "stale": false
     },
     "worktree-changes#0": {
@@ -2956,11 +4359,11 @@
       "label": "Uncommitted working-tree changes",
       "status": "ok",
       "how": "quote",
-      "line": 19,
-      "endLine": 21,
-      "excerpt": "## 4. Later (not in this change)\n- [ ] 4.1 Syntax highlighting\n- [ ] 4.2 Uncommitted working-tree changes",
+      "line": 21,
+      "endLine": 22,
+      "excerpt": "## 4. Later (not in this change)\n- [ ] 4.1 Uncommitted working-tree changes",
       "truncated": false,
-      "hash": "dfca23cb583d",
+      "hash": "53bbc51b86f7",
       "stale": false
     },
     "R-diffs#0": {
@@ -3019,6 +4422,34 @@
       "hash": "573ab6cdf3e9",
       "stale": false
     },
+    "R-resize#0": {
+      "doc": "openspec/changes/inline-review/specs/inline-review/spec.md",
+      "external": false,
+      "file": "openspec/changes/inline-review/specs/inline-review/spec.md",
+      "label": "Requirement: The detail panel is resizable by dragging",
+      "status": "ok",
+      "how": "heading",
+      "line": 37,
+      "endLine": 48,
+      "excerpt": "### Requirement: The detail panel is resizable by dragging\nThe viewer SHALL let the reader resize the detail panel by dragging its left edge, SHALL remember the width, and SHALL\noffer line wrapping so long lines can be read without horizontal scrolling.\n\n#### Scenario: Reader widens the panel to read code\n- **WHEN** the reader drags the edge between the graph and the detail panel to the left\n- **THEN** the panel grows, the graph shrinks, and the width is restored the next time the page is opened\n\n#### Scenario: Keyboard use\n- **WHEN** the edge has focus and the reader presses the left or right arrow key\n- **THEN** the panel width changes in steps",
+      "truncated": false,
+      "hash": "5f572730d161",
+      "stale": false
+    },
+    "R-highlight#0": {
+      "doc": "openspec/changes/inline-review/specs/inline-review/spec.md",
+      "external": false,
+      "file": "openspec/changes/inline-review/specs/inline-review/spec.md",
+      "label": "Requirement: Code and diffs are syntax highlighted",
+      "status": "ok",
+      "how": "heading",
+      "line": 49,
+      "endLine": 60,
+      "excerpt": "### Requirement: Code and diffs are syntax highlighted\nThe viewer SHALL colour keywords, strings, comments, numbers and types in source and diffs according to the file type,\nwithout network access or third-party libraries, and SHALL never change the text it displays.\n\n#### Scenario: Known file type\n- **WHEN** a TypeScript or PHP source file is shown\n- **THEN** its keywords, strings and comments are coloured\n\n#### Scenario: Unknown file type\n- **WHEN** a file with an unrecognised extension is shown\n- **THEN** it is shown as plain text",
+      "truncated": false,
+      "hash": "fb02d01609c5",
+      "stale": false
+    },
     "Q-wide-panel#0": {
       "doc": "openspec/changes/inline-review/tasks.md",
       "external": false,
@@ -3027,10 +4458,10 @@
       "status": "ok",
       "how": "quote",
       "line": 8,
-      "endLine": 13,
-      "excerpt": "## 2. Show (viewer)\n- [x] 2.1 Diff renderer\n- [x] 2.2 Commit view (message, files, diffs) and a Commits tab\n- [x] 2.3 Code view per component with line numbers and feature-line marking\n- [x] 2.4 \"local only\" label\n- [x] 2.5 Wide detail panel",
+      "endLine": 15,
+      "excerpt": "## 2. Show (viewer)\n- [x] 2.1 Diff renderer\n- [x] 2.2 Commit view (message, files, diffs) and a Commits tab\n- [x] 2.3 Code view per component with line numbers and feature-line marking\n- [x] 2.4 \"local only\" label\n- [x] 2.5 Wide detail panel (a button; replaced by 2.6 after review)\n- [x] 2.6 Drag-to-resize detail panel with remembered width, keyboard support and optional line wrapping\n- [x] 2.7 Syntax highlighting without dependencies, shared by source and diffs",
       "truncated": false,
-      "hash": "fae4353c1ec6",
+      "hash": "e9e7ae73e2ee",
       "stale": false
     },
     "Q-history-diffs#0": {
@@ -3117,6 +4548,20 @@
       "hash": "fd4d19c66716",
       "stale": false
     },
+    "RK-highlight-approx#0": {
+      "doc": "openspec/changes/inline-review/specs/inline-review/spec.md",
+      "external": false,
+      "file": "openspec/changes/inline-review/specs/inline-review/spec.md",
+      "label": "Requirement: Code and diffs are syntax highlighted",
+      "status": "ok",
+      "how": "heading",
+      "line": 49,
+      "endLine": 60,
+      "excerpt": "### Requirement: Code and diffs are syntax highlighted\nThe viewer SHALL colour keywords, strings, comments, numbers and types in source and diffs according to the file type,\nwithout network access or third-party libraries, and SHALL never change the text it displays.\n\n#### Scenario: Known file type\n- **WHEN** a TypeScript or PHP source file is shown\n- **THEN** its keywords, strings and comments are coloured\n\n#### Scenario: Unknown file type\n- **WHEN** a file with an unrecognised extension is shown\n- **THEN** it is shown as plain text",
+      "truncated": false,
+      "hash": "fb02d01609c5",
+      "stale": false
+    },
     "D-snapshot#0": {
       "doc": "openspec/changes/inline-review/design.md",
       "external": false,
@@ -3171,6 +4616,34 @@
       "excerpt": "### Local-only detection\nA commit is \"local only\" when it is not reachable from any remote-tracking ref (`git rev-list --remotes`). If the\nrepository has no remotes, the state is unknown and nothing is labelled.",
       "truncated": false,
       "hash": "eb5e319568c5",
+      "stale": false
+    },
+    "D-splitter#0": {
+      "doc": "openspec/changes/inline-review/specs/inline-review/spec.md",
+      "external": false,
+      "file": "openspec/changes/inline-review/specs/inline-review/spec.md",
+      "label": "Requirement: The detail panel is resizable by dragging",
+      "status": "ok",
+      "how": "heading",
+      "line": 37,
+      "endLine": 48,
+      "excerpt": "### Requirement: The detail panel is resizable by dragging\nThe viewer SHALL let the reader resize the detail panel by dragging its left edge, SHALL remember the width, and SHALL\noffer line wrapping so long lines can be read without horizontal scrolling.\n\n#### Scenario: Reader widens the panel to read code\n- **WHEN** the reader drags the edge between the graph and the detail panel to the left\n- **THEN** the panel grows, the graph shrinks, and the width is restored the next time the page is opened\n\n#### Scenario: Keyboard use\n- **WHEN** the edge has focus and the reader presses the left or right arrow key\n- **THEN** the panel width changes in steps",
+      "truncated": false,
+      "hash": "5f572730d161",
+      "stale": false
+    },
+    "D-highlighter#0": {
+      "doc": "openspec/changes/inline-review/design.md",
+      "external": false,
+      "file": "openspec/changes/inline-review/design.md",
+      "label": "Own diff renderer",
+      "status": "ok",
+      "how": "heading",
+      "line": 35,
+      "endLine": 37,
+      "excerpt": "### Own diff renderer\nUnified diff lines are coloured by their first character. No library, no syntax highlighting in this change.",
+      "truncated": false,
+      "hash": "378a7af0c4d3",
       "stale": false
     }
   },
