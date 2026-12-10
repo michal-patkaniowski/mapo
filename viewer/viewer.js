@@ -34,11 +34,13 @@ const qs = new Map(M.questions.map((x) => [x.id, x]));
 const rks = new Map(M.risks.map((x) => [x.id, x]));
 const decs = new Map(M.decisions.map((x) => [x.id, x]));
 const flows = new Map(M.flows.map((x) => [x.id, x]));
+const commitsBySha = new Map((M.derived.commits || []).map((k) => [k.sha, k]));
 const stepComp = new Map();
 for (const f of M.flows) for (const st of f.steps || []) stepComp.set(`${f.id}.${st.id}`, st.component);
 
 function kindOf(id) {
   if (comp.has(id)) return "component";
+  if (commitsBySha.has(id)) return "commit";
   if (reqs.has(id)) return "requirement";
   if (qs.has(id)) return "question";
   if (rks.has(id)) return "risk";
@@ -91,7 +93,7 @@ const links = (M.derived.repo && M.derived.repo.links) || {};
 const headSha = M.derived.repo && M.derived.repo.head;
 
 // ───────────────────────── state ─────────────────────────
-const S = { sel: null, flow: null, step: 0, tab: "questions", dimsOff: new Set(), statusOff: new Set(), onlyOpen: false, q: "", zoom: 1 };
+const S = { sel: null, flow: null, step: 0, dtab: "overview", wide: false, tab: "questions", dimsOff: new Set(), statusOff: new Set(), onlyOpen: false, q: "", zoom: 1 };
 
 // ───────────────────────── header ─────────────────────────
 function renderHeader() {
@@ -292,6 +294,7 @@ function highlightSets() {
       break;
     }
     case "flow": add(ring, flows.get(cur.id).steps.map((st) => st.component)); break;
+    case "commit": add(ring, M.components.filter((c) => (c.derived.featureCommits || []).includes(cur.id)).map((c) => c.id)); break;
     case "step": {
       const f = flows.get(S.flow);
       add(ring, f.steps.map((st) => st.component));
@@ -364,8 +367,8 @@ function select(type, id, opts = {}) {
     if (type === "flow") { S.flow = id; S.step = -1; }
     if (type === "step") { S.flow = id.split(".")[0]; S.step = flows.get(S.flow).steps.findIndex((st) => `${S.flow}.${st.id}` === id); }
     if (type !== "flow" && type !== "step") S.flow = opts.keepFlow ? S.flow : null;
+    if (type === "component" && !(S.sel && S.sel.type === "component" && S.sel.id === id)) S.dtab = "overview";
     S.sel = { type, id };
-    if (type === "component") S.tab = S.tab; // keep current tab
   }
   try { history.replaceState(null, "", type ? `#${type}:${encodeURIComponent(id)}` : location.pathname + location.search); } catch (_) { /* file:// in some browsers */ }
   applyState();
@@ -400,6 +403,7 @@ const TABS = [
   ["risks", "Risks", () => M.counts.risksOpen],
   ["spec", "Spec", () => M.requirements.length],
   ["flows", "Flows", () => M.flows.length],
+  ["commits", "Commits", () => (M.derived.commits || []).length],
   ["drift", "Drift", () => { const b = driftBuckets(); return b.notBuilt.length + b.unplanned.length + b.mismatch.length + b.unmapped.length + b.stale.length + b.broken.length; }],
 ];
 
@@ -409,14 +413,14 @@ function renderTabs() {
   }, label, h("span", { class: "n", text: `(${n()})` }))));
   const panel = $("#tabpanel");
   const keepScroll = panel.scrollTop;
-  panel.replaceChildren(...({ questions: tabQuestions, risks: tabRisks, spec: tabSpec, flows: tabFlows, drift: tabDrift }[S.tab])());
+  panel.replaceChildren(...({ questions: tabQuestions, risks: tabRisks, spec: tabSpec, flows: tabFlows, commits: tabCommits, drift: tabDrift }[S.tab])());
   panel.scrollTop = keepScroll;
 }
 
 const isCur = (type, id) => !!(S.sel && S.sel.type === type && S.sel.id === id);
-function card(type, id, head, text, extra) {
+function card(type, id, head, text, extra, label) {
   return h("button", { class: "card", "aria-current": String(isCur(type, id)), onclick: () => select(type, id) },
-    h("div", { class: "row" }, h("span", { class: "id", text: id }), head), h("div", { class: "txt" }, text), extra);
+    h("div", { class: "row" }, h("span", { class: "id", text: label || id }), head), h("div", { class: "txt" }, text), extra);
 }
 
 function tabQuestions() {
@@ -513,25 +517,7 @@ function refBlocks(ownerKey, refs, openFirst) {
   });
 }
 
-function commitRows(c) {
-  const d = c.derived;
-  const feat = new Map((M.derived.commits || []).map((k) => [k.sha, k]));
-  const hist = d.history || [];
-  if (!hist.length) return h("div", { class: "note", text: c.path ? "No history found." : "No code yet." });
-  const rows = [];
-  for (const k of hist) {
-    const note = feat.get(k.sha) && feat.get(k.sha).note;
-    const url = links.commit ? fill(links.commit, { sha: k.sha }) : null;
-    rows.push(h("div", { class: `commit${k.inFeature ? "" : " other"}` },
-      h("span", { class: "sha" }, url ? h("a", { href: url, target: "_blank", rel: "noopener", text: k.short }) : k.short),
-      h("span", {}, k.subject),
-      h("span", { class: "sub", text: `${fmtDate(k.date)} · ${k.author}${k.inFeature ? " · in this feature" : ""}${note ? ` · ${note}` : ""}` })));
-  }
-  const more = d.historyTotal > hist.length ? h("div", { class: "note", text: `…and ${d.historyTotal - hist.length} older commit(s)` }) : null;
-  return h("div", {}, rows, more);
-}
-
-function detailComponent(c) {
+function componentOverview(c) {
   const d = c.derived;
   const e = edgesFor(c.id);
   const edgeLines = (list, dir) => list.filter((x) => comp.has(dir === "out" ? x.to : x.from)).map((x) => {
@@ -549,7 +535,7 @@ function detailComponent(c) {
   const codeUrl = c.path && links.blob && headSha ? fill(links.blob, { sha: headSha, path: c.path, line: (d.region && d.region.start) || 1 }) : null;
   const loc = c.path ? `${c.path}${d.region ? `:${d.region.start}-${d.region.end}` : ""}` : null;
 
-  return [
+  const head = [
     h("h2", { text: c.name }),
     h("div", { class: "chiprow" },
       h("span", { class: "tag", text: c.kind || "component" }),
@@ -561,6 +547,8 @@ function detailComponent(c) {
     d.add != null && d.exists ? h("dl", { class: "kv" }, h("dt", { text: "In feature" }), h("dd", { text: `+${d.add} / −${d.del} lines (file), ${(d.featureCommits || []).length} commit(s)` })) :
       (d.featureCommits ? h("dl", { class: "kv" }, h("dt", { text: "In feature" }), h("dd", { text: `${d.featureCommits.length} commit(s) touching this ${d.region ? "region" : "file"}` })) : null),
     c.note ? h("p", { class: "note", text: c.note }) : null,
+  ];
+  const body = [
     h("h3", { text: "Spec" }), refBlocks(c.id, c.refs, true) || h("div", { class: "note", text: "No spec reference." }),
     h("h3", { text: "Requirements" }),
     h("dl", { class: "kv" }, h("dt", { text: "implements" }), h("dd", {}, chips(reqSat)), h("dt", { text: "verifies" }), h("dd", {}, chips(reqVer))),
@@ -569,9 +557,109 @@ function detailComponent(c) {
     inFlows.length ? [h("h3", { text: "Appears in flows" }), chips(inFlows)] : null,
     h("h3", { text: "Relationships" }),
     h("div", {}, edgeLines(e.out, "out"), edgeLines(e.in, "in"), (!e.out.length && !e.in.length) ? h("div", { class: "note", text: "none recorded" }) : null),
-    h("h3", { text: "History" }), commitRows(c),
+  ];
+  return { head, body };
+}
+
+function detailComponent(c) {
+  const { head, body } = componentOverview(c);
+  if (!c.path) return [...head, ...body];
+  const d = c.derived;
+  const bar = h("div", { class: "dtabs", role: "tablist" }, [["overview", "Overview"], ["code", "Code"], ["history", `History (${d.historyTotal ?? 0})`]].map(([id, label]) =>
+    h("button", { role: "tab", "aria-selected": String(S.dtab === id), onclick: () => { S.dtab = id; renderDetail(); } }, label)));
+  return [...head, bar, ...(S.dtab === "code" ? codeView(c) : S.dtab === "history" ? historyView(c) : body)];
+}
+
+// ───────────────────────── diffs, code, commits ─────────────────────────
+const localTag = (pushed) => (pushed === false ? h("span", { class: "tag warn", title: "Not reachable from any remote-tracking branch", text: "local only" }) : null);
+
+function diffView(text, omitted) {
+  if (!text) return h("div", { class: "note", text: "No diff available." });
+  const box = h("div", { class: "diff", role: "region", "aria-label": "diff" });
+  for (const line of text.split("\n")) {
+    const kind = line.startsWith("@@") ? "hunk" : line.startsWith("+") ? "add" : line.startsWith("-") ? "del" : "ctx";
+    box.append(h("div", { class: `dl ${kind}`, text: line || " " }));
+  }
+  if (omitted) box.append(h("div", { class: "dl more", text: `… ${omitted} more line(s) not embedded (raise maxDiffLinesPerFile / maxHistoryDiffLines in config.json)` }));
+  return box;
+}
+
+function codeView(c) {
+  const src = c.derived.source;
+  if (!src) return [h("div", { class: "note", text: c.path ? "No source embedded — run \"codematrix refresh\"." : "No code yet — this is a planned component." })];
+  const blame = src.blame || [];
+  const wrap = h("div", { class: "code", role: "region", "aria-label": "source" });
+  src.lines.forEach((text, i) => {
+    const sh = blame.length ? src.shas[blame[i]] : null;
+    const feat = !!(sh && sh.inFeature);
+    const mark = feat
+      ? h("button", { class: "mark feat", title: `${sh.short} ${sh.subject}\n${fmtDate(sh.date)} · ${sh.author}`, "aria-label": `Changed by ${sh.short}: ${sh.subject}`, onclick: () => select("commit", sh.sha, { comp: c.id }) })
+      : h("span", { class: "mark", title: sh ? `${sh.short} ${sh.subject}\n${fmtDate(sh.date)} · ${sh.author}` : "" });
+    wrap.append(h("div", { class: `cl${feat ? " feat" : ""}` }, h("span", { class: "ln", text: String(src.start + i) }), mark, h("span", { class: "tx", text: text || " " })));
+  });
+
+  const counts = new Map();
+  blame.forEach((i) => counts.set(i, (counts.get(i) || 0) + 1));
+  const rows = [...counts.entries()].sort((a, b) => (src.shas[b[0]].inFeature - src.shas[a[0]].inFeature) || b[1] - a[1]).slice(0, 8).map(([i, n]) => {
+    const sh = src.shas[i];
+    return h("div", { class: "edgeline" },
+      h("button", { class: "link", onclick: () => (commitsBySha.has(sh.sha) ? select("commit", sh.sha, { comp: c.id }) : null), disabled: !commitsBySha.has(sh.sha) }, sh.short),
+      h("span", { text: `${n} line(s) · ${sh.subject}` }), sh.inFeature ? h("span", { class: "tag ok", text: "this feature" }) : null, localTag(sh.pushed));
+  });
+  return [
+    h("div", { class: "note", text: `${c.path} · lines ${src.start}–${src.shown}${src.truncated ? ` of ${src.start + src.total - 1} (cut: maxSourceLines)` : ""} · at ${(headSha || "").slice(0, 8)}` }),
+    blame.length ? h("div", { class: "note" }, h("span", { class: "legend-mark" }), " lines last changed by this feature's commits (click to open the commit)") : null,
+    wrap,
+    rows.length ? [h("h3", { text: "Who last changed these lines" }), ...rows] : null,
   ];
 }
+
+function historyView(c) {
+  const hist = c.derived.history || [];
+  if (!hist.length) return [h("div", { class: "note", text: c.path ? "No history found." : "No code yet." })];
+  const scope = c.derived.region ? `the diff shows only lines ${c.derived.region.start}–${c.derived.region.end} as they are at head` : "the diff shows this file only";
+  const items = hist.map((k) => {
+    const note = commitsBySha.has(k.sha) && commitsBySha.get(k.sha).note;
+    return h("details", { class: `hist${k.inFeature ? "" : " other"}` },
+      h("summary", {}, h("span", { class: "sha", text: k.short }), " ", k.subject, " ", k.inFeature ? h("span", { class: "tag ok", text: "this feature" }) : null, " ", localTag(k.pushed)),
+      h("div", { class: "note", text: `${fmtDate(k.date)} · ${k.author}${note ? ` · ${note}` : ""}` }),
+      commitsBySha.has(k.sha) ? h("button", { class: "link", onclick: () => select("commit", k.sha, { comp: c.id }) }, "open the whole commit") : null,
+      diffView(k.diff, k.diffOmitted));
+  });
+  const more = c.derived.historyTotal > hist.length ? h("div", { class: "note", text: `…and ${c.derived.historyTotal - hist.length} older commit(s) not embedded` }) : null;
+  return [h("div", { class: "note", text: `Newest first; ${scope}.` }), ...items, more];
+}
+
+function detailCommit(sha) {
+  const k = commitsBySha.get(sha);
+  if (!k) return [h("div", { class: "note", text: "Commit not embedded." })];
+  const url = links.commit ? fill(links.commit, { sha: k.sha }) : null;
+  const touched = M.components.filter((c) => (c.derived.featureCommits || []).includes(sha)).map((c) => c.id);
+  const files = (k.patch || []).map((f) => h("details", { class: "hist", open: (k.patch || []).length <= 3 },
+    h("summary", {}, h("span", { class: `tag ${f.status === "A" ? "ok" : f.status === "D" ? "bad" : ""}`, text: f.status }), " ", h("span", { class: "mono", text: f.path }), " ", h("span", { class: "note", text: `+${f.add} −${f.del}` })),
+    f.ignored ? h("div", { class: "note", text: "Diff left out: path matches the ignore list in config.json." }) : diffView(f.diff, f.omitted),
+    chipsRow(M.components.filter((c) => c.path === f.path).map((c) => c.id))));
+  return [
+    h("h2", { text: k.subject }),
+    h("div", { class: "chiprow" }, h("span", { class: "tag", text: k.short }), h("span", { class: "tag", text: fmtDate(k.date) }), h("span", { class: "tag", text: k.author }),
+      h("span", { class: "tag ok", text: "this feature" }), localTag(k.pushed), k.pushed === true ? h("span", { class: "tag", text: "pushed" }) : null),
+    url ? h("p", { class: "note" }, h("a", { href: url, target: "_blank", rel: "noopener", text: "open on the hosting service" })) : null,
+    k.note ? h("p", { class: "lede", text: k.note }) : null,
+    k.body ? h("div", { class: "excerpt", text: k.body }) : null,
+    h("h3", { text: `Files (${(k.patch || []).length})` }), ...files,
+    h("h3", { text: "Components touched" }), chipsRow(touched),
+  ];
+}
+function chipsRow(ids) { return ids.length ? h("div", { class: "chiprow" }, ids.map((i) => chip(i))) : h("div", { class: "note", text: "none mapped" }); }
+
+function tabCommits() {
+  const list = [...(M.derived.commits || [])].sort((a, b) => a.date.localeCompare(b.date));
+  if (!list.length) return [h("div", { class: "empty", text: "No commits listed in feature.json." })];
+  return [h("div", { class: "note", text: "The feature's commits, oldest first." }), ...list.map((k) =>
+    card("commit", k.sha, h("span", {}, localTag(k.pushed), " ", h("span", { class: "tag", text: `${k.files.length} file(s)` })), k.subject,
+      k.note ? h("div", { class: "note", text: k.note }) : null, k.short))];
+}
+
 
 function entityHead(title, tags, text) { return [h("h2", { text: title }), h("div", { class: "chiprow" }, tags), h("p", { class: "lede", text })]; }
 
@@ -631,12 +719,16 @@ function renderDetail() {
   else if (cur.type === "requirement") kids = detailRequirement(reqs.get(cur.id));
   else if (cur.type === "decision") kids = detailDecision(decs.get(cur.id));
   else if (cur.type === "flow") kids = detailFlow(flows.get(cur.id), -1);
+  else if (cur.type === "commit") kids = detailCommit(cur.id);
   else if (cur.type === "step") {
     const f = flows.get(S.flow), st = f.steps[S.step];
     kids = [h("div", { class: "note", text: `${f.title} — step ${S.step + 1}/${f.steps.length}` }), h("p", { class: "lede", text: st.label }), st.data ? h("div", { class: "chiprow" }, h("span", { class: "tag", text: `data: ${st.data}` })) : null,
       ...(st.refs && st.refs.length ? [h("h3", { text: "Spec" }), refBlocks(`${f.id}.${st.id}`, st.refs, true)] : []), h("hr"), ...detailComponent(comp.get(st.component))];
   }
-  if (cur) kids.unshift(h("button", { class: "icon-btn close", "aria-label": "Close details", onclick: () => select(null) }, "✕"));
+  if (cur) {
+    kids.unshift(h("button", { class: "icon-btn close", "aria-label": "Close details", onclick: () => select(null) }, "✕"),
+      h("button", { class: "icon-btn close wide-btn", "aria-label": "Widen or narrow the panel", title: "Widen / narrow", onclick: () => { S.wide = !S.wide; document.getElementById("app").classList.toggle("wide", S.wide); } }, "⇔"));
+  }
   el.replaceChildren(...kids.flat(2).filter(Boolean));
   el.scrollTop = 0;
 }
