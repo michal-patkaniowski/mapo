@@ -28,6 +28,8 @@
 
 ## Phase 2: graph styles
 
+> Moved to the OpenSpec change `graph-styles`, which records what the prototypes found and amends the requirements of this change. The list below is kept as it was written.
+
 ### 5. Find the target on examples first
 - [ ] 5.1 Prototypes of `spectacular` on real maps (CSS 3D tilt and parallax, selection glow and fly-to, ambient edge flow); check crispness, hit-testing, focus rings, zoom, performance
 - [ ] 5.2 Review the prototypes with the maintainer; choose the target; record it as a delta to the `spectacular` requirement before building (canvas/WebGL becomes its own design if SVG falls short)
