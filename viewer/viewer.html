@@ -1,0 +1,56 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title><!--__TITLE__--></title>
+<style>
+/*__CSS__*/
+</style>
+</head>
+<body>
+<div id="app">
+  <header id="top">
+    <div class="brand">
+      <span class="logo" aria-hidden="true">◈</span>
+      <div class="titles">
+        <h1 id="title"></h1>
+        <div id="meta" class="meta"></div>
+      </div>
+    </div>
+    <div id="counts" class="counts"></div>
+    <button id="theme" class="icon-btn" title="Toggle light/dark" aria-label="Toggle light/dark">◐</button>
+  </header>
+
+  <aside id="side">
+    <nav id="tabs" role="tablist"></nav>
+    <div id="tabpanel" role="tabpanel"></div>
+  </aside>
+
+  <main id="stage">
+    <div id="toolbar">
+      <input id="search" type="search" placeholder="Find component, path, symbol…" aria-label="Find component">
+      <div id="statusChips" class="chips"></div>
+      <label class="toggle"><input id="onlyOpen" type="checkbox"> open questions only</label>
+      <span class="spacer"></span>
+      <div class="zoom">
+        <button id="zoomOut" class="icon-btn" aria-label="Zoom out">−</button>
+        <button id="zoomFit" class="icon-btn" aria-label="Fit to screen">⤢</button>
+        <button id="zoomIn" class="icon-btn" aria-label="Zoom in">+</button>
+      </div>
+    </div>
+    <div id="legend"></div>
+    <div id="canvas"><svg id="graph" role="img" aria-label="Component graph"></svg></div>
+    <div id="flowbar" hidden></div>
+  </main>
+
+  <aside id="detail" aria-live="polite"></aside>
+</div>
+<script>
+const MODEL = /*__MODEL__*/null;
+</script>
+<script>
+/*__JS__*/
+</script>
+</body>
+</html>

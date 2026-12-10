@@ -1,0 +1,690 @@
+(() => {
+"use strict";
+const M = MODEL;
+const NS = "http://www.w3.org/2000/svg";
+
+// ───────────────────────── helpers ─────────────────────────
+const $ = (s) => document.querySelector(s);
+function h(tag, attrs, ...kids) {
+  const el = document.createElement(tag);
+  for (const [k, v] of Object.entries(attrs || {})) {
+    if (v == null || v === false) continue;
+    if (k === "class") el.className = v;
+    else if (k === "text") el.textContent = v;
+    else if (k.startsWith("on")) el.addEventListener(k.slice(2), v);
+    else el.setAttribute(k, v === true ? "" : v);
+  }
+  for (const kid of kids.flat()) if (kid != null && kid !== false) el.append(kid.nodeType ? kid : document.createTextNode(String(kid)));
+  return el;
+}
+function s(tag, attrs, ...kids) {
+  const el = document.createElementNS(NS, tag);
+  for (const [k, v] of Object.entries(attrs || {})) if (v != null) el.setAttribute(k, v);
+  for (const kid of kids.flat()) if (kid != null) el.append(kid.nodeType ? kid : document.createTextNode(String(kid)));
+  return el;
+}
+const trunc = (t, n) => (t.length > n ? t.slice(0, n - 1) + "…" : t);
+const fill = (tpl, vars) => (tpl ? tpl.replace(/\{(\w+)\}/g, (_, k) => encodeURI(String(vars[k] ?? "")).replace(/#/g, "%23")) : null);
+const fmtDate = (iso) => (iso || "").slice(0, 10);
+
+// ───────────────────────── indexes ─────────────────────────
+const comp = new Map(M.components.map((c) => [c.id, c]));
+const reqs = new Map(M.requirements.map((x) => [x.id, x]));
+const qs = new Map(M.questions.map((x) => [x.id, x]));
+const rks = new Map(M.risks.map((x) => [x.id, x]));
+const decs = new Map(M.decisions.map((x) => [x.id, x]));
+const flows = new Map(M.flows.map((x) => [x.id, x]));
+const stepComp = new Map();
+for (const f of M.flows) for (const st of f.steps || []) stepComp.set(`${f.id}.${st.id}`, st.component);
+
+function kindOf(id) {
+  if (comp.has(id)) return "component";
+  if (reqs.has(id)) return "requirement";
+  if (qs.has(id)) return "question";
+  if (rks.has(id)) return "risk";
+  if (decs.has(id)) return "decision";
+  if (flows.has(id)) return "flow";
+  if (stepComp.has(id)) return "step";
+  return null;
+}
+const compsOf = (id) => (comp.has(id) ? [id] : stepComp.has(id) ? [stepComp.get(id)] : []);
+
+const edgesOf = new Map();
+for (const e of M.edges) {
+  for (const [k, id] of [["out", e.from], ["in", e.to]]) {
+    if (!edgesOf.has(id)) edgesOf.set(id, { out: [], in: [] });
+    edgesOf.get(id)[k].push(e);
+  }
+}
+const edgesFor = (id) => edgesOf.get(id) || { out: [], in: [] };
+
+const UNBUILT = new Set(["unbuilt", "missing"]);
+const isBuilt = (c) => !UNBUILT.has(c.derived.actual);
+const affecting = (list, compId) => list.filter((x) => (x.affects || []).some((t) => compsOf(t).includes(compId)));
+const openQ = (compId) => affecting(M.questions, compId).filter((q) => q.status !== "resolved");
+const openR = (compId) => affecting(M.risks, compId).filter((r) => r.status === "open");
+
+function coverage(r) {
+  const sat = (r.satisfiedBy || []).map((i) => comp.get(i)).filter(Boolean);
+  const ver = (r.verifiedBy || []).map((i) => comp.get(i)).filter(Boolean);
+  if (!sat.some(isBuilt)) return { label: "not built", cls: "bad" };
+  if (!ver.some(isBuilt)) return { label: "no linked test", cls: "warn" };
+  return { label: "has linked test", cls: "ok" };
+}
+
+const DRIFT = {
+  "as-planned": null,
+  "not-built": { label: "NOT BUILT", color: "var(--risk)" },
+  deferred: { label: "DEFERRED", color: "var(--muted)" },
+  unplanned: { label: "NOT IN DESIGN", color: "var(--q)" },
+  "unplanned-change": { label: "UNPLANNED CHANGE", color: "var(--q)" },
+  "status-mismatch": { label: "DIFFERS FROM PLAN", color: "var(--warn)" },
+  "not-changed": { label: "PLANNED, UNCHANGED", color: "var(--warn)" },
+  "path-missing": { label: "PATH NOT FOUND", color: "var(--risk)" },
+};
+const STATUS_LABEL = { new: "new", modified: "modified", deleted: "deleted", untouched: "unchanged", unbuilt: "not built", missing: "path missing", unknown: "unknown" };
+const statusVar = (a) => ({ new: "var(--new)", modified: "var(--modified)", deleted: "var(--deleted)", missing: "var(--deleted)", untouched: "var(--untouched)" }[a] || "var(--unbuilt)");
+const dimColor = new Map(M.vocabulary.dimensions.map((d) => [d.id, d.color]));
+const dimLabel = new Map(M.vocabulary.dimensions.map((d) => [d.id, d.label]));
+const kindGlyph = new Map(M.vocabulary.componentKinds.map((k) => [k.id, k.glyph]));
+const links = (M.derived.repo && M.derived.repo.links) || {};
+const headSha = M.derived.repo && M.derived.repo.head;
+
+// ───────────────────────── state ─────────────────────────
+const S = { sel: null, flow: null, step: 0, tab: "questions", dimsOff: new Set(), statusOff: new Set(), onlyOpen: false, q: "", zoom: 1 };
+
+// ───────────────────────── header ─────────────────────────
+function renderHeader() {
+  $("#title").textContent = M.feature.title;
+  const bits = [M.feature.status, M.feature.spec && M.feature.spec.tool && `spec: ${M.feature.spec.tool}`];
+  if (headSha) bits.push(`code @ ${headSha.slice(0, 8)}`);
+  if (M.derived.generatedAt) bits.push(`derived ${fmtDate(M.derived.generatedAt)}`);
+  $("#meta").textContent = bits.filter(Boolean).join("  ·  ");
+  $("#meta").title = M.feature.summary || "";
+
+  const by = M.counts.byActual;
+  const pill = (color, n, label) => h("span", { class: "pill" }, color && h("span", { class: "dot", style: `background:${color}` }), h("b", { text: n }), label);
+  const unplanned = (M.counts.byDrift.unplanned || 0) + (M.counts.byDrift["unplanned-change"] || 0);
+  const notBuilt = (by.unbuilt || 0);
+  $("#counts").replaceChildren(
+    pill(null, M.counts.components, "components"),
+    pill("var(--new)", by.new || 0, "new"),
+    pill("var(--modified)", by.modified || 0, "modified"),
+    pill("var(--unbuilt)", notBuilt, "not built"),
+    pill("var(--q)", unplanned, "not in design"),
+    pill("var(--q)", M.counts.questionsOpen, "open questions"),
+    pill("var(--risk)", M.counts.risksOpen, "open risks"),
+  );
+}
+
+// ───────────────────────── graph ─────────────────────────
+const W = 206, H = 66, LANE_PAD = 12, LANE_GAP = 62, HEAD = 40, ROW_GAP = 14;
+const pos = new Map();
+let SVG_W = 0, SVG_H = 0;
+const nodeEls = new Map();
+const edgeEls = [];
+let flowG = null;
+
+function layout() {
+  const lanes = (M.groups || []).map((g) => ({ ...g, items: [] }));
+  const other = { id: "__other", label: "Other", items: [] };
+  for (const c of M.components) (lanes.find((l) => l.id === c.group) || other).items.push(c);
+  if (other.items.length) lanes.push(other);
+  const used = lanes.filter((l) => l.items.length);
+  let x = 16, maxH = 0;
+  used.forEach((l, i) => {
+    l.x = x;
+    l.items.forEach((c, j) => pos.set(c.id, { x: x + LANE_PAD, y: HEAD + 10 + j * (H + ROW_GAP), lane: i }));
+    l.h = HEAD + 10 + l.items.length * (H + ROW_GAP) + 4;
+    maxH = Math.max(maxH, l.h);
+    x += W + LANE_PAD * 2 + LANE_GAP;
+  });
+  SVG_W = x - LANE_GAP + 16;
+  SVG_H = maxH + 16;
+  return used;
+}
+
+function edgePath(a, b) {
+  const ay = a.y + H / 2, by = b.y + H / 2;
+  if (a.lane < b.lane) {
+    const x1 = a.x + W, x2 = b.x, dx = Math.max(40, (x2 - x1) / 2);
+    return `M${x1},${ay} C${x1 + dx},${ay} ${x2 - dx},${by} ${x2},${by}`;
+  }
+  if (a.lane > b.lane) {
+    const x1 = a.x, x2 = b.x + W, dx = Math.max(40, (x1 - x2) / 2);
+    return `M${x1},${ay} C${x1 - dx},${ay} ${x2 + dx},${by} ${x2},${by}`;
+  }
+  const x = a.x + W, off = 34 + Math.min(46, Math.abs(ay - by) / 5);
+  return `M${x},${ay} C${x + off},${ay} ${x + off},${by} ${x},${by}`;
+}
+
+function renderGraph() {
+  const lanes = layout();
+  const svg = $("#graph");
+  svg.replaceChildren();
+  svg.setAttribute("viewBox", `0 0 ${SVG_W} ${SVG_H}`);
+
+  const defs = s("defs");
+  const usedDims = new Set(M.edges.map((e) => e.dimension));
+  for (const d of usedDims) {
+    defs.append(s("marker", { id: `ar-${d}`, markerWidth: 8, markerHeight: 8, refX: 7, refY: 4, orient: "auto", markerUnits: "userSpaceOnUse" },
+      s("path", { d: "M0,0 L8,4 L0,8 z", fill: dimColor.get(d) || "#999" })));
+  }
+  svg.append(defs);
+
+  for (const l of lanes) {
+    svg.append(s("rect", { class: "lane-bg", x: l.x, y: 4, width: W + LANE_PAD * 2, height: SVG_H - 12, rx: 10 }));
+    svg.append(s("text", { class: "lane-title", x: l.x + LANE_PAD, y: 28 }, l.label));
+  }
+
+  const gEdges = s("g");
+  for (const e of M.edges) {
+    if (!comp.has(e.from) || !comp.has(e.to)) continue;
+    const a = pos.get(e.from), b = pos.get(e.to);
+    const planned = !isBuilt(comp.get(e.from)) || !isBuilt(comp.get(e.to));
+    const p = s("path", {
+      class: "edge" + (planned ? " planned" : ""), d: edgePath(a, b), stroke: dimColor.get(e.dimension) || "#999", "marker-end": `url(#ar-${e.dimension})`,
+    }, s("title", {}, `${e.from} —${e.type}→ ${e.to}${e.note ? `\n${e.note}` : ""}${e.known ? "" : "\n(edge type not in vocabulary)"}`));
+    gEdges.append(p);
+    edgeEls.push({ el: p, e });
+  }
+  svg.append(gEdges);
+  defs.append(s("marker", { id: "ar-flow", markerWidth: 9, markerHeight: 9, refX: 8, refY: 4.5, orient: "auto", markerUnits: "userSpaceOnUse" },
+    s("path", { d: "M0,0 L9,4.5 L0,9 z", style: "fill: var(--accent)" })));
+  flowG = s("g");
+  svg.append(flowG);
+
+  const gNodes = s("g");
+  for (const c of M.components) {
+    const p = pos.get(c.id);
+    const actual = c.derived.actual;
+    const g = s("g", { class: "node" + (UNBUILT.has(actual) ? " unbuilt" : ""), transform: `translate(${p.x},${p.y})`, tabindex: 0, role: "button", "aria-label": `${c.name}, ${STATUS_LABEL[actual] || actual}` });
+    g.append(s("rect", { class: "box", width: W, height: H, rx: 8 }));
+    g.append(s("rect", { class: "stripe", x: 0, y: 0, width: 5, height: H, rx: 2, fill: statusVar(actual) }));
+    g.append(s("text", { class: "glyph", x: 15, y: 23 }, kindGlyph.get(c.kind) || "•"));
+    const nb = (openQ(c.id).length ? 1 : 0) + (openR(c.id).length ? 1 : 0);
+    g.append(s("text", { class: "name", x: 30, y: 23 }, trunc(c.name, nb ? 17 : 24)));
+    const drift = DRIFT[c.drift];
+    const sub = c.drift === "as-planned" || c.drift === "deferred" || c.drift === "not-built"
+      ? `${c.kind || "component"} · ${STATUS_LABEL[actual] || actual}`
+      : `${c.kind || "component"} · planned ${c.planned || "?"} → ${STATUS_LABEL[actual] || actual}`;
+    g.append(s("text", { class: "sub", x: 30, y: 41 }, trunc(sub, 34)));
+    if (drift) g.append(s("text", { class: "drift", x: 30, y: 58, fill: drift.color }, drift.label));
+    g.append(s("title", {}, `${c.name}\n${c.path || "(no code yet)"}`));
+
+    let bx = W - 8;
+    const badge = (n, color, glyph) => {
+      if (!n) return;
+      const w = 26;
+      bx -= w;
+      g.append(s("rect", { class: "badge-bg", x: bx, y: 6, width: w, height: 16, rx: 8, fill: color }));
+      g.append(s("text", { class: "badge-tx", x: bx + w / 2, y: 17.5, "text-anchor": "middle" }, `${glyph}${n}`));
+      bx -= 4;
+    };
+    const oq = openQ(c.id).length, orr = openR(c.id).length;
+    badge(oq, "#7a4cd8", "?");
+    badge(orr, "#d64545", "!");
+
+    g.addEventListener("click", () => select("component", c.id));
+    g.addEventListener("keydown", (ev) => { if (ev.key === "Enter" || ev.key === " ") { ev.preventDefault(); select("component", c.id); } });
+    gNodes.append(g);
+    nodeEls.set(c.id, g);
+  }
+  svg.append(gNodes);
+  setZoom(1);
+}
+
+function setZoom(z) {
+  S.zoom = Math.max(0.35, Math.min(2, z));
+  const svg = $("#graph");
+  svg.setAttribute("width", Math.round(SVG_W * S.zoom));
+  svg.setAttribute("height", Math.round(SVG_H * S.zoom));
+}
+function fit() {
+  const c = $("#canvas");
+  // never fit below 0.72: smaller text is unreadable, so the canvas scrolls instead
+  setZoom(Math.max(0.72, Math.min((c.clientWidth - 8) / SVG_W, (c.clientHeight - 8) / SVG_H, 1.2)));
+}
+
+// ───────────────────────── toolbar / legend ─────────────────────────
+function renderToolbar() {
+  const present = [...new Set(M.components.map((c) => c.derived.actual))].filter((a) => STATUS_LABEL[a]);
+  const order = ["new", "modified", "deleted", "untouched", "unbuilt", "missing"];
+  $("#statusChips").replaceChildren(...order.filter((a) => present.includes(a)).map((a) => {
+    const b = h("button", { class: "chip", "aria-pressed": "true", title: "Show/hide by actual status" },
+      h("span", { class: "dot", style: `background:${statusVar(a)}` }), STATUS_LABEL[a]);
+    b.addEventListener("click", () => {
+      S.statusOff.has(a) ? S.statusOff.delete(a) : S.statusOff.add(a);
+      b.setAttribute("aria-pressed", String(!S.statusOff.has(a)));
+      applyState();
+    });
+    return b;
+  }));
+  $("#search").addEventListener("input", (e) => { S.q = e.target.value.trim().toLowerCase(); applyState(); });
+  $("#onlyOpen").addEventListener("change", (e) => { S.onlyOpen = e.target.checked; applyState(); });
+  $("#zoomIn").addEventListener("click", () => setZoom(S.zoom + 0.15));
+  $("#zoomOut").addEventListener("click", () => setZoom(S.zoom - 0.15));
+  $("#zoomFit").addEventListener("click", fit);
+
+  const dims = [...new Set(M.edges.filter((e) => comp.has(e.from) && comp.has(e.to)).map((e) => e.dimension))];
+  $("#legend").replaceChildren(h("span", { text: "Edges:" }), ...dims.map((d) => {
+    const cb = h("input", { type: "checkbox", checked: true });
+    cb.addEventListener("change", () => { cb.checked ? S.dimsOff.delete(d) : S.dimsOff.add(d); applyState(); });
+    return h("label", {}, cb, h("span", { class: "swatch", style: `background:${dimColor.get(d)}` }), dimLabel.get(d) || d);
+  }), h("span", { class: "note", text: "dashed = planned, not built" }));
+}
+
+// ───────────────────────── selection / highlighting ─────────────────────────
+function highlightSets() {
+  const sel = new Set(), ring = new Set(), edgeIds = new Set();
+  const cur = S.sel;
+  if (!cur) return { sel, ring, any: false };
+  const add = (set, ids) => ids.forEach((i) => compsOf(i).forEach((c) => set.add(c)));
+  const e = edgesFor(cur.id);
+  switch (cur.type) {
+    case "component": sel.add(cur.id); [...e.out, ...e.in].forEach((x) => { ring.add(x.from); ring.add(x.to); }); break;
+    case "question": case "risk": add(ring, (qs.get(cur.id) || rks.get(cur.id)).affects || []); break;
+    case "requirement": add(ring, [...(reqs.get(cur.id).satisfiedBy || []), ...(reqs.get(cur.id).verifiedBy || [])]); break;
+    case "decision": {
+      const d = decs.get(cur.id);
+      for (const qid of d.resolves || []) add(ring, qs.get(qid) ? qs.get(qid).affects || [] : []);
+      for (const q of M.questions) if (q.resolvedBy === d.id) add(ring, q.affects || []);
+      break;
+    }
+    case "flow": add(ring, flows.get(cur.id).steps.map((st) => st.component)); break;
+    case "step": {
+      const f = flows.get(S.flow);
+      add(ring, f.steps.map((st) => st.component));
+      sel.add(stepComp.get(cur.id));
+      break;
+    }
+  }
+  sel.forEach((c) => ring.delete(c));
+  return { sel, ring, any: true, edgeIds };
+}
+
+function matchesFilter(c) {
+  if (S.statusOff.has(c.derived.actual)) return false;
+  if (S.onlyOpen && openQ(c.id).length === 0) return false;
+  if (S.q) {
+    const hay = `${c.id} ${c.name} ${c.path || ""} ${c.symbol || ""} ${c.role || ""}`.toLowerCase();
+    if (!hay.includes(S.q)) return false;
+  }
+  return true;
+}
+
+function applyState() {
+  const hl = highlightSets();
+  const flow = S.flow ? flows.get(S.flow) : null;
+  const stepNums = new Map();
+  if (flow) flow.steps.forEach((st, i) => { const a = stepNums.get(st.component) || []; a.push(i + 1); stepNums.set(st.component, a); });
+
+  for (const c of M.components) {
+    const el = nodeEls.get(c.id);
+    el.classList.toggle("sel", hl.sel.has(c.id));
+    el.classList.toggle("ring", hl.ring.has(c.id) && S.sel && S.sel.type !== "component");
+    const dimmed = !matchesFilter(c) || (hl.any && !hl.sel.has(c.id) && !hl.ring.has(c.id));
+    el.classList.toggle("dim", dimmed);
+    el.querySelectorAll(".step, .step-tx").forEach((n) => n.remove());
+    const nums = stepNums.get(c.id);
+    if (nums) {
+      const label = nums.join("·");
+      const r = Math.max(10, 4 + label.length * 4);
+      el.append(s("circle", { class: "step", cx: W - 14, cy: H - 4, r }));
+      el.append(s("text", { class: "step-tx", x: W - 14, y: H - 0.5, "text-anchor": "middle" }, label));
+    }
+  }
+  for (const { el, e } of edgeEls) {
+    const off = S.dimsOff.has(e.dimension);
+    el.classList.toggle("off", off);
+    const touches = hl.any && S.sel.type === "component" && (e.from === S.sel.id || e.to === S.sel.id);
+    el.classList.toggle("hl", !!touches);
+    el.classList.toggle("dim", hl.any && !touches);
+  }
+  flowG.replaceChildren();
+  if (flow) {
+    flow.steps.forEach((st, i) => {
+      const prev = flow.steps[i - 1];
+      if (!prev || prev.component === st.component) return;
+      const cur = i === S.step;
+      flowG.append(s("path", {
+        d: edgePath(pos.get(prev.component), pos.get(st.component)), fill: "none", "marker-end": "url(#ar-flow)",
+        style: `stroke: var(--accent); stroke-width: ${cur ? 3.4 : 1.8}; opacity: ${cur ? 1 : 0.55}`, "stroke-dasharray": cur ? null : "6 4",
+      }));
+    });
+  }
+  document.getElementById("app").classList.toggle("has-sel", !!S.sel);
+  renderFlowbar();
+  renderTabs();
+}
+
+function select(type, id, opts = {}) {
+  if (!type) { S.sel = null; S.flow = null; }
+  else {
+    if (type === "flow") { S.flow = id; S.step = -1; }
+    if (type === "step") { S.flow = id.split(".")[0]; S.step = flows.get(S.flow).steps.findIndex((st) => `${S.flow}.${st.id}` === id); }
+    if (type !== "flow" && type !== "step") S.flow = opts.keepFlow ? S.flow : null;
+    S.sel = { type, id };
+    if (type === "component") S.tab = S.tab; // keep current tab
+  }
+  try { history.replaceState(null, "", type ? `#${type}:${encodeURIComponent(id)}` : location.pathname + location.search); } catch (_) { /* file:// in some browsers */ }
+  applyState();
+  renderDetail();
+  if (type === "component" || type === "step") scrollToNode(type === "step" ? stepComp.get(id) : id);
+}
+function scrollToNode(id) {
+  const p = pos.get(id), c = $("#canvas");
+  if (!p) return;
+  const x = (p.x + W / 2) * S.zoom, y = (p.y + H / 2) * S.zoom;
+  c.scrollTo({ left: Math.max(0, x - c.clientWidth / 2), top: Math.max(0, y - c.clientHeight / 2), behavior: "smooth" });
+}
+function jump(id) { const t = kindOf(id); if (t) select(t, id); }
+
+// ───────────────────────── sidebar ─────────────────────────
+function driftBuckets() {
+  const by = (pred) => M.components.filter((c) => pred(c.drift));
+  const refs = Object.entries(M.derived.refs || {});
+  return {
+    notBuilt: by((d) => d === "not-built"),
+    deferred: by((d) => d === "deferred"),
+    unplanned: by((d) => d === "unplanned" || d === "unplanned-change"),
+    mismatch: by((d) => d === "status-mismatch" || d === "not-changed" || d === "path-missing"),
+    unmapped: M.derived.unmapped || [],
+    stale: refs.filter(([, r]) => r.stale),
+    broken: refs.filter(([, r]) => r.status === "broken" || r.status === "fallback"),
+  };
+}
+
+const TABS = [
+  ["questions", "Questions", () => M.counts.questionsOpen],
+  ["risks", "Risks", () => M.counts.risksOpen],
+  ["spec", "Spec", () => M.requirements.length],
+  ["flows", "Flows", () => M.flows.length],
+  ["drift", "Drift", () => { const b = driftBuckets(); return b.notBuilt.length + b.unplanned.length + b.mismatch.length + b.unmapped.length + b.stale.length + b.broken.length; }],
+];
+
+function renderTabs() {
+  $("#tabs").replaceChildren(...TABS.map(([id, label, n]) => h("button", {
+    role: "tab", "aria-selected": String(S.tab === id), onclick: () => { S.tab = id; renderTabs(); },
+  }, label, h("span", { class: "n", text: `(${n()})` }))));
+  const panel = $("#tabpanel");
+  const keepScroll = panel.scrollTop;
+  panel.replaceChildren(...({ questions: tabQuestions, risks: tabRisks, spec: tabSpec, flows: tabFlows, drift: tabDrift }[S.tab])());
+  panel.scrollTop = keepScroll;
+}
+
+const isCur = (type, id) => !!(S.sel && S.sel.type === type && S.sel.id === id);
+function card(type, id, head, text, extra) {
+  return h("button", { class: "card", "aria-current": String(isCur(type, id)), onclick: () => select(type, id) },
+    h("div", { class: "row" }, h("span", { class: "id", text: id }), head), h("div", { class: "txt" }, text), extra);
+}
+
+function tabQuestions() {
+  const order = { open: 0, deferred: 1, resolved: 2 };
+  const list = [...M.questions].sort((a, b) => order[a.status || "open"] - order[b.status || "open"]);
+  const out = [];
+  let last = null;
+  for (const q of list) {
+    const st = q.status || "open";
+    const grp = st === "resolved" ? "Resolved" : "Open";
+    if (grp !== last) { out.push(h("div", { class: "sect", text: grp })); last = grp; }
+    out.push(card("question", q.id, h("span", { class: `tag ${st}`, text: st }), trunc(q.text, 150),
+      h("div", { class: "note", text: `touches ${(q.affects || []).length} item(s)` })));
+  }
+  return out.length ? out : [h("div", { class: "empty", text: "No questions recorded." })];
+}
+function tabRisks() {
+  const sev = { high: 0, medium: 1, low: 2 }, st = { open: 0, mitigated: 1, accepted: 2 };
+  const list = [...M.risks].sort((a, b) => (st[a.status || "open"] - st[b.status || "open"]) || (sev[a.severity || "low"] - sev[b.severity || "low"]));
+  return list.length ? list.map((r) => card("risk", r.id, h("span", {}, h("span", { class: `tag ${r.severity || "low"}`, text: r.severity || "low" }), " ", h("span", { class: `tag ${r.status || "open"}`, text: r.status || "open" })), trunc(r.text, 150))) : [h("div", { class: "empty", text: "No risks recorded." })];
+}
+function tabSpec() {
+  const out = [h("div", { class: "note", text: "“Linked test” means a test is attached to the requirement in feature.json. codematrix does not run tests." })];
+  for (const r of M.requirements) {
+    const cv = coverage(r);
+    out.push(card("requirement", r.id, h("span", { class: `tag ${cv.cls}`, text: cv.label }), r.text));
+  }
+  return out;
+}
+function tabFlows() {
+  return M.flows.length ? M.flows.map((f) => card("flow", f.id, h("span", { class: "tag", text: `${f.steps.length} steps` }), f.title, f.summary && h("div", { class: "note", text: f.summary }))) : [h("div", { class: "empty", text: "No flows recorded." })];
+}
+function tabDrift() {
+  const b = driftBuckets();
+  const out = [h("div", { class: "note", text: "Differences between the design (planned) and git (actual)." })];
+  const compList = (title, list, hint) => {
+    out.push(h("div", { class: "sect", text: `${title} (${list.length})` }));
+    if (hint) out.push(h("div", { class: "note", text: hint }));
+    if (!list.length) out.push(h("div", { class: "empty", text: "None." }));
+    for (const c of list) out.push(card("component", c.id, h("span", { class: "tag", text: `${c.planned || "?"} → ${STATUS_LABEL[c.derived.actual] || c.derived.actual}` }), c.name));
+  };
+  compList("Planned, not built", b.notBuilt, "Components the design called for that have no code in the feature's commits.");
+  compList("Deferred", b.deferred, "Consciously postponed.");
+  compList("Built, not in the design", b.unplanned, "Components that appeared during implementation, or existing ones changed that the design said stay untouched.");
+  compList("Different from plan", b.mismatch);
+  out.push(h("div", { class: "sect", text: `Changed by the feature, no component (${b.unmapped.length})` }));
+  if (!b.unmapped.length) out.push(h("div", { class: "empty", text: "None." }));
+  for (const u of b.unmapped) out.push(h("div", { class: "card", style: "cursor:default" }, h("div", { class: "row" }, h("span", { class: "tag", text: u.status }), h("span", { class: "path mono", text: u.path })), h("div", { class: "note", text: `${u.commits.length} commit(s), +${u.add}/−${u.del}` })));
+  out.push(h("div", { class: "sect", text: `Spec references to review (${b.stale.length + b.broken.length})` }));
+  if (!b.stale.length && !b.broken.length) out.push(h("div", { class: "empty", text: "All references resolve and match their pinned text." }));
+  for (const [key, r] of [...b.stale, ...b.broken]) {
+    const owner = key.split("#")[0];
+    out.push(card(kindOf(owner) || "component", owner, h("span", { class: `tag ${r.stale ? "warn" : "bad"}`, text: r.stale ? "changed since pinned" : r.status }), r.label || r.doc));
+  }
+  return out;
+}
+
+// ───────────────────────── flow bar ─────────────────────────
+function renderFlowbar() {
+  const bar = $("#flowbar");
+  const f = S.flow ? flows.get(S.flow) : null;
+  bar.hidden = !f;
+  if (!f) return;
+  const st = S.step >= 0 ? f.steps[S.step] : null;
+  const go = (d) => { const n = Math.max(0, Math.min(f.steps.length - 1, (S.step < 0 ? (d > 0 ? -1 : f.steps.length) : S.step) + d)); select("step", `${f.id}.${f.steps[n].id}`); };
+  bar.replaceChildren(
+    h("button", { onclick: () => go(-1), disabled: S.step === 0, "aria-label": "Previous step" }, "◀"),
+    h("div", { class: "stepinfo" }, h("div", { class: "t", text: `${f.title}${st ? `  —  step ${S.step + 1} of ${f.steps.length}` : `  —  ${f.steps.length} steps`}` }),
+      h("div", { class: "note", text: st ? st.label : "Press ▶ or the right arrow to walk through it" })),
+    h("button", { onclick: () => go(1), disabled: S.step === f.steps.length - 1, "aria-label": "Next step" }, "▶"),
+    h("button", { onclick: () => select(null), "aria-label": "Close flow" }, "✕"),
+  );
+}
+
+// ───────────────────────── detail panel ─────────────────────────
+function chip(id, cls) {
+  const t = kindOf(id);
+  const label = t === "step" ? id : id;
+  return h("button", { class: `link ${cls || (t === "question" ? "q" : t === "risk" ? "r" : "")}`, title: t || "unknown", onclick: () => jump(id) }, label);
+}
+function chips(ids, cls) { return ids && ids.length ? h("div", { class: "chiprow" }, ids.map((i) => chip(i, cls))) : h("div", { class: "note", text: "none" }); }
+
+function refBlocks(ownerKey, refs, openFirst) {
+  if (!refs || !refs.length) return null;
+  return refs.map((_, i) => {
+    const r = (M.derived.refs || {})[`${ownerKey}#${i}`];
+    if (!r) return h("div", { class: "note", text: `${refs[i].doc} — run "codematrix refresh" to resolve` });
+    const loc = r.line ? `${r.file}:${r.line}` : r.file;
+    const url = !r.external && links.blob && headSha ? fill(links.blob, { sha: headSha, path: r.file, line: r.line || 1 }) : null;
+    const tags = [r.stale && h("span", { class: "tag warn", text: "changed since pinned" }), r.status === "fallback" && h("span", { class: "tag warn", text: `matched by ${r.how}` }), r.status === "broken" && h("span", { class: "tag bad", text: r.reason || "broken" })];
+    return h("details", { open: openFirst && i === 0 }, h("summary", {}, r.label || r.doc, " ", tags),
+      h("div", { class: "note" }, url ? h("a", { href: url, target: "_blank", rel: "noopener", text: loc }) : loc),
+      r.excerpt ? h("div", { class: `excerpt ${r.stale ? "stale" : ""}`, text: r.excerpt + (r.truncated ? "\n…" : "") }) : null);
+  });
+}
+
+function commitRows(c) {
+  const d = c.derived;
+  const feat = new Map((M.derived.commits || []).map((k) => [k.sha, k]));
+  const hist = d.history || [];
+  if (!hist.length) return h("div", { class: "note", text: c.path ? "No history found." : "No code yet." });
+  const rows = [];
+  for (const k of hist) {
+    const note = feat.get(k.sha) && feat.get(k.sha).note;
+    const url = links.commit ? fill(links.commit, { sha: k.sha }) : null;
+    rows.push(h("div", { class: `commit${k.inFeature ? "" : " other"}` },
+      h("span", { class: "sha" }, url ? h("a", { href: url, target: "_blank", rel: "noopener", text: k.short }) : k.short),
+      h("span", {}, k.subject),
+      h("span", { class: "sub", text: `${fmtDate(k.date)} · ${k.author}${k.inFeature ? " · in this feature" : ""}${note ? ` · ${note}` : ""}` })));
+  }
+  const more = d.historyTotal > hist.length ? h("div", { class: "note", text: `…and ${d.historyTotal - hist.length} older commit(s)` }) : null;
+  return h("div", {}, rows, more);
+}
+
+function detailComponent(c) {
+  const d = c.derived;
+  const e = edgesFor(c.id);
+  const edgeLines = (list, dir) => list.filter((x) => comp.has(dir === "out" ? x.to : x.from)).map((x) => {
+    const other = dir === "out" ? x.to : x.from;
+    return h("div", { class: "edgeline" }, dir === "in" ? chip(other) : null,
+      h("span", { class: "edgetype", style: `background:${dimColor.get(x.dimension) || "#999"}`, text: `${dir === "in" ? "→ " : ""}${x.type}${dir === "out" ? " →" : ""}` }),
+      dir === "out" ? chip(other) : null, x.note ? h("span", { class: "note", text: x.note }) : null);
+  });
+  const reqSat = M.requirements.filter((r) => (r.satisfiedBy || []).includes(c.id)).map((r) => r.id);
+  const reqVer = M.requirements.filter((r) => (r.verifiedBy || []).includes(c.id)).map((r) => r.id);
+  const inFlows = M.flows.filter((f) => f.steps.some((st) => st.component === c.id)).map((f) => f.id);
+  const qsHere = affecting(M.questions, c.id), rsHere = affecting(M.risks, c.id);
+  const mitigates = M.risks.filter((r) => (r.mitigatedBy || []).includes(c.id)).map((r) => r.id);
+  const drift = DRIFT[c.drift];
+  const codeUrl = c.path && links.blob && headSha ? fill(links.blob, { sha: headSha, path: c.path, line: (d.region && d.region.start) || 1 }) : null;
+  const loc = c.path ? `${c.path}${d.region ? `:${d.region.start}-${d.region.end}` : ""}` : null;
+
+  return [
+    h("h2", { text: c.name }),
+    h("div", { class: "chiprow" },
+      h("span", { class: "tag", text: c.kind || "component" }),
+      h("span", { class: "tag", style: `color:${statusVar(d.actual)};border-color:${statusVar(d.actual)}`, text: `actual: ${STATUS_LABEL[d.actual] || d.actual}` }),
+      h("span", { class: "tag", text: `planned: ${c.planned || "?"}${c.deferred ? " (deferred)" : ""}` }),
+      drift && h("span", { class: "tag", style: `color:${drift.color};border-color:${drift.color}`, text: drift.label.toLowerCase() })),
+    h("p", { class: "lede", text: c.role || "" }),
+    loc ? h("div", { class: "path" }, codeUrl ? h("a", { href: codeUrl, target: "_blank", rel: "noopener", text: loc }) : loc) : h("div", { class: "note", text: "No code yet — this is a planned component." }),
+    d.add != null && d.exists ? h("dl", { class: "kv" }, h("dt", { text: "In feature" }), h("dd", { text: `+${d.add} / −${d.del} lines (file), ${(d.featureCommits || []).length} commit(s)` })) :
+      (d.featureCommits ? h("dl", { class: "kv" }, h("dt", { text: "In feature" }), h("dd", { text: `${d.featureCommits.length} commit(s) touching this ${d.region ? "region" : "file"}` })) : null),
+    c.note ? h("p", { class: "note", text: c.note }) : null,
+    h("h3", { text: "Spec" }), refBlocks(c.id, c.refs, true) || h("div", { class: "note", text: "No spec reference." }),
+    h("h3", { text: "Requirements" }),
+    h("dl", { class: "kv" }, h("dt", { text: "implements" }), h("dd", {}, chips(reqSat)), h("dt", { text: "verifies" }), h("dd", {}, chips(reqVer))),
+    h("h3", { text: `Open questions & risks (${qsHere.length + rsHere.length})` }),
+    h("div", { class: "chiprow" }, qsHere.map((q) => chip(q.id, "q")), [...new Set([...rsHere.map((r) => r.id), ...mitigates])].map((r) => chip(r, "r"))),
+    inFlows.length ? [h("h3", { text: "Appears in flows" }), chips(inFlows)] : null,
+    h("h3", { text: "Relationships" }),
+    h("div", {}, edgeLines(e.out, "out"), edgeLines(e.in, "in"), (!e.out.length && !e.in.length) ? h("div", { class: "note", text: "none recorded" }) : null),
+    h("h3", { text: "History" }), commitRows(c),
+  ];
+}
+
+function entityHead(title, tags, text) { return [h("h2", { text: title }), h("div", { class: "chiprow" }, tags), h("p", { class: "lede", text })]; }
+
+function detailQuestion(q) {
+  const dec = q.resolvedBy && decs.get(q.resolvedBy);
+  return [
+    ...entityHead(q.id, [h("span", { class: "tag question" }, "question"), h("span", { class: `tag ${q.status || "open"}`, text: q.status || "open" }), q.owner && h("span", { class: "tag", text: `owner: ${q.owner}` })], q.text),
+    h("h3", { text: "Concerns" }), chips(q.affects),
+    dec ? [h("h3", { text: "Resolved by" }), chips([dec.id]), h("p", { class: "note", text: dec.rationale || "" })] : null,
+    h("h3", { text: "Spec" }), refBlocks(q.id, q.refs, true) || h("div", { class: "note", text: "No spec reference." }),
+  ];
+}
+function detailRisk(r) {
+  return [
+    ...entityHead(r.id, [h("span", { class: `tag ${r.severity || "low"}`, text: r.severity || "low" }), h("span", { class: `tag ${r.status || "open"}`, text: r.status || "open" })], r.text),
+    r.mitigation ? [h("h3", { text: "Mitigation" }), h("p", { text: r.mitigation })] : null,
+    h("h3", { text: "Concerns" }), chips(r.affects),
+    (r.mitigatedBy || []).length ? [h("h3", { text: "Mitigated by" }), chips(r.mitigatedBy)] : null,
+    h("h3", { text: "Spec" }), refBlocks(r.id, r.refs, true) || h("div", { class: "note", text: "No spec reference." }),
+  ];
+}
+function detailRequirement(r) {
+  const cv = coverage(r);
+  return [
+    ...entityHead(r.id, [h("span", { class: `tag ${cv.cls}`, text: cv.label })], r.text),
+    h("h3", { text: "Implemented by" }), chips(r.satisfiedBy), h("h3", { text: "Verified by" }), chips(r.verifiedBy),
+    h("h3", { text: "Spec text" }), refBlocks(r.id, r.refs, true) || h("div", { class: "note", text: "No spec reference." }),
+  ];
+}
+function detailDecision(d) {
+  return [
+    ...entityHead(d.id, [h("span", { class: "tag", text: "decision" }), d.date && h("span", { class: "tag", text: d.date })], d.text),
+    h("h3", { text: "Why" }), h("p", { text: d.rationale || "—" }),
+    (d.resolves || []).length ? [h("h3", { text: "Settles" }), chips(d.resolves)] : null,
+    h("h3", { text: "Source" }), refBlocks(d.id, d.refs, true) || h("div", { class: "note", text: "No reference." }),
+  ];
+}
+function detailFlow(f, stepIdx) {
+  const out = [h("h2", { text: f.title }), f.summary ? h("p", { class: "lede", text: f.summary }) : null, h("h3", { text: "Steps" })];
+  f.steps.forEach((st, i) => {
+    const key = `${f.id}.${st.id}`;
+    out.push(h("button", { class: "card", "aria-current": String(i === stepIdx), onclick: () => select("step", key) },
+      h("div", { class: "row" }, h("span", { class: "id", text: `${i + 1}. ${comp.get(st.component)?.name || st.component}` }), st.data && h("span", { class: "tag", text: st.data })),
+      h("div", { class: "txt", text: st.label })));
+  });
+  return out;
+}
+
+function renderDetail() {
+  const el = $("#detail");
+  const cur = S.sel;
+  let kids;
+  if (!cur) kids = [intro()];
+  else if (cur.type === "component") kids = detailComponent(comp.get(cur.id));
+  else if (cur.type === "question") kids = detailQuestion(qs.get(cur.id));
+  else if (cur.type === "risk") kids = detailRisk(rks.get(cur.id));
+  else if (cur.type === "requirement") kids = detailRequirement(reqs.get(cur.id));
+  else if (cur.type === "decision") kids = detailDecision(decs.get(cur.id));
+  else if (cur.type === "flow") kids = detailFlow(flows.get(cur.id), -1);
+  else if (cur.type === "step") {
+    const f = flows.get(S.flow), st = f.steps[S.step];
+    kids = [h("div", { class: "note", text: `${f.title} — step ${S.step + 1}/${f.steps.length}` }), h("p", { class: "lede", text: st.label }), st.data ? h("div", { class: "chiprow" }, h("span", { class: "tag", text: `data: ${st.data}` })) : null,
+      ...(st.refs && st.refs.length ? [h("h3", { text: "Spec" }), refBlocks(`${f.id}.${st.id}`, st.refs, true)] : []), h("hr"), ...detailComponent(comp.get(st.component))];
+  }
+  if (cur) kids.unshift(h("button", { class: "icon-btn close", "aria-label": "Close details", onclick: () => select(null) }, "✕"));
+  el.replaceChildren(...kids.flat(2).filter(Boolean));
+  el.scrollTop = 0;
+}
+
+function intro() {
+  const sw = (a, label) => h("li", {}, h("span", { class: "dot", style: `background:${statusVar(a)}` }), " ", label);
+  return h("div", { class: "hint" },
+    h("h2", { text: "How to read this" }),
+    h("p", { text: M.feature.summary || "" }),
+    h("ul", {},
+      sw("new", "Green stripe: the feature's commits created it."),
+      sw("modified", "Amber: it existed and the feature's commits changed it."),
+      sw("untouched", "Grey: unchanged (context)."),
+      h("li", {}, "Dashed box: planned, but no code in the feature's commits yet.")),
+    h("p", {}, h("b", { text: "?n" }), " open questions · ", h("b", { text: "!n" }), " open risks on that component."),
+    h("p", { text: "Click a component to see its spec text, questions, risks, relationships and commit history. Click a question or risk on the left to light up the classes it concerns. Open Flows to step through how data moves." }),
+    h("p", { class: "note", text: "Drift = the design (planned) compared with git (actual). Status comes from the feature's commit list, not from tests." }));
+}
+
+// ───────────────────────── boot ─────────────────────────
+function applyTheme(t) {
+  if (t) document.documentElement.setAttribute("data-theme", t); else document.documentElement.removeAttribute("data-theme");
+}
+function boot() {
+  try { const t = localStorage.getItem("codematrix-theme"); if (t) applyTheme(t); } catch (_) { /* storage blocked */ }
+  $("#theme").addEventListener("click", () => {
+    const cur = document.documentElement.getAttribute("data-theme") || (matchMedia("(prefers-color-scheme: dark)").matches ? "dark" : "light");
+    const next = cur === "dark" ? "light" : "dark";
+    applyTheme(next);
+    try { localStorage.setItem("codematrix-theme", next); } catch (_) { /* ignore */ }
+  });
+  renderHeader();
+  renderToolbar();
+  renderGraph();
+  applyState();
+  renderDetail();
+  fit();
+  window.addEventListener("keydown", (e) => {
+    if (e.target && /input|textarea/i.test(e.target.tagName)) return;
+    if (e.key === "Escape") select(null);
+    if (S.flow && (e.key === "ArrowRight" || e.key === "ArrowLeft")) {
+      const f = flows.get(S.flow);
+      const n = Math.max(0, Math.min(f.steps.length - 1, (S.step < 0 ? (e.key === "ArrowRight" ? -1 : f.steps.length) : S.step) + (e.key === "ArrowRight" ? 1 : -1)));
+      select("step", `${f.id}.${f.steps[n].id}`);
+    }
+  });
+  const m = location.hash.match(/^#(\w+):(.+)$/);
+  if (m) { const id = decodeURIComponent(m[2]); if (kindOf(id) === m[1]) select(m[1], id); }
+}
+boot();
+})();
