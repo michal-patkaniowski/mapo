@@ -2,4 +2,130 @@
 
 An interactive map of one feature or epic, for teams that build with AI and spec-driven development.
 
-(Full documentation arrives with the first release commit.)
+When an assistant writes most of the code, reviewers read a design document and a diff but lose the picture in between:
+*which class does this open question belong to, what is new versus changed, what did the design promise that never got
+built, what exactly did this commit do to that function.* codematrix puts all of that on one screen, in one HTML file you can
+open offline.
+
+- **Components** (classes, functions, tables, tests, planned-but-unbuilt ideas) in swimlanes, coloured by what git says happened to them.
+- **Open questions, risks, decisions and requirements** attached to the exact components they concern.
+- **Flows** you can step through, with the data crossing each hop.
+- **Drift**: the design (planned) compared with git (actual).
+- **Code and diffs inside the page**: each component's source with the lines the feature wrote marked, every commit's diff, the history of a function scoped to that function. Works logged out, offline, and for commits that are not pushed yet.
+
+It is language-agnostic (git + text files) and spec-tool-agnostic (references are locators into markdown: OpenSpec, Spec Kit, Kiro, plain docs).
+
+> Status: MVP. This repository documents itself: the map of its own *inline-review* feature is in `.codematrix/`. See [ROADMAP.md](ROADMAP.md).
+
+## Quick start
+
+Requires Node 18+ and git. No dependencies.
+
+```bash
+git clone <this repo> && cd codematrix
+node bin/codematrix.mjs all          # validate + refresh from git + build
+# open .codematrix/dist/inline-review.html
+```
+
+In your own repository:
+
+```bash
+mkdir -p .codematrix/features/my-feature
+# have an assistant write .codematrix/features/my-feature/feature.json (instructions: skill/SKILL.md, shape: schema/feature.schema.json)
+codematrix validate
+codematrix refresh      # git + spec files -> derived.json
+codematrix build        # -> .codematrix/dist/my-feature.html
+```
+
+## Commands
+
+| Command | What it does |
+|---|---|
+| `validate [id]` | Structure, unique ids, edge endpoints, vocabulary. `--strict` turns warnings into errors (for CI). |
+| `refresh [id]` | Reads git and the spec files, writes `derived.json`. Needs the repository. |
+| `pin [id]` | Stores the current hash of every spec reference. Later edits to that text show as "changed since pinned". |
+| `build [id]` | Writes the self-contained HTML. Needs only `feature.json` + `derived.json`. |
+| `all [id]` | validate, refresh, build. |
+| `list` | Lists the features in the data folder. |
+
+Settings come from flags, environment or a `.env` in the working directory: `--dir` / `CODEMATRIX_DIR` (data folder, default `.codematrix`) and `--repo` / `CODEMATRIX_REPO` (the git repository the features describe; also settable as `repo` in `config.json`).
+
+## Authored vs derived
+
+| Authored in `feature.json` (needs judgment; reviewed in the PR) | Derived into `derived.json` (never hand-edited) |
+|---|---|
+| Components, their role and *planned* change | Actual status per component: new / modified / deleted / unchanged / not built |
+| Relationships between components | Commit history per file or symbol; which commits belong to the feature |
+| Flows, requirements, questions, risks, decisions | Commit diffs, component source with per-line attribution, local-only flags |
+| The list of commits that make up the feature | Files the feature changed that no component claims; resolved spec excerpts |
+
+Keeping derived data out of the authored file is what stops the map from rotting: whatever can go stale is regenerated.
+
+### Planned vs actual (drift)
+
+Every component has a `planned` value from the design (`new`, `modified`, `deleted`, `untouched`, or `unplanned` for things the design did not mention)
+and an `actual` value from git. The viewer labels the differences: **not built**, **deferred**, **not in design**, **unplanned change**, **differs from plan**.
+
+## Reading code and diffs in the page
+
+`refresh` embeds, for the feature's own commits, the message, files and per-file diff; and for each component its source at the head revision,
+a blame line for every source line (lines last changed by a feature commit get a coloured mark), and a history whose diffs are scoped to that
+component (`git log -L` for a symbol, `git log --follow` for a file). Commits not reachable from any remote-tracking branch are labelled **local only**; with no remote
+configured, nothing is labelled because pushed state is unknown. Links to the hosting service remain as a secondary action.
+
+Embedded text is capped, and a cut is always announced. Defaults can be changed in `config.json`:
+
+| Key | Default | Meaning |
+|---|---|---|
+| `maxDiffLinesPerFile` | 400 | lines of one file's diff in a feature commit |
+| `maxCommitDiffLines` | 1500 | lines across all files of one feature commit |
+| `maxHistoryDiffLines` | 160 | lines of one scoped history diff |
+| `maxSourceLines` | 400 | lines of source (and blame) per component |
+| `historyLimit` | 12 | history entries per component |
+| `ignore` | `[]` | globs; matching files are listed but their diff is not embedded, and they are not reported as unmapped |
+| `links` | from `origin` | `{ "blob": ".../{sha}/{path}#L{line}", "commit": ".../{sha}" }` templates |
+
+> **The built HTML and `derived.json` contain source code, diffs and commit messages.** Treat them like the repository itself: do not publish them for a private codebase.
+> Use `ignore` to keep sensitive paths out, and keep private examples in a git-ignored folder.
+
+## Spec references
+
+Anything that makes a claim points at a spec document with a locator, never a copy:
+
+```json
+{ "doc": "openspec/changes/x/design.md", "heading": "Decisions > Gated by code", "quote": "optional fallback", "lines": [20, 30] }
+```
+
+Resolution order: heading, then quote, then line range (a hint only; line numbers rot). Paths starting with `./` are relative to the feature folder, everything else to the repository.
+The resolved text is embedded, so reviewers read it next to the component without opening the file.
+
+## Vocabulary (extensible)
+
+`schema/vocabulary.default.json` defines dimensions (control flow, data flow, dependency, traceability, risk/decision, history...), component kinds and edge types.
+A repository extends it in `<dir>/vocabulary.json` (entries merge by id). Unknown edge types are accepted with a warning and shown as "Unclassified". Inverse edges are derived, not stored.
+
+## Layout
+
+```
+bin/ lib/ viewer/       CLI, logic, HTML viewer sources
+schema/                 feature.schema.json, vocabulary.default.json
+skill/SKILL.md          instructions for an assistant: how to author and update feature.json
+openspec/               this project's own design documents (OpenSpec layout)
+.codematrix/            this project's own feature map (the example)
+  config.json   vocabulary.json (optional)   features/<id>/feature.json + derived.json   dist/ (built, git-ignored)
+```
+
+## Limits to know about
+
+- **Status comes from the feature's commit list**, which is authored. There is no automatic "which commits belong to this feature" yet.
+- **Symbol-level history** uses `git log -L` over a line range found by a heuristic (or a pinned `region`). "New vs modified" for a symbol is decided by whether an `anchor` text existed before the feature's first commit. Renames are reported as delete + add. On large repositories `refresh` can take tens of seconds.
+- **Relationships are authored**, not extracted from code (yet). Drift is therefore about components, not edges.
+- **"Has linked test"** means a test is attached to a requirement in `feature.json`. codematrix does not run tests.
+- Uncommitted working-tree changes are not shown; only commits.
+- No syntax highlighting yet.
+
+## Tests
+
+```bash
+node --test test/
+```
