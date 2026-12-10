@@ -29,9 +29,10 @@ feature `theme.css`. A preset file with the name of a shipped one replaces it, s
 |---|---|
 | `light` | starts in the light palette (the reader's toggle still works) |
 | `dark` | starts in the dark palette |
+| `modern` | the cards style with lively side panels (palette follows the system) |
 | *(none)* | follows the system, as before |
 
-`modern` and `spectacular` (graph styles) come in a later phase; naming them already is allowed and falls back to the flat style with a warning.
+`modern` sets the graph style to `modern` (see `graph` below). `spectacular` and `immersive` follow with the styles of the same name; naming a style that this version cannot draw yet is allowed and falls back to the flat style with a warning.
 
 ## A theme
 
@@ -90,10 +91,46 @@ one that contains script is refused.
 
 **"Powered by Mapo"** is shown at the foot of the left panel on every page. Its wording and link are not settings.
 
-### `graph`
+### `graph`: how the graph is drawn
 
-`style` (`flat`), `motion` (`auto`, `off`), `depth` (0 to 100), `picker` (`true`, `false`). Only the flat style is drawn in this
-version; the others are accepted so that a theme written for a later version does not break.
+```json
+"graph": {
+  "style": "modern",
+  "motion": "auto",
+  "picker": true,
+  "effects": { "glow": true },
+  "depth": 90,
+  "orbs": { "caption": "inside", "look": "glossy", "size": "uniform", "orbit": true }
+}
+```
+
+**Styles** (`style`):
+
+| Style | What it is | Available |
+|---|---|---|
+| `flat` | the plain chart; the default | yes |
+| `modern` | the same chart as cards, with a soft shadow, quieter lanes, coloured pill legend and lively side panels | yes |
+| `spectacular` | `modern` plus depth and motion over the same chart | not yet |
+| `immersive` | components as orbs in a small 3D space | not yet |
+
+A style this version cannot draw yet is accepted (so a theme written for a later version does not break) and the flat style is used, with a warning from `validate`.
+
+**Effects** (`effects`): every effect is a switch of its own. A style turns some on by itself (`modern`: `cards`, `panels`); a theme or the reader can set each one on or off.
+
+| Effect | What it does |
+|---|---|
+| `cards` | components drawn as cards |
+| `panels` | the side panels respond when another item is chosen: the blocks of the detail panel arrive one after another with a light sweep (a change of the panel's own tab only fades), code lines reveal in turn, the tab underline draws itself, cards lift on hover, the panels slide in at load and the header numbers count up |
+| `glow` | the selection and what it concerns glow |
+| `parallax`, `entrance`, `flow`, `lights`, `floor`, `fade`, `fly` | camera and animation effects of the `spectacular` style (not yet) |
+
+**Motion** (`motion`): `auto` or `off`. Nothing animates or moves the camera when the reader's system asks for reduced motion, when printing, when `motion` is `off`, or, on `auto`, when the map has more than 150 components. Effects that are only motion are then off; the rest still draw.
+
+**Picker** (`picker`): when `true` (the default) a gear button in the graph's toolbar opens a small panel where the reader chooses the style and motion and, under Details, each effect. The choice is remembered in the browser (key `mapo-graph-style`), wins over the theme for each setting it covers, and "Use the map's own settings" removes it. A stored value that is not valid is ignored; if the browser refuses storage the picker still works for the visit. With `picker: false` there is no gear and a stored choice is not applied.
+
+**Legend**: in every style each legend item carries the colour of the edge kind it switches (the checkbox included), so none shows the browser's default blue.
+
+Settings that cannot apply to the chosen style (`depth` outside `spectacular`, `orbs` outside `immersive`, `effects` with `flat`) are reported by `mapo validate` and ignored.
 
 ## `theme.css`
 

@@ -127,6 +127,7 @@ const SC = window.MapoScene; // geometry of the graph (viewer/scene.cjs): pure, 
 const { W, H, LANE_PAD, edgePath } = SC;
 let pos = new Map();
 let SVG_W = 0, SVG_H = 0;
+let sceneNow = null;
 const nodeEls = new Map();
 const edgeEls = [];
 let flowG = null;
@@ -135,6 +136,7 @@ function renderGraph() {
   const scene = SC.buildScene(M.components, M.groups);
   const lanes = scene.lanes;
   pos = scene.nodes;
+  sceneNow = scene;
   SVG_W = scene.width;
   SVG_H = scene.height;
   const svg = $("#graph");
@@ -247,7 +249,9 @@ function renderToolbar() {
   $("#legend").replaceChildren(h("span", { text: "Edges:" }), ...dims.map((d) => {
     const cb = h("input", { type: "checkbox", checked: true });
     cb.addEventListener("change", () => { cb.checked ? S.dimsOff.delete(d) : S.dimsOff.add(d); applyState(); });
-    return h("label", {}, cb, h("span", { class: "swatch", style: `background:${dimCss(d)}` }), dimLabel.get(d) || d);
+    const item = h("label", {}, cb, h("span", { class: "swatch", style: `background:${dimCss(d)}` }), dimLabel.get(d) || d);
+    item.style.setProperty("--c", dimCss(d));      // the checkbox, the tick and the border take the colour of what the item switches
+    return item;
   }), h("span", { class: "note", text: "dashed = planned, not built" }));
 }
 
@@ -291,6 +295,7 @@ function matchesFilter(c) {
   return true;
 }
 
+const stateListeners = [];   // the graph styles ask to be told when the highlight or a filter changes
 function applyState() {
   const hl = highlightSets();
   const flow = S.flow ? flows.get(S.flow) : null;
@@ -334,6 +339,7 @@ function applyState() {
   document.getElementById("app").classList.toggle("has-sel", !!S.sel);
   renderFlowbar();
   renderTabs();
+  for (const f of stateListeners) f();
 }
 
 function select(type, id, opts = {}) {
@@ -969,4 +975,19 @@ function boot() {
   if (m) { const id = decodeURIComponent(m[2]); if (kindOf(id) === m[1]) select(m[1], id); }
 }
 boot();
+
+// What the graph styles (styles.js) are given: the data and the real elements, never the page's structure.
+if (window.MapoStyles) {
+  const drawn = M.edges.filter((e) => comp.has(e.from) && comp.has(e.to));       // the edges renderGraph drew, in the same order
+  window.MapoStyles.start({
+    get scene() { return { width: SVG_W, height: SVG_H, lanes: sceneNow ? sceneNow.lanes : [], nodes: pos }; },
+    components: M.components, edges: drawn, vocabulary: M.vocabulary,
+    nodeElement: (id) => nodeEls.get(id),
+    edgeElement: (i) => (edgeEls[i] ? edgeEls[i].el : null),
+    edgeVisible: (i) => !!edgeEls[i] && !edgeEls[i].el.classList.contains("off"),
+    highlight: highlightSets,
+    select,
+    onState: (f) => stateListeners.push(f),
+  });
+}
 })();

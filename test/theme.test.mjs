@@ -5,11 +5,13 @@ import os from "node:os";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
 import {
-  isColor, isFontStack, scanCss, normalizeTheme, resolveTheme, renderTheme, contrastRatio, parseColor,
+  checkGraphSize, isColor, isFontStack, scanCss, normalizeTheme, resolveTheme, renderTheme, contrastRatio, parseColor,
   COLOR_TOKENS, SYNTAX_TOKENS, DEFAULTS, SYNTAX_DEFAULTS, LIMITS, REPO_URL,
 } from "../lib/theme.mjs";
 import { renderHtml, buildModel, loadVocabulary } from "../lib/build.mjs";
 
+import { createRequire } from "node:module";
+const Rules = createRequire(import.meta.url)("../viewer/style-rules.cjs");
 const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
 const PNG = Buffer.from("iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mP8z8BQDwAEhQGAhKmMIQAAAABJRU5ErkJggg==", "base64");
 const tmp = () => fs.mkdtempSync(path.join(os.tmpdir(), "mapo-theme-"));
@@ -257,13 +259,44 @@ test("brand name, logo, favicon and tab title", () => {
   assert.match(plain, /<span class="logo" aria-hidden="true">◈<\/span>/);
 });
 
-test("html attributes carry the pinned palette and the graph options; unavailable styles fall back to flat", () => {
+test("html attributes carry the pinned palette, the style and the graph settings; a style this version cannot draw falls back to flat", () => {
   const attrs = (theme) => renderTheme(resolveTheme(setup({ theme })), vocab).attrs;
-  assert.equal(attrs({}), 'data-graph="flat" data-motion="auto" data-depth="0" data-picker="true"');
+  assert.equal(attrs({}), 'data-graph="flat" data-motion="auto" data-depth="0" data-picker="true" data-graph-config="{}"');
   assert.match(attrs({ preset: "dark" }), /^data-theme="dark" /);
-  assert.match(attrs({ graph: { style: "spectacular", depth: 40, motion: "off", picker: false } }), /data-graph="flat" data-motion="off" data-depth="0" data-picker="false"/);
-  const r = resolveTheme(setup({ theme: { graph: { style: "spectacular", depth: 40 } } }));
-  assert.ok(r.issues.some((i) => /not available in this version/.test(i.message)));
+  assert.match(attrs({ graph: { style: "modern", motion: "off", picker: false } }), /data-graph="modern" data-motion="off" data-depth="0" data-picker="false"/);
+  // the settings are written as escaped JSON in one attribute, so a hostile value cannot leave it
+  const cfg = /data-graph-config="([^"]*)"/.exec(attrs({ graph: { style: "modern", effects: { glow: true } } }))[1];
+  assert.deepEqual(JSON.parse(cfg.replace(/&quot;/g, '"')), { style: "modern", effects: { glow: true } });
+  const notYet = Rules.STYLES.find((s) => !Rules.IMPLEMENTED.includes(s));
+  if (notYet) {
+    assert.match(attrs({ graph: { style: notYet, depth: 40 } }), /data-graph="flat"/);
+    assert.ok(resolveTheme(setup({ theme: { graph: { style: notYet } } })).issues.some((i) => /not available in this version/.test(i.message)));
+  }
+});
+
+test("graph effects and orb options are validated like every other setting", () => {
+  const { t, issues } = norm({ graph: { style: "immersive", effects: { glow: true, floor: false, bogus: true, flow: "yes" }, orbs: { caption: "below", look: "weird", orbit: false, colour: 1 } } });
+  assert.deepEqual(t.graph.effects, { glow: true, floor: false });
+  assert.deepEqual(t.graph.orbs, { caption: "below", orbit: false });
+  const found = issues.map((i) => `${i.level} ${i.path}`);
+  for (const expected of ["warn theme.graph.effects.bogus", "error theme.graph.effects.flow", "error theme.graph.orbs.look", "warn theme.graph.orbs.colour"]) assert.ok(found.includes(expected), expected + " in " + found.join(" | "));
+  assert.equal(norm({ graph: { effects: [] } }).issues[0].level, "error");
+});
+
+test("settings that cannot apply to the chosen style are reported", () => {
+  const warns = (graph) => resolveTheme(setup({ theme: { graph } })).issues.filter((i) => i.level === "warn").map((i) => i.path);
+  assert.ok(warns({ style: "flat", effects: { glow: true } }).includes("theme.graph.effects"));
+  assert.ok(warns({ style: "modern", orbs: { caption: "below" } }).includes("theme.graph.orbs"));
+  assert.ok(warns({ style: "modern", depth: 30 }).includes("theme.graph.depth"));
+  assert.deepEqual(warns({ style: "modern", effects: { glow: true } }), []);
+});
+
+test("the immersive style is reported for a map that is too big", () => {
+  const issues = [];
+  checkGraphSize({ graph: { style: "immersive" } }, 200, issues);
+  assert.match(issues[0].message, /limited to 120 components and this map has 200/);
+  checkGraphSize({ graph: { style: "immersive" } }, 120, issues); checkGraphSize({ graph: { style: "modern" } }, 500, issues);
+  assert.equal(issues.length, 1);
 });
 
 test("edge colours: the vocabulary's become --dim-<id> defaults and a theme overrides them per palette", () => {
@@ -289,12 +322,17 @@ test("DEFAULTS in theme.mjs equal the palettes in viewer.css", () => {
   assert.deepEqual(colors(block("@media (prefers-color-scheme: dark)").replace(/^[^{]*\{[^{]*\{/, "")), DEFAULTS.dark);
 });
 
-test("no colour is written in the viewer's script, and none in the css outside its palettes", () => {
+test("no colour is written in the viewer's scripts, and none in the css outside its palettes", () => {
   const strip = (s) => s.replace(/\/\*[\s\S]*?\*\//g, "").replace(/^\s*\/\/.*$/gm, "");
-  const js = strip(fs.readFileSync(path.join(root, "viewer", "viewer.js"), "utf8"));
-  assert.deepEqual(js.match(/#[0-9a-fA-F]{3,8}\b|\brgba?\(|\bhsla?\(/g) || [], [], "move colours to tokens (css custom properties)");
+  for (const file of ["viewer.js", "styles.js", "style-rules.cjs"]) {
+    const js = strip(fs.readFileSync(path.join(root, "viewer", file), "utf8"));
+    assert.deepEqual(js.match(/#[0-9a-fA-F]{3,8}\b|\brgba?\(|\bhsla?\(/g) || [], [], `${file}: move colours to tokens (css custom properties)`);
+  }
   const css = strip(fs.readFileSync(path.join(root, "viewer", "viewer.css"), "utf8"));
   const outside = css.replace(/:root\s*\{[^}]*\}/g, "").replace(/@media \(prefers-color-scheme: dark\)\s*\{[\s\S]*?\}\s*\}/, "").replace(/:root\[data-theme="dark"\]\s*\{[^}]*\}/g, "");
-  assert.deepEqual((outside.match(/#[0-9a-fA-F]{3,8}\b|\bhsla?\(/g) || []), [], "move colours to tokens");
-  assert.deepEqual((outside.match(/rgba?\([^)]*\)/g) || []).filter((m) => !/^rgba\(\s*(?:0|20)\b/.test(m)), [], "only shadows may use rgba");
+  const more = strip(fs.readFileSync(path.join(root, "viewer", "styles.css"), "utf8"));
+  for (const [name, text] of [["viewer.css", outside], ["styles.css", more]]) {
+    assert.deepEqual(text.match(/#[0-9a-fA-F]{3,8}\b|\bhsla?\(/g) || [], [], `${name}: move colours to tokens`);
+    assert.deepEqual((text.match(/rgba?\([^)]*\)/g) || []).filter((m) => !/^rgba\(\s*(?:0|10|20)\b/.test(m)), [], `${name}: only shadows may use rgba`);
+  }
 });
