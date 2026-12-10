@@ -299,7 +299,8 @@ test("refreshFeature embeds patches, scoped history diffs, source with blame; pu
   const two = d.components.two;
   assert.equal(two.history[0].inFeature, true);
   assert.match(two.history[0].diff, /return 22/);
-  assert.doesNotMatch(two.history[0].diff, /function one/); // scoped to the symbol's range
+  // scoped to the symbol's range. Newer git prints the enclosing function's line in each "@@" hunk header, so only the body counts.
+  assert.doesNotMatch(two.history[0].diff.split("\n").filter((l) => !l.startsWith("@@")).join("\n"), /function one/);
   assert.deepEqual(two.source.lines, ["export function two() {", "  return 22;", "}"]);
   assert.equal(two.source.start, 5);
   assert.deepEqual(two.source.blame.map((i) => two.source.shas[i].inFeature), [false, true, false]); // only the changed line is attributed to the feature
