@@ -13,14 +13,23 @@
   const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
   const VB = graph.getAttribute("viewBox").split(/\s+/).map(Number);
 
-  const S = { depth: 45, spread: 55, parallax: true, flow: true, particles: false, entrance: true, glow: true, fly: true, floor: false, fog: true, modern: false };
+  const OFF = { depth: 0, spread: 0, parallax: false, flow: false, particles: false, entrance: false, glow: false, fly: false, floor: false, fog: false, modern: false, orbs: false, orbit: false, ui: false };
+  const S = { ...OFF };
+  // Individual options stay available in the panel; the presets are the combinations worth shipping.
   const PRESETS = {
-    flat: { depth: 0, spread: 0, parallax: false, flow: false, particles: false, entrance: false, glow: false, fly: false, floor: false, fog: false, modern: false },
-    calm: { depth: 25, spread: 30, parallax: true, flow: true, particles: false, entrance: true, glow: true, fly: true, floor: false, fog: true, modern: false },
-    cinematic: { depth: 55, spread: 70, parallax: true, flow: true, particles: true, entrance: true, glow: true, fly: true, floor: true, fog: true, modern: false },
-    max: { depth: 90, spread: 110, parallax: true, flow: true, particles: true, entrance: true, glow: true, fly: true, floor: true, fog: true, modern: false },
-    modern: { depth: 0, spread: 0, parallax: false, flow: false, particles: false, entrance: false, glow: false, fly: false, floor: false, fog: false, modern: true },
+    flat: { ...OFF },
+    modern: { ...OFF, modern: true, ui: true },
+    // everything on, cards included: today's chart with 3D, animation and lively panels
+    spectacular: { ...OFF, depth: 90, spread: 110, parallax: true, flow: true, particles: true, entrance: true, fly: true, glow: true, floor: true, fog: true, modern: true, ui: true },
+    // a different renderer over the same scene: orbs that come toward you and step back to show their connections
+    immersive: { ...OFF, orbs: true, orbit: true, floor: true, ui: true, glow: true, entrance: true },
   };
+  // The reader's choice survives a reload (kept in the browser, like the panel widths). Nothing stored: start in the spectacular preset.
+  const KEY = "mapo-graph-style-prototype";
+  const stored = (() => { try { return JSON.parse(localStorage.getItem(KEY) || "null"); } catch { return null; } })();
+  Object.assign(S, PRESETS.spectacular);
+  if (stored && typeof stored === "object") for (const k of Object.keys(OFF)) if (k in stored && typeof stored[k] === typeof OFF[k]) S[k] = stored[k];
+  const save = () => { try { localStorage.setItem(KEY, JSON.stringify(S)); } catch { /* private window: the choice just does not persist */ } };
 
   // ── take the graph apart into layers ───────────────────────────────
   const lanes = [...graph.querySelectorAll("rect.lane-bg")].map((r, i) => ({ rect: r, title: graph.querySelectorAll("text.lane-title")[i], x: +r.getAttribute("x"), w: +r.getAttribute("width"), nodes: [] }));
@@ -92,11 +101,12 @@
 
   // pan, zoom, parallax
   canvas.addEventListener("pointerdown", (e) => {
-    if (e.target.closest(".node, #p-panel") || e.button !== 0) return;
+    if (S.orbs || e.target.closest(".node, #p-panel") || e.button !== 0) return;
     dragging = { x: e.clientX, y: e.clientY, tx: tgt.tx, ty: tgt.ty };
     canvas.classList.add("panning"); canvas.setPointerCapture(e.pointerId);
   });
   canvas.addEventListener("pointermove", (e) => {
+    if (S.orbs) return;
     const r = canvas.getBoundingClientRect();
     if (dragging) { tgt.tx = dragging.tx + e.clientX - dragging.x; tgt.ty = dragging.ty + e.clientY - dragging.y; return; }
     if (S.parallax && S.depth) {
@@ -106,19 +116,20 @@
   });
   const stop = () => { dragging = null; canvas.classList.remove("panning"); };
   canvas.addEventListener("pointerup", stop); canvas.addEventListener("pointercancel", stop);
-  canvas.addEventListener("pointerleave", () => { if (!dragging && S.parallax) { tgt.rx = baseRx(); tgt.ry = 0; } });
+  canvas.addEventListener("pointerleave", () => { if (!S.orbs && !dragging && S.parallax) { tgt.rx = baseRx(); tgt.ry = 0; } });
   canvas.addEventListener("wheel", (e) => {
+    if (S.orbs) return;
     e.preventDefault();
     const r = canvas.getBoundingClientRect(), sx = e.clientX - r.left, sy = e.clientY - r.top, ox = size.w / 2, oy = size.h / 2;
     const k = clamp(tgt.k * Math.exp(-e.deltaY * 0.0012), 0.35, 3);
     const lx = ox + (sx - tgt.tx - ox) / tgt.k, ly = oy + (sy - tgt.ty - oy) / tgt.k;
     tgt.tx = sx - ox - k * (lx - ox); tgt.ty = sy - oy - k * (ly - oy); tgt.k = k;
   }, { passive: false });
-  canvas.addEventListener("dblclick", (e) => { if (!e.target.closest(".node")) home(); });
+  canvas.addEventListener("dblclick", (e) => { if (!S.orbs && !e.target.closest(".node")) home(); });
 
   // fly to the selected component
   function flyTo(g) {
-    if (!S.fly || !g) return;
+    if (S.orbs || !S.fly || !g) return;
     const m = /translate\(([-\d.]+),\s*([-\d.]+)\)/.exec(g.getAttribute("transform"));
     if (!m) return;
     const f = size.w / VB[2], cx = (+m[1] + 103) * f, cy = (+m[2] + 33) * f, ox = size.w / 2, oy = size.h / 2;
@@ -132,7 +143,7 @@
 
   // ── entrance: the layers arrive from the back, one lane after another ──
   function entrance() {
-    if (!S.entrance || matchMedia("(prefers-reduced-motion: reduce)").matches) return;
+    if (S.orbs || !S.entrance || matchMedia("(prefers-reduced-motion: reduce)").matches) return;
     const opts = (i, extra = 0) => ({ duration: 950, delay: i * 150 + extra, easing: "cubic-bezier(.16,.84,.24,1)", fill: "backwards" });
     lanes.forEach((l, i) => {
       for (const [el, lift] of [[l.bg, -2], [l.fg, 12]]) {
@@ -149,12 +160,14 @@
     pg.replaceChildren();
     if (!S.particles) { pg.remove(); return; }
     graph.append(pg);
-    graph.querySelectorAll("path.edge").forEach((p, i) => {
-      if (p.classList.contains("planned") || p.classList.contains("off")) return;
+    // at most 14 lights, on a spread of the real edges: every moving element costs a repaint
+    const all = [...graph.querySelectorAll("path.edge")].filter((p) => !p.classList.contains("planned") && !p.classList.contains("off"));
+    const step = Math.max(1, Math.ceil(all.length / 14));
+    all.filter((_, i) => i % step === 0).forEach((p, i) => {
       p.id = p.id || `p-edge-${i}`;
       const len = p.getTotalLength(), dur = clamp(len / 70, 2.2, 7);
       const c = document.createElementNS(NS, "circle");
-      c.setAttribute("r", "3"); c.setAttribute("fill", getComputedStyle(p).stroke); c.style.filter = "drop-shadow(0 0 4px " + getComputedStyle(p).stroke + ")";
+      c.setAttribute("r", "3"); c.setAttribute("fill", getComputedStyle(p).stroke);
       c.dataset.edge = p.id;
       const a = document.createElementNS(NS, "animateMotion");
       a.setAttribute("dur", dur.toFixed(2) + "s"); a.setAttribute("repeatCount", "indefinite"); a.setAttribute("begin", "-" + (Math.random() * dur).toFixed(2) + "s");
@@ -167,10 +180,12 @@
   // ── apply settings ──────────────────────────────────────────────────
   function apply() {
     const b = document.body.classList;
-    b.toggle("p-flow", S.flow); b.toggle("p-glow", S.glow); b.toggle("p-floor-on", S.floor); b.toggle("p-modern", S.modern);
+    b.toggle("p-flow", S.flow); b.toggle("p-glow", S.glow); b.toggle("p-floor-on", S.floor); b.toggle("p-modern", S.modern); b.toggle("p-ui", S.ui); b.toggle("p-orbs", S.orbs);
+    cam.style.display = S.orbs ? "none" : "";
+    if (window.__orbs) window.__orbs.set(S.orbs);
     particles();
     tgt.rx = baseRx(); if (!S.parallax) tgt.ry = 0;
-    dirty = true; syncPanel();
+    dirty = true; syncPanel(); save();
   }
   const api = { S, PRESETS, apply, home, entrance, flyTo, cur, tgt, lanes, render,
     preset(name) { Object.assign(S, PRESETS[name]); apply(); home(); } };
@@ -192,11 +207,11 @@
     ctl[key] = { inp, out }; body.append(mk("label", { className: "range" }, label, inp, out));
   }
   body.append(mk("h4", { textContent: "Motion" }));
-  for (const [key, label] of [["parallax", "Parallax with the mouse"], ["flow", "Flow along the edges"], ["particles", "Particles on the edges"], ["entrance", "Entrance"], ["fly", "Fly to the selection"]]) {
+  for (const [key, label] of [["parallax", "Parallax with the mouse"], ["flow", "Flow along the edges"], ["particles", "Particles on the edges"], ["entrance", "Entrance"], ["fly", "Fly to the selection"], ["orbit", "Slow orbit when idle"]]) {
     const cb = mk("input", { type: "checkbox", checked: S[key], onchange: () => { S[key] = cb.checked; apply(); } }); ctl[key] = { cb }; body.append(mk("label", {}, cb, label));
   }
   body.append(mk("h4", { textContent: "Look" }));
-  for (const [key, label] of [["glow", "Glow on the selection"], ["floor", "Floor grid and light"], ["fog", "Far lanes fade"], ["modern", "Cards (modern)"]]) {
+  for (const [key, label] of [["glow", "Glow on the selection"], ["floor", "Floor grid and light"], ["fog", "Far lanes fade"], ["modern", "Cards (modern)"], ["orbs", "Orbs instead of boxes (immersive)"], ["ui", "Animate the side panels"]]) {
     const cb = mk("input", { type: "checkbox", checked: S[key], onchange: () => { S[key] = cb.checked; apply(); } }); ctl[key] = { cb }; body.append(mk("label", {}, cb, label));
   }
   body.append(row(mk("button", { textContent: "Replay entrance", onclick: entrance }), mk("button", { textContent: "Reset camera", onclick: home })));

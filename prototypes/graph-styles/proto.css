@@ -20,7 +20,8 @@
 body.p-floor-on .p-floor, body.p-floor-on .p-aurora { opacity: 1; }
 
 /* edges: a slow flow along every real connection */
-body.p-flow .edge:not(.planned):not(.off) { stroke-dasharray: 2 9; stroke-linecap: round; stroke-width: 2.2; animation: p-flow 1.5s linear infinite; }
+/* flow only on the edges of what is selected: animating all of them repaints the whole edge layer every frame (14 to 25 fps on 41 edges) */
+body.p-flow .edge.hl:not(.off) { stroke-dasharray: 3 9; stroke-linecap: round; stroke-width: 2.6; animation: p-flow 1.2s linear infinite; }
 @keyframes p-flow { to { stroke-dashoffset: -22; } }
 
 /* the selected component and the ones it concerns glow */
