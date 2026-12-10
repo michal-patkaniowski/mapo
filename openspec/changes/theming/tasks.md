@@ -1,22 +1,46 @@
-## 1. Theme core
-- [ ] 1.1 `lib/theme.mjs`: token table, load from config and feature, merge (folder, then feature), tests
-- [ ] 1.2 Value validation: colours, font stacks, unknown tokens; tests with hostile values
+## Phase 1: tokens, brand, presets light and dark, split of data and display
+
+### 1. Theme core
+- [ ] 1.1 `lib/theme.mjs`: token table (colours incl. status and signal, dimensions, syntax, fonts, brand, graph), load from config and feature, layers and merge, tests
+- [ ] 1.2 Value validation: colours, font stacks, enumerations, `depth`, `helpUrl`; unknown names; tests with hostile values
 - [ ] 1.3 `theme.css` scan (`@import`, remote `url()`, `</style`, `<!--`, `<script`, `expression(`); tests
 - [ ] 1.4 Brand images: read, type and size checks, embed as data URIs; text glyph logo; tests
-- [ ] 1.5 Contrast check (hex, rgb, hsl) for both palettes; tests
+- [ ] 1.5 Contrast check (hex, rgb, hsl) for both palettes, text and status colours; tests
+- [ ] 1.6 Presets: `themes/light.json` and `themes/dark.json`; lookup of `<data>/themes/<name>.json`; name rule; tests
 
-## 2. Build and viewer
-- [ ] 2.1 `build.mjs`: render the theme `<style>` and favicon `<link>` after the built-in CSS; tab title from brand name
-- [ ] 2.2 Find hard-coded colours in the viewer and move them to tokens; test that none are left outside an allow-list
-- [ ] 2.3 Header: brand name, logo image or glyph; the powered-by line at the foot of the left panel
-- [ ] 2.4 `validate` reports theme errors and warnings; `--strict` fails on warnings
+### 2. Data and display apart
+- [ ] 2.1 `viewer/scene.cjs`: `buildScene` (the current `layout` and `edgePath`, moved), tests written first against today's positions and paths
+- [ ] 2.2 The renderer draws only from a scene; look comes from custom properties and `data-graph`
+- [ ] 2.3 Move the hard-coded colours (badges, fallbacks) to tokens; add the `missing` token; test that none are left outside an allow-list
+- [ ] 2.4 Test: the embedded model is byte-identical across themes
 
-## 3. Docs and quality
-- [ ] 3.1 Theming page: every token, precedence, examples (a dark brand palette, a feature override)
-- [ ] 3.2 `schema/` describes `theme` in config and in a feature
-- [ ] 3.3 README and ROADMAP updated
-- [ ] 3.4 Checked in a real browser: default, a branded folder theme, a feature override, dark and light
+### 3. Build and viewer
+- [ ] 3.1 `build.mjs`: render the theme `<style>` and favicon `<link>` after the built-in CSS; tab title from the brand name
+- [ ] 3.2 Header: brand name, logo image or glyph; foot of the left panel: the fixed powered-by line and the optional help link
+- [ ] 3.3 `validate` reports theme errors and warnings; `--strict` fails on warnings
+- [ ] 3.4 `graph` options accepted and validated; only `flat` available, others warn and fall back
 
-## 4. Later (not in this change)
-- [ ] 4.1 Embedded web fonts as an explicit option
-- [ ] 4.2 A starter command that writes a commented example theme
+### 4. Docs and quality
+- [ ] 4.1 Theming page: every token, precedence, presets, examples (a house palette, a feature override)
+- [ ] 4.2 `schema/` describes `theme` in config and in a feature
+- [ ] 4.3 README and ROADMAP updated
+- [ ] 4.4 Checked in a real browser: default, `light`, `dark`, a branded folder theme, a feature override, both palettes
+
+## Phase 2: graph styles
+
+### 5. Look at it first
+- [ ] 5.1 Spike: CSS 3D on the SVG graph (crispness, hit-testing, focus rings, zoom); decide real 3D or layered shadows and parallax
+- [ ] 5.2 Screenshots of two or three candidate looks for `modern` and `spectacular`, for review before the styles are finished
+
+### 6. Styles
+- [ ] 6.1 `modern`: cards, shadow, gradient stripe, hover emphasis
+- [ ] 6.2 `spectacular`: staggered entrance, edge flow, selection glow, depth from `graph.depth`
+- [ ] 6.3 Motion rules: reduced motion, print, `motion: off`, automatic off above 150 components; tests for the rule
+- [ ] 6.4 Presets `modern` and `spectacular` with both palettes
+- [ ] 6.5 Test: node and lane positions are the same in every style
+- [ ] 6.6 Checked in a real browser: all styles, both palettes, keyboard, zoom, a large map
+
+## Later (not in this change)
+- [ ] 7.1 Embedded web fonts as an explicit option
+- [ ] 7.2 A trusted-theme mode that allows a custom renderer script (explicitly marked, never on by default)
+- [ ] 7.3 A style picker in the page for readers
