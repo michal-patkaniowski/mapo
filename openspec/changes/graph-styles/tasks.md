@@ -26,16 +26,16 @@
 - [x] 5.4 Browser checks: at rest every box is where `flat` puts it (0 px), a real click on a tilted node selects it, flow only on the selection, frame rate on the biggest map
 
 ## Step C: immersive
-- [ ] 6.1 Orb layout (lanes wrapped into columns, lane slabs), caption line breaking, emphasis sets, projection, in `style-rules.cjs`; tests (lane order kept, no overlap, wrapping, names, emphasis for hover, selection and groups)
-- [ ] 6.2 The orb renderer: orbs, slabs, curves between them, the grey layer, captions inside, below and beside, three looks, two sizes, orbit, stars, entrance
-- [ ] 6.3 Hover and selection emphasis without moving anything; keyboard focus behaves like hover; Escape clears; clicks forwarded to the real nodes; legend and zoom buttons work
-- [ ] 6.4 The size limit (120 components): fall back and say why
-- [ ] 6.6 Preset `themes/immersive.json`
-- [ ] 6.5 Browser checks: nothing moves on hover, select or clear; the right orbs grey; hover over another orb while one is selected; keyboard focus; every option restarts it correctly
+- [x] 6.1 Orb layout (lanes wrapped into columns, lane slabs), caption line breaking, emphasis sets, projection, in `style-rules.cjs`; tests (lane order kept, no overlap, wrapping, names, emphasis for hover, selection and groups)
+- [x] 6.2 The orb renderer (`viewer/immersive.js`): orbs, slabs, curves between them, the grey layer, captions inside, below and beside, three looks, two sizes, orbit, stars, entrance
+- [x] 6.3 Hover and selection emphasis without moving anything; keyboard focus (not a mouse click) behaves like hover; Escape clears; clicks forwarded to the real nodes; legend and zoom buttons work
+- [x] 6.4 The size limit (120 components): fall back and say why
+- [x] 6.6 Preset `themes/immersive.json`
+- [x] 6.5 Browser checks: nothing moves on hover, select or clear; the right orbs grey; hover over another orb while one is selected; keyboard focus; every option restarts it correctly
 
 ## Docs and quality (each step)
-- [ ] 7.1 `docs/theming.md`: styles, effects, orb options, presets, the picker, the size and motion rules
-- [ ] 7.2 README and ROADMAP updated
+- [x] 7.1 `docs/theming.md`: styles, effects, orb options, presets, the picker, the size and motion rules
+- [x] 7.2 README and ROADMAP updated
 - [ ] 7.3 A map for the change, written after the implementation is merged (merge commits keep the hashes)
 - [ ] 7.4 The browser checks written down as a list in the map's `Q-browser-test` question, so they can become a CI test later
 

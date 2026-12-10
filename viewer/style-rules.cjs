@@ -16,7 +16,7 @@
 
   const STYLES = ["flat", "modern", "spectacular", "immersive"];
   /** The styles this version can draw. A theme may name the others; they are reported and the flat style is used. */
-  const IMPLEMENTED = ["flat", "modern", "spectacular"];
+  const IMPLEMENTED = ["flat", "modern", "spectacular", "immersive"];
 
   /** Effects that a style switches on by itself. A theme or the reader can switch each one on or off. */
   const EFFECTS = ["cards", "parallax", "entrance", "flow", "lights", "glow", "floor", "fade", "fly", "panels"];
@@ -114,5 +114,90 @@
     return { style, motion, moving, effects, depth, orbs, picker, available, sizeLimited, chosen: c };
   }
 
-  return { STYLES, IMPLEMENTED, EFFECTS, STYLE_EFFECTS, MOTION_EFFECTS, ORB_OPTIONS, MOTIONS, LIMITS, normalizeChoice, motionAllowed, resolveGraph };
+  // ── the immersive style: pure parts ──────────────────────────────────
+
+  /** Cell sizes per caption position. A lane with more items than `rows` wraps into further columns, so a long lane stays compact. */
+  const ORB_GRID = {
+    beside: { rows: 10, cellX: 216, cellY: 68, radius: 19 },
+    below: { rows: 8, cellX: 124, cellY: 94, radius: 21 },
+    inside: { rows: 8, cellX: 120, cellY: 100, radius: 38 },
+  };
+  const ORB_LANE_GAP = 70, ORB_LANE_DEPTH = 70;
+
+  /**
+   * Where the orbs go. The lanes keep their order, left to right; each is a slab, and a lane with more items than the grid has rows
+   * wraps into further columns. The middle lane is nearest the viewer. Coordinates are centred on (0, 0).
+   * @param {{label:string, items:string[]}[]} lanes
+   * @returns {{centres:Map<string,{x:number,y:number,z:number,lane:number}>, boxes:object[], extent:{w:number,h:number}}}
+   */
+  function orbLayout(lanes, caption) {
+    const g = ORB_GRID[caption] || ORB_GRID.inside, middle = (lanes.length - 1) / 2;
+    const centres = new Map(), boxes = [];
+    let x = 0, tallest = 0;
+    lanes.forEach((lane, li) => {
+      const cols = Math.ceil(lane.items.length / g.rows), rows = Math.min(g.rows, lane.items.length), z = (middle - Math.abs(li - middle)) * ORB_LANE_DEPTH;
+      tallest = Math.max(tallest, rows);
+      lane.items.forEach((id, j) => centres.set(id, { x: x + Math.floor(j / g.rows) * g.cellX + (caption === "beside" ? 32 : g.cellX / 2), y: ((j % g.rows) - (rows - 1) / 2) * g.cellY, z, lane: li }));
+      boxes.push({ title: lane.label, x0: x - 14, x1: x + cols * g.cellX + 6, y0: -((rows - 1) / 2) * g.cellY - g.cellY / 2 - 34, y1: ((rows - 1) / 2) * g.cellY + g.cellY / 2 + 12, z: z - 8 });
+      x += cols * g.cellX + ORB_LANE_GAP;
+    });
+    const total = Math.max(0, x - ORB_LANE_GAP);
+    for (const c of centres.values()) c.x -= total / 2;
+    for (const b of boxes) { b.x0 -= total / 2; b.x1 -= total / 2; }
+    return { centres, boxes, extent: { w: total + 60, h: tallest * g.cellY + 120 } };
+  }
+
+  /** Break a name into a few short lines for a caption inside an orb: after spaces, dots, dashes and slashes, and between camelCase words. */
+  function nameLines(name, perLine, maxLines) {
+    const BREAK = String.fromCharCode(0x200b);      // an invisible mark where a camelCase name may break
+    const parts = String(name).replace(/([a-z0-9])([A-Z])/g, "$1" + BREAK + "$2").split(new RegExp("(?<=[\\s.\\-_/" + BREAK + "])")).filter(Boolean);
+    const lines = [""];
+    for (const p of parts) {
+      const cur = lines[lines.length - 1];
+      if (!cur || (cur + p).trim().length <= perLine) lines[lines.length - 1] = cur + p;
+      else if (lines.length < maxLines) lines.push(p);
+      else lines[lines.length - 1] += p;
+    }
+    return lines.map((l) => l.split(BREAK).join("").trim()).map((l) => (l.length > perLine ? l.slice(0, perLine - 1) + "…" : l));
+  }
+
+  /** What `id` depends on (`ins`: edges that arrive at it) and what depends on it (`outs`), each component once. */
+  function neighbours(edges, id) {
+    const outs = [], ins = [];
+    for (const e of edges) {
+      if (e.from === id && e.to !== id && !outs.includes(e.to)) outs.push(e.to);
+      if (e.to === id && e.from !== id && !ins.includes(e.from) && !outs.includes(e.from)) ins.push(e.from);
+    }
+    return { ins: ins.filter((x) => !outs.includes(x)), outs };
+  }
+
+  /**
+   * What is emphasised: the orb under the pointer (or with the keyboard focus) and what it is connected to; else what is selected
+   * (one component and its connections, or the components a question, risk, flow or commit concerns); else what a filter leaves.
+   * @param {{hover?:string|null, selected?:{type:string,id:string}|null, sel:Set<string>, ring:Set<string>, filtered?:Set<string>|null}} state
+   *        `selected` is what the reader chose (a component, a question, a flow step, ...); `sel` and `ring` are the components it highlights
+   * @returns {{focus:string|null, set:Set<string>}|null}
+   */
+  function emphasisOf({ hover = null, selected = null, sel, ring, filtered = null }, edges, knownIds) {
+    const known = new Set(knownIds);
+    const around = (id) => { const { ins, outs } = neighbours(edges, id); return new Set([id, ...ins, ...outs]); };
+    if (hover && known.has(hover)) return { focus: hover, set: around(hover) };
+    if (selected && selected.type === "component") return known.has(selected.id) ? { focus: selected.id, set: around(selected.id) } : null;
+    if (sel.size || ring.size) return { focus: null, set: new Set([...sel, ...ring].filter((id) => known.has(id))) };
+    if (filtered && filtered.size && filtered.size < known.size) return { focus: null, set: new Set(filtered) };
+    return null;
+  }
+
+  /** Perspective projection of a point in the orbs' space for a camera `cam` ({lx, ly, tx, ty, k, uz, yaw, pitch}) looking at a W x H stage. */
+  function project(cam, view, X, Y, Z, perspective) {
+    const P = perspective || 1100;
+    X -= cam.lx || 0; Y -= cam.ly || 0;
+    const cy = Math.cos(cam.yaw), sy = Math.sin(cam.yaw), cx = Math.cos(cam.pitch), sx = Math.sin(cam.pitch);
+    const x1 = X * cy + Z * sy, z1 = -X * sy + Z * cy;
+    const y2 = Y * cx - z1 * sx, z2 = Y * sx + z1 * cx;
+    const f = P / Math.max(80, P - z2);
+    return { x: view.w / 2 + (cam.tx || 0) + x1 * f * cam.k * cam.uz, y: view.h / 2 + (cam.ty || 0) + y2 * f * cam.k * cam.uz, f, z: z2, behind: z2 > P - 90 };
+  }
+
+  return { ORB_GRID, orbLayout, nameLines, neighbours, emphasisOf, project, STYLES, IMPLEMENTED, EFFECTS, STYLE_EFFECTS, MOTION_EFFECTS, ORB_OPTIONS, MOTIONS, LIMITS, normalizeChoice, motionAllowed, resolveGraph };
 });

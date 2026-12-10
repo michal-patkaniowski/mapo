@@ -106,9 +106,9 @@ body.fx-panels #detail > .close, body.fx-panels #detail > .wrap-btn { position: 
 #cam .edge { pointer-events: none; }
 .light { pointer-events: none; }
 /* a receding grid on the floor and a soft light behind the graph */
-body.fx-floor #canvas.s-camera::before { content: ""; position: absolute; inset: 0; pointer-events: none; z-index: 0;
+body.fx-floor #canvas.s-camera::before, body.fx-floor #canvas.s-orbs::before { content: ""; position: absolute; inset: 0; pointer-events: none; z-index: 0;
   background: radial-gradient(60% 50% at 50% 38%, color-mix(in srgb, var(--accent) 16%, transparent), transparent 70%); }
-body.fx-floor #canvas.s-camera::after { content: ""; position: absolute; left: -20%; right: -20%; bottom: -8%; height: 62%; pointer-events: none; z-index: 0;
+body.fx-floor #canvas.s-camera::after, body.fx-floor #canvas.s-orbs::after { content: ""; position: absolute; left: -20%; right: -20%; bottom: -8%; height: 62%; pointer-events: none; z-index: 0;
   transform: perspective(520px) rotateX(64deg); transform-origin: 50% 100%;
   background-image: linear-gradient(color-mix(in srgb, var(--accent) 38%, transparent) 1px, transparent 1px), linear-gradient(90deg, color-mix(in srgb, var(--accent) 38%, transparent) 1px, transparent 1px);
   background-size: 44px 44px; animation: s-floor 2.4s linear infinite;
@@ -122,6 +122,55 @@ body.fx-glow .edge.hl { filter: drop-shadow(0 0 4px var(--accent)); }
 /* flow only along the connections of what is selected: animating all of them repaints the whole layer every frame (60 down to 14 fps on 41 edges) */
 body.fx-flow .edge.hl:not(.off) { stroke-dasharray: 3 9; stroke-linecap: round; stroke-width: 2.6; animation: s-flow 1.2s linear infinite; }
 @keyframes s-flow { to { stroke-dashoffset: -24; } }
+
+/* ── "immersive": orbs ─────────────────────────────────────────────── */
+#canvas.s-orbs { overflow: hidden !important; position: relative; cursor: grab; touch-action: none;
+  background: radial-gradient(75% 70% at 50% 42%, color-mix(in srgb, var(--accent) 13%, var(--bg)), var(--bg) 75%); }
+#canvas.s-orbs.panning { cursor: grabbing; }
+#canvas.s-orbs > #graph { display: none; }       /* the chart stays, hidden: selection, filters and the keyboard still go through its nodes */
+#orbs { position: absolute; inset: 0; display: block; touch-action: none; z-index: 1; }
+.o-stars { position: absolute; inset: 0; pointer-events: none; }
+.o-orb { cursor: pointer; outline: none; }
+.o-halo { fill: var(--c); opacity: .13; transition: opacity .28s; }
+.o-body { stroke: color-mix(in srgb, var(--on-color) 28%, transparent); stroke-width: 1; }
+.o-unbuilt { fill-opacity: .35; stroke: var(--muted); stroke-dasharray: 5 4; }
+.o-spec { fill: var(--on-color); opacity: .36; }
+.o-glyph { fill: var(--on-color); text-anchor: middle; opacity: .92; font-weight: 600; pointer-events: none; }
+.o-in { fill: var(--on-color); font-size: 11.5px; font-weight: 650; text-anchor: middle; paint-order: stroke; stroke: rgba(0, 0, 0, .45); stroke-width: 2.2px; stroke-linejoin: round; pointer-events: none; }
+.o-label, .o-name { fill: var(--text); font-weight: 650; paint-order: stroke; stroke: var(--bg); stroke-width: 3px; stroke-linejoin: round; pointer-events: none; }
+.o-label { text-anchor: middle; font-size: 12.5px; }
+.o-name { font-size: 13px; }
+.o-sub { fill: var(--muted); font-size: 10.5px; paint-order: stroke; stroke: var(--bg); stroke-width: 3px; stroke-linejoin: round; pointer-events: none; }
+.o-in, .o-name, .o-sub, .o-label { opacity: var(--text-fade, 1); }
+.o-badge.o-bq { fill: var(--q); } .o-badge.o-br { fill: var(--risk); }
+.o-bt { fill: var(--on-color); font-size: 8.6px; font-weight: 700; text-anchor: middle; pointer-events: none; }
+.o-slab { fill: color-mix(in srgb, var(--panel) 34%, transparent); stroke: color-mix(in srgb, var(--accent) 24%, var(--line)); stroke-width: 1; }
+.o-lane { fill: var(--muted); font-size: 11px; font-weight: 600; letter-spacing: .12em; text-transform: uppercase; pointer-events: none; }
+.o-edge { fill: none; stroke-width: 1.5; stroke-linecap: round; stroke-linejoin: round; transition: stroke-width .3s; }
+.o-edge.o-planned { stroke-dasharray: 4 5; }
+.o-edge.lit { stroke-width: 2.8; filter: drop-shadow(0 0 5px var(--accent)); }
+.o-etype { fill: var(--text); font-size: 11px; font-weight: 600; font-family: var(--mono); text-anchor: middle; paint-order: stroke; stroke: var(--bg); stroke-width: 3.4px; pointer-events: none; }
+.o-dot { fill: var(--on-color); filter: drop-shadow(0 0 5px var(--on-color)); pointer-events: none; }
+/* nothing moves: the orb under the pointer grows and what it is not connected to turns grey */
+.o-grey-body { opacity: 0; transition: opacity .28s; pointer-events: none; }
+.o-orb.o-grey .o-grey-body { opacity: .97; }
+.o-orb.o-grey .o-halo { opacity: 0; }
+.o-orb.o-grey .o-in, .o-orb.o-grey .o-name, .o-orb.o-grey .o-label, .o-orb.o-grey .o-sub, .o-orb.o-grey .o-glyph { opacity: .55; }
+.o-orb:hover .o-halo, .o-orb:focus-visible .o-halo { opacity: .45; }
+.o-orb.o-rel .o-halo { opacity: .3; }
+.o-orb.o-sel .o-halo { opacity: .4; }
+.o-orb.o-sel .o-body { stroke: var(--on-color); stroke-width: 2.4; }
+.look-glass .o-body { fill: color-mix(in srgb, var(--c) 18%, transparent); stroke: var(--c); stroke-width: 2.4; }
+.look-glass .o-spec { opacity: .5; }
+.look-glass .o-glyph { fill: var(--c); }
+.look-glass .o-in { fill: var(--text); stroke: var(--bg); stroke-width: 3px; }
+.look-glass .o-grey-body { fill: color-mix(in srgb, var(--untouched) 14%, transparent); stroke: var(--untouched); stroke-width: 2.4; }
+.look-flat .o-body { fill: var(--c); stroke: color-mix(in srgb, var(--c) 55%, black); stroke-width: 1; }
+.look-flat .o-spec { display: none; }
+.look-flat .o-halo { opacity: .08; }
+.look-flat .o-grey-body { fill: var(--untouched); stroke: none; }
+.o-hint { position: absolute; left: 50%; bottom: 14px; transform: translateX(-50%); z-index: 2; font-size: 12px; color: var(--muted); padding: 3px 12px; border-radius: 999px; white-space: nowrap; pointer-events: none;
+  background: color-mix(in srgb, var(--panel) 82%, transparent); border: 1px solid var(--line); opacity: 0; transition: opacity .35s; }
 
 body.g-still *, body.g-still *::before, body.g-still *::after { animation: none !important; }
 @media (prefers-reduced-motion: reduce) { #sweep.go::before { animation: none; } }

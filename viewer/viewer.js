@@ -992,8 +992,11 @@ if (window.MapoStyles) {
     edgeElement: (i) => (edgeEls[i] ? edgeEls[i].el : null),
     edgeVisible: (i) => !!edgeEls[i] && !edgeEls[i].el.classList.contains("off"),
     highlight: highlightSets,
+    selected: () => S.sel,          // what the reader chose: { type, id } or null
     select,
     onState: (f) => stateListeners.push(f),
+    openCounts: (id) => ({ questions: openQ(id).length, risks: openR(id).length }),
+    zoom: () => S.zoom,
     // for styles that lay the chart out in layers
     canvas: $("#canvas"), graph: $("#graph"),
     laneElements: (i) => laneEls[i],
