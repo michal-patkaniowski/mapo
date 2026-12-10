@@ -1,0 +1,139 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://codematrix.local/schema/feature.schema.json",
+  "title": "codematrix feature",
+  "description": "Authored layer of a feature map. Documents the shape for editors and for Claude; `codematrix validate` is the enforcer and also checks references between entries (ids, edge endpoints).",
+  "type": "object",
+  "required": ["id", "title"],
+  "properties": {
+    "schemaVersion": { "type": "string", "examples": ["0.1"] },
+    "id": { "type": "string", "pattern": "^[a-z0-9][a-z0-9-_]*$" },
+    "title": { "type": "string" },
+    "summary": { "type": "string" },
+    "status": { "enum": ["design", "in-progress", "implemented", "abandoned"] },
+    "spec": {
+      "type": "object",
+      "description": "Informational: which spec tool produced the documents.",
+      "properties": { "tool": { "type": "string" }, "root": { "type": "string" }, "note": { "type": "string" } }
+    },
+    "commits": {
+      "type": "object",
+      "description": "The feature's commit set. `head` is the revision the code is read at (default HEAD).",
+      "properties": {
+        "head": { "type": "string" },
+        "items": { "type": "array", "items": { "type": "object", "required": ["sha"], "properties": { "sha": { "type": "string" }, "note": { "type": "string" } } } }
+      }
+    },
+    "groups": { "type": "array", "description": "Swimlanes, left to right.", "items": { "type": "object", "required": ["id", "label"], "properties": { "id": { "type": "string" }, "label": { "type": "string" } } } },
+    "components": { "type": "array", "items": { "$ref": "#/$defs/component" } },
+    "edges": { "type": "array", "items": { "$ref": "#/$defs/edge" } },
+    "requirements": { "type": "array", "items": { "$ref": "#/$defs/requirement" } },
+    "questions": { "type": "array", "items": { "$ref": "#/$defs/question" } },
+    "risks": { "type": "array", "items": { "$ref": "#/$defs/risk" } },
+    "decisions": { "type": "array", "items": { "$ref": "#/$defs/decision" } },
+    "flows": { "type": "array", "items": { "$ref": "#/$defs/flow" } }
+  },
+  "$defs": {
+    "ref": {
+      "type": "object",
+      "description": "Locator into a spec document. Resolution order: heading, quote, lines. `./` paths are relative to the feature folder, others to the repository.",
+      "required": ["doc"],
+      "properties": {
+        "doc": { "type": "string" },
+        "heading": { "type": "string", "description": "Heading text; `A > B` finds B below A." },
+        "quote": { "type": "string" },
+        "lines": { "type": "array", "items": { "type": "integer" }, "minItems": 1, "maxItems": 2 },
+        "label": { "type": "string" },
+        "hash": { "type": "string", "description": "Written by `codematrix pin`." }
+      }
+    },
+    "refs": { "type": "array", "items": { "$ref": "#/$defs/ref" } },
+    "component": {
+      "type": "object",
+      "required": ["id", "name"],
+      "properties": {
+        "id": { "type": "string" },
+        "name": { "type": "string" },
+        "kind": { "type": "string", "description": "A component kind id from the vocabulary." },
+        "group": { "type": "string" },
+        "role": { "type": "string" },
+        "path": { "type": "string", "description": "Repo-relative. Omit for components that are not built yet." },
+        "symbol": { "type": "string", "description": "Class/function/type name; its line range is found heuristically." },
+        "region": { "type": "array", "items": { "type": "integer" }, "minItems": 2, "maxItems": 2, "description": "Explicit [start, end] lines at `commits.head`." },
+        "anchor": { "type": "string", "description": "Text that identifies the thing; used to decide new vs modified for a region." },
+        "planned": { "enum": ["new", "modified", "deleted", "untouched", "unplanned"] },
+        "deferred": { "type": "boolean" },
+        "note": { "type": "string" },
+        "refs": { "$ref": "#/$defs/refs" }
+      }
+    },
+    "edge": {
+      "type": "object",
+      "required": ["from", "to", "type"],
+      "properties": {
+        "from": { "type": "string" }, "to": { "type": "string" },
+        "type": { "type": "string", "description": "An edge type id from the vocabulary." },
+        "note": { "type": "string" },
+        "source": { "enum": ["authored", "derived", "inferred"] }
+      }
+    },
+    "requirement": {
+      "type": "object",
+      "required": ["id", "text"],
+      "properties": {
+        "id": { "type": "string" }, "text": { "type": "string" }, "refs": { "$ref": "#/$defs/refs" },
+        "satisfiedBy": { "type": "array", "items": { "type": "string" } },
+        "verifiedBy": { "type": "array", "items": { "type": "string" } }
+      }
+    },
+    "question": {
+      "type": "object",
+      "required": ["id", "text"],
+      "properties": {
+        "id": { "type": "string" }, "text": { "type": "string" },
+        "status": { "enum": ["open", "resolved", "deferred"] },
+        "owner": { "type": "string" },
+        "affects": { "type": "array", "items": { "type": "string" } },
+        "resolvedBy": { "type": "string" },
+        "refs": { "$ref": "#/$defs/refs" }
+      }
+    },
+    "risk": {
+      "type": "object",
+      "required": ["id", "text"],
+      "properties": {
+        "id": { "type": "string" }, "text": { "type": "string" },
+        "severity": { "enum": ["low", "medium", "high"] },
+        "status": { "enum": ["open", "mitigated", "accepted"] },
+        "mitigation": { "type": "string" },
+        "affects": { "type": "array", "items": { "type": "string" } },
+        "mitigatedBy": { "type": "array", "items": { "type": "string" } },
+        "refs": { "$ref": "#/$defs/refs" }
+      }
+    },
+    "decision": {
+      "type": "object",
+      "required": ["id", "text"],
+      "properties": {
+        "id": { "type": "string" }, "text": { "type": "string" }, "rationale": { "type": "string" }, "date": { "type": "string" },
+        "resolves": { "type": "array", "items": { "type": "string" } },
+        "refs": { "$ref": "#/$defs/refs" }
+      }
+    },
+    "flow": {
+      "type": "object",
+      "required": ["id", "title", "steps"],
+      "properties": {
+        "id": { "type": "string" }, "title": { "type": "string" }, "summary": { "type": "string" },
+        "steps": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "required": ["id", "component"],
+            "properties": { "id": { "type": "string" }, "component": { "type": "string" }, "label": { "type": "string" }, "data": { "type": "string" }, "refs": { "$ref": "#/$defs/refs" } }
+          }
+        }
+      }
+    }
+  }
+}

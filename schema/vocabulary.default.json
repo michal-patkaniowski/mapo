@@ -1,0 +1,63 @@
+{
+  "$comment": "Default vocabulary. A repo extends/overrides it in <CODEMATRIX_DIR>/vocabulary.json (same shape; entries are merged by id). Unknown edge types are allowed with a warning and land in the 'dynamic' dimension. An edge type is { id, dimension, description }; inverse edges are derived, not stored.",
+  "version": "0.1",
+  "dimensions": [
+    { "id": "control_flow",   "label": "Control flow",   "color": "#4f8cff" },
+    { "id": "data_flow",      "label": "Data flow",      "color": "#f08c3a" },
+    { "id": "dependency",     "label": "Dependency",     "color": "#9b6bff" },
+    { "id": "structure",      "label": "Structure",      "color": "#3fb27f" },
+    { "id": "error_handling", "label": "Error handling", "color": "#d9534f" },
+    { "id": "cross_layer",    "label": "Cross-layer",    "color": "#17a2b8" },
+    { "id": "traceability",   "label": "Traceability",   "color": "#c2a000" },
+    { "id": "risk_decision",  "label": "Risk / decision","color": "#e0457b" },
+    { "id": "history",        "label": "History",        "color": "#8b949e" },
+    { "id": "dynamic",        "label": "Unclassified",   "color": "#a0a0a0" }
+  ],
+  "nodeTypes": [
+    { "id": "component", "label": "Component" },
+    { "id": "requirement", "label": "Requirement" },
+    { "id": "question", "label": "Open question" },
+    { "id": "risk", "label": "Risk" },
+    { "id": "decision", "label": "Decision" }
+  ],
+  "componentKinds": [
+    { "id": "class",    "label": "Class / module", "glyph": "C" },
+    { "id": "function", "label": "Function",       "glyph": "ƒ" },
+    { "id": "type",     "label": "Type / schema",  "glyph": "T" },
+    { "id": "tool",     "label": "Tool / API",     "glyph": "⚙" },
+    { "id": "table",    "label": "DB table",       "glyph": "▦" },
+    { "id": "config",   "label": "Config / flag",  "glyph": "⚑" },
+    { "id": "script",   "label": "Script",         "glyph": "›" },
+    { "id": "test",     "label": "Test",           "glyph": "✓" },
+    { "id": "ui",       "label": "UI",             "glyph": "▢" },
+    { "id": "external", "label": "External system","glyph": "⇄" },
+    { "id": "concept",  "label": "Concept (no code yet)", "glyph": "◌" }
+  ],
+  "edgeTypes": [
+    { "id": "calls",         "dimension": "control_flow",   "description": "A calls B" },
+    { "id": "returns_to",    "dimension": "control_flow",   "description": "A returns a value consumed by B" },
+    { "id": "dispatches_to", "dimension": "control_flow",   "description": "A selects B at runtime (by name, config or event)" },
+    { "id": "reads",         "dimension": "data_flow",      "description": "A reads data/state owned or set by B" },
+    { "id": "writes",        "dimension": "data_flow",      "description": "A writes/mutates data owned by B" },
+    { "id": "passes_to",     "dimension": "data_flow",      "description": "A passes data as an argument/message to B" },
+    { "id": "imports",       "dimension": "dependency",     "description": "A imports B" },
+    { "id": "depends_on",    "dimension": "dependency",     "description": "A depends on B (type, config, contract)" },
+    { "id": "inherits",      "dimension": "dependency",     "description": "A extends/implements B" },
+    { "id": "contains",      "dimension": "structure",      "description": "A contains B", "directed": true },
+    { "id": "validates",     "dimension": "error_handling", "description": "A validates input/state before B proceeds" },
+    { "id": "throws",        "dimension": "error_handling", "description": "A raises an error handled by B" },
+    { "id": "catches",       "dimension": "error_handling", "description": "A handles errors raised by B" },
+    { "id": "http_route",    "dimension": "cross_layer",    "description": "A exposes an endpoint consumed by B" },
+    { "id": "http_request",  "dimension": "cross_layer",    "description": "A calls an endpoint exposed by B" },
+    { "id": "emits_event",   "dimension": "cross_layer",    "description": "A emits an event B listens to" },
+    { "id": "handles_event", "dimension": "cross_layer",    "description": "A handles an event emitted by B" },
+    { "id": "tests",         "dimension": "traceability",   "description": "Test A exercises component B" },
+    { "id": "satisfies",     "dimension": "traceability",   "description": "Component A implements requirement B" },
+    { "id": "verifies",      "dimension": "traceability",   "description": "Test A verifies requirement B" },
+    { "id": "affects",       "dimension": "risk_decision",  "description": "Question/risk A concerns component or flow step B" },
+    { "id": "resolved_by",   "dimension": "risk_decision",  "description": "Question A was settled by decision B" },
+    { "id": "mitigated_by",  "dimension": "risk_decision",  "description": "Risk A is reduced by component or decision B" },
+    { "id": "blocks",        "dimension": "risk_decision",  "description": "A must be settled before B can proceed" },
+    { "id": "supersedes",    "dimension": "history",        "description": "A replaces B" }
+  ]
+}

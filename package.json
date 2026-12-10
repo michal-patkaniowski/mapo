@@ -1,0 +1,17 @@
+{
+  "name": "codematrix",
+  "version": "0.1.0",
+  "description": "Interactive map of one feature or epic for spec-driven, AI-assisted development",
+  "type": "module",
+  "bin": {
+    "codematrix": "bin/codematrix.mjs"
+  },
+  "engines": {
+    "node": ">=18"
+  },
+  "scripts": {
+    "test": "node --test test/",
+    "example": "node bin/codematrix.mjs all"
+  },
+  "private": true
+}
