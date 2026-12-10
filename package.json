@@ -2,6 +2,24 @@
   "name": "codematrix",
   "version": "0.1.0",
   "description": "Interactive map of one feature or epic for spec-driven, AI-assisted development",
+  "license": "MIT",
+  "author": "Michał Patkaniowski <michal.patkaniowski@gmail.com>",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/michal-patkaniowski/codematrix.git"
+  },
+  "bugs": {
+    "url": "https://github.com/michal-patkaniowski/codematrix/issues"
+  },
+  "homepage": "https://github.com/michal-patkaniowski/codematrix#readme",
+  "keywords": [
+    "spec-driven-development",
+    "openspec",
+    "code-review",
+    "visualization",
+    "ai-assisted-development",
+    "feature-map"
+  ],
   "type": "module",
   "bin": {
     "codematrix": "bin/codematrix.mjs"

@@ -1,0 +1,45 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  test:
+    name: test (${{ matrix.os }}, node ${{ matrix.node }})
+    runs-on: ${{ matrix.os }}
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ubuntu-latest, windows-latest]
+        node: [18, 20, 22]
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0 # the self-hosted map reads git history
+      - uses: actions/setup-node@v4
+        with:
+          node-version: ${{ matrix.node }}
+      - name: Unit and integration tests
+        run: node --test test/
+      - name: This project's own feature map is valid
+        run: node bin/codematrix.mjs validate --strict
+
+  # One stable name for branch protection to require, whatever the matrix looks like.
+  ci:
+    name: ci
+    if: always()
+    needs: test
+    runs-on: ubuntu-latest
+    steps:
+      - name: All test jobs passed
+        run: |
+          if [ "${{ needs.test.result }}" != "success" ]; then echo "tests: ${{ needs.test.result }}"; exit 1; fi
