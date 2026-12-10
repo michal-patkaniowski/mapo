@@ -54,10 +54,11 @@
     };
   });
   const orbOf = new Map(orbs.map((o) => [o.id, o]));
+  const origEdges = [...document.querySelectorAll("path.edge")];   // the real edges, same order: the legend switches them with a class
 
   // ── camera ──────────────────────────────────────────────────────────
   const cam = { lx: 0, ly: 0, tlx: 0, tly: 0, tx: 0, ty: 0, k: 1, tk: 1, uz: 1, fit: 1, yaw: 0, pitch: 0.2, tyaw: 0, tpitch: 0.2, mx: 0, my: 0 };
-  let W = 0, H = 0, svg = null, gEdges = null, gOrbs = null, gFx = null, stars = null, sctx = null, running = false, t0 = 0, hover = null, sel = null, lastOrder = "";
+  let W = 0, H = 0, svg = null, gEdges = null, gOrbs = null, gFx = null, stars = null, sctx = null, running = false, t0 = 0, hover = null, sel = null, lastOrder = "", peek = false, hint = null;
   const edgeEls = [], fxDots = [];
 
   function project(X, Y, Z) {
@@ -70,7 +71,7 @@
   }
 
   // ── building the drawing ────────────────────────────────────────────
-  const fitK = () => clamp(Math.min((W - 90) / ext.w, (H - 80) / ext.h), 0.4, 1.25);
+  const fitK = () => clamp(Math.min((W - 170) / ext.w, (H - 130) / ext.h), 0.4, 1.2);
   function build() {
     W = canvas.clientWidth; H = canvas.clientHeight; cam.fit = fitK();
     svg = mk("svg", { id: "orbs", width: W, height: H, role: "group", "aria-label": "Component graph as orbs" });
@@ -89,7 +90,7 @@
       const path = mk("path", { class: "o-edge", style: `stroke: var(--dim-${e.dimension}, var(--untouched))` });
       const label = mk("text", { class: "o-etype" }); label.textContent = e.type;
       gEdges.append(path, label);
-      edgeEls.push({ e, path, label, a: orbOf.get(e.from), b: orbOf.get(e.to) });
+      edgeEls.push({ e, path, label, a: orbOf.get(e.from), b: orbOf.get(e.to), orig: origEdges[edgeEls.length] });
     }
     for (const o of orbs) {
       const g = mk("g", { class: "o-orb", tabindex: 0, role: "button", "aria-label": `${o.c.name}, ${o.status}` });
@@ -112,9 +113,10 @@
     }
     for (let i = 0; i < 14; i++) { const d = mk("circle", { class: "o-dot", r: 3.2 }); d.style.display = "none"; gFx.append(d); fxDots.push(d); }
     canvas.append(svg);
+    hint = document.createElement("div"); hint.className = "o-hint"; hint.textContent = "Move over the background to see everything · click an orb to focus on it · Esc to clear"; canvas.append(hint);
     stars = document.createElement("canvas"); stars.className = "o-stars"; stars.width = W; stars.height = H; sctx = stars.getContext("2d");
     canvas.prepend(stars);
-    svg.addEventListener("pointerdown", onDown); svg.addEventListener("pointermove", onMove); svg.addEventListener("pointerup", onUp); svg.addEventListener("pointercancel", onUp);
+    svg.addEventListener("pointerdown", onDown); svg.addEventListener("pointermove", onMove); svg.addEventListener("pointerleave", () => { peek = false; }); svg.addEventListener("pointerup", onUp); svg.addEventListener("pointercancel", onUp);
     svg.addEventListener("wheel", onWheel, { passive: false }); svg.addEventListener("dblclick", (e) => { if (!e.target.closest(".o-orb")) reset(); });
   }
 
@@ -128,7 +130,7 @@
     if (selected.length === 1 && !ring.length) next = { mode: "focus", id: selected[0].id, key: "f:" + selected[0].id };
     else if (selected.length || ring.length) next = { mode: "group", ids: [...selected, ...ring].map((o) => o.id), key: "g:" + [...selected, ...ring].map((o) => o.id).join(",") };
     else if (dim.length && dim.length < orbs.length) next = { mode: "filter", ids: orbs.filter((o) => !cls(o).contains("dim")).map((o) => o.id), key: "d:" + dim.length };
-    if (!sel || sel.key !== next.key) { sel = { ...next, t: performance.now() }; }
+    if (!sel || sel.key !== next.key) { sel = { ...next, t: performance.now() }; peek = false; }
   }
   new MutationObserver(() => readSelection()).observe(document.body, { subtree: true, attributes: true, attributeFilter: ["class"], attributeOldValue: false });
   function neighbours(id) {
@@ -140,6 +142,12 @@
     const age = now - sel.t, phaseB = age > 560;           // A: it comes to you. B: the camera steps back and its connections settle around it.
     for (const o of orbs) { o.tgt = { ...o.base }; o.ts = 1; o.ta = 1; }
     cam.tlx = 0; cam.tly = 0; cam.tk = cam.fit;                    // at rest the whole map fits the stage
+    if (peek && sel.mode !== "none") {                              // looking around: everything back in place and clearly visible, the focus only marked
+      const rel = related();
+      for (const o of orbs) { o.ta = rel.has(o.id) ? 1 : 0.9; o.ts = rel.has(o.id) ? 1.18 : 1; }
+      if (sel.mode === "focus") orbOf.get(sel.id).ts = 1.4;
+      return;
+    }
     if (sel.mode === "focus") {
       const f = orbOf.get(sel.id), { ins, outs } = neighbours(sel.id), near = new Set([...ins, ...outs]);
       cam.tlx = f.base.x; cam.tly = f.base.y; cam.tk = phaseB ? 0.92 : 1.18;
@@ -179,10 +187,14 @@
     const r = canvas.getBoundingClientRect();
     if (drag) { cam.tx = drag.tx + e.clientX - drag.x; cam.ty = drag.ty + e.clientY - drag.y; return; }
     cam.mx = ((e.clientX - r.left) / r.width - 0.5) * 2; cam.my = ((e.clientY - r.top) / r.height - 0.5) * 2;
+    // over the empty background: let the focus step aside so every orb is in view and can be chosen; it stays like that until the pointer leaves the stage or something is chosen
+    if (sel && sel.mode !== "none" && !e.target.closest(".o-orb")) peek = true;
   };
   const onUp = () => { drag = null; canvas.classList.remove("panning"); };
   const onWheel = (e) => { e.preventDefault(); cam.uz = clamp(cam.uz * Math.exp(-e.deltaY * 0.0012), 0.3, 3); };
   function reset() { cam.tx = 0; cam.ty = 0; cam.uz = 1; }
+  for (const [id, f] of [["zoomIn", 1.18], ["zoomOut", 1 / 1.18]]) document.getElementById(id).addEventListener("click", () => { if (running) cam.uz = clamp(cam.uz * f, 0.3, 3); });
+  document.getElementById("zoomFit").addEventListener("click", () => { if (running) reset(); });
 
   // ── the frame ────────────────────────────────────────────────────────
   function frame(now) {
@@ -219,7 +231,7 @@
       const alpha = p.behind ? 0 : clamp(o.a * fog, 0, 1);
       o.g.setAttribute("transform", `translate(${p.x.toFixed(1)},${p.y.toFixed(1)}) scale(${sc.toFixed(3)})`);
       o.g.style.opacity = alpha.toFixed(2);
-      o.g.style.pointerEvents = alpha < 0.3 ? "none" : "";
+      o.g.style.pointerEvents = alpha < 0.08 ? "none" : "";
       o.g.classList.toggle("o-sel", o.id === focusId);
       o.g.classList.toggle("o-rel", rel.has(o.id) && o.id !== focusId);
       o.g.classList.toggle("o-off", !!sel && sel.mode !== "none" && !rel.has(o.id));
@@ -230,6 +242,8 @@
     let dot = 0;
     for (const ed of edgeEls) {
       const a = ed.a, b = ed.b;
+      if (ed.orig && ed.orig.classList.contains("off")) { ed.path.style.display = "none"; ed.label.style.display = "none"; continue; }   // switched off in the legend
+      ed.path.style.display = "";
       const lit = focusId ? (ed.e.from === focusId || ed.e.to === focusId) : (sel.mode === "group" && sel.ids.includes(ed.e.from) && sel.ids.includes(ed.e.to));
       const dimmed = (sel.mode !== "none") && !lit, planned = !a.c.derived || a.status === "unbuilt" || b.status === "unbuilt";
       const A = a.pos, B = b.pos, lift = 60 + Math.hypot(A.x - B.x, A.y - B.y) * 0.18;
@@ -251,6 +265,7 @@
       }
     }
     for (; dot < fxDots.length; dot++) fxDots[dot].style.display = "none";
+    hint.style.opacity = sel.mode !== "none" && !peek && now - sel.t > 1800 ? "0.9" : "0";
     drawStars(now);
   }
   function drawStars(now) {
@@ -273,10 +288,10 @@
       for (const o of orbs) { o.pos = { ...o.base, z: -1100 }; o.s = 0.2; o.a = 0; }
       requestAnimationFrame(frame);
     } else if (!on && running) {
-      running = false; svg.remove(); stars.remove(); svg = null; stars = null;
+      running = false; svg.remove(); stars.remove(); hint.remove(); svg = null; stars = null; hint = null;
     }
   }
   new ResizeObserver(() => { if (!running) return; W = canvas.clientWidth; H = canvas.clientHeight; cam.fit = fitK(); svg.setAttribute("width", W); svg.setAttribute("height", H); stars.width = W; stars.height = H; }).observe(canvas);
-  window.__orbs = { set, orbs, cam, get sel() { return sel; }, get running() { return running; }, project };
+  window.__orbs = { set, orbs, cam, get sel() { return sel; }, get peek() { return peek; }, get running() { return running; }, project };
   if (S.orbs) set(true);
 })();

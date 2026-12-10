@@ -12,7 +12,7 @@ node prototypes/graph-styles/build.mjs         # writes .mapo/dist/proto/<id>-pr
 ```
 
 Open `.mapo/dist/proto/inline-review-proto.html` (30 components, the biggest) or any other. A panel in the top right of the graph
-holds the presets and every option separately. Settings are remembered in the browser and survive a reload.
+holds the presets and every option separately; it is hidden behind a small gear (top right of the graph) and the page starts in `spectacular`. Settings are remembered in the browser and survive a reload.
 
 ## Presets
 
@@ -30,6 +30,7 @@ Individual options (depth, layer spacing, parallax, flow, particles, entrance, f
 The orbs are drawn from the same component data. Their size follows how connected a component is. A long lane wraps into several columns (the immersive look may lay things out its own way; the flat scene is untouched), and the camera fits the whole cluster to the stage at rest.
 
 - **Select an orb** (in the graph, or anything from the left panel): it comes toward you (phase A), then the camera steps back (phase B) and the components it is connected to settle around it: what it depends on on the left, what depends on it on the right, with the connections lit, the type of each written on it, and lights travelling along them. Everything else recedes and fades.
+- **Move the pointer over the empty background** and the focus steps aside: every orb comes back into view at full strength (the selected one stays marked, its connections stay lit) so any other can be chosen; leaving the stage returns to the focus. Dimmed orbs stay clickable.
 - **Click a connected orb** to move the focus to it. **Escape** sends everything home. Selecting a question, risk, flow or commit lights up and brings forward the components it concerns.
 - Drag to pan, wheel to zoom, double-click to reset; the mouse tilts the view a little; a slow orbit when idle; a starfield behind, with parallax.
 - Clicks go to the real nodes, so the detail panel, the left panel and the keyboard are the real ones.
@@ -38,7 +39,15 @@ The orbs are drawn from the same component data. Their size follows how connecte
 
 Staggered arrival of the blocks of the detail panel and of the left panel on every refresh, with a light sweep over the detail panel; code and diff lines reveal one after another; the tab underline draws itself; cards lift on hover and glow when current; the panels slide in at load and the header numbers count up. Off with reduced motion.
 
+## Legend and toolbar
+
+The edge legend becomes a row of pills: each carries the colour of the edge kind it switches (tick, border, glow), greyed when off; status chips glow in their status colour; zoom, search and buttons respond to hover and focus. The legend and the zoom buttons work in the orb mode too.
+
 ## What was learned
+
+- Animated blocks create their own stacking layers and paint over earlier floated controls: the close and wrap buttons stopped receiving clicks until they were lifted above the content. The real implementation must keep header controls above animated content.
+- The panel animation must follow the *selection*, not every re-render: the detail panel re-renders for a change of its own tab, so it compares the heading to decide whether it is the same thing.
+- A checkbox in the browser's own blue says nothing about the colour it controls; the legend sets `accent-color` (and a coloured tick) from the edge colour.
 
 - True depth works on SVG only if the lanes are separate layers (CSS 3D does not apply to SVG children). Each layer is scaled so that at rest it projects exactly where the flat map would (0 px difference).
 - Layers scaled *up* are not hit-tested correctly by the browser (clicks fell through). Every layer is kept at scale 1 or less. A real mouse click on a tilted node is part of the check.

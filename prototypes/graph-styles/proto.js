@@ -25,7 +25,7 @@
     immersive: { ...OFF, orbs: true, orbit: true, floor: true, ui: true, glow: true, entrance: true },
   };
   // The reader's choice survives a reload (kept in the browser, like the panel widths). Nothing stored: start in the spectacular preset.
-  const KEY = "mapo-graph-style-prototype";
+  const KEY = "mapo-graph-style-prototype-2";
   const stored = (() => { try { return JSON.parse(localStorage.getItem(KEY) || "null"); } catch { return null; } })();
   Object.assign(S, PRESETS.spectacular);
   if (stored && typeof stored === "object") for (const k of Object.keys(OFF)) if (k in stored && typeof stored[k] === typeof OFF[k]) S[k] = stored[k];
@@ -101,7 +101,7 @@
 
   // pan, zoom, parallax
   canvas.addEventListener("pointerdown", (e) => {
-    if (S.orbs || e.target.closest(".node, #p-panel") || e.button !== 0) return;
+    if (S.orbs || e.target.closest(".node, #p-panel, #p-gear") || e.button !== 0) return;
     dragging = { x: e.clientX, y: e.clientY, tx: tgt.tx, ty: tgt.ty };
     canvas.classList.add("panning"); canvas.setPointerCapture(e.pointerId);
   });
@@ -216,7 +216,11 @@
   }
   body.append(row(mk("button", { textContent: "Replay entrance", onclick: entrance }), mk("button", { textContent: "Reset camera", onclick: home })));
   body.append(mk("small", { textContent: "Drag to pan · wheel to zoom · double-click to reset · click a component to fly to it" }));
-  panel.append(head, body); canvas.append(panel);
+  panel.append(head, body); panel.classList.add("hidden"); canvas.append(panel);
+  // the panel is for trying things out: hidden until asked for
+  const gear = document.createElement("button"); gear.id = "p-gear"; gear.type = "button"; gear.textContent = "⚙"; gear.title = "Graph style prototype"; gear.setAttribute("aria-label", "Show or hide the graph style prototype options");
+  gear.addEventListener("click", () => panel.classList.toggle("hidden"));
+  canvas.append(gear);
   function syncPanel() { for (const [k, c] of Object.entries(ctl)) { if (c.cb) c.cb.checked = S[k]; if (c.inp) { c.inp.value = S[k]; c.out.textContent = S[k]; } } }
 
   // keep in step with the viewer's own zoom buttons, window size and fit

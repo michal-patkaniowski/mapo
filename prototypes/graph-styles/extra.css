@@ -33,8 +33,11 @@ body.p-orbs #canvas { background: radial-gradient(75% 70% at 50% 42%, color-mix(
 body.p-ui.p-boot #top { animation: p-from-top .6s cubic-bezier(.2, .8, .2, 1) both; }
 body.p-ui.p-boot #side { animation: p-from-left .7s cubic-bezier(.2, .8, .2, 1) .1s both; }
 body.p-ui.p-boot #detail { animation: p-from-right .7s cubic-bezier(.2, .8, .2, 1) .15s both; }
-body.p-ui #detail > *, body.p-ui #tabpanel > * { animation: p-rise .44s cubic-bezier(.2, .8, .2, 1) both; }
-body.p-ui #detail .cl, body.p-ui #detail .dl { animation: p-line .32s ease-out both; }
+/* the blocks arrive only when the selection changes (.p-same is set by panels.js when the same thing is re-rendered, for example on a tab change) */
+body.p-ui #detail:not(.p-same) > *, body.p-ui #tabpanel:not(.p-same) > * { animation: p-rise .44s cubic-bezier(.2, .8, .2, 1) both; }
+body.p-ui #detail:not(.p-same) .cl, body.p-ui #detail:not(.p-same) .dl { animation: p-line .32s ease-out both; }
+/* the close and wrap buttons are floats; an animated block would paint over them and swallow the click */
+body.p-ui #detail > .close, body.p-ui #detail > .wrap-btn { position: relative; z-index: 6; }
 body.p-ui .card { transition: transform .18s, box-shadow .18s, border-color .18s, background .18s; }
 body.p-ui .card:hover { transform: translateY(-2px); box-shadow: var(--shadow); }
 body.p-ui .card[aria-current="true"] { border-color: var(--accent); box-shadow: 0 0 0 1px var(--accent), 0 6px 18px color-mix(in srgb, var(--accent) 22%, transparent); }
@@ -47,6 +50,65 @@ body.p-ui #p-scan { display: block; }
   background: linear-gradient(to bottom, transparent, color-mix(in srgb, var(--accent) 20%, transparent) 70%, color-mix(in srgb, var(--accent) 55%, transparent) 99%, transparent); }
 #p-scan.go::before { animation: p-scan .85s cubic-bezier(.3, .1, .3, 1) both; }
 @media (prefers-reduced-motion: reduce) {
-  body.p-ui #detail > *, body.p-ui #tabpanel > *, body.p-ui #detail .cl, body.p-ui #detail .dl, body.p-ui.p-boot #top, body.p-ui.p-boot #side, body.p-ui.p-boot #detail { animation: none !important; }
+  body.p-ui #detail:not(.p-same) > *, body.p-ui #tabpanel:not(.p-same) > *, body.p-ui #detail:not(.p-same) .cl, body.p-ui #detail:not(.p-same) .dl, body.p-ui.p-boot #top, body.p-ui.p-boot #side, body.p-ui.p-boot #detail { animation: none !important; }
   #p-scan.go::before { animation: none; }
 }
+
+.o-hint { position: absolute; left: 50%; bottom: 14px; transform: translateX(-50%); font-size: 12px; color: var(--muted); padding: 3px 12px; border-radius: 999px; background: color-mix(in srgb, var(--panel) 82%, transparent); border: 1px solid var(--line); pointer-events: none; opacity: 0; transition: opacity .35s; white-space: nowrap; }
+
+/* ── the toolbar and the legend, in the same spirit ───────────────── */
+#p-gear { position: absolute; top: 8px; right: 8px; z-index: 31; width: 28px; height: 28px; padding: 0; border-radius: 50%; border: 1px solid var(--line); color: var(--muted);
+  background: color-mix(in srgb, var(--panel) 85%, transparent); backdrop-filter: blur(6px); opacity: .5; transition: opacity .2s, transform .35s, color .2s; }
+#p-gear:hover, #p-gear:focus-visible { opacity: 1; transform: rotate(70deg); color: var(--accent); }
+#p-panel { top: 44px; }
+#p-panel.hidden { display: none; }
+body.p-ui #toolbar, body.p-ui #legend { background: color-mix(in srgb, var(--panel) 76%, transparent); backdrop-filter: blur(8px); }
+body.p-ui #legend { position: relative; gap: 8px 9px; padding: 8px 14px; align-items: center; border-bottom-color: transparent; }
+body.p-ui #legend::after { content: ""; position: absolute; left: 0; right: 0; bottom: -1px; height: 1px; background: linear-gradient(90deg, transparent, var(--accent), transparent); opacity: .55; }
+body.p-ui #legend > span:first-child { font-size: 10.5px; letter-spacing: .1em; text-transform: uppercase; color: var(--muted); }
+body.p-ui #legend label { position: relative; padding: 3px 12px 3px 10px; border-radius: 999px; border: 1px solid var(--line); color: var(--text); background: color-mix(in srgb, var(--panel2) 78%, transparent);
+  transition: transform .16s, border-color .2s, opacity .25s, box-shadow .25s; }
+body.p-ui #legend label:hover { transform: translateY(-1px); border-color: var(--accent); }
+body.p-ui #legend label input { position: absolute; opacity: 0; width: 1px; height: 1px; pointer-events: none; }
+body.p-ui #legend label:has(input:checked) { box-shadow: 0 5px 14px -6px color-mix(in srgb, var(--accent) 60%, transparent); }
+body.p-ui #legend label:has(input:not(:checked)) { opacity: .4; }
+body.p-ui #legend label:has(input:not(:checked)) .swatch { filter: grayscale(1); }
+body.p-ui #legend label:has(input:focus-visible) { outline: 2px solid var(--accent); outline-offset: 2px; }
+body.p-ui #legend .swatch { position: relative; width: 20px; height: 4px; border-radius: 3px; isolation: isolate; }
+body.p-ui #legend .swatch::after { content: ""; position: absolute; inset: -2px -1px; background: inherit; filter: blur(5px); opacity: .9; border-radius: 4px; z-index: -1; }
+body.p-ui #legend .note { margin-left: auto; font-style: normal; display: inline-flex; align-items: center; gap: 7px; }
+body.p-ui #legend .note::before { content: ""; width: 22px; border-top: 2px dashed currentColor; opacity: .7; }
+body.p-ui .chip { background: color-mix(in srgb, var(--panel) 80%, transparent); backdrop-filter: blur(4px); transition: transform .16s, border-color .2s, opacity .25s, box-shadow .25s; }
+body.p-ui .chip:hover { transform: translateY(-1px); border-color: var(--accent); }
+body.p-ui .chip[aria-pressed="true"] { box-shadow: 0 5px 14px -7px color-mix(in srgb, var(--accent) 55%, transparent); }
+body.p-ui .chip .dot { position: relative; isolation: isolate; }
+body.p-ui .chip .dot::after { content: ""; position: absolute; inset: -3px; background: inherit; filter: blur(4px); opacity: .85; border-radius: 50%; z-index: -1; }
+body.p-ui #search { transition: box-shadow .2s, border-color .2s; }
+body.p-ui #search:focus { outline: none; border-color: var(--accent); box-shadow: 0 0 0 3px color-mix(in srgb, var(--accent) 28%, transparent); }
+body.p-ui .icon-btn { transition: box-shadow .2s, border-color .2s, transform .15s; }
+body.p-ui .icon-btn:hover { border-color: var(--accent); box-shadow: 0 0 12px -2px color-mix(in srgb, var(--accent) 55%, transparent); transform: translateY(-1px); }
+body.p-ui.p-boot #legend > *, body.p-ui.p-boot #statusChips > * { animation: p-rise .5s cubic-bezier(.2, .8, .2, 1) both; }
+body.p-ui.p-boot #legend > *:nth-child(1), body.p-ui.p-boot #statusChips > *:nth-child(1) { animation-delay: 305ms; }
+body.p-ui.p-boot #legend > *:nth-child(2), body.p-ui.p-boot #statusChips > *:nth-child(2) { animation-delay: 360ms; }
+body.p-ui.p-boot #legend > *:nth-child(3), body.p-ui.p-boot #statusChips > *:nth-child(3) { animation-delay: 415ms; }
+body.p-ui.p-boot #legend > *:nth-child(4), body.p-ui.p-boot #statusChips > *:nth-child(4) { animation-delay: 470ms; }
+body.p-ui.p-boot #legend > *:nth-child(5), body.p-ui.p-boot #statusChips > *:nth-child(5) { animation-delay: 525ms; }
+body.p-ui.p-boot #legend > *:nth-child(6), body.p-ui.p-boot #statusChips > *:nth-child(6) { animation-delay: 580ms; }
+body.p-ui.p-boot #legend > *:nth-child(7), body.p-ui.p-boot #statusChips > *:nth-child(7) { animation-delay: 635ms; }
+body.p-ui.p-boot #legend > *:nth-child(8), body.p-ui.p-boot #statusChips > *:nth-child(8) { animation-delay: 690ms; }
+body.p-ui.p-boot #legend > *:nth-child(9), body.p-ui.p-boot #statusChips > *:nth-child(9) { animation-delay: 745ms; }
+body.p-ui.p-boot #legend > *:nth-child(10), body.p-ui.p-boot #statusChips > *:nth-child(10) { animation-delay: 800ms; }
+body.p-ui.p-boot #legend > *:nth-child(11), body.p-ui.p-boot #statusChips > *:nth-child(11) { animation-delay: 855ms; }
+body.p-ui.p-boot #legend > *:nth-child(12), body.p-ui.p-boot #statusChips > *:nth-child(12) { animation-delay: 910ms; }
+@media (prefers-reduced-motion: reduce) { body.p-ui.p-boot #legend > *, body.p-ui.p-boot #statusChips > * { animation: none !important; } }
+
+/* ── legend items carry the colour of what they switch ─────────────── */
+#legend label input[type="checkbox"] { accent-color: var(--c, var(--accent)); }
+body.p-ui #legend label { border-color: color-mix(in srgb, var(--c, var(--line)) 40%, var(--line)); gap: 7px; }
+body.p-ui #legend label:hover { border-color: var(--c, var(--accent)); }
+body.p-ui #legend label::before { content: ""; width: 10px; height: 10px; border-radius: 50%; border: 2px solid var(--c, var(--accent)); box-sizing: border-box; flex: none; transition: background .2s, box-shadow .2s; }
+body.p-ui #legend label:has(input:checked)::before { background: var(--c, var(--accent)); box-shadow: 0 0 8px var(--c, var(--accent)); }
+body.p-ui #legend label:has(input:checked) { background: color-mix(in srgb, var(--c, var(--accent)) 13%, color-mix(in srgb, var(--panel2) 78%, transparent)); box-shadow: 0 5px 14px -6px color-mix(in srgb, var(--c, var(--accent)) 75%, transparent); }
+body.p-ui #legend label:has(input:not(:checked)) { opacity: .45; }
+body.p-ui #legend label:has(input:not(:checked)) .swatch { filter: grayscale(1); }
+body.p-ui #legend label:has(input:focus-visible) { outline-color: var(--c, var(--accent)); }
