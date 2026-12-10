@@ -28,7 +28,7 @@
     "node": ">=18"
   },
   "scripts": {
-    "test": "node --test test/",
+    "test": "node --test",
     "codematrix": "node bin/codematrix.mjs",
     "example": "node bin/codematrix.mjs all"
   },

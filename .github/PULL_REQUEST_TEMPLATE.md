@@ -10,7 +10,7 @@ Closes #
 
 ## How I checked it
 
-- [ ] `node --test test/` passes
+- [ ] `node --test` passes
 - [ ] New behaviour has a test (a bug fix has a test that fails without the fix)
 - [ ] Viewer change: I looked at it in a browser (which one?) and in light and dark themes
 - [ ] README / ROADMAP updated if behaviour changed

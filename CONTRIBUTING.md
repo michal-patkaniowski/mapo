@@ -17,7 +17,7 @@ Needs a strong reason: new runtime dependencies. The viewer is a single self-con
 
 ## Ground rules
 
-1. **Tests.** `node --test test/` must pass (Node 18+). New behaviour needs a test; a bug fix needs a test that fails without the fix.
+1. **Tests.** `node --test` must pass (Node 18+). New behaviour needs a test; a bug fix needs a test that fails without the fix.
 2. **No dependencies** in `package.json` without agreement in an issue.
 3. **Safety invariants of the viewer** (these have tests; keep them):
    - Text from specs, commits or code is only ever inserted into the page with `textContent` / text nodes, never as HTML.
@@ -31,7 +31,7 @@ Needs a strong reason: new runtime dependencies. The viewer is a single self-con
 
 ```bash
 git clone <your fork> && cd codematrix
-npm test                  # node --test test/
+npm test                  # node --test
 npm run example           # validate + refresh + build this project's own map
 npm run codematrix -- list
 ```

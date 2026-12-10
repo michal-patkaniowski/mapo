@@ -148,7 +148,7 @@ openspec/               this project's own design documents (OpenSpec layout)
 ## Tests
 
 ```bash
-node --test test/
+node --test
 ```
 
 ## Contributing
