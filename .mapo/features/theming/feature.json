@@ -1,0 +1,454 @@
+{
+  "schemaVersion": "0.1",
+  "id": "theming",
+  "title": "Themes and branding, kept apart from the data",
+  "summary": "Every Mapo can be styled and branded by its owner: colour tokens for light and dark (every status colour and every edge colour), fonts, a logo, favicon and tab title, an owner's link to their own instructions, presets light and dark, an optional theme.css, and a per-feature override. The graph was split into a scene (pure geometry) and a renderer so that a theme can change how the map looks and never what it says. This is phase 1; the graph styles modern and spectacular, motion, depth and the reader's picker are phase 2 and deliberately not built. Designed first (OpenSpec change merged as PR #8), implemented in two commits (PR #9).",
+  "status": "in-progress",
+  "spec": { "tool": "openspec", "root": "openspec/changes/theming" },
+  "commits": {
+    "head": "a66de25",
+    "items": [
+      { "sha": "676e9a7", "note": "Theme module, presets, brand, theme.css scan, validation with contrast, scene/renderer split, colours moved to tokens, powered-by line, tests" },
+      { "sha": "a66de25", "note": "Theming page, theme schema, README, roadmap, tasks" }
+    ]
+  },
+  "groups": [
+    { "id": "theme", "label": "Theme (display side)" },
+    { "id": "scene", "label": "Scene and viewer" },
+    { "id": "pipeline", "label": "Build and CLI" },
+    { "id": "quality", "label": "Tests & docs" },
+    { "id": "phase2", "label": "Phase 2 (not built)" }
+  ],
+
+  "components": [
+    {
+      "id": "normalize", "name": "normalizeTheme", "kind": "function", "group": "theme",
+      "path": "lib/theme.mjs", "symbol": "normalizeTheme", "planned": "new",
+      "role": "Checks one raw theme object and keeps only what is valid: colours, font stacks, enumerations, depth, brand text, help URL, images. Invalid values are reported and dropped; unknown names are reported as warnings.",
+      "refs": [{ "doc": "openspec/changes/theming/design.md", "heading": "Values are validated, then written by Mapo, never pasted" }]
+    },
+    {
+      "id": "css-scan", "name": "scanCss", "kind": "function", "group": "theme",
+      "path": "lib/theme.mjs", "symbol": "scanCss", "planned": "new",
+      "role": "Refuses a theme.css that could fetch something or break out of its style block: @import, remote url(), image-set(), expression(), backslash escapes, </style, <!--, <script. Reports the line.",
+      "refs": [{ "doc": "openspec/changes/theming/design.md", "heading": "Values are validated, then written by Mapo, never pasted" }]
+    },
+    {
+      "id": "images", "name": "readImage", "kind": "function", "group": "theme",
+      "path": "lib/theme.mjs", "symbol": "readImage", "planned": "new",
+      "role": "Reads a logo or favicon, checks type, size (128 KB) and content, refuses an svg with script, and returns a data: URI so the page stays one file.",
+      "refs": [{ "doc": "openspec/changes/theming/design.md", "heading": "The page stays one file and never fetches" }]
+    },
+    {
+      "id": "presets", "name": "findPreset", "kind": "function", "group": "theme",
+      "path": "lib/theme.mjs", "symbol": "findPreset", "planned": "new",
+      "role": "Finds a preset by name: the data folder's themes/<name>.json first, then the shipped one. Names cannot be paths.",
+      "refs": [{ "doc": "openspec/changes/theming/design.md", "heading": "Presets are theme files, shipped with Mapo" }]
+    },
+    {
+      "id": "resolve", "name": "resolveTheme", "kind": "function", "group": "theme",
+      "path": "lib/theme.mjs", "symbol": "resolveTheme", "planned": "new",
+      "role": "Builds the folder layer and the feature layer (preset, tokens, theme.css), merges them key by key, and collects every issue with its path.",
+      "refs": [{ "doc": "openspec/changes/theming/design.md", "heading": "One theme per data folder, optional override per feature" }]
+    },
+    {
+      "id": "contrast", "name": "checkContrast", "kind": "function", "group": "theme",
+      "path": "lib/theme.mjs", "symbol": "checkContrast", "planned": "new",
+      "role": "WCAG contrast of text, muted text, accent and every status and signal colour against the panel, for each palette, only for pairs the theme touched. Warns; never rewrites a colour.",
+      "refs": [{ "doc": "openspec/changes/theming/design.md", "heading": "Contrast is checked, not enforced" }]
+    },
+    {
+      "id": "render-theme", "name": "renderTheme", "kind": "function", "group": "theme",
+      "path": "lib/theme.mjs", "symbol": "renderTheme", "planned": "new",
+      "role": "Turns a resolved theme into what the page template needs: the style block (vocabulary edge colours as --dim-<id>, then each layer's tokens and css in order), favicon, html attributes, logo, brand name, the fixed powered-by line, tab title.",
+      "refs": [{ "doc": "openspec/changes/theming/design.md", "heading": "Light and dark keep working" }]
+    },
+    {
+      "id": "preset-light", "name": "light preset", "kind": "config", "group": "theme",
+      "path": "themes/light.json", "planned": "new",
+      "role": "Starts the page in the light palette.",
+      "refs": [{ "doc": "openspec/changes/theming/design.md", "heading": "Presets are theme files, shipped with Mapo" }]
+    },
+    {
+      "id": "preset-dark", "name": "dark preset", "kind": "config", "group": "theme",
+      "path": "themes/dark.json", "planned": "new",
+      "role": "Starts the page in the dark palette.",
+      "refs": [{ "doc": "openspec/changes/theming/design.md", "heading": "Presets are theme files, shipped with Mapo" }]
+    },
+
+    {
+      "id": "scene", "name": "scene.cjs", "kind": "class", "group": "scene",
+      "path": "viewer/scene.cjs", "planned": "new",
+      "role": "The geometry of the graph as pure functions: lanes, node positions, drawing size, edge paths. No DOM, no colours, no theme. Moved out of the viewer; an empty map used to get a negative width and no longer does.",
+      "refs": [{ "doc": "openspec/changes/theming/design.md", "heading": "Two layers that do not know about each other: data and display" }]
+    },
+    {
+      "id": "render-graph", "name": "renderGraph", "kind": "function", "group": "scene",
+      "path": "viewer/viewer.js", "symbol": "renderGraph", "planned": "modified",
+      "role": "Draws a scene. Colours come from CSS custom properties (status, signals, --dim-<id>), not from literals.",
+      "refs": [{ "doc": "openspec/changes/theming/tasks.md", "quote": "The renderer draws only from a scene" }]
+    },
+    {
+      "id": "viewer-css", "name": "viewer.css", "kind": "ui", "group": "scene",
+      "path": "viewer/viewer.css", "planned": "modified",
+      "role": "The --missing and --on-color tokens, the logo and brand styles, the fixed credit line; no colour is written outside the palettes.",
+      "refs": [{ "doc": "openspec/changes/theming/proposal.md", "heading": "Impact" }]
+    },
+    {
+      "id": "viewer-html", "name": "viewer.html", "kind": "ui", "group": "scene",
+      "path": "viewer/viewer.html", "planned": "modified",
+      "role": "Template slots for the theme, logo, brand name, credit line and html attributes, and the scene script.",
+      "refs": [{ "doc": "openspec/changes/theming/proposal.md", "heading": "Impact" }]
+    },
+
+    {
+      "id": "render-html", "name": "renderHtml", "kind": "function", "group": "pipeline",
+      "path": "lib/build.mjs", "symbol": "renderHtml", "planned": "modified",
+      "role": "Fills the template in one pass, so text inserted by a theme (css, brand name) or the model is never mistaken for a placeholder; inlines the scene script; never lets a theme touch the model.",
+      "refs": [{ "doc": "openspec/changes/theming/design.md", "heading": "Two layers that do not know about each other: data and display" }]
+    },
+    {
+      "id": "cli", "name": "mapo.mjs", "kind": "class", "group": "pipeline",
+      "path": "bin/mapo.mjs", "planned": "untouched",
+      "role": "validate prints theme errors, warnings and notes (and --strict fails on warnings); build prints them and builds anyway. The design said validate.mjs and env.mjs would change; the CLI is where it happened.",
+      "refs": []
+    },
+    {
+      "id": "validate-mjs", "name": "validate.mjs", "kind": "class", "group": "pipeline",
+      "path": "lib/validate.mjs", "planned": "modified",
+      "role": "The design listed it as changing to know about themes. Theme checks live in theme.mjs and the CLI joins the two, so it stayed as it was.",
+      "refs": [{ "doc": "openspec/changes/theming/proposal.md", "heading": "Impact" }]
+    },
+    {
+      "id": "env-mjs", "name": "env.mjs", "kind": "class", "group": "pipeline",
+      "path": "lib/env.mjs", "planned": "modified",
+      "role": "The design listed it as reading the theme. config.json was already loaded whole into the environment, so nothing was needed.",
+      "refs": [{ "doc": "openspec/changes/theming/proposal.md", "heading": "Impact" }]
+    },
+
+    {
+      "id": "theme-tests", "name": "theme.test.mjs", "kind": "test", "group": "quality",
+      "path": "test/theme.test.mjs", "planned": "new",
+      "role": "27 tests: hostile values, css scan, images, contrast, presets, precedence, model identical across themes, placeholders in theme text, powered-by always present, built-in palettes equal the token table, no colour literals in the viewer.",
+      "refs": [{ "doc": "openspec/changes/theming/tasks.md", "quote": "Test: the embedded model is byte-identical across themes" }]
+    },
+    {
+      "id": "scene-tests", "name": "scene.test.mjs", "kind": "test", "group": "quality",
+      "path": "test/scene.test.mjs", "planned": "new",
+      "role": "Lanes, rows, size, edge paths, the empty map, determinism, and that the scene file contains no colours or DOM.",
+      "refs": [{ "doc": "openspec/changes/theming/tasks.md", "quote": "buildScene" }]
+    },
+    {
+      "id": "core-tests", "name": "core.test.mjs", "kind": "test", "group": "quality",
+      "path": "test/core.test.mjs", "planned": "untouched",
+      "role": "Counts the inlined script blocks, so the new scene script meant updating it.",
+      "refs": []
+    },
+    {
+      "id": "highlight-tests", "name": "highlight.test.mjs", "kind": "test", "group": "quality",
+      "path": "test/highlight.test.mjs", "planned": "untouched",
+      "role": "Lists the template's placeholders; needed the new scene slot.",
+      "refs": []
+    },
+    {
+      "id": "theme-schema", "name": "theme.schema.json", "kind": "type", "group": "quality",
+      "path": "schema/theme.schema.json", "planned": "new",
+      "role": "JSON Schema of a theme, for editors and for assistants writing one.",
+      "refs": [{ "doc": "openspec/changes/theming/tasks.md", "quote": "describes `theme` in config and in a feature" }]
+    },
+    {
+      "id": "feature-schema", "name": "feature.schema.json", "kind": "type", "group": "quality",
+      "path": "schema/feature.schema.json", "planned": "modified",
+      "role": "A feature may carry a theme; the schema points at theme.schema.json.",
+      "refs": [{ "doc": "openspec/changes/theming/tasks.md", "quote": "describes `theme` in config and in a feature" }]
+    },
+    {
+      "id": "theming-doc", "name": "docs/theming.md", "kind": "config", "group": "quality",
+      "path": "docs/theming.md", "planned": "new",
+      "role": "Every token, where a theme goes, precedence, presets, brand, theme.css rules and the checks.",
+      "refs": [{ "doc": "openspec/changes/theming/tasks.md", "quote": "Theming page" }]
+    },
+    {
+      "id": "readme", "name": "README", "kind": "config", "group": "quality",
+      "path": "README.md", "planned": "modified",
+      "role": "A short Theming and branding section that points at the page.",
+      "refs": [{ "doc": "openspec/changes/theming/tasks.md", "quote": "README and ROADMAP updated" }]
+    },
+
+    {
+      "id": "graph-styles", "name": "Graph styles modern and spectacular", "kind": "concept", "group": "phase2",
+      "planned": "new", "deferred": true,
+      "role": "Card style, motion, depth, and the immersive spectacular style. Starts with prototypes on real maps; the target is chosen from them.",
+      "refs": [{ "doc": "openspec/changes/theming/design.md", "heading": "Graph style and motion are parameters, not code" }]
+    },
+    {
+      "id": "style-picker", "name": "Reader's style picker", "kind": "concept", "group": "phase2",
+      "planned": "new", "deferred": true,
+      "role": "A small picker for graph style and motion; the owner's theme gives the defaults and the reader's choice is remembered.",
+      "refs": [{ "doc": "openspec/changes/theming/design.md", "heading": "The reader chooses the style; the owner sets the default" }]
+    }
+  ],
+
+  "edges": [
+    { "from": "cli", "to": "resolve", "type": "calls", "note": "validate and build" },
+    { "from": "render-html", "to": "render-theme", "type": "calls" },
+    { "from": "resolve", "to": "normalize", "type": "calls", "note": "once per layer and once per preset" },
+    { "from": "resolve", "to": "presets", "type": "calls" },
+    { "from": "resolve", "to": "css-scan", "type": "calls" },
+    { "from": "resolve", "to": "contrast", "type": "calls", "note": "on the merged result" },
+    { "from": "normalize", "to": "images", "type": "calls", "note": "for logo and favicon" },
+    { "from": "presets", "to": "preset-light", "type": "reads" },
+    { "from": "presets", "to": "preset-dark", "type": "reads" },
+    { "from": "render-theme", "to": "viewer-css", "type": "writes", "note": "custom properties that the css reads" },
+    { "from": "render-html", "to": "viewer-html", "type": "depends_on", "note": "fills its slots" },
+    { "from": "render-html", "to": "scene", "type": "passes_to", "note": "inlined as a script" },
+    { "from": "render-graph", "to": "scene", "type": "calls", "note": "buildScene and edgePath" },
+    { "from": "render-graph", "to": "viewer-css", "type": "depends_on", "note": "colours come from tokens" },
+    { "from": "theme-tests", "to": "resolve", "type": "tests" },
+    { "from": "theme-tests", "to": "normalize", "type": "tests" },
+    { "from": "theme-tests", "to": "css-scan", "type": "tests" },
+    { "from": "theme-tests", "to": "images", "type": "tests" },
+    { "from": "theme-tests", "to": "contrast", "type": "tests" },
+    { "from": "theme-tests", "to": "render-html", "type": "tests", "note": "model identical across themes; placeholders" },
+    { "from": "theme-tests", "to": "viewer-css", "type": "tests", "note": "defaults equal the token table; no colour literals" },
+    { "from": "scene-tests", "to": "scene", "type": "tests" },
+    { "from": "core-tests", "to": "render-html", "type": "tests", "note": "script-block count" },
+    { "from": "highlight-tests", "to": "viewer-html", "type": "tests", "note": "placeholders" },
+    { "from": "theme-schema", "to": "normalize", "type": "depends_on", "note": "documents the same shape" },
+    { "from": "graph-styles", "to": "render-graph", "type": "depends_on", "note": "planned" },
+    { "from": "style-picker", "to": "graph-styles", "type": "depends_on", "note": "planned" }
+  ],
+
+  "requirements": [
+    {
+      "id": "R-folder-theme", "text": "A data folder can set a theme",
+      "refs": [{ "doc": "openspec/changes/theming/specs/theming/spec.md", "heading": "Requirement: A data folder can set a theme" }],
+      "satisfiedBy": ["resolve", "normalize", "render-theme", "viewer-css"],
+      "verifiedBy": ["theme-tests"]
+    },
+    {
+      "id": "R-status-colours", "text": "Every status and signal colour is configurable",
+      "refs": [{ "doc": "openspec/changes/theming/specs/theming/spec.md", "heading": "Requirement: Every status and signal colour is configurable" }],
+      "satisfiedBy": ["normalize", "render-theme", "render-graph", "viewer-css"],
+      "verifiedBy": ["theme-tests"]
+    },
+    {
+      "id": "R-presets", "text": "Standard themes are shipped, and a data folder can add presets",
+      "refs": [{ "doc": "openspec/changes/theming/specs/theming/spec.md", "heading": "Requirement: Standard themes are shipped" }],
+      "satisfiedBy": ["presets", "preset-light", "preset-dark", "resolve"],
+      "verifiedBy": ["theme-tests"]
+    },
+    {
+      "id": "R-feature-override", "text": "A feature can override the folder theme; a CSS file can restyle the rest",
+      "refs": [{ "doc": "openspec/changes/theming/specs/theming/spec.md", "heading": "Requirement: A feature can override the folder theme" }],
+      "satisfiedBy": ["resolve", "render-theme"],
+      "verifiedBy": ["theme-tests"]
+    },
+    {
+      "id": "R-data-untouched", "text": "The look never changes the data",
+      "refs": [{ "doc": "openspec/changes/theming/specs/theming/spec.md", "heading": "Requirement: The look never changes the data" }],
+      "satisfiedBy": ["scene", "render-html", "render-graph"],
+      "verifiedBy": ["theme-tests", "scene-tests"]
+    },
+    {
+      "id": "R-graph-param", "text": "The graph style is a parameter (flat only in phase 1)",
+      "refs": [{ "doc": "openspec/changes/theming/specs/theming/spec.md", "heading": "Requirement: The graph style is a parameter" }],
+      "satisfiedBy": ["normalize", "render-theme"],
+      "verifiedBy": ["theme-tests"]
+    },
+    {
+      "id": "R-picker", "text": "Readers can choose the graph style",
+      "refs": [{ "doc": "openspec/changes/theming/specs/theming/spec.md", "heading": "Requirement: Readers can choose the graph style" }],
+      "satisfiedBy": ["style-picker"],
+      "verifiedBy": []
+    },
+    {
+      "id": "R-spectacular", "text": "The spectacular style is immersive",
+      "refs": [{ "doc": "openspec/changes/theming/specs/theming/spec.md", "heading": "Requirement: The spectacular style is immersive" }],
+      "satisfiedBy": ["graph-styles"],
+      "verifiedBy": []
+    },
+    {
+      "id": "R-safe", "text": "Themes cannot make the page unsafe or unreachable",
+      "refs": [{ "doc": "openspec/changes/theming/specs/theming/spec.md", "heading": "Requirement: Themes cannot make the page unsafe or unreachable" }],
+      "satisfiedBy": ["normalize", "css-scan", "images", "render-html"],
+      "verifiedBy": ["theme-tests"]
+    },
+    {
+      "id": "R-reported", "text": "Unknown or invalid settings are reported",
+      "refs": [{ "doc": "openspec/changes/theming/specs/theming/spec.md", "heading": "Requirement: Unknown or invalid settings are reported" }],
+      "satisfiedBy": ["normalize", "resolve", "cli"],
+      "verifiedBy": ["theme-tests"]
+    },
+    {
+      "id": "R-contrast", "text": "Contrast is checked",
+      "refs": [{ "doc": "openspec/changes/theming/specs/theming/spec.md", "heading": "Requirement: Contrast is checked" }],
+      "satisfiedBy": ["contrast", "cli"],
+      "verifiedBy": ["theme-tests"]
+    },
+    {
+      "id": "R-brand", "text": "The brand is configurable; its images are embedded and limited",
+      "refs": [{ "doc": "openspec/changes/theming/specs/theming/spec.md", "heading": "Requirement: The brand is configurable" }],
+      "satisfiedBy": ["normalize", "images", "render-theme", "viewer-html"],
+      "verifiedBy": ["theme-tests"]
+    },
+    {
+      "id": "R-powered", "text": "Every page says it is powered by Mapo",
+      "refs": [{ "doc": "openspec/changes/theming/specs/theming/spec.md", "heading": "Requirement: Every page says it is powered by Mapo" }],
+      "satisfiedBy": ["render-theme", "viewer-html", "viewer-css"],
+      "verifiedBy": ["theme-tests"]
+    }
+  ],
+
+  "flows": [
+    {
+      "id": "F-build", "title": "From config to a themed page",
+      "summary": "What happens to a theme between config.json and the browser.",
+      "steps": [
+        { "id": "s1", "component": "cli", "label": "mapo build reads the feature, the vocabulary and the data folder's config" },
+        { "id": "s2", "component": "resolve", "label": "Builds the folder layer, then the feature layer: preset, then own tokens, then theme.css", "data": "layers + merged theme + issues" },
+        { "id": "s3", "component": "presets", "label": "A named preset is found in the data folder's themes/ or the shipped ones" },
+        { "id": "s4", "component": "normalize", "label": "Every value is checked; invalid ones are reported and dropped; images become data: URIs" },
+        { "id": "s5", "component": "css-scan", "label": "theme.css is scanned; a file that breaks a rule is not used at all" },
+        { "id": "s6", "component": "contrast", "label": "Contrast is computed for the palettes the theme touched" },
+        { "id": "s7", "component": "render-theme", "label": "Layers become one style block in order, plus favicon, attributes, logo, brand and credit line", "data": "page fragments" },
+        { "id": "s8", "component": "render-html", "label": "One pass over the template inserts everything; the model is inserted unchanged" }
+      ]
+    },
+    {
+      "id": "F-draw", "title": "From the model to the drawing",
+      "steps": [
+        { "id": "s1", "component": "scene", "label": "buildScene turns components and groups into lanes, positions and a size; edgePath gives each edge's curve", "data": "scene" },
+        { "id": "s2", "component": "render-graph", "label": "Draws boxes, edges and badges from the scene; every colour is a var(--...)" },
+        { "id": "s3", "component": "viewer-css", "label": "The theme's custom properties decide what those colours are" }
+      ]
+    }
+  ],
+
+  "questions": [
+    {
+      "id": "Q-default-amber", "status": "open",
+      "text": "The built-in light 'modified' and 'warn' amber (#c98a00) has a contrast of 2.95:1 on the white panel, just under the 3:1 that validate asks of a theme's signal colours. Darken the default (changes how every existing map looks) or leave it and keep reporting only what a theme touches?",
+      "affects": ["contrast", "viewer-css"],
+      "refs": []
+    },
+    {
+      "id": "Q-repeat-issues", "status": "open",
+      "text": "validate checks the theme once per feature, so a problem in the folder's theme is printed once for every feature in the folder. Print folder-level problems once?",
+      "affects": ["cli", "resolve"],
+      "refs": []
+    },
+    {
+      "id": "Q-browser-test", "status": "open",
+      "text": "Verified again by browser scripts that live outside the repository (21 checks). Third map with the same question: a browser smoke test in CI without adding a dependency?",
+      "affects": ["render-graph", "viewer-css", "render-theme"],
+      "refs": []
+    },
+    {
+      "id": "Q-spectacular-target", "status": "deferred",
+      "text": "What exactly is the target version of spectacular: how much 3D, how much camera movement, how much ambient animation? Decided in phase 2 from prototypes on real maps and recorded as a change to the requirement.",
+      "affects": ["graph-styles"],
+      "refs": [{ "doc": "openspec/changes/theming/design.md", "heading": "Open Questions" }]
+    },
+    {
+      "id": "Q-palette-in-picker", "status": "deferred",
+      "text": "Should the reader's picker also offer the palette (light, dark, system) in the same place as the graph style?",
+      "affects": ["style-picker"],
+      "refs": [{ "doc": "openspec/changes/theming/design.md", "heading": "Open Questions" }]
+    }
+  ],
+
+  "risks": [
+    {
+      "id": "RK-colour-literals", "severity": "medium", "status": "mitigated",
+      "text": "Colours written in the viewer's script or css would ignore a theme. The design counted five in the script.",
+      "mitigation": "They became custom properties, and a test fails if a colour literal appears in viewer.js or in viewer.css outside the palettes.",
+      "affects": ["render-graph", "viewer-css"],
+      "mitigatedBy": ["theme-tests"],
+      "refs": [{ "doc": "openspec/changes/theming/design.md", "heading": "Risks / Trade-offs" }]
+    },
+    {
+      "id": "RK-scene-split", "severity": "high", "status": "mitigated",
+      "text": "Splitting the graph code touches the heart of the viewer; a slip would move boxes or edges on every map.",
+      "mitigation": "The geometry of three real maps (53 boxes, 64 edges, all lanes and viewBoxes) was captured in a browser before and after; it is identical. The scene has its own unit tests.",
+      "affects": ["scene", "render-graph"],
+      "mitigatedBy": ["scene-tests", "scene"],
+      "refs": [{ "doc": "openspec/changes/theming/design.md", "heading": "Risks / Trade-offs" }]
+    },
+    {
+      "id": "RK-placeholder", "severity": "high", "status": "mitigated",
+      "text": "The template was filled by one replace after another. Once a theme's css or a brand name goes in, a comment like /*__JS__*/ inside it could be taken for a placeholder and replaced by the viewer's script. Not in the design.",
+      "mitigation": "Found while wiring the build, before any theme text was inserted by default: the template is now filled in a single pass, and a test puts placeholders inside theme.css and the brand name.",
+      "affects": ["render-html"],
+      "mitigatedBy": ["render-html", "theme-tests"],
+      "refs": []
+    },
+    {
+      "id": "RK-image-error", "severity": "medium", "status": "mitigated",
+      "text": "readImage returned what the error reporter returned, which was a number, so a refused image counted as a valid one. Found by the first test run.",
+      "mitigation": "Fixed, and the test now checks that every kind of bad image leaves the brand empty and reports exactly one error.",
+      "affects": ["images"],
+      "mitigatedBy": ["images", "theme-tests"],
+      "refs": []
+    },
+    {
+      "id": "RK-css-unstable", "severity": "low", "status": "accepted",
+      "text": "theme.css depends on class names in the viewer, which can change between versions.",
+      "mitigation": "Accepted: documented as not a stable interface, tokens are the stable surface, and the page's credit line carries the version.",
+      "affects": ["css-scan", "viewer-css"],
+      "refs": [{ "doc": "openspec/changes/theming/design.md", "heading": "Risks / Trade-offs" }]
+    },
+    {
+      "id": "RK-3d", "severity": "medium", "status": "open",
+      "text": "Immersive 3D and animation on SVG may not look or click right, and the target is not defined yet.",
+      "mitigation": "Phase 2 starts with prototypes on real maps; a canvas or WebGL renderer written in the project is the named fallback.",
+      "affects": ["graph-styles"],
+      "refs": [{ "doc": "openspec/changes/theming/design.md", "heading": "Risks / Trade-offs" }]
+    }
+  ],
+
+  "decisions": [
+    {
+      "id": "D-two-layers", "date": "2026-12-10",
+      "text": "Keep the data and the display apart: model, then a pure scene, then a renderer that takes its look from custom properties.",
+      "rationale": "Owners must be able to restyle a map without touching what it says, and to extend what it says (the vocabulary) without touching how it looks. It also makes the byte-identical-model test possible.",
+      "refs": [{ "doc": "openspec/changes/theming/design.md", "heading": "Two layers that do not know about each other: data and display" }]
+    },
+    {
+      "id": "D-presets-files", "date": "2026-12-10",
+      "text": "Presets are ordinary theme files, shipped with Mapo or kept in the data folder; a folder file wins over a shipped one without a warning.",
+      "rationale": "The shipped presets are the worked examples, so no starter command is needed; a house style is one file that can be copied between folders.",
+      "refs": [{ "doc": "openspec/changes/theming/design.md", "heading": "Presets are theme files, shipped with Mapo" }]
+    },
+    {
+      "id": "D-powered-fixed", "date": "2026-12-10",
+      "text": "The 'Powered by Mapo' line is fixed in wording and target; the owner can add a link to their own instructions beside it.",
+      "rationale": "Decided with the maintainer: the credit stays, and a team still gets a place to say how it uses Mapo.",
+      "refs": [{ "doc": "openspec/changes/theming/design.md", "heading": "\"Powered by Mapo\" is fixed" }]
+    },
+    {
+      "id": "D-drop-and-build", "date": "2026-12-10",
+      "text": "validate fails on invalid theme values; build reports them, ignores them and still builds the page.",
+      "rationale": "A typo in a colour should stop a check, but should not stop someone from getting their map. The invalid value is never used, so the page cannot be harmed.",
+      "refs": []
+    },
+    {
+      "id": "D-missing-token", "date": "2026-12-10",
+      "text": "'missing' gets its own colour token that follows 'deleted' until a theme sets it.",
+      "rationale": "Each status needs its own token so shades can differ, but an owner who changes 'deleted' should not find 'missing' left behind.",
+      "refs": [{ "doc": "openspec/changes/theming/design.md", "heading": "Public token set, camelCase in JSON, custom properties in CSS" }]
+    },
+    {
+      "id": "D-single-pass", "date": "2026-12-10",
+      "text": "Fill the page template in one pass over its placeholders.",
+      "rationale": "Text from a theme or the model must never be rescanned for placeholders.",
+      "refs": []
+    },
+    {
+      "id": "D-merge-commit", "date": "2026-12-10",
+      "text": "Merge the implementation PR with a merge commit, and write the map after merging.",
+      "rationale": "A rebase merge rewrote the commit hashes in the previous map; a merge commit keeps the commits the map names.",
+      "refs": []
+    }
+  ]
+}
