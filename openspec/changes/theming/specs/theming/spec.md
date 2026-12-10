@@ -55,6 +55,10 @@ Mapo SHALL read presets from `<data folder>/themes/<name>.json`, with names made
 - **WHEN** `themes/acme.json` exists and two folders' configs say `"preset": "acme"` (the file being copied to each)
 - **THEN** both use the same theme
 
+#### Scenario: A folder file with a shipped name
+- **WHEN** `<data folder>/themes/modern.json` exists
+- **THEN** it is used instead of the shipped `modern`, without a warning, and `validate` states that the preset came from the data folder
+
 ### Requirement: A feature can override the folder theme
 Mapo SHALL merge a feature's own `theme` over the folder theme key by key, and SHALL append the feature's `theme.css` after
 the folder's.
@@ -83,8 +87,9 @@ to the theme.
 - **THEN** every node and lane has the same position and size
 
 ### Requirement: The graph style is a parameter
-Mapo SHALL accept `theme.graph.style` (`flat`, `modern`, `spectacular`), `theme.graph.motion` (`auto`, `off`) and
-`theme.graph.depth` (0 to 100), and SHALL keep the same keyboard, focus and screen-reader behaviour in every style.
+Mapo SHALL accept `theme.graph.style` (`flat`, `modern`, `spectacular`; default `flat`), `theme.graph.motion` (`auto`, `off`),
+`theme.graph.depth` (0 to 100) and `theme.graph.picker` (true, false), and SHALL keep the same keyboard, focus and
+screen-reader behaviour in every style.
 
 #### Scenario: Reduced motion
 - **WHEN** the reader's system asks for reduced motion
@@ -100,6 +105,39 @@ Mapo SHALL accept `theme.graph.style` (`flat`, `modern`, `spectacular`), `theme.
 
 #### Scenario: Phase 1 only has the flat style
 - **WHEN** a theme names a style that this version of Mapo does not yet provide
+- **THEN** validation warns and the flat style is used
+
+### Requirement: Readers can choose the graph style
+Mapo SHALL show, when more than one graph style is available, a picker for the graph style and for motion, SHALL use the
+owner's `graph.style` and `graph.motion` as the defaults, SHALL remember the reader's choice in the browser and let it win over
+the default, and SHALL NOT show the picker when `graph.picker` is false.
+
+#### Scenario: A reader picks a style
+- **WHEN** the reader chooses `modern` in the picker on a map whose owner set `flat`
+- **THEN** the graph is redrawn in `modern`, the data and the positions are unchanged, and the choice is still in effect on the next visit
+
+#### Scenario: Back to the owner's default
+- **WHEN** the reader chooses "map default"
+- **THEN** the stored choice is removed and the owner's style is used
+
+#### Scenario: A stored value that is not a style
+- **WHEN** the stored value names a style that does not exist
+- **THEN** it is ignored and the owner's style is used
+
+#### Scenario: Picker switched off
+- **WHEN** `graph.picker` is false
+- **THEN** no picker is shown and a stored choice is not applied
+
+#### Scenario: One style available
+- **WHEN** only the flat style exists in this version
+- **THEN** no picker is shown
+
+### Requirement: The spectacular style is immersive
+Mapo SHALL provide a `spectacular` graph style with animation, depth and immersion, whose exact target is fixed in phase 2 from
+working prototypes on real maps and recorded as a change to this requirement before the style is released.
+
+#### Scenario: Not yet defined in phase 1
+- **WHEN** a theme names `spectacular` in a version that does not yet provide it
 - **THEN** validation warns and the flat style is used
 
 ### Requirement: Themes cannot make the page unsafe or unreachable

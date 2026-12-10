@@ -28,19 +28,21 @@
 
 ## Phase 2: graph styles
 
-### 5. Look at it first
-- [ ] 5.1 Spike: CSS 3D on the SVG graph (crispness, hit-testing, focus rings, zoom); decide real 3D or layered shadows and parallax
-- [ ] 5.2 Screenshots of two or three candidate looks for `modern` and `spectacular`, for review before the styles are finished
+### 5. Find the target on examples first
+- [ ] 5.1 Prototypes of `spectacular` on real maps (CSS 3D tilt and parallax, selection glow and fly-to, ambient edge flow); check crispness, hit-testing, focus rings, zoom, performance
+- [ ] 5.2 Review the prototypes with the maintainer; choose the target; record it as a delta to the `spectacular` requirement before building (canvas/WebGL becomes its own design if SVG falls short)
+- [ ] 5.3 Candidate looks for `modern`, same review
 
 ### 6. Styles
 - [ ] 6.1 `modern`: cards, shadow, gradient stripe, hover emphasis
 - [ ] 6.2 `spectacular`: staggered entrance, edge flow, selection glow, depth from `graph.depth`
 - [ ] 6.3 Motion rules: reduced motion, print, `motion: off`, automatic off above 150 components; tests for the rule
 - [ ] 6.4 Presets `modern` and `spectacular` with both palettes
+- [ ] 6.7 Reader's picker (style and motion): defaults from the theme, choice remembered, bad stored value ignored, `graph.picker: false`, hidden with one style; tests for the resolution rule
 - [ ] 6.5 Test: node and lane positions are the same in every style
 - [ ] 6.6 Checked in a real browser: all styles, both palettes, keyboard, zoom, a large map
 
 ## Later (not in this change)
 - [ ] 7.1 Embedded web fonts as an explicit option
 - [ ] 7.2 A trusted-theme mode that allows a custom renderer script (explicitly marked, never on by default)
-- [ ] 7.3 A style picker in the page for readers
+- [ ] 7.3 The palette (light, dark, system) in the same picker
