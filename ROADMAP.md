@@ -9,7 +9,10 @@ Status: `[ ]` open, `[x]` done.
 - [x] Derived layer from git: feature commits, actual status, per-component history (file or symbol/region), unmapped files, resolved spec refs
 - [x] Spec references as locators (heading, quote, lines) with content hash and stale detection
 - [x] Single-file viewer: swimlane graph, questions/risks/spec/flows/drift tabs, detail panel, flow stepper, light/dark, mobile
-- [x] Worked example on a real feature (reconstructed design + 8 commits)
+- [x] Code, commit diffs and scoped history embedded in the page; local-only commit labels
+- [x] Detail panel resized by dragging; wrap-lines toggle
+- [x] Syntax highlighting with a built-in tokenizer
+- [x] Self-hosted example: this project's own feature map, designed first, planned vs actual
 
 ## Next (likely first, driven by real use)
 - [ ] `init` command: scaffold `.codematrix/`, `config.json`, `.gitignore` entries, `.env.example`
@@ -33,6 +36,10 @@ Status: `[ ]` open, `[x]` done.
 - [ ] Method-level nodes inside a class (expand/collapse)
 
 ## Viewer
+- [ ] Automated browser smoke test (without making the project depend on a browser library)
+- [ ] Show uncommitted working-tree changes as a pseudo-commit for work in progress
+- [ ] Cache the expensive git work per (path, head) so `refresh` stays fast on large repositories
+- [ ] Better highlighting: more languages, regex literals, heredocs; or an opt-in vendored highlighter
 - [ ] Timeline scrubber: how the map changed between the design PR and the implementation PRs (diff two versions of feature.json/derived.json)
 - [ ] Edge routing around nodes, lane collapse, better layout for 50+ components, minimap
 - [ ] Epic view: aggregate several features into one map
