@@ -1,9 +1,9 @@
 {
   "schemaVersion": "0.1",
-  "generatedAt": "2026-12-10T14:56:26.801Z",
+  "generatedAt": "2026-12-10T15:19:56.409Z",
   "repo": {
-    "head": "f64a99a060dc5c3217c8e146dd0bea0ed102388a",
-    "headShort": "f64a99a0",
+    "head": "ff64b6c8997d4c82ceda4e504f7219d1bdf33868",
+    "headShort": "ff64b6c8",
     "remote": null,
     "hasRemoteRefs": false,
     "name": "codematrix",
@@ -401,6 +401,201 @@
           "add": 8,
           "del": 1,
           "ignored": true
+        }
+      ]
+    },
+    {
+      "sha": "47e27b061eb66a7c42c81d61eb2542b0f2c6da94",
+      "short": "47e27b0",
+      "date": "2026-12-10T16:18:13+01:00",
+      "author": "Michał Patkaniowski",
+      "subject": "feat(viewer): render spec excerpts as formatted markdown (safe tree-to-DOM, restricted links) and source references as highlighted code",
+      "files": [
+        {
+          "status": "M",
+          "path": "lib/build.mjs",
+          "add": 2,
+          "del": 0
+        },
+        {
+          "status": "M",
+          "path": "test/core.test.mjs",
+          "add": 1,
+          "del": 1
+        },
+        {
+          "status": "M",
+          "path": "test/highlight.test.mjs",
+          "add": 1,
+          "del": 1
+        },
+        {
+          "status": "A",
+          "path": "test/markdown.test.mjs",
+          "add": 101,
+          "del": 0
+        },
+        {
+          "status": "A",
+          "path": "viewer/markdown.cjs",
+          "add": 218,
+          "del": 0
+        },
+        {
+          "status": "M",
+          "path": "viewer/viewer.css",
+          "add": 23,
+          "del": 0
+        },
+        {
+          "status": "M",
+          "path": "viewer/viewer.html",
+          "add": 3,
+          "del": 0
+        },
+        {
+          "status": "M",
+          "path": "viewer/viewer.js",
+          "add": 62,
+          "del": 1
+        }
+      ],
+      "note": "Spec excerpts rendered as formatted markdown; source references as highlighted code",
+      "body": "",
+      "pushed": null,
+      "patch": [
+        {
+          "path": "lib/build.mjs",
+          "status": "M",
+          "add": 2,
+          "del": 0,
+          "diff": "@@ -19,10 +19,12 @@ export function renderHtml(model, { title } = {}) {\n   const css = fs.readFileSync(path.join(dir, \"viewer.css\"), \"utf8\");\n   const js = fs.readFileSync(path.join(dir, \"viewer.js\"), \"utf8\");\n   const hl = fs.readFileSync(path.join(dir, \"highlight.cjs\"), \"utf8\");\n+  const md = fs.readFileSync(path.join(dir, \"markdown.cjs\"), \"utf8\");\n   // function replacers: the inlined text may contain \"$&\" sequences that String.replace would interpret\n   return html\n     .replace(\"/*__CSS__*/\", () => css)\n     .replace(\"/*__HL__*/\", () => hl)\n+    .replace(\"/*__MD__*/\", () => md)\n     .replace(\"/*__JS__*/\", () => js)\n     .replace(\"/*__MODEL__*/null\", () => scriptSafeJson(model))\n     .replace(\"<!--__TITLE__-->\", () => escapeHtml(title ?? model.feature.title ?? \"codematrix\"));",
+          "omitted": 0
+        },
+        {
+          "path": "test/core.test.mjs",
+          "status": "M",
+          "add": 1,
+          "del": 1,
+          "diff": "@@ -171,7 +171,7 @@ test(\"renderHtml: inlines the model and survives '$&' in the data\", () => {\n   const model = buildModel({ feature: { id: \"f\", title: \"T $& </script> x\" }, vocabulary: vocab, derived: null });\n   const html = renderHtml(model);\n   assert.ok(html.includes(\"const MODEL = {\"));\n-  assert.equal((html.match(/<\\/script>/g) || []).length, 3); // exactly the template's script blocks: model, highlighter, viewer\n+  assert.equal((html.match(/<\\/script>/g) || []).length, 4); // exactly the template's script blocks: model, highlighter, markdown, viewer\n   assert.ok(!html.includes(\"<\" + \"!--\"), \"no HTML comment opener may reach an inlined script\");\n   assert.ok(!html.includes(\"/*__MODEL__*/\"));\n });",
+          "omitted": 0
+        },
+        {
+          "path": "test/highlight.test.mjs",
+          "status": "M",
+          "add": 1,
+          "del": 1,
+          "diff": "@@ -142,5 +142,5 @@ test(\"highlighting never changes the text: every tracked source file round-trips\n \n test(\"viewer.html has the placeholders the build fills\", () => {\n   const html = fs.readFileSync(path.join(root, \"viewer\", \"viewer.html\"), \"utf8\");\n-  for (const p of [\"/*__CSS__*/\", \"/*__HL__*/\", \"/*__JS__*/\", \"/*__MODEL__*/null\"]) assert.ok(html.includes(p), p);\n+  for (const p of [\"/*__CSS__*/\", \"/*__HL__*/\", \"/*__MD__*/\", \"/*__JS__*/\", \"/*__MODEL__*/null\"]) assert.ok(html.includes(p), p);\n });",
+          "omitted": 0
+        },
+        {
+          "path": "test/markdown.test.mjs",
+          "status": "A",
+          "add": 101,
+          "del": 0,
+          "diff": "@@ -0,0 +1,101 @@\n+import { test } from \"node:test\";\n+import assert from \"node:assert/strict\";\n+import fs from \"node:fs\";\n+import path from \"node:path\";\n+import { createRequire } from \"node:module\";\n+import { fileURLToPath } from \"node:url\";\n+\n+const require = createRequire(import.meta.url);\n+const MD = require(\"../viewer/markdown.cjs\");\n+const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), \"..\");\n+\n+/** Plain text of an inline tree. */\n+const text = (nodes) => nodes.map((n) => (n.t === \"text\" || n.t === \"code\" ? n.v : text(n.c || []))).join(\"\");\n+\n+test(\"headings, paragraphs (soft line breaks join), rules\", () => {\n+  const b = MD.parse(\"## Title ##\\n\\nfirst line\\nsecond line\\n\\n---\\n\\n#### Scenario: x\");\n+  assert.deepEqual(b.map((x) => x.t), [\"h\", \"p\", \"hr\", \"h\"]);\n+  assert.equal(b[0].level, 2);\n+  assert.equal(text(b[0].c), \"Title\");\n+  assert.equal(text(b[1].c), \"first line second line\");\n+  assert.equal(b[3].level, 4);\n+});\n+\n+test(\"inline: bold, italic, strike, code, snake_case is not emphasis\", () => {\n+  const n = MD.inline(\"**WHEN** a *b* ~~c~~ `d_e` and snake_case_name and __x__\");\n+  const kinds = n.filter((x) => x.t !== \"text\").map((x) => x.t);\n+  assert.deepEqual(kinds, [\"b\", \"i\", \"del\", \"code\", \"b\"]);\n+  assert.equal(text(n), \"WHEN a b c d_e and snake_case_name and x\");\n+});\n+\n+test(\"inline: backslash escapes and code spans protect markup characters\", () => {\n+  assert.equal(text(MD.inline(\"\\\\*not italic\\\\* and `**not bold**`\")), \"*not italic* and **not bold**\");\n+});\n+\n+test(\"lists: bullets, ordered, nesting, task items, lazy continuation\", () => {\n+  const b = MD.parse([\"- [x] done item\", \"- [ ] open item\", \"  continues here\", \"- parent\", \"  - child one\", \"  - child two\", \"\", \"1. first\", \"2. second\"].join(\"\\n\"));\n+  assert.equal(b.length, 2);\n+  const ul = b[0];\n+  assert.equal(ul.t, \"ul\");\n+  assert.deepEqual(ul.items.map((i) => i.checked), [true, false, null]);\n+  assert.equal(text(ul.items[1].c[0].c), \"open item continues here\");\n+  const nested = ul.items[2].c.find((x) => x.t === \"ul\");\n+  assert.equal(nested.items.length, 2);\n+  assert.equal(b[1].t, \"ol\");\n+  assert.equal(b[1].items.length, 2);\n+});\n+\n+test(\"fenced code keeps its text and language; quotes and tables parse\", () => {\n+  const b = MD.parse([\"```js\", \"const a = '**x**';\", \"```\", \"\", \"> quoted *text*\", \"\", \"| a | b |\", \"|---|:-:|\", \"| 1 | `2` |\"].join(\"\\n\"));\n+  assert.deepEqual(b.map((x) => x.t), [\"code\", \"quote\", \"table\"]);\n+  assert.equal(b[0].lang, \"js\");\n+  assert.equal(b[0].text, \"const a = '**x**';\");\n+  assert.equal(text(b[1].c[0].c), \"quoted text\");\n+  assert.equal(b[2].head.length, 2);\n+  assert.equal(text(b[2].rows[0][1]), \"2\");\n+});\n+\n+test(\"HTML comments are dropped, raw HTML stays text\", () => {\n+  const b = MD.parse(\"<!-- hidden\\nacross lines -->\\n\\nvisible <script>alert(1)</script> text\");\n+  assert.equal(b.length, 1);\n+  assert.match(text(b[0].c), /<script>alert\\(1\\)<\\/script>/);\n+});\n+\n+test(\"links: markdown, autolink and bare URL become links; safeHref only allows http(s) and mailto\", () => {\n+  const n = MD.inline(\"[docs](https://example.com/a) <https://b.example> https://c.example/x. end\");\n+  assert.deepEqual(n.filter((x) => x.t === \"a\").map((x) => x.href), [\"https://example.com/a\", \"https://b.example\", \"https://c.example/x\"]);\n+  assert.equal(MD.safeHref(\"https://x.y\"), \"https://x.y\");\n+  assert.equal(MD.safeHref(\"mailto:a@b.c\"), \"mailto:a@b.c\");\n+  assert.equal(MD.safeHref(\"javascript:alert(1)\"), null);\n+  assert.equal(MD.safeHref(\"  JaVaScRiPt:alert(1)\"), null);\n+  assert.equal(MD.safeHref(\"data:text/html,x\"), null);\n+  assert.equal(MD.safeHref(\"../relative.md\"), null);\n+});\n+\n+test(\"images and unsupported syntax degrade to text, never to markup\", () => {\n+  const n = MD.inline(\"![alt](http://x/y.png) and <img src=x onerror=alert(1)>\");\n+  assert.ok(n.every((x) => [\"text\", \"a\"].includes(x.t)));\n+  assert.match(text(n), /<img src=x onerror=alert\\(1\\)>/);\n+});\n+\n+test(\"every markdown file in the repository parses and keeps its words\", () => {\n+  const files = [];\n+  const walk = (d) => {\n+    for (const e of fs.readdirSync(d, { withFileTypes: true })) {\n+      if ([\".git\", \"node_modules\", \"dist\", \"examples-private\"].includes(e.name)) continue;\n+      const p = path.join(d, e.name);\n+      if (e.isDirectory()) walk(p); else if (p.endsWith(\".md\")) files.push(p);\n+    }\n+  };\n+  walk(root);\n+  assert.ok(files.length >= 6);\n+  for (const f of files) {\n+    const src = fs.readFileSync(f, \"utf8\");\n+    const blocks = MD.parse(src);\n+    assert.ok(blocks.length > 0, f);\n+    // spot check: every word of at least 5 letters in the first heading survives somewhere in the tree\n+    const flat = JSON.stringify(blocks);\n+    const first = (src.match(/^#{1,6}\\s+(.+)$/m) || [])[1];\n+    if (first) for (const w of first.replace(/[`*_[\\]()]/g, \"\").split(/\\s+/).filter((x) => /^[A-Za-z]{5,}$/.test(x))) assert.ok(flat.includes(w), `${path.relative(root, f)}: ${w}`);\n+  }\n+});",
+          "omitted": 0
+        },
+        {
+          "path": "viewer/markdown.cjs",
+          "status": "A",
+          "add": 218,
+          "del": 0,
+          "diff": "@@ -0,0 +1,218 @@\n+/**\n+ * A small markdown parser for the viewer: text in, a plain tree out. The viewer turns the tree into DOM\n+ * nodes with textContent only, so nothing found in a spec can inject markup or run. Raw HTML in the source\n+ * is kept as text, HTML comments are dropped, and links are checked with safeHref().\n+ *\n+ * Block nodes:  { t: \"h\", level, c } { t: \"p\", c } { t: \"code\", lang, text } { t: \"hr\" } { t: \"quote\", c: blocks }\n+ *               { t: \"ul\" | \"ol\", items: [{ checked: null|bool, c: blocks }] } { t: \"table\", head: [inline], rows: [[inline]] }\n+ * Inline nodes: { t: \"text\", v } { t: \"code\", v } { t: \"b\" | \"i\" | \"del\", c } { t: \"a\", href, c }\n+ *\n+ * Supported: ATX headings, paragraphs, bullet/ordered/nested lists, task items, block quotes, fenced code,\n+ * tables, rules, bold, italic, strike, inline code, links, autolinks. Not supported: setext headings, reference\n+ * links, images, footnotes, hard line breaks. Unsupported syntax simply shows as text.\n+ *\n+ * Works in the browser (window.CodematrixMarkdown) and in node (require), so it can be unit tested.\n+ */\n+(function (root, factory) {\n+  const api = factory();\n+  if (typeof module === \"object\" && module.exports) module.exports = api;\n+  else root.CodematrixMarkdown = api;\n+})(typeof self !== \"undefined\" ? self : this, function () {\n+  \"use strict\";\n+\n+  const LIST_RE = /^(\\s*)([-*+]|\\d{1,9}[.)])\\s+(.*)$/;\n+  const FENCE_RE = /^\\s{0,3}(`{3,}|~{3,})\\s*([\\w+#.-]*)\\s*$/;\n+  const HEADING_RE = /^\\s{0,3}(#{1,6})\\s+(.*?)(?:\\s+#+)?\\s*$/;\n+  const HR_RE = /^\\s{0,3}([-*_])(?:\\s*\\1){2,}\\s*$/;\n+  const TABLE_SEP_RE = /^\\s*\\|?\\s*:?-{1,}:?\\s*(?:\\|\\s*:?-{1,}:?\\s*)*\\|?\\s*$/;\n+  const indentOf = (l) => l.match(/^\\s*/)[0].replace(/\\t/g, \"    \").length;\n+  const isBlank = (l) => /^\\s*$/.test(l);\n+\n+  /** Only http(s) and mailto links are clickable; anything else (javascript:, data:, relative) is not. */\n+  function safeHref(href) {\n+    return /^(https?:\\/\\/|mailto:)/i.test(String(href).trim()) ? String(href).trim() : null;\n+  }\n+\n+  // ───────────────────────── inline ─────────────────────────\n+  function splitRow(line) {\n+    let s = line.trim();\n+    if (s.startsWith(\"|\")) s = s.slice(1);\n+    if (s.endsWith(\"|\") && !s.endsWith(\"\\\\|\")) s = s.slice(0, -1);\n+    const cells = [];\n+    let cur = \"\";\n+    for (let i = 0; i < s.length; i++) {\n+      if (s[i] === \"\\\\\" && s[i + 1] === \"|\") { cur += \"|\"; i++; }\n+      else if (s[i] === \"|\") { cells.push(cur.trim()); cur = \"\"; }\n+      else cur += s[i];\n+    }\n+    cells.push(cur.trim());\n+    return cells;\n+  }\n+\n+  function inline(text) {\n+    const out = [];\n+    let buf = \"\";\n+    const flush = () => { if (buf) { out.push({ t: \"text\", v: buf }); buf = \"\"; } };\n+    let i = 0;\n+    while (i < text.length) {\n+      const rest = text.slice(i);\n+      const ch = text[i];\n+      let m;\n+\n+      if (ch === \"\\\\\" && /[\\\\`*_{}[\\]()#+\\-.!|~<>]/.test(text[i + 1] || \"\")) { buf += text[i + 1]; i += 2; continue; }\n+\n+      if (ch === \"`\") {\n+        const run = /^`+/.exec(rest)[0];\n+        const end = text.indexOf(run, i + run.length);\n+        if (end > 0) {\n+          flush();\n+          let v = text.slice(i + run.length, end);\n+          if (/^ .* $/.test(v) && v.trim()) v = v.slice(1, -1);\n+          out.push({ t: \"code\", v });\n+          i = end + run.length;\n+          continue;\n+        }\n+      }\n+      if (ch === \"[\" && (m = /^\\[([^\\]]*)\\]\\(\\s*([^)\\s]+)(?:\\s+\"[^\"]*\")?\\s*\\)/.exec(rest))) {\n+        flush();\n+        out.push({ t: \"a\", href: m[2], c: inline(m[1]) });\n+        i += m[0].length;\n+        continue;\n+      }\n+      if (ch === \"<\" && (m = /^<((?:https?:\\/\\/|mailto:)[^\\s>]+)>/i.exec(rest))) {\n+        flush();\n+        out.push({ t: \"a\", href: m[1], c: [{ t: \"text\", v: m[1] }] });\n+        i += m[0].length;\n+        continue;\n+      }\n+      if ((ch === \"h\" || ch === \"H\") && (m = /^https?:\\/\\/[^\\s<>()]+[^\\s<>().,;:!?'\"]/i.exec(rest)) && !/[\\w/]$/.test(buf.slice(-1))) {\n+        flush();\n+        out.push({ t: \"a\", href: m[0], c: [{ t: \"text\", v: m[0] }] });\n+        i += m[0].length;\n+        continue;\n+      }\n+      if ((ch === \"*\" || ch === \"_\") && text[i + 1] === ch && (m = new RegExp(\"^(\\\\\" + ch + \"{2})(?=\\\\S)([\\\\s\\\\S]*?\\\\S)\\\\1\").exec(rest))) {\n+        flush();\n+        out.push({ t: \"b\", c: inline(m[2]) });\n+        i += m[0].length;\n+        continue;\n+      }\n+      if ((ch === \"*\" || ch === \"_\") && (m = new RegExp(\"^(\\\\\" + ch + \")(?=\\\\S)([\\\\s\\\\S]*?\\\\S)\\\\1\").exec(rest))) {\n+        const before = text[i - 1] || \" \", after = text[i + m[0].length] || \" \";\n+        const wordy = ch === \"_\" && (/\\w/.test(before) || /\\w/.test(after)); // snake_case is not emphasis\n+        if (!wordy) {\n+          flush();\n+          out.push({ t: \"i\", c: inline(m[2]) });\n+          i += m[0].length;\n+          continue;\n+        }\n+      }\n+      if (ch === \"~\" && (m = /^~~(?=\\S)([\\s\\S]*?\\S)~~/.exec(rest))) {\n+        flush();\n+        out.push({ t: \"del\", c: inline(m[1]) });\n+        i += m[0].length;\n+        continue;\n+      }\n+      buf += ch;\n+      i++;\n+    }\n+    flush();\n+    return out;\n+  }\n+\n+  // ───────────────────────── blocks ─────────────────────────\n+  const startsBlock = (l) => FENCE_RE.test(l) || HEADING_RE.test(l) || HR_RE.test(l) || /^\\s{0,3}>/.test(l) || LIST_RE.test(l) || /^\\s*<\\!--/.test(l);\n+\n+  function parseList(lines, start) {\n+    const first = LIST_RE.exec(lines[start]);\n+    const base = indentOf(lines[start]);\n+    const ordered = /\\d/.test(first[2]);\n+    const items = [];\n+    let i = start;\n+    while (i < lines.length) {\n+      const m = LIST_RE.exec(lines[i]);\n+      if (!m || Math.abs(indentOf(lines[i]) - base) > 1 || /\\d/.test(m[2]) !== ordered) break;\n+      const contentIndent = indentOf(lines[i]) + m[2].length + 1;\n+      const itemLines = [m[3]];\n+      let j = i + 1;\n+      while (j < lines.length) {\n+        const l = lines[j];\n+        if (isBlank(l)) {\n+          let k = j + 1;\n+          while (k < lines.length && isBlank(lines[k])) k++;\n+          if (k < lines.length && indentOf(lines[k]) > base + 1) { itemLines.push(\"\"); j++; continue; }\n+          break;\n+        }\n+        const ind = indentOf(l);\n+        if (ind > base + 1) { itemLines.push(l.replace(new RegExp(\"^\\\\s{0,\" + contentIndent + \"}\"), \"\")); j++; continue; }\n+        if (LIST_RE.test(l) || startsBlock(l)) break;\n+        itemLines.push(l.trim()); // lazy continuation of the paragraph\n+        j++;\n+      }\n+      let checked = null;\n+      const t = /^\\[([ xX])\\]\\s+/.exec(itemLines[0]);\n+      if (t) { checked = t[1] !== \" \"; itemLines[0] = itemLines[0].slice(t[0].length); }\n+      items.push({ checked, c: parseBlocks(itemLines) });\n+      i = j;\n+      while (i < lines.length && isBlank(lines[i]) && i + 1 < lines.length && LIST_RE.test(lines[i + 1]) && Math.abs(indentOf(lines[i + 1]) - base) <= 1) i++;\n+    }\n+    return { node: { t: ordered ? \"ol\" : \"ul\", items }, next: i };\n+  }\n+\n+  function parseBlocks(lines) {\n+    const out = [];\n+    let i = 0;\n+    while (i < lines.length) {\n+      const line = lines[i];\n+      if (isBlank(line)) { i++; continue; }\n+\n+      if (/^\\s*<\\!--/.test(line)) { while (i < lines.length && !/-->/.test(lines[i])) i++; i++; continue; }\n+\n+      let m = FENCE_RE.exec(line);\n+      if (m) {\n+        const fence = m[1];\n+        const body = [];\n+        i++;\n+        while (i < lines.length && !new RegExp(\"^\\\\s{0,3}\" + fence[0] + \"{\" + fence.length + \",}\\\\s*$\").test(lines[i])) body.push(lines[i++]);\n+        i++;\n+        out.push({ t: \"code\", lang: m[2] || \"\", text: body.join(\"\\n\") });\n+        continue;\n+      }\n+      if ((m = HEADING_RE.exec(line))) { out.push({ t: \"h\", level: m[1].length, c: inline(m[2]) }); i++; continue; }\n+      if (HR_RE.test(line)) { out.push({ t: \"hr\" }); i++; continue; }\n+\n+      if (/^\\s{0,3}>/.test(line)) {\n+        const q = [];\n+        while (i < lines.length && /^\\s{0,3}>/.test(lines[i])) q.push(lines[i++].replace(/^\\s{0,3}>\\s?/, \"\"));\n+        out.push({ t: \"quote\", c: parseBlocks(q) });\n+        continue;\n+      }\n+      if (LIST_RE.test(line)) {\n+        const r = parseList(lines, i);\n+        out.push(r.node);\n+        i = r.next;\n+        continue;\n+      }\n+      if (line.includes(\"|\") && i + 1 < lines.length && TABLE_SEP_RE.test(lines[i + 1]) && lines[i + 1].includes(\"-\")) {\n+        const head = splitRow(line).map(inline);\n+        i += 2;\n+        const rows = [];\n+        while (i < lines.length && !isBlank(lines[i]) && lines[i].includes(\"|\")) rows.push(splitRow(lines[i++]).map(inline));\n+        out.push({ t: \"table\", head, rows });\n+        continue;\n+      }\n+\n+      const para = [line.trim()];\n+      i++;\n+      while (i < lines.length && !isBlank(lines[i]) && !startsBlock(lines[i])) para.push(lines[i++].trim());\n+      out.push({ t: \"p\", c: inline(para.join(\" \")) });\n+    }\n+    return out;\n+  }\n+\n+  function parse(src) {\n+    return parseBlocks(String(src ?? \"\").replace(/\\r\\n?/g, \"\\n\").replace(/\\t/g, \"    \").split(\"\\n\"));\n+  }\n+\n+  return { parse, inline, safeHref };\n+});",
+          "omitted": 0
+        },
+        {
+          "path": "viewer/viewer.css",
+          "status": "M",
+          "add": 23,
+          "del": 0,
+          "diff": "@@ -146,6 +146,29 @@ h1 { margin: 0; font-size: 16px; font-weight: 650; white-space: nowrap; overflow\n .link.r { border-color: var(--risk); color: var(--risk); }\n .excerpt { border-left: 3px solid var(--line); margin: 4px 0 8px; padding: 4px 10px; background: var(--panel2); border-radius: 0 6px 6px 0; max-height: 220px; overflow: auto; white-space: pre-wrap; font-size: 12px; }\n .excerpt.stale { border-left-color: var(--warn); }\n+.excerpt.rendered { white-space: normal; max-height: 380px; font-size: 12.5px; }\n+.md { line-height: 1.5; }\n+.md p { margin: 4px 0; }\n+.md li > p { margin: 0; }\n+.md-h { font-weight: 650; margin: 8px 0 4px; }\n+.md-h:first-child { margin-top: 0; }\n+.md-h1 { font-size: 15px; } .md-h2 { font-size: 14px; } .md-h3 { font-size: 13px; }\n+.md-h4, .md-h5, .md-h6 { font-size: 12.5px; color: var(--muted); }\n+.md ul, .md ol { margin: 4px 0; padding-left: 20px; }\n+.md li.task { list-style: none; margin-left: -18px; }\n+.md li.task input { margin: 0 6px 0 0; vertical-align: -1px; }\n+.md blockquote { margin: 6px 0; padding: 0 10px; border-left: 3px solid var(--line); color: var(--muted); }\n+.md hr { border: 0; border-top: 1px solid var(--line); margin: 8px 0; }\n+.md-ic { font-family: var(--mono); font-size: 11.5px; background: var(--bg); padding: 0 4px; border-radius: 3px; border: 1px solid var(--line); }\n+.md-code, .md-raw { font: 12px/1.45 var(--mono); background: var(--bg); border: 1px solid var(--line); border-radius: 6px; padding: 6px 8px; overflow: auto; margin: 6px 0; white-space: pre; }\n+.md-raw { white-space: pre-wrap; }\n+.md-table { border-collapse: collapse; margin: 6px 0; }\n+.md-table th, .md-table td { border: 1px solid var(--line); padding: 2px 8px; text-align: left; }\n+.md-table th { background: var(--panel); }\n+.md-dead { text-decoration: underline dotted; cursor: help; }\n+.md-bar { text-align: right; margin-top: 4px; }\n+.md-toggle { font-size: 11px; }\n+#detail.wrap .md-code { white-space: pre-wrap; overflow-wrap: anywhere; }\n .excerpt.broken { border-left-color: var(--risk); }\n details > summary { cursor: pointer; padding: 2px 0; }\n .commit { display: grid; grid-template-columns: 62px 1fr; gap: 2px 8px; padding: 4px 0; border-bottom: 1px dashed var(--line); }",
+          "omitted": 0
+        },
+        {
+          "path": "viewer/viewer.html",
+          "status": "M",
+          "add": 3,
+          "del": 0,
+          "diff": "@@ -54,6 +54,9 @@ const MODEL = /*__MODEL__*/null;\n /*__HL__*/\n </script>\n <script>\n+/*__MD__*/\n+</script>\n+<script>\n /*__JS__*/\n </script>\n </body>",
+          "omitted": 0
+        },
+        {
+          "path": "viewer/viewer.js",
+          "status": "M",
+          "add": 62,
+          "del": 1,
+          "diff": "@@ -2,6 +2,7 @@\n \"use strict\";\n const M = MODEL;\n const NS = \"http://www.w3.org/2000/svg\";\n+const MDP = window.CodematrixMarkdown || null; // markdown parser (viewer/markdown.cjs)\n const HL = window.CodematrixHighlight || null; // syntax highlighter (viewer/highlight.cjs); the page works without it\n \n // ───────────────────────── helpers ─────────────────────────\n@@ -504,6 +505,66 @@ function chip(id, cls) {\n }\n function chips(ids, cls) { return ids && ids.length ? h(\"div\", { class: \"chiprow\" }, ids.map((i) => chip(i, cls))) : h(\"div\", { class: \"note\", text: \"none\" }); }\n \n+// ───────────────────────── spec excerpts: markdown and code ─────────────────────────\n+function inlineNodes(nodes) {\n+  return nodes.map((n) => {\n+    if (n.t === \"text\") return n.v;\n+    if (n.t === \"code\") return h(\"code\", { class: \"md-ic\", text: n.v });\n+    if (n.t === \"b\") return h(\"strong\", {}, ...inlineNodes(n.c));\n+    if (n.t === \"i\") return h(\"em\", {}, ...inlineNodes(n.c));\n+    if (n.t === \"del\") return h(\"del\", {}, ...inlineNodes(n.c));\n+    if (n.t === \"a\") {\n+      const href = MDP.safeHref(n.href);\n+      return href ? h(\"a\", { href, target: \"_blank\", rel: \"noopener noreferrer\" }, ...inlineNodes(n.c))\n+        : h(\"span\", { class: \"md-dead\", title: `link not followed: ${n.href}` }, ...inlineNodes(n.c));\n+    }\n+    return null;\n+  });\n+}\n+\n+function codeBlock(text, lang) {\n+  const id = HL && lang ? HL.langOf(\"x.\" + lang) : null;\n+  const lines = text.split(\"\\n\");\n+  const toks = id ? HL.highlight(lines, id) : null;\n+  return h(\"pre\", { class: \"md-code\" }, ...lines.flatMap((l, i) => [...(toks && toks[i].length ? spans(toks[i]) : [l]), i < lines.length - 1 ? \"\\n\" : \"\"]));\n+}\n+\n+function blockNodes(blocks) {\n+  return blocks.map((b) => {\n+    switch (b.t) {\n+      case \"h\": return h(\"div\", { class: `md-h md-h${b.level}`, role: \"heading\", \"aria-level\": String(Math.min(6, b.level + 2)) }, ...inlineNodes(b.c));\n+      case \"p\": return h(\"p\", {}, ...inlineNodes(b.c));\n+      case \"code\": return codeBlock(b.text, b.lang);\n+      case \"hr\": return h(\"hr\");\n+      case \"quote\": return h(\"blockquote\", {}, ...blockNodes(b.c));\n+      case \"ul\": case \"ol\":\n+        return h(b.t, {}, ...b.items.map((it) => h(\"li\", { class: it.checked === null ? null : \"task\" },\n+          it.checked === null ? null : h(\"input\", { type: \"checkbox\", disabled: true, checked: it.checked, \"aria-label\": it.checked ? \"done\" : \"open\" }), ...blockNodes(it.c))));\n+      case \"table\": return h(\"table\", { class: \"md-table\" }, h(\"thead\", {}, h(\"tr\", {}, ...b.head.map((c) => h(\"th\", {}, ...inlineNodes(c))))),\n+        h(\"tbody\", {}, ...b.rows.map((r) => h(\"tr\", {}, ...r.map((c) => h(\"td\", {}, ...inlineNodes(c)))))));\n+      default: return null;\n+    }\n+  });\n+}\n+\n+/** A spec excerpt: markdown files are formatted, source files highlighted, anything else shown as it is. */\n+function excerptContent(r) {\n+  const ext = ((r.file || r.doc || \"\").match(/\\.([A-Za-z0-9]+)$/) || [])[1] || \"\";\n+  const tail = r.truncated ? [h(\"div\", { class: \"note\", text: \"…\" })] : [];\n+  if (MDP && /^(md|markdown|mdx)$/i.test(ext)) return [h(\"div\", { class: \"md\" }, ...blockNodes(MDP.parse(r.excerpt))), ...tail];\n+  if (HL && HL.langOf(r.file || r.doc)) return [codeBlock(r.excerpt, ext), ...tail];\n+  return [h(\"pre\", { class: \"md-raw\", text: r.excerpt }), ...tail];\n+}\n+\n+function excerptView(r) {\n+  const body = h(\"div\", { class: `excerpt rendered${r.stale ? \" stale\" : \"\"}` });\n+  let raw = false;\n+  const show = () => body.replaceChildren(...(raw ? [h(\"pre\", { class: \"md-raw\", text: r.excerpt + (r.truncated ? \"\\n…\" : \"\") })] : excerptContent(r)));\n+  const btn = h(\"button\", { class: \"link md-toggle\", title: \"Switch between formatted and raw text\", onclick: () => { raw = !raw; btn.textContent = raw ? \"formatted\" : \"raw\"; show(); } }, \"raw\");\n+  show();\n+  return h(\"div\", {}, h(\"div\", { class: \"md-bar\" }, btn), body);\n+}\n+\n function refBlocks(ownerKey, refs, openFirst) {\n   if (!refs || !refs.length) return null;\n   return refs.map((_, i) => {\n@@ -514,7 +575,7 @@ function refBlocks(ownerKey, refs, openFirst) {\n     const tags = [r.stale && h(\"span\", { class: \"tag warn\", text: \"changed since pinned\" }), r.status === \"fallback\" && h(\"span\", { class: \"tag warn\", text: `matched by ${r.how}` }), r.status === \"broken\" && h(\"span\", { class: \"tag bad\", text: r.reason || \"broken\" })];\n     return h(\"details\", { open: openFirst && i === 0 }, h(\"summary\", {}, r.label || r.doc, \" \", tags),\n       h(\"div\", { class: \"note\" }, url ? h(\"a\", { href: url, target: \"_blank\", rel: \"noopener\", text: loc }) : loc),\n-      r.excerpt ? h(\"div\", { class: `excerpt ${r.stale ? \"stale\" : \"\"}`, text: r.excerpt + (r.truncated ? \"\\n…\" : \"\") }) : null);\n+      r.excerpt ? excerptView(r) : null);\n   });\n }",
+          "omitted": 0
+        }
+      ]
+    },
+    {
+      "sha": "ff64b6c8997d4c82ceda4e504f7219d1bdf33868",
+      "short": "ff64b6c",
+      "date": "2026-12-10T16:19:27+01:00",
+      "author": "Michał Patkaniowski",
+      "subject": "docs+cli: install options (npm link, global install from GitHub, npm run), 'list' explains an empty result, markdown rendering documented",
+      "files": [
+        {
+          "status": "M",
+          "path": "README.md",
+          "add": 22,
+          "del": 4
+        },
+        {
+          "status": "M",
+          "path": "ROADMAP.md",
+          "add": 2,
+          "del": 0
+        },
+        {
+          "status": "M",
+          "path": "bin/codematrix.mjs",
+          "add": 3,
+          "del": 1
+        },
+        {
+          "status": "M",
+          "path": "package.json",
+          "add": 1,
+          "del": 0
+        }
+      ],
+      "note": "Install options for the codematrix command, clearer empty 'list', docs",
+      "body": "",
+      "pushed": null,
+      "patch": [
+        {
+          "path": "README.md",
+          "status": "M",
+          "add": 22,
+          "del": 4,
+          "diff": "@@ -17,16 +17,32 @@ It is language-agnostic (git + text files) and spec-tool-agnostic (references ar\n \n > Status: MVP. This repository documents itself: the map of its own *inline-review* feature is in `.codematrix/`. See [ROADMAP.md](ROADMAP.md).\n \n+## Install\n+\n+Requires Node 18+ and git. There are no dependencies to install. Pick one way to run it:\n+\n+| | How | Command you type |\n+|---|---|---|\n+| **A. Global command** (recommended) | from a clone: `npm link` (undo: `npm unlink -g codematrix`) | `codematrix <command>` |\n+| **B. Straight from GitHub** | `npm install -g github:michal-patkaniowski/codematrix` (a private repository needs `npm install -g git+ssh://git@github.com/michal-patkaniowski/codematrix.git`) | `codematrix <command>` |\n+| **C. Nothing installed** | inside the clone: `npm run codematrix -- <command>` (the `--` is required) or `node bin/codematrix.mjs <command>` | as shown |\n+\n+`npm link` and `npm install -g` put a `codematrix` shim in npm's global bin folder, so that folder must be on your PATH (it normally is).\n+On Windows PowerShell, if it says that running scripts is disabled, use cmd or Git Bash, or run `Set-ExecutionPolicy -Scope CurrentUser RemoteSigned` once.\n+\n ## Quick start\n \n-Requires Node 18+ and git. No dependencies.\n+See this project's own feature map first:\n \n ```bash\n-git clone <this repo> && cd codematrix\n-node bin/codematrix.mjs all          # validate + refresh from git + build\n+git clone https://github.com/michal-patkaniowski/codematrix && cd codematrix\n+npm link                 # once, so that `codematrix` works everywhere (or use option C above)\n+codematrix all           # validate + refresh from git + build\n # open .codematrix/dist/inline-review.html\n ```\n \n+(`npm run example` does the same without installing anything.)\n+\n In your own repository:\n \n ```bash\n@@ -37,6 +53,8 @@ codematrix refresh      # git + spec files -> derived.json\n codematrix build        # -> .codematrix/dist/my-feature.html\n ```\n \n+`codematrix` always works on the folder you run it in: it looks for `.codematrix/` there (or the folder named by `--dir` / `CODEMATRIX_DIR`).\n+\n ## Commands\n \n | Command | What it does |\n@@ -101,7 +119,7 @@ Anything that makes a claim points at a spec document with a locator, never a co\n ```\n \n Resolution order: heading, then quote, then line range (a hint only; line numbers rot). Paths starting with `./` are relative to the feature folder, everything else to the repository.\n-The resolved text is embedded, so reviewers read it next to the component without opening the file.\n+The resolved text is embedded, so reviewers read it next to the component without opening the file. Markdown is shown formatted (headings, lists, task checkboxes, tables, code, links) with a raw/formatted toggle, and a reference to a source file is shown as highlighted code. The renderer builds DOM nodes from a parsed tree, never HTML strings: markup inside a spec is displayed as text, and only `http(s)` and `mailto` links are clickable.\n \n ## Vocabulary (extensible)",
+          "omitted": 0
+        },
+        {
+          "path": "ROADMAP.md",
+          "status": "M",
+          "add": 2,
+          "del": 0,
+          "ignored": true
+        },
+        {
+          "path": "bin/codematrix.mjs",
+          "status": "M",
+          "add": 3,
+          "del": 1,
+          "diff": "@@ -97,7 +97,9 @@ function main() {\n   const env = resolveEnv(flags);\n \n   if (cmd === \"list\") {\n-    for (const f of listFeatures(env)) console.log(f);\n+    const found = listFeatures(env);\n+    for (const f of found) console.log(f);\n+    if (!found.length) console.error(`No features in ${env.featuresDir} (run codematrix from the folder that contains .codematrix/, or pass --dir)`);\n     return;\n   }\n   const ids = pickFeatures(env, id);",
+          "omitted": 0
+        },
+        {
+          "path": "package.json",
+          "status": "M",
+          "add": 1,
+          "del": 0,
+          "diff": "@@ -11,6 +11,7 @@\n   },\n   \"scripts\": {\n     \"test\": \"node --test test/\",\n+    \"codematrix\": \"node bin/codematrix.mjs\",\n     \"example\": \"node bin/codematrix.mjs all\"\n   },\n   \"private\": true",
+          "omitted": 0
         }
       ]
     }
@@ -1346,11 +1541,11 @@
     "diff-view": {
       "exists": true,
       "region": {
-        "start": 585,
-        "end": 603
+        "start": 646,
+        "end": 664
       },
       "symbolFound": true,
-      "lines": 864,
+      "lines": 925,
       "history": [
         {
           "sha": "2b529a2e3fa4bf9f2b1a50c610009125bb9c0015",
@@ -1376,9 +1571,9 @@
         }
       ],
       "source": {
-        "start": 585,
-        "end": 603,
-        "shown": 603,
+        "start": 646,
+        "end": 664,
+        "shown": 664,
         "total": 19,
         "truncated": false,
         "lines": [
@@ -1454,11 +1649,11 @@
     "detail-commit": {
       "exists": true,
       "region": {
-        "start": 653,
-        "end": 672
+        "start": 714,
+        "end": 733
       },
       "symbolFound": true,
-      "lines": 864,
+      "lines": 925,
       "history": [
         {
           "sha": "2b529a2e3fa4bf9f2b1a50c610009125bb9c0015",
@@ -1484,9 +1679,9 @@
         }
       ],
       "source": {
-        "start": 653,
-        "end": 672,
-        "shown": 672,
+        "start": 714,
+        "end": 733,
+        "shown": 733,
         "total": 20,
         "truncated": false,
         "lines": [
@@ -1564,11 +1759,11 @@
     "tab-commits": {
       "exists": true,
       "region": {
-        "start": 675,
-        "end": 681
+        "start": 736,
+        "end": 742
       },
       "symbolFound": true,
-      "lines": 864,
+      "lines": 925,
       "history": [
         {
           "sha": "a45cfae5de64c1fe41108e91d30aaacc06cc525b",
@@ -1583,9 +1778,9 @@
         }
       ],
       "source": {
-        "start": 675,
-        "end": 681,
-        "shown": 681,
+        "start": 736,
+        "end": 742,
+        "shown": 742,
         "total": 7,
         "truncated": false,
         "lines": [
@@ -1627,11 +1822,11 @@
     "code-view": {
       "exists": true,
       "region": {
-        "start": 605,
-        "end": 635
+        "start": 666,
+        "end": 696
       },
       "symbolFound": true,
-      "lines": 864,
+      "lines": 925,
       "history": [
         {
           "sha": "2b529a2e3fa4bf9f2b1a50c610009125bb9c0015",
@@ -1657,9 +1852,9 @@
         }
       ],
       "source": {
-        "start": 605,
-        "end": 635,
-        "shown": 635,
+        "start": 666,
+        "end": 696,
+        "shown": 696,
         "total": 31,
         "truncated": false,
         "lines": [
@@ -1759,11 +1954,11 @@
     "local-tag": {
       "exists": true,
       "region": {
-        "start": 575,
-        "end": 575
+        "start": 636,
+        "end": 636
       },
       "symbolFound": true,
-      "lines": 864,
+      "lines": 925,
       "history": [
         {
           "sha": "a45cfae5de64c1fe41108e91d30aaacc06cc525b",
@@ -1778,9 +1973,9 @@
         }
       ],
       "source": {
-        "start": 575,
-        "end": 575,
-        "shown": 575,
+        "start": 636,
+        "end": 636,
+        "shown": 636,
         "total": 1,
         "truncated": false,
         "lines": [
@@ -1810,11 +2005,11 @@
     "render-detail": {
       "exists": true,
       "region": {
-        "start": 731,
-        "end": 755
+        "start": 792,
+        "end": 816
       },
       "symbolFound": true,
-      "lines": 864,
+      "lines": 925,
       "history": [
         {
           "sha": "2580888c4c2a3748ba84e1827da398db04fe94a1",
@@ -1851,9 +2046,9 @@
         }
       ],
       "source": {
-        "start": 731,
-        "end": 755,
-        "shown": 755,
+        "start": 792,
+        "end": 816,
+        "shown": 816,
         "total": 25,
         "truncated": false,
         "lines": [
@@ -1950,11 +2145,11 @@
     "history-view": {
       "exists": true,
       "region": {
-        "start": 637,
-        "end": 651
+        "start": 698,
+        "end": 712
       },
       "symbolFound": true,
-      "lines": 864,
+      "lines": 925,
       "history": [
         {
           "sha": "2b529a2e3fa4bf9f2b1a50c610009125bb9c0015",
@@ -1980,9 +2175,9 @@
         }
       ],
       "source": {
-        "start": 637,
-        "end": 651,
-        "shown": 651,
+        "start": 698,
+        "end": 712,
+        "shown": 712,
         "total": 15,
         "truncated": false,
         "lines": [
@@ -2050,11 +2245,11 @@
     "detail-component": {
       "exists": true,
       "region": {
-        "start": 565,
-        "end": 572
+        "start": 626,
+        "end": 633
       },
       "symbolFound": true,
-      "lines": 864,
+      "lines": 925,
       "history": [
         {
           "sha": "a45cfae5de64c1fe41108e91d30aaacc06cc525b",
@@ -2069,9 +2264,9 @@
         }
       ],
       "source": {
-        "start": 565,
-        "end": 572,
-        "shown": 572,
+        "start": 626,
+        "end": 633,
+        "shown": 633,
         "total": 8,
         "truncated": false,
         "lines": [
@@ -2115,11 +2310,11 @@
     "detail-splitter": {
       "exists": true,
       "region": {
-        "start": 786,
-        "end": 828
+        "start": 847,
+        "end": 889
       },
       "symbolFound": true,
-      "lines": 864,
+      "lines": 925,
       "history": [
         {
           "sha": "2580888c4c2a3748ba84e1827da398db04fe94a1",
@@ -2134,9 +2329,9 @@
         }
       ],
       "source": {
-        "start": 786,
-        "end": 828,
-        "shown": 828,
+        "start": 847,
+        "end": 889,
+        "shown": 889,
         "total": 43,
         "truncated": false,
         "lines": [
@@ -2250,11 +2445,11 @@
     "wrap-toggle": {
       "exists": true,
       "region": {
-        "start": 778,
-        "end": 784
+        "start": 839,
+        "end": 845
       },
       "symbolFound": true,
-      "lines": 864,
+      "lines": 925,
       "history": [
         {
           "sha": "2580888c4c2a3748ba84e1827da398db04fe94a1",
@@ -2269,9 +2464,9 @@
         }
       ],
       "source": {
-        "start": 778,
-        "end": 784,
-        "shown": 784,
+        "start": 839,
+        "end": 845,
+        "shown": 845,
         "total": 7,
         "truncated": false,
         "lines": [
@@ -2310,12 +2505,354 @@
       ],
       "actual": "new"
     },
+    "markdown-parser": {
+      "exists": true,
+      "region": null,
+      "symbolFound": null,
+      "lines": 219,
+      "history": [
+        {
+          "sha": "47e27b061eb66a7c42c81d61eb2542b0f2c6da94",
+          "short": "47e27b0",
+          "date": "2026-12-10T16:18:13+01:00",
+          "author": "Michał Patkaniowski",
+          "subject": "feat(viewer): render spec excerpts as formatted markdown (safe tree-to-DOM, restricted links) and source references as highlighted code",
+          "inFeature": true,
+          "pushed": null,
+          "diff": "@@ -0,0 +1,218 @@\n+/**\n+ * A small markdown parser for the viewer: text in, a plain tree out. The viewer turns the tree into DOM\n+ * nodes with textContent only, so nothing found in a spec can inject markup or run. Raw HTML in the source\n+ * is kept as text, HTML comments are dropped, and links are checked with safeHref().\n+ *\n+ * Block nodes:  { t: \"h\", level, c } { t: \"p\", c } { t: \"code\", lang, text } { t: \"hr\" } { t: \"quote\", c: blocks }\n+ *               { t: \"ul\" | \"ol\", items: [{ checked: null|bool, c: blocks }] } { t: \"table\", head: [inline], rows: [[inline]] }\n+ * Inline nodes: { t: \"text\", v } { t: \"code\", v } { t: \"b\" | \"i\" | \"del\", c } { t: \"a\", href, c }\n+ *\n+ * Supported: ATX headings, paragraphs, bullet/ordered/nested lists, task items, block quotes, fenced code,\n+ * tables, rules, bold, italic, strike, inline code, links, autolinks. Not supported: setext headings, reference\n+ * links, images, footnotes, hard line breaks. Unsupported syntax simply shows as text.\n+ *\n+ * Works in the browser (window.CodematrixMarkdown) and in node (require), so it can be unit tested.\n+ */\n+(function (root, factory) {\n+  const api = factory();\n+  if (typeof module === \"object\" && module.exports) module.exports = api;\n+  else root.CodematrixMarkdown = api;\n+})(typeof self !== \"undefined\" ? self : this, function () {\n+  \"use strict\";\n+\n+  const LIST_RE = /^(\\s*)([-*+]|\\d{1,9}[.)])\\s+(.*)$/;\n+  const FENCE_RE = /^\\s{0,3}(`{3,}|~{3,})\\s*([\\w+#.-]*)\\s*$/;\n+  const HEADING_RE = /^\\s{0,3}(#{1,6})\\s+(.*?)(?:\\s+#+)?\\s*$/;\n+  const HR_RE = /^\\s{0,3}([-*_])(?:\\s*\\1){2,}\\s*$/;\n+  const TABLE_SEP_RE = /^\\s*\\|?\\s*:?-{1,}:?\\s*(?:\\|\\s*:?-{1,}:?\\s*)*\\|?\\s*$/;\n+  const indentOf = (l) => l.match(/^\\s*/)[0].replace(/\\t/g, \"    \").length;\n+  const isBlank = (l) => /^\\s*$/.test(l);\n+\n+  /** Only http(s) and mailto links are clickable; anything else (javascript:, data:, relative) is not. */\n+  function safeHref(href) {\n+    return /^(https?:\\/\\/|mailto:)/i.test(String(href).trim()) ? String(href).trim() : null;\n+  }\n+\n+  // ───────────────────────── inline ─────────────────────────\n+  function splitRow(line) {\n+    let s = line.trim();\n+    if (s.startsWith(\"|\")) s = s.slice(1);\n+    if (s.endsWith(\"|\") && !s.endsWith(\"\\\\|\")) s = s.slice(0, -1);\n+    const cells = [];\n+    let cur = \"\";\n+    for (let i = 0; i < s.length; i++) {\n+      if (s[i] === \"\\\\\" && s[i + 1] === \"|\") { cur += \"|\"; i++; }\n+      else if (s[i] === \"|\") { cells.push(cur.trim()); cur = \"\"; }\n+      else cur += s[i];\n+    }\n+    cells.push(cur.trim());\n+    return cells;\n+  }\n+\n+  function inline(text) {\n+    const out = [];\n+    let buf = \"\";\n+    const flush = () => { if (buf) { out.push({ t: \"text\", v: buf }); buf = \"\"; } };\n+    let i = 0;\n+    while (i < text.length) {\n+      const rest = text.slice(i);\n+      const ch = text[i];\n+      let m;\n+\n+      if (ch === \"\\\\\" && /[\\\\`*_{}[\\]()#+\\-.!|~<>]/.test(text[i + 1] || \"\")) { buf += text[i + 1]; i += 2; continue; }\n+\n+      if (ch === \"`\") {\n+        const run = /^`+/.exec(rest)[0];\n+        const end = text.indexOf(run, i + run.length);\n+        if (end > 0) {\n+          flush();\n+          let v = text.slice(i + run.length, end);\n+          if (/^ .* $/.test(v) && v.trim()) v = v.slice(1, -1);\n+          out.push({ t: \"code\", v });\n+          i = end + run.length;\n+          continue;\n+        }\n+      }\n+      if (ch === \"[\" && (m = /^\\[([^\\]]*)\\]\\(\\s*([^)\\s]+)(?:\\s+\"[^\"]*\")?\\s*\\)/.exec(rest))) {\n+        flush();\n+        out.push({ t: \"a\", href: m[2], c: inline(m[1]) });\n+        i += m[0].length;\n+        continue;\n+      }\n+      if (ch === \"<\" && (m = /^<((?:https?:\\/\\/|mailto:)[^\\s>]+)>/i.exec(rest))) {\n+        flush();\n+        out.push({ t: \"a\", href: m[1], c: [{ t: \"text\", v: m[1] }] });\n+        i += m[0].length;\n+        continue;\n+      }\n+      if ((ch === \"h\" || ch === \"H\") && (m = /^https?:\\/\\/[^\\s<>()]+[^\\s<>().,;:!?'\"]/i.exec(rest)) && !/[\\w/]$/.test(buf.slice(-1))) {\n+        flush();\n+        out.push({ t: \"a\", href: m[0], c: [{ t: \"text\", v: m[0] }] });\n+        i += m[0].length;\n+        continue;\n+      }\n+      if ((ch === \"*\" || ch === \"_\") && text[i + 1] === ch && (m = new RegExp(\"^(\\\\\" + ch + \"{2})(?=\\\\S)([\\\\s\\\\S]*?\\\\S)\\\\1\").exec(rest))) {\n+        flush();\n+        out.push({ t: \"b\", c: inline(m[2]) });\n+        i += m[0].length;\n+        continue;\n+      }\n+      if ((ch === \"*\" || ch === \"_\") && (m = new RegExp(\"^(\\\\\" + ch + \")(?=\\\\S)([\\\\s\\\\S]*?\\\\S)\\\\1\").exec(rest))) {\n+        const before = text[i - 1] || \" \", after = text[i + m[0].length] || \" \";\n+        const wordy = ch === \"_\" && (/\\w/.test(before) || /\\w/.test(after)); // snake_case is not emphasis\n+        if (!wordy) {\n+          flush();\n+          out.push({ t: \"i\", c: inline(m[2]) });\n+          i += m[0].length;\n+          continue;\n+        }\n+      }\n+      if (ch === \"~\" && (m = /^~~(?=\\S)([\\s\\S]*?\\S)~~/.exec(rest))) {\n+        flush();\n+        out.push({ t: \"del\", c: inline(m[1]) });\n+        i += m[0].length;\n+        continue;\n+      }\n+      buf += ch;\n+      i++;\n+    }\n+    flush();\n+    return out;\n+  }\n+\n+  // ───────────────────────── blocks ─────────────────────────\n+  const startsBlock = (l) => FENCE_RE.test(l) || HEADING_RE.test(l) || HR_RE.test(l) || /^\\s{0,3}>/.test(l) || LIST_RE.test(l) || /^\\s*<\\!--/.test(l);\n+\n+  function parseList(lines, start) {\n+    const first = LIST_RE.exec(lines[start]);\n+    const base = indentOf(lines[start]);\n+    const ordered = /\\d/.test(first[2]);\n+    const items = [];\n+    let i = start;\n+    while (i < lines.length) {\n+      const m = LIST_RE.exec(lines[i]);\n+      if (!m || Math.abs(indentOf(lines[i]) - base) > 1 || /\\d/.test(m[2]) !== ordered) break;\n+      const contentIndent = indentOf(lines[i]) + m[2].length + 1;\n+      const itemLines = [m[3]];\n+      let j = i + 1;\n+      while (j < lines.length) {\n+        const l = lines[j];\n+        if (isBlank(l)) {\n+          let k = j + 1;\n+          while (k < lines.length && isBlank(lines[k])) k++;\n+          if (k < lines.length && indentOf(lines[k]) > base + 1) { itemLines.push(\"\"); j++; continue; }\n+          break;\n+        }\n+        const ind = indentOf(l);\n+        if (ind > base + 1) { itemLines.push(l.replace(new RegExp(\"^\\\\s{0,\" + contentIndent + \"}\"), \"\")); j++; continue; }\n+        if (LIST_RE.test(l) || startsBlock(l)) break;\n+        itemLines.push(l.trim()); // lazy continuation of the paragraph\n+        j++;\n+      }\n+      let checked = null;\n+      const t = /^\\[([ xX])\\]\\s+/.exec(itemLines[0]);\n+      if (t) { checked = t[1] !== \" \"; itemLines[0] = itemLines[0].slice(t[0].length); }\n+      items.push({ checked, c: parseBlocks(itemLines) });\n+      i = j;\n+      while (i < lines.length && isBlank(lines[i]) && i + 1 < lines.length && LIST_RE.test(lines[i + 1]) && Math.abs(indentOf(lines[i + 1]) - base) <= 1) i++;\n+    }\n+    return { node: { t: ordered ? \"ol\" : \"ul\", items }, next: i };",
+          "diffOmitted": 59
+        }
+      ],
+      "source": {
+        "start": 1,
+        "end": 219,
+        "shown": 219,
+        "total": 219,
+        "truncated": false,
+        "lines": [
+          "/**",
+          " * A small markdown parser for the viewer: text in, a plain tree out. The viewer turns the tree into DOM",
+          " * nodes with textContent only, so nothing found in a spec can inject markup or run. Raw HTML in the source",
+          " * is kept as text, HTML comments are dropped, and links are checked with safeHref().",
+          " *",
+          " * Block nodes:  { t: \"h\", level, c } { t: \"p\", c } { t: \"code\", lang, text } { t: \"hr\" } { t: \"quote\", c: blocks }",
+          " *               { t: \"ul\" | \"ol\", items: [{ checked: null|bool, c: blocks }] } { t: \"table\", head: [inline], rows: [[inline]] }",
+          " * Inline nodes: { t: \"text\", v } { t: \"code\", v } { t: \"b\" | \"i\" | \"del\", c } { t: \"a\", href, c }",
+          " *",
+          " * Supported: ATX headings, paragraphs, bullet/ordered/nested lists, task items, block quotes, fenced code,",
+          " * tables, rules, bold, italic, strike, inline code, links, autolinks. Not supported: setext headings, reference",
+          " * links, images, footnotes, hard line breaks. Unsupported syntax simply shows as text.",
+          " *",
+          " * Works in the browser (window.CodematrixMarkdown) and in node (require), so it can be unit tested.",
+          " */",
+          "(function (root, factory) {",
+          "  const api = factory();",
+          "  if (typeof module === \"object\" && module.exports) module.exports = api;",
+          "  else root.CodematrixMarkdown = api;",
+          "})(typeof self !== \"undefined\" ? self : this, function () {",
+          "  \"use strict\";",
+          "",
+          "  const LIST_RE = /^(\\s*)([-*+]|\\d{1,9}[.)])\\s+(.*)$/;",
+          "  const FENCE_RE = /^\\s{0,3}(`{3,}|~{3,})\\s*([\\w+#.-]*)\\s*$/;",
+          "  const HEADING_RE = /^\\s{0,3}(#{1,6})\\s+(.*?)(?:\\s+#+)?\\s*$/;",
+          "  const HR_RE = /^\\s{0,3}([-*_])(?:\\s*\\1){2,}\\s*$/;",
+          "  const TABLE_SEP_RE = /^\\s*\\|?\\s*:?-{1,}:?\\s*(?:\\|\\s*:?-{1,}:?\\s*)*\\|?\\s*$/;",
+          "  const indentOf = (l) => l.match(/^\\s*/)[0].replace(/\\t/g, \"    \").length;",
+          "  const isBlank = (l) => /^\\s*$/.test(l);",
+          "",
+          "  /** Only http(s) and mailto links are clickable; anything else (javascript:, data:, relative) is not. */",
+          "  function safeHref(href) {",
+          "    return /^(https?:\\/\\/|mailto:)/i.test(String(href).trim()) ? String(href).trim() : null;",
+          "  }",
+          "",
+          "  // ───────────────────────── inline ─────────────────────────",
+          "  function splitRow(line) {",
+          "    let s = line.trim();",
+          "    if (s.startsWith(\"|\")) s = s.slice(1);",
+          "    if (s.endsWith(\"|\") && !s.endsWith(\"\\\\|\")) s = s.slice(0, -1);",
+          "    const cells = [];",
+          "    let cur = \"\";",
+          "    for (let i = 0; i < s.length; i++) {",
+          "      if (s[i] === \"\\\\\" && s[i + 1] === \"|\") { cur += \"|\"; i++; }",
+          "      else if (s[i] === \"|\") { cells.push(cur.trim()); cur = \"\"; }",
+          "      else cur += s[i];",
+          "    }",
+          "    cells.push(cur.trim());",
+          "    return cells;",
+          "  }",
+          "",
+          "  function inline(text) {",
+          "    const out = [];",
+          "    let buf = \"\";",
+          "    const flush = () => { if (buf) { out.push({ t: \"text\", v: buf }); buf = \"\"; } };",
+          "    let i = 0;",
+          "    while (i < text.length) {",
+          "      const rest = text.slice(i);",
+          "      const ch = text[i];",
+          "      let m;",
+          "",
+          "      if (ch === \"\\\\\" && /[\\\\`*_{}[\\]()#+\\-.!|~<>]/.test(text[i + 1] || \"\")) { buf += text[i + 1]; i += 2; continue; }",
+          "",
+          "      if (ch === \"`\") {",
+          "        const run = /^`+/.exec(rest)[0];",
+          "        const end = text.indexOf(run, i + run.length);",
+          "        if (end > 0) {",
+          "          flush();",
+          "          let v = text.slice(i + run.length, end);",
+          "          if (/^ .* $/.test(v) && v.trim()) v = v.slice(1, -1);",
+          "          out.push({ t: \"code\", v });",
+          "          i = end + run.length;",
+          "          continue;",
+          "        }",
+          "      }",
+          "      if (ch === \"[\" && (m = /^\\[([^\\]]*)\\]\\(\\s*([^)\\s]+)(?:\\s+\"[^\"]*\")?\\s*\\)/.exec(rest))) {",
+          "        flush();",
+          "        out.push({ t: \"a\", href: m[2], c: inline(m[1]) });",
+          "        i += m[0].length;",
+          "        continue;",
+          "      }",
+          "      if (ch === \"<\" && (m = /^<((?:https?:\\/\\/|mailto:)[^\\s>]+)>/i.exec(rest))) {",
+          "        flush();",
+          "        out.push({ t: \"a\", href: m[1], c: [{ t: \"text\", v: m[1] }] });",
+          "        i += m[0].length;",
+          "        continue;",
+          "      }",
+          "      if ((ch === \"h\" || ch === \"H\") && (m = /^https?:\\/\\/[^\\s<>()]+[^\\s<>().,;:!?'\"]/i.exec(rest)) && !/[\\w/]$/.test(buf.slice(-1))) {",
+          "        flush();",
+          "        out.push({ t: \"a\", href: m[0], c: [{ t: \"text\", v: m[0] }] });",
+          "        i += m[0].length;",
+          "        continue;",
+          "      }",
+          "      if ((ch === \"*\" || ch === \"_\") && text[i + 1] === ch && (m = new RegExp(\"^(\\\\\" + ch + \"{2})(?=\\\\S)([\\\\s\\\\S]*?\\\\S)\\\\1\").exec(rest))) {",
+          "        flush();",
+          "        out.push({ t: \"b\", c: inline(m[2]) });",
+          "        i += m[0].length;",
+          "        continue;",
+          "      }",
+          "      if ((ch === \"*\" || ch === \"_\") && (m = new RegExp(\"^(\\\\\" + ch + \")(?=\\\\S)([\\\\s\\\\S]*?\\\\S)\\\\1\").exec(rest))) {",
+          "        const before = text[i - 1] || \" \", after = text[i + m[0].length] || \" \";",
+          "        const wordy = ch === \"_\" && (/\\w/.test(before) || /\\w/.test(after)); // snake_case is not emphasis",
+          "        if (!wordy) {",
+          "          flush();",
+          "          out.push({ t: \"i\", c: inline(m[2]) });",
+          "          i += m[0].length;",
+          "          continue;",
+          "        }",
+          "      }",
+          "      if (ch === \"~\" && (m = /^~~(?=\\S)([\\s\\S]*?\\S)~~/.exec(rest))) {",
+          "        flush();",
+          "        out.push({ t: \"del\", c: inline(m[1]) });",
+          "        i += m[0].length;",
+          "        continue;",
+          "      }",
+          "      buf += ch;",
+          "      i++;",
+          "    }",
+          "    flush();",
+          "    return out;",
+          "  }",
+          "",
+          "  // ───────────────────────── blocks ─────────────────────────",
+          "  const startsBlock = (l) => FENCE_RE.test(l) || HEADING_RE.test(l) || HR_RE.test(l) || /^\\s{0,3}>/.test(l) || LIST_RE.test(l) || /^\\s*<\\!--/.test(l);",
+          "",
+          "  function parseList(lines, start) {",
+          "    const first = LIST_RE.exec(lines[start]);",
+          "    const base = indentOf(lines[start]);",
+          "    const ordered = /\\d/.test(first[2]);",
+          "    const items = [];",
+          "    let i = start;",
+          "    while (i < lines.length) {",
+          "      const m = LIST_RE.exec(lines[i]);",
+          "      if (!m || Math.abs(indentOf(lines[i]) - base) > 1 || /\\d/.test(m[2]) !== ordered) break;",
+          "      const contentIndent = indentOf(lines[i]) + m[2].length + 1;",
+          "      const itemLines = [m[3]];",
+          "      let j = i + 1;",
+          "      while (j < lines.length) {",
+          "        const l = lines[j];",
+          "        if (isBlank(l)) {",
+          "          let k = j + 1;",
+          "          while (k < lines.length && isBlank(lines[k])) k++;",
+          "          if (k < lines.length && indentOf(lines[k]) > base + 1) { itemLines.push(\"\"); j++; continue; }",
+          "          break;",
+          "        }",
+          "        const ind = indentOf(l);",
+          "        if (ind > base + 1) { itemLines.push(l.replace(new RegExp(\"^\\\\s{0,\" + contentIndent + \"}\"), \"\")); j++; continue; }",
+          "        if (LIST_RE.test(l) || startsBlock(l)) break;",
+          "        itemLines.push(l.trim()); // lazy continuation of the paragraph",
+          "        j++;",
+          "      }",
+          "      let checked = null;",
+          "      const t = /^\\[([ xX])\\]\\s+/.exec(itemLines[0]);",
+          "      if (t) { checked = t[1] !== \" \"; itemLines[0] = itemLines[0].slice(t[0].length); }",
+          "      items.push({ checked, c: parseBlocks(itemLines) });",
+          "      i = j;",
+          "      while (i < lines.length && isBlank(lines[i]) && i + 1 < lines.length && LIST_RE.test(lines[i + 1]) && Math.abs(indentOf(lines[i + 1]) - base) <= 1) i++;",
+          "    }",
+          "    return { node: { t: ordered ? \"ol\" : \"ul\", items }, next: i };",
+          "  }",
+          "",
+          "  function parseBlocks(lines) {",
+          "    const out = [];",
+          "    let i = 0;",
+          "    while (i < lines.length) {",
+          "      const line = lines[i];",
+          "      if (isBlank(line)) { i++; continue; }",
+          "",
+          "      if (/^\\s*<\\!--/.test(line)) { while (i < lines.length && !/-->/.test(lines[i])) i++; i++; continue; }",
+          "",
+          "      let m = FENCE_RE.exec(line);",
+          "      if (m) {",
+          "        const fence = m[1];",
+          "        const body = [];",
+          "        i++;",
+          "        while (i < lines.length && !new RegExp(\"^\\\\s{0,3}\" + fence[0] + \"{\" + fence.length + \",}\\\\s*$\").test(lines[i])) body.push(lines[i++]);",
+          "        i++;",
+          "        out.push({ t: \"code\", lang: m[2] || \"\", text: body.join(\"\\n\") });",
+          "        continue;",
+          "      }",
+          "      if ((m = HEADING_RE.exec(line))) { out.push({ t: \"h\", level: m[1].length, c: inline(m[2]) }); i++; continue; }",
+          "      if (HR_RE.test(line)) { out.push({ t: \"hr\" }); i++; continue; }",
+          "",
+          "      if (/^\\s{0,3}>/.test(line)) {",
+          "        const q = [];",
+          "        while (i < lines.length && /^\\s{0,3}>/.test(lines[i])) q.push(lines[i++].replace(/^\\s{0,3}>\\s?/, \"\"));",
+          "        out.push({ t: \"quote\", c: parseBlocks(q) });",
+          "        continue;",
+          "      }",
+          "      if (LIST_RE.test(line)) {",
+          "        const r = parseList(lines, i);",
+          "        out.push(r.node);",
+          "        i = r.next;",
+          "        continue;",
+          "      }",
+          "      if (line.includes(\"|\") && i + 1 < lines.length && TABLE_SEP_RE.test(lines[i + 1]) && lines[i + 1].includes(\"-\")) {",
+          "        const head = splitRow(line).map(inline);",
+          "        i += 2;",
+          "        const rows = [];",
+          "        while (i < lines.length && !isBlank(lines[i]) && lines[i].includes(\"|\")) rows.push(splitRow(lines[i++]).map(inline));",
+          "        out.push({ t: \"table\", head, rows });",
+          "        continue;",
+          "      }",
+          "",
+          "      const para = [line.trim()];",
+          "      i++;",
+          "      while (i < lines.length && !isBlank(lines[i]) && !startsBlock(lines[i])) para.push(lines[i++].trim());",
+          "      out.push({ t: \"p\", c: inline(para.join(\" \")) });",
+          "    }",
+          "    return out;",
+          "  }",
+          "",
+          "  function parse(src) {",
+          "    return parseBlocks(String(src ?? \"\").replace(/\\r\\n?/g, \"\\n\").replace(/\\t/g, \"    \").split(\"\\n\"));",
+          "  }",
+          "",
+          "  return { parse, inline, safeHref };",
+          "});",
+          ""
+        ],
+        "blame": [],
+        "shas": [
+          {
+            "sha": "47e27b061eb66a7c42c81d61eb2542b0f2c6da94",
+            "short": "47e27b0",
+            "subject": "feat(viewer): render spec excerpts as formatted markdown (safe tree-to-DOM, restricted links) and source references as highlighted code",
+            "date": "2026-12-10T16:18:13+01:00",
+            "author": "Michał Patkaniowski",
+            "inFeature": true,
+            "pushed": null
+          }
+        ]
+      },
+      "historyTotal": 1,
+      "featureCommits": [
+        "47e27b061eb66a7c42c81d61eb2542b0f2c6da94"
+      ],
+      "actual": "new",
+      "add": 218,
+      "del": 0
+    },
+    "excerpt-view": {
+      "exists": true,
+      "region": {
+        "start": 559,
+        "end": 566
+      },
+      "symbolFound": true,
+      "lines": 925,
+      "history": [
+        {
+          "sha": "47e27b061eb66a7c42c81d61eb2542b0f2c6da94",
+          "short": "47e27b0",
+          "date": "2026-12-10T16:18:13+01:00",
+          "author": "Michał Patkaniowski",
+          "subject": "feat(viewer): render spec excerpts as formatted markdown (safe tree-to-DOM, restricted links) and source references as highlighted code",
+          "inFeature": true,
+          "pushed": null,
+          "diff": "@@ -507,0 +559,8 @@\n+function excerptView(r) {\n+  const body = h(\"div\", { class: `excerpt rendered${r.stale ? \" stale\" : \"\"}` });\n+  let raw = false;\n+  const show = () => body.replaceChildren(...(raw ? [h(\"pre\", { class: \"md-raw\", text: r.excerpt + (r.truncated ? \"\\n…\" : \"\") })] : excerptContent(r)));\n+  const btn = h(\"button\", { class: \"link md-toggle\", title: \"Switch between formatted and raw text\", onclick: () => { raw = !raw; btn.textContent = raw ? \"formatted\" : \"raw\"; show(); } }, \"raw\");\n+  show();\n+  return h(\"div\", {}, h(\"div\", { class: \"md-bar\" }, btn), body);\n+}",
+          "diffOmitted": 0
+        }
+      ],
+      "source": {
+        "start": 559,
+        "end": 566,
+        "shown": 566,
+        "total": 8,
+        "truncated": false,
+        "lines": [
+          "function excerptView(r) {",
+          "  const body = h(\"div\", { class: `excerpt rendered${r.stale ? \" stale\" : \"\"}` });",
+          "  let raw = false;",
+          "  const show = () => body.replaceChildren(...(raw ? [h(\"pre\", { class: \"md-raw\", text: r.excerpt + (r.truncated ? \"\\n…\" : \"\") })] : excerptContent(r)));",
+          "  const btn = h(\"button\", { class: \"link md-toggle\", title: \"Switch between formatted and raw text\", onclick: () => { raw = !raw; btn.textContent = raw ? \"formatted\" : \"raw\"; show(); } }, \"raw\");",
+          "  show();",
+          "  return h(\"div\", {}, h(\"div\", { class: \"md-bar\" }, btn), body);",
+          "}"
+        ],
+        "blame": [
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0
+        ],
+        "shas": [
+          {
+            "sha": "47e27b061eb66a7c42c81d61eb2542b0f2c6da94",
+            "short": "47e27b0",
+            "subject": "feat(viewer): render spec excerpts as formatted markdown (safe tree-to-DOM, restricted links) and source references as highlighted code",
+            "date": "2026-12-10T16:18:13+01:00",
+            "author": "Michał Patkaniowski",
+            "inFeature": true,
+            "pushed": null
+          }
+        ]
+      },
+      "historyTotal": 1,
+      "featureCommits": [
+        "47e27b061eb66a7c42c81d61eb2542b0f2c6da94"
+      ],
+      "actual": "new"
+    },
     "viewer-css": {
       "exists": true,
       "region": null,
       "symbolFound": null,
-      "lines": 224,
+      "lines": 247,
       "history": [
+        {
+          "sha": "47e27b061eb66a7c42c81d61eb2542b0f2c6da94",
+          "short": "47e27b0",
+          "date": "2026-12-10T16:18:13+01:00",
+          "author": "Michał Patkaniowski",
+          "subject": "feat(viewer): render spec excerpts as formatted markdown (safe tree-to-DOM, restricted links) and source references as highlighted code",
+          "inFeature": true,
+          "pushed": null,
+          "diff": "@@ -146,6 +146,29 @@ h1 { margin: 0; font-size: 16px; font-weight: 650; white-space: nowrap; overflow\n .link.r { border-color: var(--risk); color: var(--risk); }\n .excerpt { border-left: 3px solid var(--line); margin: 4px 0 8px; padding: 4px 10px; background: var(--panel2); border-radius: 0 6px 6px 0; max-height: 220px; overflow: auto; white-space: pre-wrap; font-size: 12px; }\n .excerpt.stale { border-left-color: var(--warn); }\n+.excerpt.rendered { white-space: normal; max-height: 380px; font-size: 12.5px; }\n+.md { line-height: 1.5; }\n+.md p { margin: 4px 0; }\n+.md li > p { margin: 0; }\n+.md-h { font-weight: 650; margin: 8px 0 4px; }\n+.md-h:first-child { margin-top: 0; }\n+.md-h1 { font-size: 15px; } .md-h2 { font-size: 14px; } .md-h3 { font-size: 13px; }\n+.md-h4, .md-h5, .md-h6 { font-size: 12.5px; color: var(--muted); }\n+.md ul, .md ol { margin: 4px 0; padding-left: 20px; }\n+.md li.task { list-style: none; margin-left: -18px; }\n+.md li.task input { margin: 0 6px 0 0; vertical-align: -1px; }\n+.md blockquote { margin: 6px 0; padding: 0 10px; border-left: 3px solid var(--line); color: var(--muted); }\n+.md hr { border: 0; border-top: 1px solid var(--line); margin: 8px 0; }\n+.md-ic { font-family: var(--mono); font-size: 11.5px; background: var(--bg); padding: 0 4px; border-radius: 3px; border: 1px solid var(--line); }\n+.md-code, .md-raw { font: 12px/1.45 var(--mono); background: var(--bg); border: 1px solid var(--line); border-radius: 6px; padding: 6px 8px; overflow: auto; margin: 6px 0; white-space: pre; }\n+.md-raw { white-space: pre-wrap; }\n+.md-table { border-collapse: collapse; margin: 6px 0; }\n+.md-table th, .md-table td { border: 1px solid var(--line); padding: 2px 8px; text-align: left; }\n+.md-table th { background: var(--panel); }\n+.md-dead { text-decoration: underline dotted; cursor: help; }\n+.md-bar { text-align: right; margin-top: 4px; }\n+.md-toggle { font-size: 11px; }\n+#detail.wrap .md-code { white-space: pre-wrap; overflow-wrap: anywhere; }\n .excerpt.broken { border-left-color: var(--risk); }\n details > summary { cursor: pointer; padding: 2px 0; }\n .commit { display: grid; grid-template-columns: 62px 1fr; gap: 2px 8px; padding: 4px 0; border-bottom: 1px dashed var(--line); }",
+          "diffOmitted": 0
+        },
         {
           "sha": "2b529a2e3fa4bf9f2b1a50c610009125bb9c0015",
           "short": "2b529a2",
@@ -2363,9 +2900,9 @@
       ],
       "source": {
         "start": 1,
-        "end": 224,
-        "shown": 224,
-        "total": 224,
+        "end": 247,
+        "shown": 247,
+        "total": 247,
         "truncated": false,
         "lines": [
           ":root {",
@@ -2516,6 +3053,29 @@
           ".link.r { border-color: var(--risk); color: var(--risk); }",
           ".excerpt { border-left: 3px solid var(--line); margin: 4px 0 8px; padding: 4px 10px; background: var(--panel2); border-radius: 0 6px 6px 0; max-height: 220px; overflow: auto; white-space: pre-wrap; font-size: 12px; }",
           ".excerpt.stale { border-left-color: var(--warn); }",
+          ".excerpt.rendered { white-space: normal; max-height: 380px; font-size: 12.5px; }",
+          ".md { line-height: 1.5; }",
+          ".md p { margin: 4px 0; }",
+          ".md li > p { margin: 0; }",
+          ".md-h { font-weight: 650; margin: 8px 0 4px; }",
+          ".md-h:first-child { margin-top: 0; }",
+          ".md-h1 { font-size: 15px; } .md-h2 { font-size: 14px; } .md-h3 { font-size: 13px; }",
+          ".md-h4, .md-h5, .md-h6 { font-size: 12.5px; color: var(--muted); }",
+          ".md ul, .md ol { margin: 4px 0; padding-left: 20px; }",
+          ".md li.task { list-style: none; margin-left: -18px; }",
+          ".md li.task input { margin: 0 6px 0 0; vertical-align: -1px; }",
+          ".md blockquote { margin: 6px 0; padding: 0 10px; border-left: 3px solid var(--line); color: var(--muted); }",
+          ".md hr { border: 0; border-top: 1px solid var(--line); margin: 8px 0; }",
+          ".md-ic { font-family: var(--mono); font-size: 11.5px; background: var(--bg); padding: 0 4px; border-radius: 3px; border: 1px solid var(--line); }",
+          ".md-code, .md-raw { font: 12px/1.45 var(--mono); background: var(--bg); border: 1px solid var(--line); border-radius: 6px; padding: 6px 8px; overflow: auto; margin: 6px 0; white-space: pre; }",
+          ".md-raw { white-space: pre-wrap; }",
+          ".md-table { border-collapse: collapse; margin: 6px 0; }",
+          ".md-table th, .md-table td { border: 1px solid var(--line); padding: 2px 8px; text-align: left; }",
+          ".md-table th { background: var(--panel); }",
+          ".md-dead { text-decoration: underline dotted; cursor: help; }",
+          ".md-bar { text-align: right; margin-top: 4px; }",
+          ".md-toggle { font-size: 11px; }",
+          "#detail.wrap .md-code { white-space: pre-wrap; overflow-wrap: anywhere; }",
           ".excerpt.broken { border-left-color: var(--risk); }",
           "details > summary { cursor: pointer; padding: 2px 0; }",
           ".commit { display: grid; grid-template-columns: 62px 1fr; gap: 2px 8px; padding: 4px 0; border-bottom: 1px dashed var(--line); }",
@@ -2630,28 +3190,49 @@
             "author": "Michał Patkaniowski",
             "inFeature": true,
             "pushed": null
+          },
+          {
+            "sha": "47e27b061eb66a7c42c81d61eb2542b0f2c6da94",
+            "short": "47e27b0",
+            "subject": "feat(viewer): render spec excerpts as formatted markdown (safe tree-to-DOM, restricted links) and source references as highlighted code",
+            "date": "2026-12-10T16:18:13+01:00",
+            "author": "Michał Patkaniowski",
+            "inFeature": true,
+            "pushed": null
           }
         ]
       },
-      "historyTotal": 4,
+      "historyTotal": 5,
       "featureCommits": [
+        "47e27b061eb66a7c42c81d61eb2542b0f2c6da94",
         "2b529a2e3fa4bf9f2b1a50c610009125bb9c0015",
         "2580888c4c2a3748ba84e1827da398db04fe94a1",
         "a45cfae5de64c1fe41108e91d30aaacc06cc525b"
       ],
       "actual": "modified",
-      "add": 61,
+      "add": 84,
       "del": 9
     },
     "build": {
       "exists": true,
       "region": {
         "start": 16,
-        "end": 29
+        "end": 31
       },
       "symbolFound": true,
-      "lines": 36,
+      "lines": 38,
       "history": [
+        {
+          "sha": "47e27b061eb66a7c42c81d61eb2542b0f2c6da94",
+          "short": "47e27b0",
+          "date": "2026-12-10T16:18:13+01:00",
+          "author": "Michał Patkaniowski",
+          "subject": "feat(viewer): render spec excerpts as formatted markdown (safe tree-to-DOM, restricted links) and source references as highlighted code",
+          "inFeature": true,
+          "pushed": null,
+          "diff": "@@ -16,14 +16,16 @@\n export function renderHtml(model, { title } = {}) {\n   const dir = path.join(ROOT, \"viewer\");\n   const html = fs.readFileSync(path.join(dir, \"viewer.html\"), \"utf8\");\n   const css = fs.readFileSync(path.join(dir, \"viewer.css\"), \"utf8\");\n   const js = fs.readFileSync(path.join(dir, \"viewer.js\"), \"utf8\");\n   const hl = fs.readFileSync(path.join(dir, \"highlight.cjs\"), \"utf8\");\n+  const md = fs.readFileSync(path.join(dir, \"markdown.cjs\"), \"utf8\");\n   // function replacers: the inlined text may contain \"$&\" sequences that String.replace would interpret\n   return html\n     .replace(\"/*__CSS__*/\", () => css)\n     .replace(\"/*__HL__*/\", () => hl)\n+    .replace(\"/*__MD__*/\", () => md)\n     .replace(\"/*__JS__*/\", () => js)\n     .replace(\"/*__MODEL__*/null\", () => scriptSafeJson(model))\n     .replace(\"<!--__TITLE__-->\", () => escapeHtml(title ?? model.feature.title ?? \"codematrix\"));\n }",
+          "diffOmitted": 0
+        },
         {
           "sha": "2b529a2e3fa4bf9f2b1a50c610009125bb9c0015",
           "short": "2b529a2",
@@ -2677,9 +3258,9 @@
       ],
       "source": {
         "start": 16,
-        "end": 29,
-        "shown": 29,
-        "total": 14,
+        "end": 31,
+        "shown": 31,
+        "total": 16,
         "truncated": false,
         "lines": [
           "export function renderHtml(model, { title } = {}) {",
@@ -2688,10 +3269,12 @@
           "  const css = fs.readFileSync(path.join(dir, \"viewer.css\"), \"utf8\");",
           "  const js = fs.readFileSync(path.join(dir, \"viewer.js\"), \"utf8\");",
           "  const hl = fs.readFileSync(path.join(dir, \"highlight.cjs\"), \"utf8\");",
+          "  const md = fs.readFileSync(path.join(dir, \"markdown.cjs\"), \"utf8\");",
           "  // function replacers: the inlined text may contain \"$&\" sequences that String.replace would interpret",
           "  return html",
           "    .replace(\"/*__CSS__*/\", () => css)",
           "    .replace(\"/*__HL__*/\", () => hl)",
+          "    .replace(\"/*__MD__*/\", () => md)",
           "    .replace(\"/*__JS__*/\", () => js)",
           "    .replace(\"/*__MODEL__*/null\", () => scriptSafeJson(model))",
           "    .replace(\"<!--__TITLE__-->\", () => escapeHtml(title ?? model.feature.title ?? \"codematrix\"));",
@@ -2704,10 +3287,12 @@
           0,
           0,
           1,
+          2,
           0,
           0,
           0,
           1,
+          2,
           0,
           0,
           0,
@@ -2731,11 +3316,21 @@
             "author": "Michał Patkaniowski",
             "inFeature": true,
             "pushed": null
+          },
+          {
+            "sha": "47e27b061eb66a7c42c81d61eb2542b0f2c6da94",
+            "short": "47e27b0",
+            "subject": "feat(viewer): render spec excerpts as formatted markdown (safe tree-to-DOM, restricted links) and source references as highlighted code",
+            "date": "2026-12-10T16:18:13+01:00",
+            "author": "Michał Patkaniowski",
+            "inFeature": true,
+            "pushed": null
           }
         ]
       },
-      "historyTotal": 2,
+      "historyTotal": 3,
       "featureCommits": [
+        "47e27b061eb66a7c42c81d61eb2542b0f2c6da94",
         "2b529a2e3fa4bf9f2b1a50c610009125bb9c0015"
       ],
       "actual": "modified"
@@ -2744,8 +3339,19 @@
       "exists": true,
       "region": null,
       "symbolFound": null,
-      "lines": 61,
+      "lines": 64,
       "history": [
+        {
+          "sha": "47e27b061eb66a7c42c81d61eb2542b0f2c6da94",
+          "short": "47e27b0",
+          "date": "2026-12-10T16:18:13+01:00",
+          "author": "Michał Patkaniowski",
+          "subject": "feat(viewer): render spec excerpts as formatted markdown (safe tree-to-DOM, restricted links) and source references as highlighted code",
+          "inFeature": true,
+          "pushed": null,
+          "diff": "@@ -54,6 +54,9 @@ const MODEL = /*__MODEL__*/null;\n /*__HL__*/\n </script>\n <script>\n+/*__MD__*/\n+</script>\n+<script>\n /*__JS__*/\n </script>\n </body>",
+          "diffOmitted": 0
+        },
         {
           "sha": "2b529a2e3fa4bf9f2b1a50c610009125bb9c0015",
           "short": "2b529a2",
@@ -2782,9 +3388,9 @@
       ],
       "source": {
         "start": 1,
-        "end": 61,
-        "shown": 61,
-        "total": 61,
+        "end": 64,
+        "shown": 64,
+        "total": 64,
         "truncated": false,
         "lines": [
           "<!doctype html>",
@@ -2843,6 +3449,9 @@
           "/*__HL__*/",
           "</script>",
           "<script>",
+          "/*__MD__*/",
+          "</script>",
+          "<script>",
           "/*__JS__*/",
           "</script>",
           "</body>",
@@ -2877,16 +3486,26 @@
             "author": "Michał Patkaniowski",
             "inFeature": true,
             "pushed": null
+          },
+          {
+            "sha": "47e27b061eb66a7c42c81d61eb2542b0f2c6da94",
+            "short": "47e27b0",
+            "subject": "feat(viewer): render spec excerpts as formatted markdown (safe tree-to-DOM, restricted links) and source references as highlighted code",
+            "date": "2026-12-10T16:18:13+01:00",
+            "author": "Michał Patkaniowski",
+            "inFeature": true,
+            "pushed": null
           }
         ]
       },
-      "historyTotal": 3,
+      "historyTotal": 4,
       "featureCommits": [
+        "47e27b061eb66a7c42c81d61eb2542b0f2c6da94",
         "2b529a2e3fa4bf9f2b1a50c610009125bb9c0015",
         "2580888c4c2a3748ba84e1827da398db04fe94a1"
       ],
       "actual": "modified",
-      "add": 4,
+      "add": 7,
       "del": 0
     },
     "tests": {
@@ -2895,6 +3514,17 @@
       "symbolFound": null,
       "lines": 352,
       "history": [
+        {
+          "sha": "47e27b061eb66a7c42c81d61eb2542b0f2c6da94",
+          "short": "47e27b0",
+          "date": "2026-12-10T16:18:13+01:00",
+          "author": "Michał Patkaniowski",
+          "subject": "feat(viewer): render spec excerpts as formatted markdown (safe tree-to-DOM, restricted links) and source references as highlighted code",
+          "inFeature": true,
+          "pushed": null,
+          "diff": "@@ -171,7 +171,7 @@ test(\"renderHtml: inlines the model and survives '$&' in the data\", () => {\n   const model = buildModel({ feature: { id: \"f\", title: \"T $& </script> x\" }, vocabulary: vocab, derived: null });\n   const html = renderHtml(model);\n   assert.ok(html.includes(\"const MODEL = {\"));\n-  assert.equal((html.match(/<\\/script>/g) || []).length, 3); // exactly the template's script blocks: model, highlighter, viewer\n+  assert.equal((html.match(/<\\/script>/g) || []).length, 4); // exactly the template's script blocks: model, highlighter, markdown, viewer\n   assert.ok(!html.includes(\"<\" + \"!--\"), \"no HTML comment opener may reach an inlined script\");\n   assert.ok(!html.includes(\"/*__MODEL__*/\"));\n });",
+          "diffOmitted": 0
+        },
         {
           "sha": "2b529a2e3fa4bf9f2b1a50c610009125bb9c0015",
           "short": "2b529a2",
@@ -3131,7 +3761,7 @@
           "  const model = buildModel({ feature: { id: \"f\", title: \"T $& </script> x\" }, vocabulary: vocab, derived: null });",
           "  const html = renderHtml(model);",
           "  assert.ok(html.includes(\"const MODEL = {\"));",
-          "  assert.equal((html.match(/<\\/script>/g) || []).length, 3); // exactly the template's script blocks: model, highlighter, viewer",
+          "  assert.equal((html.match(/<\\/script>/g) || []).length, 4); // exactly the template's script blocks: model, highlighter, markdown, viewer",
           "  assert.ok(!html.includes(\"<\" + \"!--\"), \"no HTML comment opener may reach an inlined script\");",
           "  assert.ok(!html.includes(\"/*__MODEL__*/\"));",
           "});",
@@ -3323,6 +3953,15 @@
             "pushed": null
           },
           {
+            "sha": "47e27b061eb66a7c42c81d61eb2542b0f2c6da94",
+            "short": "47e27b0",
+            "subject": "feat(viewer): render spec excerpts as formatted markdown (safe tree-to-DOM, restricted links) and source references as highlighted code",
+            "date": "2026-12-10T16:18:13+01:00",
+            "author": "Michał Patkaniowski",
+            "inFeature": true,
+            "pushed": null
+          },
+          {
             "sha": "2b529a2e3fa4bf9f2b1a50c610009125bb9c0015",
             "short": "2b529a2",
             "subject": "feat(viewer): dependency-free syntax highlighting for source and diffs (js/ts, php, python, c-like, json, css, html/twig, yaml/sh)",
@@ -3360,16 +3999,17 @@
           }
         ]
       },
-      "historyTotal": 5,
+      "historyTotal": 6,
       "featureCommits": [
+        "47e27b061eb66a7c42c81d61eb2542b0f2c6da94",
         "2b529a2e3fa4bf9f2b1a50c610009125bb9c0015",
         "4db0a52f321a9ae1ad6e5003621fbb703529095b",
         "a45cfae5de64c1fe41108e91d30aaacc06cc525b",
         "75504c958ffaeeed166732f7062e930f4e5bdfd9"
       ],
       "actual": "modified",
-      "add": 113,
-      "del": 1
+      "add": 114,
+      "del": 2
     },
     "highlight-tests": {
       "exists": true,
@@ -3377,6 +4017,17 @@
       "symbolFound": null,
       "lines": 147,
       "history": [
+        {
+          "sha": "47e27b061eb66a7c42c81d61eb2542b0f2c6da94",
+          "short": "47e27b0",
+          "date": "2026-12-10T16:18:13+01:00",
+          "author": "Michał Patkaniowski",
+          "subject": "feat(viewer): render spec excerpts as formatted markdown (safe tree-to-DOM, restricted links) and source references as highlighted code",
+          "inFeature": true,
+          "pushed": null,
+          "diff": "@@ -142,5 +142,5 @@ test(\"highlighting never changes the text: every tracked source file round-trips\n \n test(\"viewer.html has the placeholders the build fills\", () => {\n   const html = fs.readFileSync(path.join(root, \"viewer\", \"viewer.html\"), \"utf8\");\n-  for (const p of [\"/*__CSS__*/\", \"/*__HL__*/\", \"/*__JS__*/\", \"/*__MODEL__*/null\"]) assert.ok(html.includes(p), p);\n+  for (const p of [\"/*__CSS__*/\", \"/*__HL__*/\", \"/*__MD__*/\", \"/*__JS__*/\", \"/*__MODEL__*/null\"]) assert.ok(html.includes(p), p);\n });",
+          "diffOmitted": 0
+        },
         {
           "sha": "2b529a2e3fa4bf9f2b1a50c610009125bb9c0015",
           "short": "2b529a2",
@@ -3540,7 +4191,7 @@
           "",
           "test(\"viewer.html has the placeholders the build fills\", () => {",
           "  const html = fs.readFileSync(path.join(root, \"viewer\", \"viewer.html\"), \"utf8\");",
-          "  for (const p of [\"/*__CSS__*/\", \"/*__HL__*/\", \"/*__JS__*/\", \"/*__MODEL__*/null\"]) assert.ok(html.includes(p), p);",
+          "  for (const p of [\"/*__CSS__*/\", \"/*__HL__*/\", \"/*__MD__*/\", \"/*__JS__*/\", \"/*__MODEL__*/null\"]) assert.ok(html.includes(p), p);",
           "});",
           ""
         ],
@@ -3554,23 +4205,473 @@
             "author": "Michał Patkaniowski",
             "inFeature": true,
             "pushed": null
+          },
+          {
+            "sha": "47e27b061eb66a7c42c81d61eb2542b0f2c6da94",
+            "short": "47e27b0",
+            "subject": "feat(viewer): render spec excerpts as formatted markdown (safe tree-to-DOM, restricted links) and source references as highlighted code",
+            "date": "2026-12-10T16:18:13+01:00",
+            "author": "Michał Patkaniowski",
+            "inFeature": true,
+            "pushed": null
+          }
+        ]
+      },
+      "historyTotal": 2,
+      "featureCommits": [
+        "47e27b061eb66a7c42c81d61eb2542b0f2c6da94",
+        "2b529a2e3fa4bf9f2b1a50c610009125bb9c0015"
+      ],
+      "actual": "new",
+      "add": 147,
+      "del": 1
+    },
+    "markdown-tests": {
+      "exists": true,
+      "region": null,
+      "symbolFound": null,
+      "lines": 102,
+      "history": [
+        {
+          "sha": "47e27b061eb66a7c42c81d61eb2542b0f2c6da94",
+          "short": "47e27b0",
+          "date": "2026-12-10T16:18:13+01:00",
+          "author": "Michał Patkaniowski",
+          "subject": "feat(viewer): render spec excerpts as formatted markdown (safe tree-to-DOM, restricted links) and source references as highlighted code",
+          "inFeature": true,
+          "pushed": null,
+          "diff": "@@ -0,0 +1,101 @@\n+import { test } from \"node:test\";\n+import assert from \"node:assert/strict\";\n+import fs from \"node:fs\";\n+import path from \"node:path\";\n+import { createRequire } from \"node:module\";\n+import { fileURLToPath } from \"node:url\";\n+\n+const require = createRequire(import.meta.url);\n+const MD = require(\"../viewer/markdown.cjs\");\n+const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), \"..\");\n+\n+/** Plain text of an inline tree. */\n+const text = (nodes) => nodes.map((n) => (n.t === \"text\" || n.t === \"code\" ? n.v : text(n.c || []))).join(\"\");\n+\n+test(\"headings, paragraphs (soft line breaks join), rules\", () => {\n+  const b = MD.parse(\"## Title ##\\n\\nfirst line\\nsecond line\\n\\n---\\n\\n#### Scenario: x\");\n+  assert.deepEqual(b.map((x) => x.t), [\"h\", \"p\", \"hr\", \"h\"]);\n+  assert.equal(b[0].level, 2);\n+  assert.equal(text(b[0].c), \"Title\");\n+  assert.equal(text(b[1].c), \"first line second line\");\n+  assert.equal(b[3].level, 4);\n+});\n+\n+test(\"inline: bold, italic, strike, code, snake_case is not emphasis\", () => {\n+  const n = MD.inline(\"**WHEN** a *b* ~~c~~ `d_e` and snake_case_name and __x__\");\n+  const kinds = n.filter((x) => x.t !== \"text\").map((x) => x.t);\n+  assert.deepEqual(kinds, [\"b\", \"i\", \"del\", \"code\", \"b\"]);\n+  assert.equal(text(n), \"WHEN a b c d_e and snake_case_name and x\");\n+});\n+\n+test(\"inline: backslash escapes and code spans protect markup characters\", () => {\n+  assert.equal(text(MD.inline(\"\\\\*not italic\\\\* and `**not bold**`\")), \"*not italic* and **not bold**\");\n+});\n+\n+test(\"lists: bullets, ordered, nesting, task items, lazy continuation\", () => {\n+  const b = MD.parse([\"- [x] done item\", \"- [ ] open item\", \"  continues here\", \"- parent\", \"  - child one\", \"  - child two\", \"\", \"1. first\", \"2. second\"].join(\"\\n\"));\n+  assert.equal(b.length, 2);\n+  const ul = b[0];\n+  assert.equal(ul.t, \"ul\");\n+  assert.deepEqual(ul.items.map((i) => i.checked), [true, false, null]);\n+  assert.equal(text(ul.items[1].c[0].c), \"open item continues here\");\n+  const nested = ul.items[2].c.find((x) => x.t === \"ul\");\n+  assert.equal(nested.items.length, 2);\n+  assert.equal(b[1].t, \"ol\");\n+  assert.equal(b[1].items.length, 2);\n+});\n+\n+test(\"fenced code keeps its text and language; quotes and tables parse\", () => {\n+  const b = MD.parse([\"```js\", \"const a = '**x**';\", \"```\", \"\", \"> quoted *text*\", \"\", \"| a | b |\", \"|---|:-:|\", \"| 1 | `2` |\"].join(\"\\n\"));\n+  assert.deepEqual(b.map((x) => x.t), [\"code\", \"quote\", \"table\"]);\n+  assert.equal(b[0].lang, \"js\");\n+  assert.equal(b[0].text, \"const a = '**x**';\");\n+  assert.equal(text(b[1].c[0].c), \"quoted text\");\n+  assert.equal(b[2].head.length, 2);\n+  assert.equal(text(b[2].rows[0][1]), \"2\");\n+});\n+\n+test(\"HTML comments are dropped, raw HTML stays text\", () => {\n+  const b = MD.parse(\"<!-- hidden\\nacross lines -->\\n\\nvisible <script>alert(1)</script> text\");\n+  assert.equal(b.length, 1);\n+  assert.match(text(b[0].c), /<script>alert\\(1\\)<\\/script>/);\n+});\n+\n+test(\"links: markdown, autolink and bare URL become links; safeHref only allows http(s) and mailto\", () => {\n+  const n = MD.inline(\"[docs](https://example.com/a) <https://b.example> https://c.example/x. end\");\n+  assert.deepEqual(n.filter((x) => x.t === \"a\").map((x) => x.href), [\"https://example.com/a\", \"https://b.example\", \"https://c.example/x\"]);\n+  assert.equal(MD.safeHref(\"https://x.y\"), \"https://x.y\");\n+  assert.equal(MD.safeHref(\"mailto:a@b.c\"), \"mailto:a@b.c\");\n+  assert.equal(MD.safeHref(\"javascript:alert(1)\"), null);\n+  assert.equal(MD.safeHref(\"  JaVaScRiPt:alert(1)\"), null);\n+  assert.equal(MD.safeHref(\"data:text/html,x\"), null);\n+  assert.equal(MD.safeHref(\"../relative.md\"), null);\n+});\n+\n+test(\"images and unsupported syntax degrade to text, never to markup\", () => {\n+  const n = MD.inline(\"![alt](http://x/y.png) and <img src=x onerror=alert(1)>\");\n+  assert.ok(n.every((x) => [\"text\", \"a\"].includes(x.t)));\n+  assert.match(text(n), /<img src=x onerror=alert\\(1\\)>/);\n+});\n+\n+test(\"every markdown file in the repository parses and keeps its words\", () => {\n+  const files = [];\n+  const walk = (d) => {\n+    for (const e of fs.readdirSync(d, { withFileTypes: true })) {\n+      if ([\".git\", \"node_modules\", \"dist\", \"examples-private\"].includes(e.name)) continue;\n+      const p = path.join(d, e.name);\n+      if (e.isDirectory()) walk(p); else if (p.endsWith(\".md\")) files.push(p);\n+    }\n+  };\n+  walk(root);\n+  assert.ok(files.length >= 6);\n+  for (const f of files) {\n+    const src = fs.readFileSync(f, \"utf8\");\n+    const blocks = MD.parse(src);\n+    assert.ok(blocks.length > 0, f);\n+    // spot check: every word of at least 5 letters in the first heading survives somewhere in the tree\n+    const flat = JSON.stringify(blocks);\n+    const first = (src.match(/^#{1,6}\\s+(.+)$/m) || [])[1];\n+    if (first) for (const w of first.replace(/[`*_[\\]()]/g, \"\").split(/\\s+/).filter((x) => /^[A-Za-z]{5,}$/.test(x))) assert.ok(flat.includes(w), `${path.relative(root, f)}: ${w}`);\n+  }\n+});",
+          "diffOmitted": 0
+        }
+      ],
+      "source": {
+        "start": 1,
+        "end": 102,
+        "shown": 102,
+        "total": 102,
+        "truncated": false,
+        "lines": [
+          "import { test } from \"node:test\";",
+          "import assert from \"node:assert/strict\";",
+          "import fs from \"node:fs\";",
+          "import path from \"node:path\";",
+          "import { createRequire } from \"node:module\";",
+          "import { fileURLToPath } from \"node:url\";",
+          "",
+          "const require = createRequire(import.meta.url);",
+          "const MD = require(\"../viewer/markdown.cjs\");",
+          "const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), \"..\");",
+          "",
+          "/** Plain text of an inline tree. */",
+          "const text = (nodes) => nodes.map((n) => (n.t === \"text\" || n.t === \"code\" ? n.v : text(n.c || []))).join(\"\");",
+          "",
+          "test(\"headings, paragraphs (soft line breaks join), rules\", () => {",
+          "  const b = MD.parse(\"## Title ##\\n\\nfirst line\\nsecond line\\n\\n---\\n\\n#### Scenario: x\");",
+          "  assert.deepEqual(b.map((x) => x.t), [\"h\", \"p\", \"hr\", \"h\"]);",
+          "  assert.equal(b[0].level, 2);",
+          "  assert.equal(text(b[0].c), \"Title\");",
+          "  assert.equal(text(b[1].c), \"first line second line\");",
+          "  assert.equal(b[3].level, 4);",
+          "});",
+          "",
+          "test(\"inline: bold, italic, strike, code, snake_case is not emphasis\", () => {",
+          "  const n = MD.inline(\"**WHEN** a *b* ~~c~~ `d_e` and snake_case_name and __x__\");",
+          "  const kinds = n.filter((x) => x.t !== \"text\").map((x) => x.t);",
+          "  assert.deepEqual(kinds, [\"b\", \"i\", \"del\", \"code\", \"b\"]);",
+          "  assert.equal(text(n), \"WHEN a b c d_e and snake_case_name and x\");",
+          "});",
+          "",
+          "test(\"inline: backslash escapes and code spans protect markup characters\", () => {",
+          "  assert.equal(text(MD.inline(\"\\\\*not italic\\\\* and `**not bold**`\")), \"*not italic* and **not bold**\");",
+          "});",
+          "",
+          "test(\"lists: bullets, ordered, nesting, task items, lazy continuation\", () => {",
+          "  const b = MD.parse([\"- [x] done item\", \"- [ ] open item\", \"  continues here\", \"- parent\", \"  - child one\", \"  - child two\", \"\", \"1. first\", \"2. second\"].join(\"\\n\"));",
+          "  assert.equal(b.length, 2);",
+          "  const ul = b[0];",
+          "  assert.equal(ul.t, \"ul\");",
+          "  assert.deepEqual(ul.items.map((i) => i.checked), [true, false, null]);",
+          "  assert.equal(text(ul.items[1].c[0].c), \"open item continues here\");",
+          "  const nested = ul.items[2].c.find((x) => x.t === \"ul\");",
+          "  assert.equal(nested.items.length, 2);",
+          "  assert.equal(b[1].t, \"ol\");",
+          "  assert.equal(b[1].items.length, 2);",
+          "});",
+          "",
+          "test(\"fenced code keeps its text and language; quotes and tables parse\", () => {",
+          "  const b = MD.parse([\"```js\", \"const a = '**x**';\", \"```\", \"\", \"> quoted *text*\", \"\", \"| a | b |\", \"|---|:-:|\", \"| 1 | `2` |\"].join(\"\\n\"));",
+          "  assert.deepEqual(b.map((x) => x.t), [\"code\", \"quote\", \"table\"]);",
+          "  assert.equal(b[0].lang, \"js\");",
+          "  assert.equal(b[0].text, \"const a = '**x**';\");",
+          "  assert.equal(text(b[1].c[0].c), \"quoted text\");",
+          "  assert.equal(b[2].head.length, 2);",
+          "  assert.equal(text(b[2].rows[0][1]), \"2\");",
+          "});",
+          "",
+          "test(\"HTML comments are dropped, raw HTML stays text\", () => {",
+          "  const b = MD.parse(\"<!-- hidden\\nacross lines -->\\n\\nvisible <script>alert(1)</script> text\");",
+          "  assert.equal(b.length, 1);",
+          "  assert.match(text(b[0].c), /<script>alert\\(1\\)<\\/script>/);",
+          "});",
+          "",
+          "test(\"links: markdown, autolink and bare URL become links; safeHref only allows http(s) and mailto\", () => {",
+          "  const n = MD.inline(\"[docs](https://example.com/a) <https://b.example> https://c.example/x. end\");",
+          "  assert.deepEqual(n.filter((x) => x.t === \"a\").map((x) => x.href), [\"https://example.com/a\", \"https://b.example\", \"https://c.example/x\"]);",
+          "  assert.equal(MD.safeHref(\"https://x.y\"), \"https://x.y\");",
+          "  assert.equal(MD.safeHref(\"mailto:a@b.c\"), \"mailto:a@b.c\");",
+          "  assert.equal(MD.safeHref(\"javascript:alert(1)\"), null);",
+          "  assert.equal(MD.safeHref(\"  JaVaScRiPt:alert(1)\"), null);",
+          "  assert.equal(MD.safeHref(\"data:text/html,x\"), null);",
+          "  assert.equal(MD.safeHref(\"../relative.md\"), null);",
+          "});",
+          "",
+          "test(\"images and unsupported syntax degrade to text, never to markup\", () => {",
+          "  const n = MD.inline(\"![alt](http://x/y.png) and <img src=x onerror=alert(1)>\");",
+          "  assert.ok(n.every((x) => [\"text\", \"a\"].includes(x.t)));",
+          "  assert.match(text(n), /<img src=x onerror=alert\\(1\\)>/);",
+          "});",
+          "",
+          "test(\"every markdown file in the repository parses and keeps its words\", () => {",
+          "  const files = [];",
+          "  const walk = (d) => {",
+          "    for (const e of fs.readdirSync(d, { withFileTypes: true })) {",
+          "      if ([\".git\", \"node_modules\", \"dist\", \"examples-private\"].includes(e.name)) continue;",
+          "      const p = path.join(d, e.name);",
+          "      if (e.isDirectory()) walk(p); else if (p.endsWith(\".md\")) files.push(p);",
+          "    }",
+          "  };",
+          "  walk(root);",
+          "  assert.ok(files.length >= 6);",
+          "  for (const f of files) {",
+          "    const src = fs.readFileSync(f, \"utf8\");",
+          "    const blocks = MD.parse(src);",
+          "    assert.ok(blocks.length > 0, f);",
+          "    // spot check: every word of at least 5 letters in the first heading survives somewhere in the tree",
+          "    const flat = JSON.stringify(blocks);",
+          "    const first = (src.match(/^#{1,6}\\s+(.+)$/m) || [])[1];",
+          "    if (first) for (const w of first.replace(/[`*_[\\]()]/g, \"\").split(/\\s+/).filter((x) => /^[A-Za-z]{5,}$/.test(x))) assert.ok(flat.includes(w), `${path.relative(root, f)}: ${w}`);",
+          "  }",
+          "});",
+          ""
+        ],
+        "blame": [],
+        "shas": [
+          {
+            "sha": "47e27b061eb66a7c42c81d61eb2542b0f2c6da94",
+            "short": "47e27b0",
+            "subject": "feat(viewer): render spec excerpts as formatted markdown (safe tree-to-DOM, restricted links) and source references as highlighted code",
+            "date": "2026-12-10T16:18:13+01:00",
+            "author": "Michał Patkaniowski",
+            "inFeature": true,
+            "pushed": null
           }
         ]
       },
       "historyTotal": 1,
       "featureCommits": [
-        "2b529a2e3fa4bf9f2b1a50c610009125bb9c0015"
+        "47e27b061eb66a7c42c81d61eb2542b0f2c6da94"
       ],
       "actual": "new",
-      "add": 146,
+      "add": 101,
+      "del": 0
+    },
+    "cli": {
+      "exists": true,
+      "region": null,
+      "symbolFound": null,
+      "lines": 127,
+      "history": [
+        {
+          "sha": "ff64b6c8997d4c82ceda4e504f7219d1bdf33868",
+          "short": "ff64b6c",
+          "date": "2026-12-10T16:19:27+01:00",
+          "author": "Michał Patkaniowski",
+          "subject": "docs+cli: install options (npm link, global install from GitHub, npm run), 'list' explains an empty result, markdown rendering documented",
+          "inFeature": true,
+          "pushed": null,
+          "diff": "@@ -97,7 +97,9 @@ function main() {\n   const env = resolveEnv(flags);\n \n   if (cmd === \"list\") {\n-    for (const f of listFeatures(env)) console.log(f);\n+    const found = listFeatures(env);\n+    for (const f of found) console.log(f);\n+    if (!found.length) console.error(`No features in ${env.featuresDir} (run codematrix from the folder that contains .codematrix/, or pass --dir)`);\n     return;\n   }\n   const ids = pickFeatures(env, id);",
+          "diffOmitted": 0
+        },
+        {
+          "sha": "ed01da01875a92fdfe3bc922e076eeb2b73359fa",
+          "short": "ed01da0",
+          "date": "2026-12-10T15:25:07+01:00",
+          "author": "Michał Patkaniowski",
+          "subject": "feat: model, validation and CLI (validate, refresh, pin, build, all)",
+          "inFeature": false,
+          "pushed": null,
+          "diff": "@@ -0,0 +1,124 @@\n+#!/usr/bin/env node\n+import fs from \"node:fs\";\n+import path from \"node:path\";\n+import { resolveEnv, listFeatures, featurePaths } from \"../lib/env.mjs\";\n+import { readJson, writeJson } from \"../lib/util.mjs\";\n+import { validateFeature } from \"../lib/validate.mjs\";\n+import { refreshFeature, pinRefs } from \"../lib/refresh.mjs\";\n+import { loadVocabulary, renderHtml, buildModel } from \"../lib/build.mjs\";\n+\n+const HELP = `codematrix - interactive feature map for spec-driven development\n+\n+Usage: codematrix <command> [feature-id] [options]\n+\n+Commands\n+  validate [id]   check feature.json (structure, ids, edge endpoints, vocabulary)\n+  refresh  [id]   read git + spec files, write derived.json (commits, planned-vs-actual, resolved refs)\n+  pin      [id]   record the current hash of every spec reference (later edits show as \"stale\")\n+  build    [id]   write a self-contained HTML viewer  (default: <dir>/dist/<id>.html)\n+  all      [id]   validate + refresh + build\n+  list            list features in the data folder\n+\n+Options\n+  --dir <path>    data folder (env CODEMATRIX_DIR, default .codematrix)\n+  --repo <path>   git repository the feature describes (env CODEMATRIX_REPO)\n+  --out <file>    output file for build\n+  --strict        treat validation warnings as errors\n+`;\n+\n+function parseArgs(argv) {\n+  const flags = {};\n+  const pos = [];\n+  for (let i = 0; i < argv.length; i++) {\n+    const a = argv[i];\n+    if (a.startsWith(\"--\")) {\n+      const key = a.slice(2);\n+      if (key === \"strict\" || key === \"help\") flags[key] = true;\n+      else flags[key] = argv[++i];\n+    } else pos.push(a);\n+  }\n+  return { flags, pos };\n+}\n+\n+function pickFeatures(env, id) {\n+  const all = listFeatures(env);\n+  if (id) {\n+    if (!all.includes(id)) throw new Error(`No feature \"${id}\" in ${env.featuresDir} (found: ${all.join(\", \") || \"none\"})`);\n+    return [id];\n+  }\n+  if (!all.length) throw new Error(`No features in ${env.featuresDir}`);\n+  return all;\n+}\n+\n+function doValidate(env, id, strict) {\n+  const p = featurePaths(env, id);\n+  const feature = readJson(p.feature);\n+  const { errors, warnings } = validateFeature(feature, loadVocabulary(env), { strict });\n+  for (const w of warnings) console.warn(`  warn  ${w}`);\n+  for (const e of errors) console.error(`  ERROR ${e}`);\n+  console.log(`${id}: ${errors.length} error(s), ${warnings.length} warning(s)`);\n+  return errors.length === 0;\n+}\n+\n+function doRefresh(env, id) {\n+  const p = featurePaths(env, id);\n+  const feature = readJson(p.feature);\n+  console.log(`${id}: refreshing from ${env.repo}`);\n+  const derived = refreshFeature({ feature, env, featureDir: p.dir, log: console.log });\n+  writeJson(p.derived, derived);\n+  for (const w of derived.warnings) console.warn(`  warn  ${w}`);\n+  console.log(`  wrote ${path.relative(process.cwd(), p.derived)}`);\n+}\n+\n+function doPin(env, id) {\n+  const p = featurePaths(env, id);\n+  const feature = readJson(p.feature);\n+  const n = pinRefs(feature, env, p.dir);\n+  writeJson(p.feature, feature);\n+  console.log(`${id}: pinned ${n} spec reference(s)`);\n+}\n+\n+function doBuild(env, id, out) {\n+  const p = featurePaths(env, id);\n+  const feature = readJson(p.feature);\n+  const derived = fs.existsSync(p.derived) ? readJson(p.derived) : null;\n+  if (!derived) console.warn(`  note: no derived.json for ${id} - run \"codematrix refresh ${id}\" for git data`);\n+  const model = buildModel({ feature, vocabulary: loadVocabulary(env), derived });\n+  const file = out ? path.resolve(out) : path.join(env.dir, \"dist\", `${id}.html`);\n+  fs.mkdirSync(path.dirname(file), { recursive: true });\n+  fs.writeFileSync(file, renderHtml(model), \"utf8\");\n+  console.log(`${id}: wrote ${file} (${(fs.statSync(file).size / 1024).toFixed(0)} KB)`);\n+}\n+\n+function main() {\n+  const { flags, pos } = parseArgs(process.argv.slice(2));\n+  const [cmd, id] = pos;\n+  if (!cmd || flags.help || cmd === \"help\") return void console.log(HELP);\n+  const env = resolveEnv(flags);\n+\n+  if (cmd === \"list\") {\n+    for (const f of listFeatures(env)) console.log(f);\n+    return;\n+  }\n+  const ids = pickFeatures(env, id);\n+  let ok = true;\n+  for (const fid of ids) {\n+    if (cmd === \"validate\") ok = doValidate(env, fid, flags.strict) && ok;\n+    else if (cmd === \"refresh\") doRefresh(env, fid);\n+    else if (cmd === \"pin\") doPin(env, fid);\n+    else if (cmd === \"build\") doBuild(env, fid, flags.out);\n+    else if (cmd === \"all\") {\n+      if (!doValidate(env, fid, flags.strict)) { ok = false; continue; }\n+      doRefresh(env, fid);\n+      doBuild(env, fid, flags.out);\n+    } else throw new Error(`Unknown command \"${cmd}\"\\n\\n${HELP}`);\n+  }\n+  if (!ok) process.exitCode = 1;\n+}\n+\n+try {\n+  main();\n+} catch (e) {\n+  console.error(e.message);\n+  process.exitCode = 1;\n+}",
+          "diffOmitted": 0
+        }
+      ],
+      "source": {
+        "start": 1,
+        "end": 127,
+        "shown": 127,
+        "total": 127,
+        "truncated": false,
+        "lines": [
+          "#!/usr/bin/env node",
+          "import fs from \"node:fs\";",
+          "import path from \"node:path\";",
+          "import { resolveEnv, listFeatures, featurePaths } from \"../lib/env.mjs\";",
+          "import { readJson, writeJson } from \"../lib/util.mjs\";",
+          "import { validateFeature } from \"../lib/validate.mjs\";",
+          "import { refreshFeature, pinRefs } from \"../lib/refresh.mjs\";",
+          "import { loadVocabulary, renderHtml, buildModel } from \"../lib/build.mjs\";",
+          "",
+          "const HELP = `codematrix - interactive feature map for spec-driven development",
+          "",
+          "Usage: codematrix <command> [feature-id] [options]",
+          "",
+          "Commands",
+          "  validate [id]   check feature.json (structure, ids, edge endpoints, vocabulary)",
+          "  refresh  [id]   read git + spec files, write derived.json (commits, planned-vs-actual, resolved refs)",
+          "  pin      [id]   record the current hash of every spec reference (later edits show as \"stale\")",
+          "  build    [id]   write a self-contained HTML viewer  (default: <dir>/dist/<id>.html)",
+          "  all      [id]   validate + refresh + build",
+          "  list            list features in the data folder",
+          "",
+          "Options",
+          "  --dir <path>    data folder (env CODEMATRIX_DIR, default .codematrix)",
+          "  --repo <path>   git repository the feature describes (env CODEMATRIX_REPO)",
+          "  --out <file>    output file for build",
+          "  --strict        treat validation warnings as errors",
+          "`;",
+          "",
+          "function parseArgs(argv) {",
+          "  const flags = {};",
+          "  const pos = [];",
+          "  for (let i = 0; i < argv.length; i++) {",
+          "    const a = argv[i];",
+          "    if (a.startsWith(\"--\")) {",
+          "      const key = a.slice(2);",
+          "      if (key === \"strict\" || key === \"help\") flags[key] = true;",
+          "      else flags[key] = argv[++i];",
+          "    } else pos.push(a);",
+          "  }",
+          "  return { flags, pos };",
+          "}",
+          "",
+          "function pickFeatures(env, id) {",
+          "  const all = listFeatures(env);",
+          "  if (id) {",
+          "    if (!all.includes(id)) throw new Error(`No feature \"${id}\" in ${env.featuresDir} (found: ${all.join(\", \") || \"none\"})`);",
+          "    return [id];",
+          "  }",
+          "  if (!all.length) throw new Error(`No features in ${env.featuresDir}`);",
+          "  return all;",
+          "}",
+          "",
+          "function doValidate(env, id, strict) {",
+          "  const p = featurePaths(env, id);",
+          "  const feature = readJson(p.feature);",
+          "  const { errors, warnings } = validateFeature(feature, loadVocabulary(env), { strict });",
+          "  for (const w of warnings) console.warn(`  warn  ${w}`);",
+          "  for (const e of errors) console.error(`  ERROR ${e}`);",
+          "  console.log(`${id}: ${errors.length} error(s), ${warnings.length} warning(s)`);",
+          "  return errors.length === 0;",
+          "}",
+          "",
+          "function doRefresh(env, id) {",
+          "  const p = featurePaths(env, id);",
+          "  const feature = readJson(p.feature);",
+          "  console.log(`${id}: refreshing from ${env.repo}`);",
+          "  const derived = refreshFeature({ feature, env, featureDir: p.dir, log: console.log });",
+          "  writeJson(p.derived, derived);",
+          "  for (const w of derived.warnings) console.warn(`  warn  ${w}`);",
+          "  console.log(`  wrote ${path.relative(process.cwd(), p.derived)}`);",
+          "}",
+          "",
+          "function doPin(env, id) {",
+          "  const p = featurePaths(env, id);",
+          "  const feature = readJson(p.feature);",
+          "  const n = pinRefs(feature, env, p.dir);",
+          "  writeJson(p.feature, feature);",
+          "  console.log(`${id}: pinned ${n} spec reference(s)`);",
+          "}",
+          "",
+          "function doBuild(env, id, out) {",
+          "  const p = featurePaths(env, id);",
+          "  const feature = readJson(p.feature);",
+          "  const derived = fs.existsSync(p.derived) ? readJson(p.derived) : null;",
+          "  if (!derived) console.warn(`  note: no derived.json for ${id} - run \"codematrix refresh ${id}\" for git data`);",
+          "  const model = buildModel({ feature, vocabulary: loadVocabulary(env), derived });",
+          "  const file = out ? path.resolve(out) : path.join(env.dir, \"dist\", `${id}.html`);",
+          "  fs.mkdirSync(path.dirname(file), { recursive: true });",
+          "  fs.writeFileSync(file, renderHtml(model), \"utf8\");",
+          "  console.log(`${id}: wrote ${file} (${(fs.statSync(file).size / 1024).toFixed(0)} KB)`);",
+          "}",
+          "",
+          "function main() {",
+          "  const { flags, pos } = parseArgs(process.argv.slice(2));",
+          "  const [cmd, id] = pos;",
+          "  if (!cmd || flags.help || cmd === \"help\") return void console.log(HELP);",
+          "  const env = resolveEnv(flags);",
+          "",
+          "  if (cmd === \"list\") {",
+          "    const found = listFeatures(env);",
+          "    for (const f of found) console.log(f);",
+          "    if (!found.length) console.error(`No features in ${env.featuresDir} (run codematrix from the folder that contains .codematrix/, or pass --dir)`);",
+          "    return;",
+          "  }",
+          "  const ids = pickFeatures(env, id);",
+          "  let ok = true;",
+          "  for (const fid of ids) {",
+          "    if (cmd === \"validate\") ok = doValidate(env, fid, flags.strict) && ok;",
+          "    else if (cmd === \"refresh\") doRefresh(env, fid);",
+          "    else if (cmd === \"pin\") doPin(env, fid);",
+          "    else if (cmd === \"build\") doBuild(env, fid, flags.out);",
+          "    else if (cmd === \"all\") {",
+          "      if (!doValidate(env, fid, flags.strict)) { ok = false; continue; }",
+          "      doRefresh(env, fid);",
+          "      doBuild(env, fid, flags.out);",
+          "    } else throw new Error(`Unknown command \"${cmd}\"\\n\\n${HELP}`);",
+          "  }",
+          "  if (!ok) process.exitCode = 1;",
+          "}",
+          "",
+          "try {",
+          "  main();",
+          "} catch (e) {",
+          "  console.error(e.message);",
+          "  process.exitCode = 1;",
+          "}",
+          ""
+        ],
+        "blame": [],
+        "shas": [
+          {
+            "sha": "ed01da01875a92fdfe3bc922e076eeb2b73359fa",
+            "short": "ed01da0",
+            "subject": "feat: model, validation and CLI (validate, refresh, pin, build, all)",
+            "date": "2026-12-10T15:25:07+01:00",
+            "author": "Michał Patkaniowski",
+            "inFeature": false,
+            "pushed": null
+          },
+          {
+            "sha": "ff64b6c8997d4c82ceda4e504f7219d1bdf33868",
+            "short": "ff64b6c",
+            "subject": "docs+cli: install options (npm link, global install from GitHub, npm run), 'list' explains an empty result, markdown rendering documented",
+            "date": "2026-12-10T16:19:27+01:00",
+            "author": "Michał Patkaniowski",
+            "inFeature": true,
+            "pushed": null
+          }
+        ]
+      },
+      "historyTotal": 2,
+      "featureCommits": [
+        "ff64b6c8997d4c82ceda4e504f7219d1bdf33868"
+      ],
+      "actual": "modified",
+      "add": 3,
+      "del": 1
+    },
+    "package-json": {
+      "exists": true,
+      "region": null,
+      "symbolFound": null,
+      "lines": 19,
+      "history": [
+        {
+          "sha": "ff64b6c8997d4c82ceda4e504f7219d1bdf33868",
+          "short": "ff64b6c",
+          "date": "2026-12-10T16:19:27+01:00",
+          "author": "Michał Patkaniowski",
+          "subject": "docs+cli: install options (npm link, global install from GitHub, npm run), 'list' explains an empty result, markdown rendering documented",
+          "inFeature": true,
+          "pushed": null,
+          "diff": "@@ -11,6 +11,7 @@\n   },\n   \"scripts\": {\n     \"test\": \"node --test test/\",\n+    \"codematrix\": \"node bin/codematrix.mjs\",\n     \"example\": \"node bin/codematrix.mjs all\"\n   },\n   \"private\": true",
+          "diffOmitted": 0
+        },
+        {
+          "sha": "a83982df855cf8dbe406e57ef45d06c2ad4dfa72",
+          "short": "a83982d",
+          "date": "2026-12-10T15:25:07+01:00",
+          "author": "Michał Patkaniowski",
+          "subject": "chore: project scaffold, schema and default vocabulary",
+          "inFeature": false,
+          "pushed": null,
+          "diff": "@@ -0,0 +1,17 @@\n+{\n+  \"name\": \"codematrix\",\n+  \"version\": \"0.1.0\",\n+  \"description\": \"Interactive map of one feature or epic for spec-driven, AI-assisted development\",\n+  \"type\": \"module\",\n+  \"bin\": {\n+    \"codematrix\": \"bin/codematrix.mjs\"\n+  },\n+  \"engines\": {\n+    \"node\": \">=18\"\n+  },\n+  \"scripts\": {\n+    \"test\": \"node --test test/\",\n+    \"example\": \"node bin/codematrix.mjs all\"\n+  },\n+  \"private\": true\n+}",
+          "diffOmitted": 0
+        }
+      ],
+      "source": {
+        "start": 1,
+        "end": 19,
+        "shown": 19,
+        "total": 19,
+        "truncated": false,
+        "lines": [
+          "{",
+          "  \"name\": \"codematrix\",",
+          "  \"version\": \"0.1.0\",",
+          "  \"description\": \"Interactive map of one feature or epic for spec-driven, AI-assisted development\",",
+          "  \"type\": \"module\",",
+          "  \"bin\": {",
+          "    \"codematrix\": \"bin/codematrix.mjs\"",
+          "  },",
+          "  \"engines\": {",
+          "    \"node\": \">=18\"",
+          "  },",
+          "  \"scripts\": {",
+          "    \"test\": \"node --test test/\",",
+          "    \"codematrix\": \"node bin/codematrix.mjs\",",
+          "    \"example\": \"node bin/codematrix.mjs all\"",
+          "  },",
+          "  \"private\": true",
+          "}",
+          ""
+        ],
+        "blame": [],
+        "shas": [
+          {
+            "sha": "a83982df855cf8dbe406e57ef45d06c2ad4dfa72",
+            "short": "a83982d",
+            "subject": "chore: project scaffold, schema and default vocabulary",
+            "date": "2026-12-10T15:25:07+01:00",
+            "author": "Michał Patkaniowski",
+            "inFeature": false,
+            "pushed": null
+          },
+          {
+            "sha": "ff64b6c8997d4c82ceda4e504f7219d1bdf33868",
+            "short": "ff64b6c",
+            "subject": "docs+cli: install options (npm link, global install from GitHub, npm run), 'list' explains an empty result, markdown rendering documented",
+            "date": "2026-12-10T16:19:27+01:00",
+            "author": "Michał Patkaniowski",
+            "inFeature": true,
+            "pushed": null
+          }
+        ]
+      },
+      "historyTotal": 2,
+      "featureCommits": [
+        "ff64b6c8997d4c82ceda4e504f7219d1bdf33868"
+      ],
+      "actual": "modified",
+      "add": 1,
       "del": 0
     },
     "readme": {
       "exists": true,
       "region": null,
       "symbolFound": null,
-      "lines": 135,
+      "lines": 153,
       "history": [
+        {
+          "sha": "ff64b6c8997d4c82ceda4e504f7219d1bdf33868",
+          "short": "ff64b6c",
+          "date": "2026-12-10T16:19:27+01:00",
+          "author": "Michał Patkaniowski",
+          "subject": "docs+cli: install options (npm link, global install from GitHub, npm run), 'list' explains an empty result, markdown rendering documented",
+          "inFeature": true,
+          "pushed": null,
+          "diff": "@@ -17,16 +17,32 @@ It is language-agnostic (git + text files) and spec-tool-agnostic (references ar\n \n > Status: MVP. This repository documents itself: the map of its own *inline-review* feature is in `.codematrix/`. See [ROADMAP.md](ROADMAP.md).\n \n+## Install\n+\n+Requires Node 18+ and git. There are no dependencies to install. Pick one way to run it:\n+\n+| | How | Command you type |\n+|---|---|---|\n+| **A. Global command** (recommended) | from a clone: `npm link` (undo: `npm unlink -g codematrix`) | `codematrix <command>` |\n+| **B. Straight from GitHub** | `npm install -g github:michal-patkaniowski/codematrix` (a private repository needs `npm install -g git+ssh://git@github.com/michal-patkaniowski/codematrix.git`) | `codematrix <command>` |\n+| **C. Nothing installed** | inside the clone: `npm run codematrix -- <command>` (the `--` is required) or `node bin/codematrix.mjs <command>` | as shown |\n+\n+`npm link` and `npm install -g` put a `codematrix` shim in npm's global bin folder, so that folder must be on your PATH (it normally is).\n+On Windows PowerShell, if it says that running scripts is disabled, use cmd or Git Bash, or run `Set-ExecutionPolicy -Scope CurrentUser RemoteSigned` once.\n+\n ## Quick start\n \n-Requires Node 18+ and git. No dependencies.\n+See this project's own feature map first:\n \n ```bash\n-git clone <this repo> && cd codematrix\n-node bin/codematrix.mjs all          # validate + refresh from git + build\n+git clone https://github.com/michal-patkaniowski/codematrix && cd codematrix\n+npm link                 # once, so that `codematrix` works everywhere (or use option C above)\n+codematrix all           # validate + refresh from git + build\n # open .codematrix/dist/inline-review.html\n ```\n \n+(`npm run example` does the same without installing anything.)\n+\n In your own repository:\n \n ```bash\n@@ -37,6 +53,8 @@ codematrix refresh      # git + spec files -> derived.json\n codematrix build        # -> .codematrix/dist/my-feature.html\n ```\n \n+`codematrix` always works on the folder you run it in: it looks for `.codematrix/` there (or the folder named by `--dir` / `CODEMATRIX_DIR`).\n+\n ## Commands\n \n | Command | What it does |\n@@ -101,7 +119,7 @@ Anything that makes a claim points at a spec document with a locator, never a co\n ```\n \n Resolution order: heading, then quote, then line range (a hint only; line numbers rot). Paths starting with `./` are relative to the feature folder, everything else to the repository.\n-The resolved text is embedded, so reviewers read it next to the component without opening the file.\n+The resolved text is embedded, so reviewers read it next to the component without opening the file. Markdown is shown formatted (headings, lists, task checkboxes, tables, code, links) with a raw/formatted toggle, and a reference to a source file is shown as highlighted code. The renderer builds DOM nodes from a parsed tree, never HTML strings: markup inside a spec is displayed as text, and only `http(s)` and `mailto` links are clickable.\n \n ## Vocabulary (extensible)",
+          "diffOmitted": 0
+        },
         {
           "sha": "f64a99a060dc5c3217c8e146dd0bea0ed102388a",
           "short": "f64a99a",
@@ -3607,9 +4708,9 @@
       ],
       "source": {
         "start": 1,
-        "end": 135,
-        "shown": 135,
-        "total": 135,
+        "end": 153,
+        "shown": 153,
+        "total": 153,
         "truncated": false,
         "lines": [
           "# codematrix",
@@ -3631,15 +4732,31 @@
           "",
           "> Status: MVP. This repository documents itself: the map of its own *inline-review* feature is in `.codematrix/`. See [ROADMAP.md](ROADMAP.md).",
           "",
+          "## Install",
+          "",
+          "Requires Node 18+ and git. There are no dependencies to install. Pick one way to run it:",
+          "",
+          "| | How | Command you type |",
+          "|---|---|---|",
+          "| **A. Global command** (recommended) | from a clone: `npm link` (undo: `npm unlink -g codematrix`) | `codematrix <command>` |",
+          "| **B. Straight from GitHub** | `npm install -g github:michal-patkaniowski/codematrix` (a private repository needs `npm install -g git+ssh://git@github.com/michal-patkaniowski/codematrix.git`) | `codematrix <command>` |",
+          "| **C. Nothing installed** | inside the clone: `npm run codematrix -- <command>` (the `--` is required) or `node bin/codematrix.mjs <command>` | as shown |",
+          "",
+          "`npm link` and `npm install -g` put a `codematrix` shim in npm's global bin folder, so that folder must be on your PATH (it normally is).",
+          "On Windows PowerShell, if it says that running scripts is disabled, use cmd or Git Bash, or run `Set-ExecutionPolicy -Scope CurrentUser RemoteSigned` once.",
+          "",
           "## Quick start",
           "",
-          "Requires Node 18+ and git. No dependencies.",
+          "See this project's own feature map first:",
           "",
           "```bash",
-          "git clone <this repo> && cd codematrix",
-          "node bin/codematrix.mjs all          # validate + refresh from git + build",
+          "git clone https://github.com/michal-patkaniowski/codematrix && cd codematrix",
+          "npm link                 # once, so that `codematrix` works everywhere (or use option C above)",
+          "codematrix all           # validate + refresh from git + build",
           "# open .codematrix/dist/inline-review.html",
           "```",
+          "",
+          "(`npm run example` does the same without installing anything.)",
           "",
           "In your own repository:",
           "",
@@ -3650,6 +4767,8 @@
           "codematrix refresh      # git + spec files -> derived.json",
           "codematrix build        # -> .codematrix/dist/my-feature.html",
           "```",
+          "",
+          "`codematrix` always works on the folder you run it in: it looks for `.codematrix/` there (or the folder named by `--dir` / `CODEMATRIX_DIR`).",
           "",
           "## Commands",
           "",
@@ -3715,7 +4834,7 @@
           "```",
           "",
           "Resolution order: heading, then quote, then line range (a hint only; line numbers rot). Paths starting with `./` are relative to the feature folder, everything else to the repository.",
-          "The resolved text is embedded, so reviewers read it next to the component without opening the file.",
+          "The resolved text is embedded, so reviewers read it next to the component without opening the file. Markdown is shown formatted (headings, lists, task checkboxes, tables, code, links) with a raw/formatted toggle, and a reference to a source file is shown as highlighted code. The renderer builds DOM nodes from a parsed tree, never HTML strings: markup inside a spec is displayed as text, and only `http(s)` and `mailto` links are clickable.",
           "",
           "## Vocabulary (extensible)",
           "",
@@ -3776,17 +4895,27 @@
             "author": "Michał Patkaniowski",
             "inFeature": true,
             "pushed": null
+          },
+          {
+            "sha": "ff64b6c8997d4c82ceda4e504f7219d1bdf33868",
+            "short": "ff64b6c",
+            "subject": "docs+cli: install options (npm link, global install from GitHub, npm run), 'list' explains an empty result, markdown rendering documented",
+            "date": "2026-12-10T16:19:27+01:00",
+            "author": "Michał Patkaniowski",
+            "inFeature": true,
+            "pushed": null
           }
         ]
       },
-      "historyTotal": 3,
+      "historyTotal": 4,
       "featureCommits": [
+        "ff64b6c8997d4c82ceda4e504f7219d1bdf33868",
         "f64a99a060dc5c3217c8e146dd0bea0ed102388a",
         "b53cd78517bbf8545cea31efcdfa245d6f7be0a9"
       ],
       "actual": "modified",
-      "add": 133,
-      "del": 4
+      "add": 155,
+      "del": 8
     },
     "syntax-highlight": {
       "exists": true,
@@ -4206,10 +5335,10 @@
       "status": "ok",
       "how": "heading",
       "line": 8,
-      "endLine": 16,
-      "excerpt": "## 2. Show (viewer)\n- [x] 2.1 Diff renderer\n- [x] 2.2 Commit view (message, files, diffs) and a Commits tab\n- [x] 2.3 Code view per component with line numbers and feature-line marking\n- [x] 2.4 \"local only\" label\n- [x] 2.5 Wide detail panel (a button; replaced by 2.6 after review)\n- [x] 2.6 Drag-to-resize detail panel with remembered width, keyboard support and optional line wrapping\n- [x] 2.7 Syntax highlighting without dependencies, shared by source and diffs",
+      "endLine": 17,
+      "excerpt": "## 2. Show (viewer)\n- [x] 2.1 Diff renderer\n- [x] 2.2 Commit view (message, files, diffs) and a Commits tab\n- [x] 2.3 Code view per component with line numbers and feature-line marking\n- [x] 2.4 \"local only\" label\n- [x] 2.5 Wide detail panel (a button; replaced by 2.6 after review)\n- [x] 2.6 Drag-to-resize detail panel with remembered width, keyboard support and optional line wrapping\n- [x] 2.7 Syntax highlighting without dependencies, shared by source and diffs\n- [x] 2.8 Render spec excerpts as formatted markdown (safe: no raw HTML, restricted links) and non-markdown references as highlighted code",
       "truncated": false,
-      "hash": "e9e7ae73e2ee",
+      "hash": "a28692556381",
       "stale": false
     },
     "code-view#0": {
@@ -4248,10 +5377,10 @@
       "status": "ok",
       "how": "quote",
       "line": 8,
-      "endLine": 15,
-      "excerpt": "## 2. Show (viewer)\n- [x] 2.1 Diff renderer\n- [x] 2.2 Commit view (message, files, diffs) and a Commits tab\n- [x] 2.3 Code view per component with line numbers and feature-line marking\n- [x] 2.4 \"local only\" label\n- [x] 2.5 Wide detail panel (a button; replaced by 2.6 after review)\n- [x] 2.6 Drag-to-resize detail panel with remembered width, keyboard support and optional line wrapping\n- [x] 2.7 Syntax highlighting without dependencies, shared by source and diffs",
+      "endLine": 16,
+      "excerpt": "## 2. Show (viewer)\n- [x] 2.1 Diff renderer\n- [x] 2.2 Commit view (message, files, diffs) and a Commits tab\n- [x] 2.3 Code view per component with line numbers and feature-line marking\n- [x] 2.4 \"local only\" label\n- [x] 2.5 Wide detail panel (a button; replaced by 2.6 after review)\n- [x] 2.6 Drag-to-resize detail panel with remembered width, keyboard support and optional line wrapping\n- [x] 2.7 Syntax highlighting without dependencies, shared by source and diffs\n- [x] 2.8 Render spec excerpts as formatted markdown (safe: no raw HTML, restricted links) and non-markdown references as highlighted code",
       "truncated": false,
-      "hash": "e9e7ae73e2ee",
+      "hash": "a28692556381",
       "stale": false
     },
     "history-view#0": {
@@ -4296,6 +5425,34 @@
       "hash": "5f572730d161",
       "stale": false
     },
+    "markdown-parser#0": {
+      "doc": "openspec/changes/inline-review/specs/inline-review/spec.md",
+      "external": false,
+      "file": "openspec/changes/inline-review/specs/inline-review/spec.md",
+      "label": "Requirement: Spec excerpts are shown as formatted text",
+      "status": "ok",
+      "how": "heading",
+      "line": 61,
+      "endLine": 77,
+      "excerpt": "### Requirement: Spec excerpts are shown as formatted text\nThe viewer SHALL render the spec text it embeds (headings, lists, task checkboxes, emphasis, inline and fenced code,\nquotes, tables, links) instead of showing raw markdown, SHALL show excerpts of non-markdown files as highlighted code,\nand SHALL never execute or inject markup found in a spec.\n\n#### Scenario: Markdown excerpt\n- **WHEN** a component's spec reference points at a section of a markdown file\n- **THEN** the excerpt is shown with its headings, lists and emphasis formatted\n\n#### Scenario: Hostile content\n- **WHEN** a spec contains HTML, a `javascript:` link or an image tag\n- **THEN** the HTML is shown as text and the link is not clickable\n\n#### Scenario: Source file reference\n- **WHEN** a reference points at a source file instead of a document\n- **THEN** the excerpt is shown as syntax-highlighted code",
+      "truncated": false,
+      "hash": "7e21d268bc4b",
+      "stale": false
+    },
+    "excerpt-view#0": {
+      "doc": "openspec/changes/inline-review/specs/inline-review/spec.md",
+      "external": false,
+      "file": "openspec/changes/inline-review/specs/inline-review/spec.md",
+      "label": "Requirement: Spec excerpts are shown as formatted text",
+      "status": "ok",
+      "how": "heading",
+      "line": 61,
+      "endLine": 77,
+      "excerpt": "### Requirement: Spec excerpts are shown as formatted text\nThe viewer SHALL render the spec text it embeds (headings, lists, task checkboxes, emphasis, inline and fenced code,\nquotes, tables, links) instead of showing raw markdown, SHALL show excerpts of non-markdown files as highlighted code,\nand SHALL never execute or inject markup found in a spec.\n\n#### Scenario: Markdown excerpt\n- **WHEN** a component's spec reference points at a section of a markdown file\n- **THEN** the excerpt is shown with its headings, lists and emphasis formatted\n\n#### Scenario: Hostile content\n- **WHEN** a spec contains HTML, a `javascript:` link or an image tag\n- **THEN** the HTML is shown as text and the link is not clickable\n\n#### Scenario: Source file reference\n- **WHEN** a reference points at a source file instead of a document\n- **THEN** the excerpt is shown as syntax-highlighted code",
+      "truncated": false,
+      "hash": "7e21d268bc4b",
+      "stale": false
+    },
     "tests#0": {
       "doc": "openspec/changes/inline-review/tasks.md",
       "external": false,
@@ -4303,8 +5460,8 @@
       "label": "3. Quality",
       "status": "ok",
       "how": "heading",
-      "line": 17,
-      "endLine": 20,
+      "line": 18,
+      "endLine": 21,
       "excerpt": "## 3. Quality\n- [x] 3.1 Tests for diff splitting and capping, blame parsing, local-only detection\n- [x] 3.2 README: what is embedded, size, and the disclosure warning",
       "truncated": false,
       "hash": "c6ee86d23445",
@@ -4322,6 +5479,20 @@
       "excerpt": "### Requirement: Code and diffs are syntax highlighted\nThe viewer SHALL colour keywords, strings, comments, numbers and types in source and diffs according to the file type,\nwithout network access or third-party libraries, and SHALL never change the text it displays.\n\n#### Scenario: Known file type\n- **WHEN** a TypeScript or PHP source file is shown\n- **THEN** its keywords, strings and comments are coloured\n\n#### Scenario: Unknown file type\n- **WHEN** a file with an unrecognised extension is shown\n- **THEN** it is shown as plain text",
       "truncated": false,
       "hash": "fb02d01609c5",
+      "stale": false
+    },
+    "markdown-tests#0": {
+      "doc": "openspec/changes/inline-review/specs/inline-review/spec.md",
+      "external": false,
+      "file": "openspec/changes/inline-review/specs/inline-review/spec.md",
+      "label": "Requirement: Spec excerpts are shown as formatted text",
+      "status": "ok",
+      "how": "heading",
+      "line": 61,
+      "endLine": 77,
+      "excerpt": "### Requirement: Spec excerpts are shown as formatted text\nThe viewer SHALL render the spec text it embeds (headings, lists, task checkboxes, emphasis, inline and fenced code,\nquotes, tables, links) instead of showing raw markdown, SHALL show excerpts of non-markdown files as highlighted code,\nand SHALL never execute or inject markup found in a spec.\n\n#### Scenario: Markdown excerpt\n- **WHEN** a component's spec reference points at a section of a markdown file\n- **THEN** the excerpt is shown with its headings, lists and emphasis formatted\n\n#### Scenario: Hostile content\n- **WHEN** a spec contains HTML, a `javascript:` link or an image tag\n- **THEN** the HTML is shown as text and the link is not clickable\n\n#### Scenario: Source file reference\n- **WHEN** a reference points at a source file instead of a document\n- **THEN** the excerpt is shown as syntax-highlighted code",
+      "truncated": false,
+      "hash": "7e21d268bc4b",
       "stale": false
     },
     "readme#0": {
@@ -4359,8 +5530,8 @@
       "label": "Uncommitted working-tree changes",
       "status": "ok",
       "how": "quote",
-      "line": 21,
-      "endLine": 22,
+      "line": 22,
+      "endLine": 23,
       "excerpt": "## 4. Later (not in this change)\n- [ ] 4.1 Uncommitted working-tree changes",
       "truncated": false,
       "hash": "53bbc51b86f7",
@@ -4450,6 +5621,20 @@
       "hash": "fb02d01609c5",
       "stale": false
     },
+    "R-markdown#0": {
+      "doc": "openspec/changes/inline-review/specs/inline-review/spec.md",
+      "external": false,
+      "file": "openspec/changes/inline-review/specs/inline-review/spec.md",
+      "label": "Requirement: Spec excerpts are shown as formatted text",
+      "status": "ok",
+      "how": "heading",
+      "line": 61,
+      "endLine": 77,
+      "excerpt": "### Requirement: Spec excerpts are shown as formatted text\nThe viewer SHALL render the spec text it embeds (headings, lists, task checkboxes, emphasis, inline and fenced code,\nquotes, tables, links) instead of showing raw markdown, SHALL show excerpts of non-markdown files as highlighted code,\nand SHALL never execute or inject markup found in a spec.\n\n#### Scenario: Markdown excerpt\n- **WHEN** a component's spec reference points at a section of a markdown file\n- **THEN** the excerpt is shown with its headings, lists and emphasis formatted\n\n#### Scenario: Hostile content\n- **WHEN** a spec contains HTML, a `javascript:` link or an image tag\n- **THEN** the HTML is shown as text and the link is not clickable\n\n#### Scenario: Source file reference\n- **WHEN** a reference points at a source file instead of a document\n- **THEN** the excerpt is shown as syntax-highlighted code",
+      "truncated": false,
+      "hash": "7e21d268bc4b",
+      "stale": false
+    },
     "Q-wide-panel#0": {
       "doc": "openspec/changes/inline-review/tasks.md",
       "external": false,
@@ -4458,10 +5643,10 @@
       "status": "ok",
       "how": "quote",
       "line": 8,
-      "endLine": 15,
-      "excerpt": "## 2. Show (viewer)\n- [x] 2.1 Diff renderer\n- [x] 2.2 Commit view (message, files, diffs) and a Commits tab\n- [x] 2.3 Code view per component with line numbers and feature-line marking\n- [x] 2.4 \"local only\" label\n- [x] 2.5 Wide detail panel (a button; replaced by 2.6 after review)\n- [x] 2.6 Drag-to-resize detail panel with remembered width, keyboard support and optional line wrapping\n- [x] 2.7 Syntax highlighting without dependencies, shared by source and diffs",
+      "endLine": 16,
+      "excerpt": "## 2. Show (viewer)\n- [x] 2.1 Diff renderer\n- [x] 2.2 Commit view (message, files, diffs) and a Commits tab\n- [x] 2.3 Code view per component with line numbers and feature-line marking\n- [x] 2.4 \"local only\" label\n- [x] 2.5 Wide detail panel (a button; replaced by 2.6 after review)\n- [x] 2.6 Drag-to-resize detail panel with remembered width, keyboard support and optional line wrapping\n- [x] 2.7 Syntax highlighting without dependencies, shared by source and diffs\n- [x] 2.8 Render spec excerpts as formatted markdown (safe: no raw HTML, restricted links) and non-markdown references as highlighted code",
       "truncated": false,
-      "hash": "e9e7ae73e2ee",
+      "hash": "a28692556381",
       "stale": false
     },
     "Q-history-diffs#0": {
@@ -4562,6 +5747,20 @@
       "hash": "fb02d01609c5",
       "stale": false
     },
+    "RK-markdown-injection#0": {
+      "doc": "openspec/changes/inline-review/specs/inline-review/spec.md",
+      "external": false,
+      "file": "openspec/changes/inline-review/specs/inline-review/spec.md",
+      "label": "Requirement: Spec excerpts are shown as formatted text",
+      "status": "ok",
+      "how": "heading",
+      "line": 61,
+      "endLine": 77,
+      "excerpt": "### Requirement: Spec excerpts are shown as formatted text\nThe viewer SHALL render the spec text it embeds (headings, lists, task checkboxes, emphasis, inline and fenced code,\nquotes, tables, links) instead of showing raw markdown, SHALL show excerpts of non-markdown files as highlighted code,\nand SHALL never execute or inject markup found in a spec.\n\n#### Scenario: Markdown excerpt\n- **WHEN** a component's spec reference points at a section of a markdown file\n- **THEN** the excerpt is shown with its headings, lists and emphasis formatted\n\n#### Scenario: Hostile content\n- **WHEN** a spec contains HTML, a `javascript:` link or an image tag\n- **THEN** the HTML is shown as text and the link is not clickable\n\n#### Scenario: Source file reference\n- **WHEN** a reference points at a source file instead of a document\n- **THEN** the excerpt is shown as syntax-highlighted code",
+      "truncated": false,
+      "hash": "7e21d268bc4b",
+      "stale": false
+    },
     "D-snapshot#0": {
       "doc": "openspec/changes/inline-review/design.md",
       "external": false,
@@ -4633,6 +5832,20 @@
       "stale": false
     },
     "D-highlighter#0": {
+      "doc": "openspec/changes/inline-review/design.md",
+      "external": false,
+      "file": "openspec/changes/inline-review/design.md",
+      "label": "Own diff renderer",
+      "status": "ok",
+      "how": "heading",
+      "line": 35,
+      "endLine": 37,
+      "excerpt": "### Own diff renderer\nUnified diff lines are coloured by their first character. No library, no syntax highlighting in this change.",
+      "truncated": false,
+      "hash": "378a7af0c4d3",
+      "stale": false
+    },
+    "D-markdown-own-parser#0": {
       "doc": "openspec/changes/inline-review/design.md",
       "external": false,
       "file": "openspec/changes/inline-review/design.md",
