@@ -109,6 +109,32 @@ test("validate: clean feature passes", () => {
   assert.deepEqual(r.errors, []);
 });
 
+test("validate: a whole file is a module, not a class or a function", () => {
+  const f = base();
+  f.components = [
+    { id: "a", name: "parser.mjs", kind: "class", path: "lib/parser.mjs", planned: "new" },
+    { id: "b", name: "run", kind: "function", path: "lib/run.mjs", planned: "new" },
+    { id: "c", name: "run", kind: "function", path: "lib/run.mjs", symbol: "run", planned: "new" },
+    { id: "d", name: "parser.mjs", kind: "module", path: "lib/parser.mjs", planned: "new" },
+    { id: "e", name: "README", kind: "doc", path: "README.md", planned: "new" },
+  ];
+  f.edges = []; f.requirements = []; f.questions = []; f.risks = []; f.decisions = []; f.flows = [];
+  const w = validateFeature(f, vocab).warnings.filter((x) => /names something inside a file/.test(x));
+  assert.equal(w.length, 2);
+  assert.match(w[0], /component a: kind "class".*use kind "module"/);
+  assert.match(w[1], /component b: kind "function"/);
+  assert.ok(vocab.componentKinds.some((k) => k.id === "module") && vocab.componentKinds.some((k) => k.id === "doc"));
+});
+
+test("the repository's own maps validate strictly", () => {
+  const features = new URL("../.mapo/features/", import.meta.url);
+  for (const id of fs.readdirSync(features)) {
+    const feature = JSON.parse(fs.readFileSync(new URL(`${id}/feature.json`, features), "utf8"));
+    const r = validateFeature(feature, vocab, { strict: true });
+    assert.deepEqual(r.errors, [], id);
+  }
+});
+
 test("validate: dangling edge, duplicate id and unknown edge type", () => {
   const f = base();
   f.edges.push({ from: "a", to: "ghost", type: "calls" }, { from: "a", to: "b", type: "made_up" });

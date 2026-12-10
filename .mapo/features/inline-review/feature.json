@@ -151,7 +151,7 @@
     {
       "id": "diff-module",
       "name": "diff.mjs",
-      "kind": "class",
+      "kind": "module",
       "group": "collect",
       "path": "lib/diff.mjs",
       "planned": "new",
@@ -166,7 +166,7 @@
     {
       "id": "model",
       "name": "model.mjs",
-      "kind": "class",
+      "kind": "module",
       "group": "collect",
       "path": "lib/model.mjs",
       "planned": "modified",
@@ -336,7 +336,7 @@
     {
       "id": "markdown-parser",
       "name": "markdown.cjs",
-      "kind": "class",
+      "kind": "module",
       "group": "show",
       "path": "viewer/markdown.cjs",
       "planned": "new",
@@ -463,7 +463,7 @@
     {
       "id": "readme",
       "name": "README",
-      "kind": "config",
+      "kind": "doc",
       "group": "quality",
       "path": "README.md",
       "planned": "modified",
@@ -478,7 +478,7 @@
     {
       "id": "syntax-highlight",
       "name": "highlight.cjs",
-      "kind": "class",
+      "kind": "module",
       "group": "show",
       "planned": "new",
       "role": "Dependency-free tokenizer (js/ts, php, python, c-like, json, css, html/twig, yaml/sh). Returns tokens that always concatenate back to the input line; used by the code view and the diff view.",

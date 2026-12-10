@@ -77,7 +77,7 @@
     },
 
     {
-      "id": "scene", "name": "scene.cjs", "kind": "class", "group": "scene",
+      "id": "scene", "name": "scene.cjs", "kind": "module", "group": "scene",
       "path": "viewer/scene.cjs", "planned": "new",
       "role": "The geometry of the graph as pure functions: lanes, node positions, drawing size, edge paths. No DOM, no colours, no theme. Moved out of the viewer; an empty map used to get a negative width and no longer does.",
       "refs": [{ "doc": "openspec/changes/theming/design.md", "heading": "Two layers that do not know about each other: data and display" }]
@@ -108,19 +108,19 @@
       "refs": [{ "doc": "openspec/changes/theming/design.md", "heading": "Two layers that do not know about each other: data and display" }]
     },
     {
-      "id": "cli", "name": "mapo.mjs", "kind": "class", "group": "pipeline",
+      "id": "cli", "name": "mapo.mjs", "kind": "script", "group": "pipeline",
       "path": "bin/mapo.mjs", "planned": "untouched",
       "role": "validate prints theme errors, warnings and notes (and --strict fails on warnings); build prints them and builds anyway. The design said validate.mjs and env.mjs would change; the CLI is where it happened.",
       "refs": []
     },
     {
-      "id": "validate-mjs", "name": "validate.mjs", "kind": "class", "group": "pipeline",
+      "id": "validate-mjs", "name": "validate.mjs", "kind": "module", "group": "pipeline",
       "path": "lib/validate.mjs", "planned": "modified",
       "role": "The design listed it as changing to know about themes. Theme checks live in theme.mjs and the CLI joins the two, so it stayed as it was.",
       "refs": [{ "doc": "openspec/changes/theming/proposal.md", "heading": "Impact" }]
     },
     {
-      "id": "env-mjs", "name": "env.mjs", "kind": "class", "group": "pipeline",
+      "id": "env-mjs", "name": "env.mjs", "kind": "module", "group": "pipeline",
       "path": "lib/env.mjs", "planned": "modified",
       "role": "The design listed it as reading the theme. config.json was already loaded whole into the environment, so nothing was needed.",
       "refs": [{ "doc": "openspec/changes/theming/proposal.md", "heading": "Impact" }]
@@ -163,13 +163,13 @@
       "refs": [{ "doc": "openspec/changes/theming/tasks.md", "quote": "describes `theme` in config and in a feature" }]
     },
     {
-      "id": "theming-doc", "name": "docs/theming.md", "kind": "config", "group": "quality",
+      "id": "theming-doc", "name": "docs/theming.md", "kind": "doc", "group": "quality",
       "path": "docs/theming.md", "planned": "new",
       "role": "Every token, where a theme goes, precedence, presets, brand, theme.css rules and the checks.",
       "refs": [{ "doc": "openspec/changes/theming/tasks.md", "quote": "Theming page" }]
     },
     {
-      "id": "readme", "name": "README", "kind": "config", "group": "quality",
+      "id": "readme", "name": "README", "kind": "doc", "group": "quality",
       "path": "README.md", "planned": "modified",
       "role": "A short Theming and branding section that points at the page.",
       "refs": [{ "doc": "openspec/changes/theming/tasks.md", "quote": "README and ROADMAP updated" }]
