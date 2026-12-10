@@ -1,0 +1,57 @@
+/* PROTOTYPE of the "spectacular" and "modern" graph styles. Throwaway: it is layered over the real viewer to see what feels right.
+   Nothing here is shipped; the chosen target is written down as a spec change before the real styles are built. */
+
+#canvas { overflow: hidden !important; position: relative; perspective: 1600px; perspective-origin: 50% 42%; cursor: grab; touch-action: none; }
+#canvas.panning { cursor: grabbing; }
+#cam { position: absolute; left: 0; top: 0; transform-style: preserve-3d; }
+#cam > svg { position: absolute; left: 0; top: 0; pointer-events: none; overflow: visible; }
+#cam .node { pointer-events: all; }
+#cam .edge { pointer-events: none; }
+
+/* ambient: a receding grid on the floor, and a soft light behind the graph */
+.p-aurora { position: absolute; inset: 0; pointer-events: none; opacity: 0; transition: opacity .6s;
+  background: radial-gradient(60% 50% at 50% 38%, color-mix(in srgb, var(--accent) 16%, transparent), transparent 70%); }
+.p-floor { position: absolute; left: -20%; right: -20%; bottom: -8%; height: 62%; pointer-events: none; opacity: 0; transition: opacity .6s;
+  transform: perspective(520px) rotateX(64deg); transform-origin: 50% 100%;
+  background-image: linear-gradient(color-mix(in srgb, var(--accent) 38%, transparent) 1px, transparent 1px), linear-gradient(90deg, color-mix(in srgb, var(--accent) 38%, transparent) 1px, transparent 1px);
+  background-size: 44px 44px; animation: p-floor 2.4s linear infinite;
+  -webkit-mask-image: linear-gradient(to top, #000 0%, transparent 85%); mask-image: linear-gradient(to top, #000 0%, transparent 85%); }
+@keyframes p-floor { to { background-position: 0 44px; } }
+body.p-floor-on .p-floor, body.p-floor-on .p-aurora { opacity: 1; }
+
+/* edges: a slow flow along every real connection */
+body.p-flow .edge:not(.planned):not(.off) { stroke-dasharray: 2 9; stroke-linecap: round; stroke-width: 2.2; animation: p-flow 1.5s linear infinite; }
+@keyframes p-flow { to { stroke-dashoffset: -22; } }
+
+/* the selected component and the ones it concerns glow */
+body.p-glow .node.sel { filter: drop-shadow(0 0 7px var(--accent)) drop-shadow(0 0 20px var(--accent)); }
+body.p-glow .node.ring { filter: drop-shadow(0 0 8px var(--q)); }
+body.p-glow .node:hover { filter: drop-shadow(0 0 8px color-mix(in srgb, var(--accent) 75%, transparent)); }
+body.p-glow .edge.hl { filter: drop-shadow(0 0 4px currentColor); }
+
+@media (prefers-reduced-motion: reduce) { body.p-flow .edge { animation: none; } .p-floor { animation: none; } }
+
+/* "modern": cards instead of boxes, quiet lanes */
+body.p-modern .lane-bg { rx: 18px; fill: color-mix(in srgb, var(--panel) 62%, transparent); stroke: transparent; }
+body.p-modern .lane-title { letter-spacing: .1em; }
+body.p-modern .node .box { rx: 13px; stroke: color-mix(in srgb, var(--line) 55%, transparent); filter: drop-shadow(0 7px 9px rgba(10, 20, 40, .20)); }
+body.p-modern .node .stripe { rx: 3px; x: 7px; y: 12px; height: 42px; width: 4px; }
+body.p-modern .node:hover .box { stroke: var(--accent); }
+body.p-modern .node.sel .box { stroke-width: 2; }
+body.p-modern .edge { stroke-width: 1.8; }
+body.p-modern .edge.hl { stroke-width: 2.6; }
+
+/* the prototype's own control panel */
+#p-panel { position: absolute; top: 8px; right: 8px; z-index: 30; width: 232px; font: 12px/1.35 var(--font); color: var(--text);
+  background: color-mix(in srgb, var(--panel) 92%, transparent); border: 1px solid var(--line); border-radius: 10px; box-shadow: var(--shadow); backdrop-filter: blur(6px); }
+#p-panel header { display: flex; align-items: center; justify-content: space-between; padding: 6px 10px; font-weight: 650; cursor: pointer; }
+#p-panel .body { padding: 2px 10px 10px; display: grid; gap: 5px; }
+#p-panel.closed .body { display: none; }
+#p-panel label { display: flex; align-items: center; gap: 6px; }
+#p-panel label.range { display: grid; grid-template-columns: 62px 1fr 26px; gap: 6px; }
+#p-panel input[type=range] { width: 100%; }
+#p-panel .row { display: flex; gap: 6px; flex-wrap: wrap; }
+#p-panel button { border: 1px solid var(--line); background: var(--panel2); border-radius: 6px; padding: 2px 8px; }
+#p-panel button:hover { border-color: var(--accent); }
+#p-panel h4 { margin: 6px 0 0; font-size: 10.5px; letter-spacing: .08em; text-transform: uppercase; color: var(--muted); }
+#p-panel small { color: var(--muted); }
