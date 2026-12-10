@@ -150,3 +150,12 @@ openspec/               this project's own design documents (OpenSpec layout)
 ```bash
 node --test test/
 ```
+
+## Contributing
+
+Issues and pull requests are welcome; the maintainer decides what is merged. Read [CONTRIBUTING.md](CONTRIBUTING.md) first: larger changes start as a short design, and new runtime dependencies need a strong reason.
+Security problems: see [SECURITY.md](SECURITY.md). Conduct: [CODE_OF_CONDUCT.md](CODE_OF_CONDUCT.md).
+
+## Licence
+
+[MIT](LICENSE) © 2026 Michał Patkaniowski.
