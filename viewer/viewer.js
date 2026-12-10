@@ -2,6 +2,7 @@
 "use strict";
 const M = MODEL;
 const NS = "http://www.w3.org/2000/svg";
+const HL = window.CodematrixHighlight || null; // syntax highlighter (viewer/highlight.cjs); the page works without it
 
 // ───────────────────────── helpers ─────────────────────────
 const $ = (s) => document.querySelector(s);
@@ -573,12 +574,29 @@ function detailComponent(c) {
 // ───────────────────────── diffs, code, commits ─────────────────────────
 const localTag = (pushed) => (pushed === false ? h("span", { class: "tag warn", title: "Not reachable from any remote-tracking branch", text: "local only" }) : null);
 
-function diffView(text, omitted) {
+/** Token arrays -> span nodes (plain text stays a text node). */
+const spans = (tokens) => tokens.map(([t, s]) => (t ? h("span", { class: `tk-${t}`, text: s }) : s));
+
+/**
+ * Unified diff text, coloured by line kind. With a path of a known language the code part of each line is
+ * also syntax highlighted; old and new side keep separate tokenizer state so a removed line cannot
+ * leave the added lines inside a comment.
+ */
+function diffView(text, omitted, path) {
   if (!text) return h("div", { class: "note", text: "No diff available." });
   const box = h("div", { class: "diff", role: "region", "aria-label": "diff" });
+  const lang = HL && path ? HL.langOf(path) : null;
+  let stOld = lang ? HL.createState() : null, stNew = lang ? HL.createState() : null;
   for (const line of text.split("\n")) {
     const kind = line.startsWith("@@") ? "hunk" : line.startsWith("+") ? "add" : line.startsWith("-") ? "del" : "ctx";
-    box.append(h("div", { class: `dl ${kind}`, text: line || " " }));
+    if (kind === "hunk") { if (lang) { stOld = HL.createState(); stNew = HL.createState(); } box.append(h("div", { class: "dl hunk", text: line })); continue; }
+    if (!lang || line.startsWith("\\")) { box.append(h("div", { class: `dl ${kind}`, text: line || " " })); continue; }
+    const code = line.slice(1);
+    let toks;
+    if (kind === "add") toks = HL.tokenizeLine(code, lang, stNew);
+    else if (kind === "del") toks = HL.tokenizeLine(code, lang, stOld);
+    else { toks = HL.tokenizeLine(code, lang, stNew); HL.tokenizeLine(code, lang, stOld); }
+    box.append(h("div", { class: `dl ${kind}` }, line.slice(0, 1) || " ", ...spans(toks)));
   }
   if (omitted) box.append(h("div", { class: "dl more", text: `… ${omitted} more line(s) not embedded (raise maxDiffLinesPerFile / maxHistoryDiffLines in config.json)` }));
   return box;
@@ -589,13 +607,15 @@ function codeView(c) {
   if (!src) return [h("div", { class: "note", text: c.path ? "No source embedded — run \"codematrix refresh\"." : "No code yet — this is a planned component." })];
   const blame = src.blame || [];
   const wrap = h("div", { class: "code", role: "region", "aria-label": "source" });
+  const lang = HL ? HL.langOf(c.path) : null;
+  const toks = lang ? HL.highlight(src.lines, lang) : null;
   src.lines.forEach((text, i) => {
     const sh = blame.length ? src.shas[blame[i]] : null;
     const feat = !!(sh && sh.inFeature);
     const mark = feat
       ? h("button", { class: "mark feat", title: `${sh.short} ${sh.subject}\n${fmtDate(sh.date)} · ${sh.author}`, "aria-label": `Changed by ${sh.short}: ${sh.subject}`, onclick: () => select("commit", sh.sha, { comp: c.id }) })
       : h("span", { class: "mark", title: sh ? `${sh.short} ${sh.subject}\n${fmtDate(sh.date)} · ${sh.author}` : "" });
-    wrap.append(h("div", { class: `cl${feat ? " feat" : ""}` }, h("span", { class: "ln", text: String(src.start + i) }), mark, h("span", { class: "tx", text: text || " " })));
+    wrap.append(h("div", { class: `cl${feat ? " feat" : ""}` }, h("span", { class: "ln", text: String(src.start + i) }), mark, h("span", { class: "tx" }, ...(toks && toks[i].length ? spans(toks[i]) : [text || " "]))));
   });
 
   const counts = new Map();
@@ -624,7 +644,7 @@ function historyView(c) {
       h("summary", {}, h("span", { class: "sha", text: k.short }), " ", k.subject, " ", k.inFeature ? h("span", { class: "tag ok", text: "this feature" }) : null, " ", localTag(k.pushed)),
       h("div", { class: "note", text: `${fmtDate(k.date)} · ${k.author}${note ? ` · ${note}` : ""}` }),
       commitsBySha.has(k.sha) ? h("button", { class: "link", onclick: () => select("commit", k.sha, { comp: c.id }) }, "open the whole commit") : null,
-      diffView(k.diff, k.diffOmitted));
+      diffView(k.diff, k.diffOmitted, c.path));
   });
   const more = c.derived.historyTotal > hist.length ? h("div", { class: "note", text: `…and ${c.derived.historyTotal - hist.length} older commit(s) not embedded` }) : null;
   return [h("div", { class: "note", text: `Newest first; ${scope}.` }), ...items, more];
@@ -637,7 +657,7 @@ function detailCommit(sha) {
   const touched = M.components.filter((c) => (c.derived.featureCommits || []).includes(sha)).map((c) => c.id);
   const files = (k.patch || []).map((f) => h("details", { class: "hist", open: (k.patch || []).length <= 3 },
     h("summary", {}, h("span", { class: `tag ${f.status === "A" ? "ok" : f.status === "D" ? "bad" : ""}`, text: f.status }), " ", h("span", { class: "mono", text: f.path }), " ", h("span", { class: "note", text: `+${f.add} −${f.del}` })),
-    f.ignored ? h("div", { class: "note", text: "Diff left out: path matches the ignore list in config.json." }) : diffView(f.diff, f.omitted),
+    f.ignored ? h("div", { class: "note", text: "Diff left out: path matches the ignore list in config.json." }) : diffView(f.diff, f.omitted, f.path),
     chipsRow(M.components.filter((c) => c.path === f.path).map((c) => c.id))));
   return [
     h("h2", { text: k.subject }),

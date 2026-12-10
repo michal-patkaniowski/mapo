@@ -171,7 +171,8 @@ test("renderHtml: inlines the model and survives '$&' in the data", () => {
   const model = buildModel({ feature: { id: "f", title: "T $& </script> x" }, vocabulary: vocab, derived: null });
   const html = renderHtml(model);
   assert.ok(html.includes("const MODEL = {"));
-  assert.equal((html.match(/<\/script>/g) || []).length, 2); // exactly the two script blocks of the template
+  assert.equal((html.match(/<\/script>/g) || []).length, 3); // exactly the template's script blocks: model, highlighter, viewer
+  assert.ok(!html.includes("<" + "!--"), "no HTML comment opener may reach an inlined script");
   assert.ok(!html.includes("/*__MODEL__*/"));
 });
 
