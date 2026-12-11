@@ -160,7 +160,7 @@ default "How to use these maps") adds a link beside the powered-by line, so a te
 for using Mapo.
 
 ### "Powered by Mapo" is fixed
-A quiet line at the foot of the left panel: "Powered by Mapo", linking to the project, followed by the owner's help link when
+A quiet line in the top bar (it was at the foot of the left panel until the `workspace` change let that panel move): "Powered by Mapo", linking to the project, followed by the owner's help link when
 there is one. Its wording and target are not configurable, and there is no setting to remove it. The project is MIT licensed,
 so anyone can change their own copy of the code and `theme.css` can hide it; the design does not pretend otherwise, it just
 does not make that a config option.

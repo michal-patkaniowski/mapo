@@ -71,8 +71,8 @@ h1 { margin: 0; font-size: 16px; font-weight: 650; white-space: nowrap; overflow
 #tabs button[aria-selected="true"] { color: var(--text); border-bottom-color: var(--accent); font-weight: 600; }
 #tabs .n { margin-left: 3px; color: var(--muted); font-weight: 400; }
 #tabpanel { overflow: auto; padding: 10px; min-height: 0; flex: 1; }
-/* The fixed credit line, and the owner's link to their own instructions. Its wording is not a theme option. */
-#powered { flex: none; display: flex; flex-wrap: wrap; gap: 2px 14px; padding: 6px 12px; border-top: 1px solid var(--line); font-size: 11px; color: var(--muted); }
+/* The fixed credit line, and the owner's link to their own instructions, in the top bar so no panel gives up room for it. Its wording is not a theme option. */
+#powered { flex: none; display: flex; flex-direction: column; align-items: flex-end; gap: 1px; font-size: 11px; line-height: 1.3; color: var(--muted); white-space: nowrap; }
 #powered a { color: inherit; text-decoration: underline dotted; text-underline-offset: 2px; }
 #powered a:hover, #powered a:focus-visible { color: var(--accent); }
 
@@ -209,6 +209,8 @@ details > summary { cursor: pointer; padding: 2px 0; }
   #side { max-height: 40vh; border-right: 0; border-bottom: 1px solid var(--line); }
   #stage { min-height: 70vh; }
   .counts { display: none; }
+  #top { flex-wrap: wrap; row-gap: 4px; }
+  #powered { order: 9; width: 100%; flex-direction: row; justify-content: flex-start; gap: 14px; }
   #app.has-sel #split-detail { display: none; }
   #app #detail { width: 100vw; }
 }
@@ -222,8 +224,10 @@ details > summary { cursor: pointer; padding: 2px 0; }
 .recent-item:hover:not(:disabled), .recent-item:focus-visible { background: var(--panel2); }
 .recent-item:disabled { color: var(--muted); cursor: default; }
 /* the Settings panel, opened from the header; a child of #app so it stays above a layered graph */
-#settings-btn { font-size: 15px; line-height: 1; transition: transform .35s, color .2s; }
-#settings-btn:hover, #settings-btn:focus-visible, #settings-btn[aria-expanded="true"] { color: var(--accent); transform: rotate(70deg); }
+#settings-btn { font-size: 15px; line-height: 1; transition: color .2s; }
+#settings-btn .gear { display: inline-block; transition: transform .35s; }
+#settings-btn:hover, #settings-btn:focus-visible, #settings-btn[aria-expanded="true"] { color: var(--accent); }
+#settings-btn:hover .gear, #settings-btn:focus-visible .gear, #settings-btn[aria-expanded="true"] .gear { transform: rotate(90deg); }
 #settings-panel { position: fixed; top: 60px; right: 12px; z-index: 60; width: min(320px, calc(100vw - 24px)); max-height: calc(100vh - 80px); overflow: auto; padding: 10px 14px 14px; border-radius: 10px;
   border: 1px solid var(--line); background: color-mix(in srgb, var(--panel) 96%, transparent); backdrop-filter: blur(8px); box-shadow: var(--shadow); font-size: 12px; }
 #settings-panel[hidden] { display: none; }

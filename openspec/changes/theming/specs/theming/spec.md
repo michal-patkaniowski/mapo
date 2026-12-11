@@ -184,7 +184,7 @@ instructions when `brand.helpUrl` is set.
 
 #### Scenario: Help link
 - **WHEN** `brand.helpUrl` is an `https` URL and `brand.helpLabel` is "How we use these maps"
-- **THEN** the foot of the left panel shows that label as a link beside the powered-by line
+- **THEN** the top bar shows that label as a link beside the powered-by line
 
 #### Scenario: A help link that is not http or https
 - **WHEN** `brand.helpUrl` is `javascript:alert(1)`
