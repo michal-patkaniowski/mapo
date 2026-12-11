@@ -55,6 +55,23 @@ mapo build        # -> .mapo/dist/my-feature.html
 
 `mapo` always works on the folder you run it in: it looks for `.mapo/` there (or the folder named by `--dir` / `MAPO_DIR`).
 
+### As a thin client (nothing committed to the target repository)
+
+Mapo needs no files in the repository it describes except its own data folder, and that folder can stay private to you:
+
+```bash
+npm install -g github:michal-patkaniowski/mapo    # once per machine (option B above)
+cd path/to/target-repo
+echo ".mapo/" >> .git/info/exclude                # or add `.mapo/` to the repo's .gitignore
+mkdir -p .mapo/features/my-feature                # then feature.json as above
+mapo all                                          # -> .mapo/dist/my-feature.html
+```
+
+- The repository stays untouched: no dependency, no config, no extra commits. Everything Mapo writes (`feature.json`, `derived.json`, `dist/`) lives in `.mapo/`.
+- Use `.git/info/exclude` to keep it entirely local, or `.gitignore` to ignore it for everyone. (This repository tracks `.mapo/` and lists it under `ignore` in its `config.json` so that the map's own files are not counted as feature changes; an ignored folder needs no such entry.)
+- Nothing is shared by default: the maps are yours alone. To share one, send the built `.mapo/dist/<id>.html` (it is self-contained and works offline), or commit `.mapo/features/` after all (ignore only `.mapo/dist/`, as this repository does).
+- To keep the data folder elsewhere, point at it: `mapo --dir ~/maps/target-repo --repo path/to/target-repo all` (or `MAPO_DIR` / `MAPO_REPO` in a `.env`).
+
 ## Commands
 
 | Command | What it does |
