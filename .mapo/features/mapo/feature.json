@@ -1,0 +1,2414 @@
+{
+  "schemaVersion": "0.1",
+  "id": "mapo",
+  "title": "Mapo, the feature mapper (the whole project)",
+  "summary": "A map of Mapo itself: the command, what it reads from git, how it checks and joins that with the authored map, how it builds the one HTML file, and the viewer with its pure rules and its graph styles. Made to look at the marks on a whole project: shapes for open questions and risks, three dots for how much was written, a tick where a requirement has a linked test, and a symbol where the design did not plan something. The design is taken to be the OpenSpec changes in this repository: a component whose file or symbol they name is planned, one they do not name is not in the design. Commits come from a commit rule that matches every commit, so this map is also a test of that rule.",
+  "status": "implemented",
+  "spec": {
+    "tool": "openspec",
+    "root": "openspec/changes"
+  },
+  "commits": {
+    "rule": {
+      "match": "."
+    },
+    "items": [
+      { "sha": "a83982d" },
+      { "sha": "f875686" },
+      { "sha": "ed01da0" },
+      { "sha": "6187bf3" },
+      { "sha": "3946d95" },
+      { "sha": "c23b034" },
+      { "sha": "54cd0ba" },
+      { "sha": "dd69f50" },
+      { "sha": "4d110dd" },
+      { "sha": "c38272e" },
+      { "sha": "23f1701" },
+      { "sha": "5ab5b90" },
+      { "sha": "562787a" },
+      { "sha": "1c8f807" },
+      { "sha": "f952875" },
+      { "sha": "f4b279f" },
+      { "sha": "6ba07aa" },
+      { "sha": "f95fc57" },
+      { "sha": "bbdafa2" },
+      { "sha": "d94e1fe" },
+      { "sha": "8dcfb73" },
+      { "sha": "885fcd9" },
+      { "sha": "66336ed" },
+      { "sha": "b11a7f5" },
+      { "sha": "3275a2d" },
+      { "sha": "7c45e87" },
+      { "sha": "13ba0f2" },
+      { "sha": "4b2311e" },
+      { "sha": "0021a05" },
+      { "sha": "b585e8c" },
+      { "sha": "1401e38" },
+      { "sha": "676e9a7" },
+      { "sha": "a66de25" },
+      { "sha": "26c5283" },
+      { "sha": "a5b97e8" },
+      { "sha": "d491f47" },
+      { "sha": "36f8a2b" },
+      { "sha": "3dad623" },
+      { "sha": "f6ce322" },
+      { "sha": "5e3864e" },
+      { "sha": "6e036b8" },
+      { "sha": "a2dbada" },
+      { "sha": "749975e" },
+      { "sha": "4cfa67a" },
+      { "sha": "99434a0" },
+      { "sha": "f3160c5" },
+      { "sha": "4f7d892" },
+      { "sha": "3827cbf" },
+      { "sha": "ed57b9b" }
+    ]
+  },
+  "groups": [
+    {
+      "id": "cli",
+      "label": "Command line"
+    },
+    {
+      "id": "reading",
+      "label": "Reading git and the spec"
+    },
+    {
+      "id": "model",
+      "label": "Model and checks"
+    },
+    {
+      "id": "build",
+      "label": "Build, theme, init"
+    },
+    {
+      "id": "rules",
+      "label": "Viewer rules (pure)"
+    },
+    {
+      "id": "viewer",
+      "label": "Viewer"
+    },
+    {
+      "id": "styles",
+      "label": "Graph styles"
+    },
+    {
+      "id": "data",
+      "label": "Schema, presets, skill"
+    },
+    {
+      "id": "quality",
+      "label": "Tests, docs, CI"
+    },
+    {
+      "id": "later",
+      "label": "Roadmap (not built)"
+    }
+  ],
+  "components": [
+    {
+      "id": "cli-main",
+      "name": "main",
+      "kind": "function",
+      "group": "cli",
+      "path": "bin/mapo.mjs",
+      "symbol": "main",
+      "planned": "new",
+      "role": "Reads the command and the options, finds the data folder and the repository (flags, then environment, then .env), and runs the command on each feature.",
+      "refs": [
+        {
+          "doc": "README.md",
+          "heading": "Commands"
+        }
+      ]
+    },
+    {
+      "id": "cli-validate",
+      "name": "doValidate",
+      "kind": "function",
+      "group": "cli",
+      "path": "bin/mapo.mjs",
+      "symbol": "doValidate",
+      "planned": "new",
+      "role": "Checks a feature's structure and its theme and prints warnings and errors; --strict makes warnings errors, for CI.",
+      "refs": [
+        {
+          "doc": "README.md",
+          "heading": "Commands"
+        }
+      ]
+    },
+    {
+      "id": "cli-apply-rule",
+      "name": "applyCommitRule",
+      "kind": "function",
+      "group": "cli",
+      "path": "bin/mapo.mjs",
+      "symbol": "applyCommitRule",
+      "planned": "new",
+      "role": "Adds the commits a commit rule found to commits.items in feature.json, with a targeted edit that keeps the file's formatting, and checks the result before writing.",
+      "refs": [
+        {
+          "doc": "README.md",
+          "heading": "Which commits belong to the feature"
+        }
+      ]
+    },
+    {
+      "id": "cli-refresh",
+      "name": "doRefresh",
+      "kind": "function",
+      "group": "cli",
+      "path": "bin/mapo.mjs",
+      "symbol": "doRefresh",
+      "planned": "new",
+      "role": "Runs the commit rule, then reads git and the spec files and writes derived.json.",
+      "refs": [
+        {
+          "doc": "README.md",
+          "heading": "Commands"
+        }
+      ]
+    },
+    {
+      "id": "cli-build",
+      "name": "doBuild",
+      "kind": "function",
+      "group": "cli",
+      "path": "bin/mapo.mjs",
+      "symbol": "doBuild",
+      "planned": "new",
+      "role": "Builds the model from feature.json and derived.json, resolves the theme and writes the one self-contained HTML file.",
+      "refs": [
+        {
+          "doc": "README.md",
+          "heading": "Commands"
+        }
+      ]
+    },
+    {
+      "id": "cli-init",
+      "name": "doInit",
+      "kind": "function",
+      "group": "cli",
+      "path": "bin/mapo.mjs",
+      "symbol": "doInit",
+      "planned": "new",
+      "role": "Plans and applies init, then says what was written, what was kept, what it found to ignore and why, and what to do next.",
+      "refs": [
+        {
+          "doc": "README.md",
+          "heading": "Commands"
+        }
+      ]
+    },
+    {
+      "id": "git-run",
+      "name": "git",
+      "kind": "function",
+      "group": "reading",
+      "path": "lib/git.mjs",
+      "symbol": "git",
+      "planned": "new",
+      "role": "Every git call goes through here: one function, arguments as a list (never a shell string), a large buffer, and a clear error.",
+      "refs": [
+        {
+          "doc": "README.md",
+          "heading": "Limits to know about"
+        }
+      ]
+    },
+    {
+      "id": "git-commit-info",
+      "name": "commitInfo",
+      "kind": "function",
+      "group": "reading",
+      "path": "lib/git.mjs",
+      "symbol": "commitInfo",
+      "planned": "new",
+      "role": "One commit's header and the files it changed with added and removed lines; renames are a delete and an add.",
+      "refs": []
+    },
+    {
+      "id": "git-blame",
+      "name": "blameLines",
+      "kind": "function",
+      "group": "reading",
+      "path": "lib/git.mjs",
+      "symbol": "blameLines",
+      "planned": "new",
+      "role": "git blame for a line range, so the page can mark the lines the feature wrote.",
+      "refs": [
+        {
+          "doc": "README.md",
+          "heading": "Reading code and diffs in the page"
+        }
+      ]
+    },
+    {
+      "id": "git-region-history",
+      "name": "regionHistory",
+      "kind": "function",
+      "group": "reading",
+      "path": "lib/git.mjs",
+      "symbol": "regionHistory",
+      "planned": "new",
+      "role": "The history of a function or a line range (git log -L), with diffs scoped to it.",
+      "refs": [
+        {
+          "doc": "README.md",
+          "heading": "Reading code and diffs in the page"
+        }
+      ]
+    },
+    {
+      "id": "git-commit-log",
+      "name": "commitLog",
+      "kind": "function",
+      "group": "reading",
+      "path": "lib/git.mjs",
+      "symbol": "commitLog",
+      "planned": "new",
+      "role": "Commits in a range, oldest first, merges left out: what a commit rule searches.",
+      "refs": [
+        {
+          "doc": "README.md",
+          "heading": "Which commits belong to the feature"
+        }
+      ]
+    },
+    {
+      "id": "region-find",
+      "name": "findRegion",
+      "kind": "function",
+      "group": "reading",
+      "path": "lib/region.mjs",
+      "symbol": "findRegion",
+      "planned": "unplanned",
+      "role": "Finds a function or class in a file by name, in any language, from the text alone: the lines the component occupies.",
+      "refs": [
+        {
+          "doc": "README.md",
+          "heading": "Reading code and diffs in the page"
+        }
+      ]
+    },
+    {
+      "id": "diff-blame",
+      "name": "parseBlame",
+      "kind": "function",
+      "group": "reading",
+      "path": "lib/diff.mjs",
+      "symbol": "parseBlame",
+      "planned": "new",
+      "role": "Parses git blame's porcelain output into a commit for every line.",
+      "refs": []
+    },
+    {
+      "id": "refs-resolve",
+      "name": "resolveRef",
+      "kind": "function",
+      "group": "reading",
+      "path": "lib/refs.mjs",
+      "symbol": "resolveRef",
+      "planned": "unplanned",
+      "role": "Turns a spec locator (heading, quote or lines) into its current text, a content hash and a status: matched, fallback, stale or broken.",
+      "refs": [
+        {
+          "doc": "README.md",
+          "heading": "Spec references"
+        }
+      ]
+    },
+    {
+      "id": "refresh-feature",
+      "name": "refreshFeature",
+      "kind": "function",
+      "group": "reading",
+      "path": "lib/refresh.mjs",
+      "symbol": "refreshFeature",
+      "planned": "new",
+      "role": "The derivation: the feature's commits, each component's actual status, source with blame and scoped history, files no component claims, and resolved spec references. Pure given a repository.",
+      "refs": [
+        {
+          "doc": "README.md",
+          "heading": "Authored vs derived"
+        }
+      ]
+    },
+    {
+      "id": "pin-refs",
+      "name": "pinRefs",
+      "kind": "function",
+      "group": "reading",
+      "path": "lib/refresh.mjs",
+      "symbol": "pinRefs",
+      "planned": "new",
+      "role": "Writes the current hash into every spec reference, so a later edit shows as \"changed since pinned\".",
+      "refs": [
+        {
+          "doc": "README.md",
+          "heading": "Spec references"
+        }
+      ]
+    },
+    {
+      "id": "glob-regex",
+      "name": "globToRegex",
+      "kind": "function",
+      "group": "reading",
+      "path": "lib/refresh.mjs",
+      "symbol": "globToRegex",
+      "planned": "new",
+      "role": "The one small glob (** crosses folders, * does not) that the ignore list and the init rules use.",
+      "refs": []
+    },
+    {
+      "id": "commit-rule",
+      "name": "resolveCommitRule",
+      "kind": "function",
+      "group": "reading",
+      "path": "lib/commits.mjs",
+      "symbol": "resolveCommitRule",
+      "planned": "new",
+      "role": "Finds the feature's commits from a range or a message pattern: no merges, none that touch only ignored files, none excluded, none already listed, and none at all if it would add more than the limit.",
+      "refs": [
+        {
+          "doc": "README.md",
+          "heading": "Which commits belong to the feature"
+        }
+      ]
+    },
+    {
+      "id": "json-append",
+      "name": "appendToArray",
+      "kind": "function",
+      "group": "reading",
+      "path": "lib/jsonedit.mjs",
+      "symbol": "appendToArray",
+      "planned": "new",
+      "role": "Appends to an array in a JSON file in the style the file already uses, so a hand-written file is not reformatted.",
+      "refs": [
+        {
+          "doc": "README.md",
+          "heading": "Which commits belong to the feature"
+        }
+      ]
+    },
+    {
+      "id": "env-resolve",
+      "name": "resolveEnv",
+      "kind": "function",
+      "group": "model",
+      "path": "lib/env.mjs",
+      "symbol": "resolveEnv",
+      "planned": "new",
+      "role": "Where the data folder and the repository are: flags, then environment, then .env, then the defaults; a relative repo in config.json is relative to the data folder.",
+      "refs": [
+        {
+          "doc": "README.md",
+          "heading": "Commands"
+        }
+      ]
+    },
+    {
+      "id": "validate-feature",
+      "name": "validateFeature",
+      "kind": "function",
+      "group": "model",
+      "path": "lib/validate.mjs",
+      "symbol": "validateFeature",
+      "planned": "new",
+      "role": "Structure, unique ids, edge endpoints, vocabulary, and the commit rule's shape; errors fail, warnings inform.",
+      "refs": [
+        {
+          "doc": "README.md",
+          "heading": "Commands"
+        }
+      ]
+    },
+    {
+      "id": "model-build",
+      "name": "buildModel",
+      "kind": "function",
+      "group": "model",
+      "path": "lib/model.mjs",
+      "symbol": "buildModel",
+      "planned": "new",
+      "role": "Joins feature.json, the vocabulary and derived.json into the one object the page reads, with counts and a drift label per component.",
+      "refs": [
+        {
+          "doc": "README.md",
+          "heading": "Authored vs derived"
+        }
+      ]
+    },
+    {
+      "id": "drift-of",
+      "name": "driftOf",
+      "kind": "function",
+      "group": "model",
+      "path": "lib/model.mjs",
+      "symbol": "driftOf",
+      "planned": "new",
+      "role": "Compares what the design planned with what git shows and returns a drift label: as planned, not built, deferred, not in the design, differs, path missing.",
+      "refs": [
+        {
+          "doc": "README.md",
+          "heading": "Planned vs actual (drift)"
+        }
+      ]
+    },
+    {
+      "id": "merge-vocab",
+      "name": "mergeVocabulary",
+      "kind": "function",
+      "group": "model",
+      "path": "lib/model.mjs",
+      "symbol": "mergeVocabulary",
+      "planned": "new",
+      "role": "Adds a project's own component kinds, edge types and dimensions to the default vocabulary.",
+      "refs": [
+        {
+          "doc": "README.md",
+          "heading": "Vocabulary (extensible)"
+        }
+      ]
+    },
+    {
+      "id": "safe-json",
+      "name": "scriptSafeJson",
+      "kind": "function",
+      "group": "model",
+      "path": "lib/util.mjs",
+      "symbol": "scriptSafeJson",
+      "planned": "unplanned",
+      "role": "Serialises the model so that nothing in the data (a closing script tag, an HTML comment) can end the script it is embedded in.",
+      "refs": []
+    },
+    {
+      "id": "render-html",
+      "name": "renderHtml",
+      "kind": "function",
+      "group": "build",
+      "path": "lib/build.mjs",
+      "symbol": "renderHtml",
+      "planned": "new",
+      "role": "Inlines the viewer's css and scripts, the theme and the model into one file in a single pass, so text that was inserted is never scanned for placeholders again.",
+      "refs": [
+        {
+          "doc": "README.md",
+          "heading": "Reading code and diffs in the page"
+        }
+      ]
+    },
+    {
+      "id": "load-vocab",
+      "name": "loadVocabulary",
+      "kind": "function",
+      "group": "build",
+      "path": "lib/build.mjs",
+      "symbol": "loadVocabulary",
+      "planned": "new",
+      "role": "The default vocabulary plus the data folder's own.",
+      "refs": [
+        {
+          "doc": "README.md",
+          "heading": "Vocabulary (extensible)"
+        }
+      ]
+    },
+    {
+      "id": "theme-normalize",
+      "name": "normalizeTheme",
+      "kind": "function",
+      "group": "build",
+      "path": "lib/theme.mjs",
+      "symbol": "normalizeTheme",
+      "planned": "new",
+      "role": "Validates a theme (colours, fonts, images, css, graph settings) and reports every problem with its path; unusable values are dropped, never passed on.",
+      "refs": [
+        {
+          "doc": "README.md",
+          "heading": "Theming and branding"
+        }
+      ]
+    },
+    {
+      "id": "theme-resolve",
+      "name": "resolveTheme",
+      "kind": "function",
+      "group": "build",
+      "path": "lib/theme.mjs",
+      "symbol": "resolveTheme",
+      "planned": "new",
+      "role": "Merges a preset, the data folder's theme and the feature's theme, in that order.",
+      "refs": [
+        {
+          "doc": "README.md",
+          "heading": "Theming and branding"
+        }
+      ]
+    },
+    {
+      "id": "theme-contrast",
+      "name": "checkContrast",
+      "kind": "function",
+      "group": "build",
+      "path": "lib/theme.mjs",
+      "symbol": "checkContrast",
+      "planned": "new",
+      "role": "Warns when a theme's text and background colours would be hard to read.",
+      "refs": [
+        {
+          "doc": "README.md",
+          "heading": "Theming and branding"
+        }
+      ]
+    },
+    {
+      "id": "theme-render",
+      "name": "renderTheme",
+      "kind": "function",
+      "group": "build",
+      "path": "lib/theme.mjs",
+      "symbol": "renderTheme",
+      "planned": "new",
+      "role": "Turns a resolved theme into css custom properties, the head, the logo and the fixed powered-by line.",
+      "refs": [
+        {
+          "doc": "README.md",
+          "heading": "Theming and branding"
+        }
+      ]
+    },
+    {
+      "id": "init-detect",
+      "name": "detectIgnore",
+      "kind": "function",
+      "group": "build",
+      "path": "lib/init.mjs",
+      "symbol": "detectIgnore",
+      "planned": "new",
+      "role": "From the files git tracks, the ignore patterns a repository needs (its own map, spec folders, lockfiles, generated files, secrets), each with a count and a reason.",
+      "refs": [
+        {
+          "doc": "README.md",
+          "heading": "Commands"
+        }
+      ]
+    },
+    {
+      "id": "init-plan",
+      "name": "planInit",
+      "kind": "function",
+      "group": "build",
+      "path": "lib/init.mjs",
+      "symbol": "planInit",
+      "planned": "new",
+      "role": "Decides what init will do without doing it: the config, the starter feature, the git ignore line; compares real paths so a symlink or short name does not fool it.",
+      "refs": [
+        {
+          "doc": "README.md",
+          "heading": "Commands"
+        }
+      ]
+    },
+    {
+      "id": "init-apply",
+      "name": "applyInit",
+      "kind": "function",
+      "group": "build",
+      "path": "lib/init.mjs",
+      "symbol": "applyInit",
+      "planned": "new",
+      "role": "Writes what was planned and never overwrites; a dry run writes nothing.",
+      "refs": [
+        {
+          "doc": "README.md",
+          "heading": "Commands"
+        }
+      ]
+    },
+    {
+      "id": "nav-create",
+      "name": "create (trail)",
+      "kind": "function",
+      "group": "rules",
+      "path": "viewer/nav.cjs",
+      "symbol": "create",
+      "planned": "new",
+      "role": "The trail of what was open: push or replace by what makes two entries the same thing, stops with a seq that is never reused, a cap, snapshot and restore.",
+      "refs": []
+    },
+    {
+      "id": "keys-resolve",
+      "name": "resolve (keys)",
+      "kind": "function",
+      "group": "rules",
+      "path": "viewer/keys.cjs",
+      "symbol": "resolve",
+      "planned": "new",
+      "role": "Which action a key press means, from one table that the legend is also drawn from; nothing while typing or with Settings open.",
+      "refs": []
+    },
+    {
+      "id": "layout-grid",
+      "name": "grid",
+      "kind": "function",
+      "group": "rules",
+      "path": "viewer/layout.cjs",
+      "symbol": "grid",
+      "planned": "new",
+      "role": "The CSS grid for a layout: Details wrapped around the graph, then Browse, with a handle between a panel and what it wraps.",
+      "refs": [
+        {
+          "doc": "README.md",
+          "heading": "Layout"
+        }
+      ]
+    },
+    {
+      "id": "layout-fit",
+      "name": "fitOn",
+      "kind": "function",
+      "group": "rules",
+      "path": "viewer/layout.cjs",
+      "symbol": "fitOn",
+      "planned": "new",
+      "role": "Brings the panels on one axis inside the window; the graph never shrinks first.",
+      "refs": [
+        {
+          "doc": "README.md",
+          "heading": "Layout"
+        }
+      ]
+    },
+    {
+      "id": "badges-status",
+      "name": "statusLine",
+      "kind": "function",
+      "group": "rules",
+      "path": "viewer/badges.cjs",
+      "symbol": "statusLine",
+      "planned": "unplanned",
+      "role": "One sentence for what git shows and what the design said, with a tone.",
+      "refs": []
+    },
+    {
+      "id": "badges-tests",
+      "name": "testMarks",
+      "kind": "function",
+      "group": "rules",
+      "path": "viewer/badges.cjs",
+      "symbol": "testMarks",
+      "planned": "unplanned",
+      "role": "Which components serve a requirement that has a linked test, and which serve one that has none.",
+      "refs": []
+    },
+    {
+      "id": "scene-build",
+      "name": "buildScene",
+      "kind": "function",
+      "group": "rules",
+      "path": "viewer/scene.cjs",
+      "symbol": "buildScene",
+      "planned": "new",
+      "role": "The geometry of the graph (lanes, node positions) with no knowledge of colours or styles.",
+      "refs": []
+    },
+    {
+      "id": "style-resolve",
+      "name": "resolveGraph",
+      "kind": "function",
+      "group": "rules",
+      "path": "viewer/style-rules.cjs",
+      "symbol": "resolveGraph",
+      "planned": "new",
+      "role": "Which graph style and effects are in force: the reader's choice, then the theme, then the style's defaults; motion and size limits applied.",
+      "refs": [
+        {
+          "doc": "README.md",
+          "heading": "Theming and branding"
+        }
+      ]
+    },
+    {
+      "id": "orb-layout",
+      "name": "orbLayout",
+      "kind": "function",
+      "group": "rules",
+      "path": "viewer/style-rules.cjs",
+      "symbol": "orbLayout",
+      "planned": "new",
+      "role": "Where the orbs of the immersive style go, from the same lanes.",
+      "refs": [
+        {
+          "doc": "README.md",
+          "heading": "Theming and branding"
+        }
+      ]
+    },
+    {
+      "id": "md-parse",
+      "name": "parse (markdown)",
+      "kind": "function",
+      "group": "rules",
+      "path": "viewer/markdown.cjs",
+      "symbol": "parse",
+      "planned": "new",
+      "role": "A small markdown parser for spec excerpts that produces a tree, never HTML, so nothing from a document can become markup.",
+      "refs": [
+        {
+          "doc": "README.md",
+          "heading": "Reading code and diffs in the page"
+        }
+      ]
+    },
+    {
+      "id": "hl-highlight",
+      "name": "highlight",
+      "kind": "function",
+      "group": "rules",
+      "path": "viewer/highlight.cjs",
+      "symbol": "highlight",
+      "planned": "new",
+      "role": "A built-in syntax tokenizer for the common languages: approximate, but the text is never changed, only coloured.",
+      "refs": [
+        {
+          "doc": "README.md",
+          "heading": "Reading code and diffs in the page"
+        }
+      ]
+    },
+    {
+      "id": "v-select",
+      "name": "select",
+      "kind": "function",
+      "group": "viewer",
+      "path": "viewer/viewer.js",
+      "symbol": "select",
+      "planned": "new",
+      "role": "Opening something: sets what is selected and records a stop in the trail.",
+      "refs": []
+    },
+    {
+      "id": "v-render-graph",
+      "name": "renderGraph",
+      "kind": "function",
+      "group": "viewer",
+      "path": "viewer/viewer.js",
+      "symbol": "renderGraph",
+      "planned": "new",
+      "role": "Draws the components, the edges and the marks on each (shapes for questions and risks, size, test, drift), from the scene.",
+      "refs": []
+    },
+    {
+      "id": "v-apply-state",
+      "name": "applyState",
+      "kind": "function",
+      "group": "viewer",
+      "path": "viewer/viewer.js",
+      "symbol": "applyState",
+      "planned": "new",
+      "role": "Dims, rings and highlights the graph for the selection, the filters and the open flow.",
+      "refs": []
+    },
+    {
+      "id": "v-render-detail",
+      "name": "renderDetail",
+      "kind": "function",
+      "group": "viewer",
+      "path": "viewer/viewer.js",
+      "symbol": "renderDetail",
+      "planned": "new",
+      "role": "The Details panel for whatever is selected, under the header with back and forward.",
+      "refs": []
+    },
+    {
+      "id": "v-component",
+      "name": "componentOverview",
+      "kind": "function",
+      "group": "viewer",
+      "path": "viewer/viewer.js",
+      "symbol": "componentOverview",
+      "planned": "new",
+      "role": "A component's name, status chip, role, location, spec, requirements, questions, risks, flows and relationships.",
+      "refs": []
+    },
+    {
+      "id": "v-code",
+      "name": "codeView",
+      "kind": "function",
+      "group": "viewer",
+      "path": "viewer/viewer.js",
+      "symbol": "codeView",
+      "planned": "new",
+      "role": "A component's source with the lines the feature wrote marked and who last changed them; markdown is shown formatted.",
+      "refs": [
+        {
+          "doc": "README.md",
+          "heading": "Reading code and diffs in the page"
+        }
+      ]
+    },
+    {
+      "id": "v-drift",
+      "name": "tabDrift",
+      "kind": "function",
+      "group": "viewer",
+      "path": "viewer/viewer.js",
+      "symbol": "tabDrift",
+      "planned": "new",
+      "role": "The Drift tab: what the design planned but git does not show, what was built that the design did not plan, what differs, which changed files no component claims, stale references.",
+      "refs": [
+        {
+          "doc": "README.md",
+          "heading": "Planned vs actual (drift)"
+        }
+      ]
+    },
+    {
+      "id": "v-layout",
+      "name": "initLayout",
+      "kind": "function",
+      "group": "viewer",
+      "path": "viewer/viewer.js",
+      "symbol": "initLayout",
+      "planned": "new",
+      "role": "Places Browse and Details on the chosen edges, wires the splitters, and refits on resize.",
+      "refs": [
+        {
+          "doc": "README.md",
+          "heading": "Layout"
+        }
+      ]
+    },
+    {
+      "id": "v-record",
+      "name": "record",
+      "kind": "function",
+      "group": "viewer",
+      "path": "viewer/viewer.js",
+      "symbol": "record",
+      "planned": "new",
+      "role": "Writes each stop into the browser's history, so Back, Forward and a reload work.",
+      "refs": []
+    },
+    {
+      "id": "v-settings",
+      "name": "addSection",
+      "kind": "function",
+      "group": "viewer",
+      "path": "viewer/viewer.js",
+      "symbol": "addSection",
+      "planned": "new",
+      "role": "The extension point of the Settings panel: a section is a title and a function that returns nodes.",
+      "refs": []
+    },
+    {
+      "id": "v-intro",
+      "name": "intro",
+      "kind": "function",
+      "group": "viewer",
+      "path": "viewer/viewer.js",
+      "symbol": "intro",
+      "planned": "new",
+      "role": "How to read this: the counts and the marks, one line each.",
+      "refs": []
+    },
+    {
+      "id": "styles-start",
+      "name": "start (styles)",
+      "kind": "function",
+      "group": "styles",
+      "path": "viewer/styles.js",
+      "symbol": "start",
+      "planned": "new",
+      "role": "Applies the style and effects in force, hands the styles the interface they may use, and runs the side-panel motion.",
+      "refs": [
+        {
+          "doc": "README.md",
+          "heading": "Theming and branding"
+        }
+      ]
+    },
+    {
+      "id": "styles-picker",
+      "name": "buildPicker",
+      "kind": "function",
+      "group": "styles",
+      "path": "viewer/styles.js",
+      "symbol": "buildPicker",
+      "planned": "new",
+      "role": "The graph style options as a section of Settings: style, motion, every effect, the orb options.",
+      "refs": [
+        {
+          "doc": "README.md",
+          "heading": "Theming and branding"
+        }
+      ]
+    },
+    {
+      "id": "spectacular",
+      "name": "create (spectacular)",
+      "kind": "function",
+      "group": "styles",
+      "path": "viewer/spectacular.js",
+      "symbol": "create",
+      "planned": "new",
+      "role": "The spectacular style: layered lanes, a camera that tilts and flies, lights and glow, all individually switchable.",
+      "refs": [
+        {
+          "doc": "README.md",
+          "heading": "Theming and branding"
+        }
+      ]
+    },
+    {
+      "id": "immersive",
+      "name": "create (immersive)",
+      "kind": "function",
+      "group": "styles",
+      "path": "viewer/immersive.js",
+      "symbol": "create",
+      "planned": "new",
+      "role": "The immersive style: orbs, and nothing moves when you interact; the hovered orb grows and the rest grey.",
+      "refs": [
+        {
+          "doc": "README.md",
+          "heading": "Theming and branding"
+        }
+      ]
+    },
+    {
+      "id": "schema-feature",
+      "name": "feature.schema.json",
+      "kind": "type",
+      "group": "data",
+      "path": "schema/feature.schema.json",
+      "planned": "new",
+      "role": "The shape of feature.json, with the commit rule and the locator for spec references.",
+      "refs": []
+    },
+    {
+      "id": "schema-theme",
+      "name": "theme.schema.json",
+      "kind": "type",
+      "group": "data",
+      "path": "schema/theme.schema.json",
+      "planned": "new",
+      "role": "The shape of a theme.",
+      "refs": [
+        {
+          "doc": "README.md",
+          "heading": "Theming and branding"
+        }
+      ]
+    },
+    {
+      "id": "vocab-default",
+      "name": "vocabulary.default.json",
+      "kind": "config",
+      "group": "data",
+      "path": "schema/vocabulary.default.json",
+      "planned": "unplanned",
+      "role": "The default component kinds, edge types and dimensions.",
+      "refs": [
+        {
+          "doc": "README.md",
+          "heading": "Vocabulary (extensible)"
+        }
+      ]
+    },
+    {
+      "id": "skill",
+      "name": "SKILL.md",
+      "kind": "doc",
+      "group": "data",
+      "path": "skill/SKILL.md",
+      "planned": "new",
+      "role": "The authoring guide an assistant follows to write or update a map: the order to fill it in and the rules (planned comes from the design, never invent a path).",
+      "refs": []
+    },
+    {
+      "id": "t-core",
+      "name": "core.test.mjs",
+      "kind": "test",
+      "group": "quality",
+      "path": "test/core.test.mjs",
+      "planned": "new",
+      "role": "The pipeline against throwaway git repositories: validation, refresh (status, history, unmapped files, refs), the model, the built page.",
+      "refs": []
+    },
+    {
+      "id": "t-theme",
+      "name": "theme.test.mjs",
+      "kind": "test",
+      "group": "quality",
+      "path": "test/theme.test.mjs",
+      "planned": "new",
+      "role": "Theme validation, merging, contrast, rendering, and that the built-in palettes equal the css.",
+      "refs": []
+    },
+    {
+      "id": "t-style",
+      "name": "style-rules.test.mjs",
+      "kind": "test",
+      "group": "quality",
+      "path": "test/style-rules.test.mjs",
+      "planned": "new",
+      "role": "The resolution order of graph settings, motion rules, the orb layout invariants, emphasis.",
+      "refs": []
+    },
+    {
+      "id": "t-layout",
+      "name": "layout.test.mjs",
+      "kind": "test",
+      "group": "quality",
+      "path": "test/layout.test.mjs",
+      "planned": "new",
+      "role": "The width rules for the two panels.",
+      "refs": []
+    },
+    {
+      "id": "t-dock",
+      "name": "dock.test.mjs",
+      "kind": "test",
+      "group": "quality",
+      "path": "test/dock.test.mjs",
+      "planned": "new",
+      "role": "All sixteen layouts, limits on both axes, property tests that the graph keeps its minimum.",
+      "refs": []
+    },
+    {
+      "id": "t-nav",
+      "name": "nav.test.mjs",
+      "kind": "test",
+      "group": "quality",
+      "path": "test/nav.test.mjs",
+      "planned": "new",
+      "role": "The trail's rules and the address round trip.",
+      "refs": []
+    },
+    {
+      "id": "t-keys",
+      "name": "keys.test.mjs",
+      "kind": "test",
+      "group": "quality",
+      "path": "test/keys.test.mjs",
+      "planned": "new",
+      "role": "Every key row resolves and every action has a handler.",
+      "refs": []
+    },
+    {
+      "id": "t-badges",
+      "name": "badges.test.mjs",
+      "kind": "test",
+      "group": "quality",
+      "path": "test/badges.test.mjs",
+      "planned": "new",
+      "role": "Drift marks, size levels, status sentences, test marks.",
+      "refs": []
+    },
+    {
+      "id": "t-commits",
+      "name": "commits.test.mjs",
+      "kind": "test",
+      "group": "quality",
+      "path": "test/commits.test.mjs",
+      "planned": "new",
+      "role": "The text edit and the commit rule against real repositories, through the command.",
+      "refs": []
+    },
+    {
+      "id": "t-init",
+      "name": "init.test.mjs",
+      "kind": "test",
+      "group": "quality",
+      "path": "test/init.test.mjs",
+      "planned": "new",
+      "role": "Ignore detection and init against real repositories, including a symlinked path.",
+      "refs": []
+    },
+    {
+      "id": "t-highlight",
+      "name": "highlight.test.mjs",
+      "kind": "test",
+      "group": "quality",
+      "path": "test/highlight.test.mjs",
+      "planned": "new",
+      "role": "The tokenizer, and that every template slot is filled in the built page.",
+      "refs": []
+    },
+    {
+      "id": "t-markdown",
+      "name": "markdown.test.mjs",
+      "kind": "test",
+      "group": "quality",
+      "path": "test/markdown.test.mjs",
+      "planned": "new",
+      "role": "The markdown parser, including that it cannot produce markup.",
+      "refs": []
+    },
+    {
+      "id": "t-scene",
+      "name": "scene.test.mjs",
+      "kind": "test",
+      "group": "quality",
+      "path": "test/scene.test.mjs",
+      "planned": "new",
+      "role": "The scene geometry.",
+      "refs": []
+    },
+    {
+      "id": "ci",
+      "name": "ci.yml",
+      "kind": "config",
+      "group": "quality",
+      "path": ".github/workflows/ci.yml",
+      "planned": "unplanned",
+      "role": "Runs the tests on Linux and Windows with Node 18, 20 and 22; fetches full history because the project's own map reads it.",
+      "refs": []
+    },
+    {
+      "id": "readme",
+      "name": "README",
+      "kind": "doc",
+      "group": "quality",
+      "path": "README.md",
+      "planned": "new",
+      "role": "What Mapo is, how to install and run it (also as a thin client), every command, and what to know about its limits.",
+      "refs": []
+    },
+    {
+      "id": "theming-doc",
+      "name": "theming.md",
+      "kind": "doc",
+      "group": "quality",
+      "path": "docs/theming.md",
+      "planned": "new",
+      "role": "Every theme setting, the graph styles and their effects.",
+      "refs": []
+    },
+    {
+      "id": "later-ci-check",
+      "name": "CI check and PR drift comment",
+      "kind": "concept",
+      "group": "later",
+      "planned": "new",
+      "deferred": true,
+      "role": "validate --strict in CI, and a summary of the drift as a pull request comment.",
+      "refs": []
+    },
+    {
+      "id": "later-publish",
+      "name": "Publish the page per pull request",
+      "kind": "concept",
+      "group": "later",
+      "planned": "new",
+      "deferred": true,
+      "role": "The built page as a CI artifact first.",
+      "refs": []
+    },
+    {
+      "id": "later-notes",
+      "name": "Notes on the page",
+      "kind": "concept",
+      "group": "later",
+      "planned": "new",
+      "deferred": true,
+      "role": "A note box on whatever is selected, saved in layers and loaded with the map; a review brief for an assistant.",
+      "refs": []
+    },
+    {
+      "id": "later-findings",
+      "name": "Findings from the team's own checks",
+      "kind": "concept",
+      "group": "later",
+      "planned": "new",
+      "deferred": true,
+      "role": "Spec and code review results ingested into the map as findings.",
+      "refs": []
+    },
+    {
+      "id": "later-work-tab",
+      "name": "Epics, tickets and pull requests",
+      "kind": "concept",
+      "group": "later",
+      "planned": "new",
+      "deferred": true,
+      "role": "A Work tab with the epic, its tickets and pull requests, and a link to other maps.",
+      "refs": []
+    },
+    {
+      "id": "later-agent",
+      "name": "An agent pass in refresh",
+      "kind": "concept",
+      "group": "later",
+      "planned": "new",
+      "deferred": true,
+      "role": "Optional, off by default: a model that drafts the judgment parts behind a configured command. Set aside for now.",
+      "refs": []
+    },
+    {
+      "id": "later-canvas",
+      "name": "A canvas renderer for big maps",
+      "kind": "concept",
+      "group": "later",
+      "planned": "new",
+      "deferred": true,
+      "role": "So the immersive style can serve more than 120 components.",
+      "refs": []
+    }
+  ],
+  "edges": [
+    {
+      "from": "cli-main",
+      "to": "cli-validate",
+      "type": "calls"
+    },
+    {
+      "from": "cli-main",
+      "to": "cli-refresh",
+      "type": "calls"
+    },
+    {
+      "from": "cli-main",
+      "to": "cli-build",
+      "type": "calls"
+    },
+    {
+      "from": "cli-main",
+      "to": "cli-init",
+      "type": "calls"
+    },
+    {
+      "from": "cli-main",
+      "to": "env-resolve",
+      "type": "calls"
+    },
+    {
+      "from": "cli-refresh",
+      "to": "cli-apply-rule",
+      "type": "calls"
+    },
+    {
+      "from": "cli-refresh",
+      "to": "refresh-feature",
+      "type": "calls"
+    },
+    {
+      "from": "cli-apply-rule",
+      "to": "commit-rule",
+      "type": "calls"
+    },
+    {
+      "from": "cli-apply-rule",
+      "to": "json-append",
+      "type": "calls"
+    },
+    {
+      "from": "cli-validate",
+      "to": "validate-feature",
+      "type": "calls"
+    },
+    {
+      "from": "cli-build",
+      "to": "model-build",
+      "type": "calls"
+    },
+    {
+      "from": "cli-build",
+      "to": "theme-resolve",
+      "type": "calls"
+    },
+    {
+      "from": "cli-build",
+      "to": "render-html",
+      "type": "calls"
+    },
+    {
+      "from": "cli-init",
+      "to": "init-plan",
+      "type": "calls"
+    },
+    {
+      "from": "cli-init",
+      "to": "init-apply",
+      "type": "calls"
+    },
+    {
+      "from": "init-plan",
+      "to": "init-detect",
+      "type": "calls"
+    },
+    {
+      "from": "init-detect",
+      "to": "glob-regex",
+      "type": "calls"
+    },
+    {
+      "from": "refresh-feature",
+      "to": "git-run",
+      "type": "calls"
+    },
+    {
+      "from": "refresh-feature",
+      "to": "git-commit-info",
+      "type": "calls"
+    },
+    {
+      "from": "refresh-feature",
+      "to": "git-blame",
+      "type": "calls"
+    },
+    {
+      "from": "refresh-feature",
+      "to": "git-region-history",
+      "type": "calls"
+    },
+    {
+      "from": "refresh-feature",
+      "to": "region-find",
+      "type": "calls"
+    },
+    {
+      "from": "refresh-feature",
+      "to": "refs-resolve",
+      "type": "calls"
+    },
+    {
+      "from": "refresh-feature",
+      "to": "glob-regex",
+      "type": "calls"
+    },
+    {
+      "from": "git-blame",
+      "to": "diff-blame",
+      "type": "calls"
+    },
+    {
+      "from": "commit-rule",
+      "to": "git-commit-log",
+      "type": "calls"
+    },
+    {
+      "from": "commit-rule",
+      "to": "glob-regex",
+      "type": "calls"
+    },
+    {
+      "from": "pin-refs",
+      "to": "refs-resolve",
+      "type": "calls"
+    },
+    {
+      "from": "git-commit-info",
+      "to": "git-run",
+      "type": "calls"
+    },
+    {
+      "from": "git-commit-log",
+      "to": "git-run",
+      "type": "calls"
+    },
+    {
+      "from": "model-build",
+      "to": "drift-of",
+      "type": "calls"
+    },
+    {
+      "from": "model-build",
+      "to": "merge-vocab",
+      "type": "reads"
+    },
+    {
+      "from": "render-html",
+      "to": "safe-json",
+      "type": "calls"
+    },
+    {
+      "from": "render-html",
+      "to": "theme-render",
+      "type": "calls"
+    },
+    {
+      "from": "theme-resolve",
+      "to": "theme-normalize",
+      "type": "calls"
+    },
+    {
+      "from": "theme-normalize",
+      "to": "theme-contrast",
+      "type": "calls"
+    },
+    {
+      "from": "load-vocab",
+      "to": "merge-vocab",
+      "type": "calls"
+    },
+    {
+      "from": "cli-build",
+      "to": "load-vocab",
+      "type": "calls"
+    },
+    {
+      "from": "v-select",
+      "to": "v-record",
+      "type": "calls"
+    },
+    {
+      "from": "v-select",
+      "to": "v-apply-state",
+      "type": "calls"
+    },
+    {
+      "from": "v-select",
+      "to": "v-render-detail",
+      "type": "calls"
+    },
+    {
+      "from": "v-record",
+      "to": "nav-create",
+      "type": "calls"
+    },
+    {
+      "from": "v-render-detail",
+      "to": "v-component",
+      "type": "calls"
+    },
+    {
+      "from": "v-component",
+      "to": "badges-status",
+      "type": "calls"
+    },
+    {
+      "from": "v-component",
+      "to": "v-code",
+      "type": "calls"
+    },
+    {
+      "from": "v-render-detail",
+      "to": "v-intro",
+      "type": "calls"
+    },
+    {
+      "from": "v-render-graph",
+      "to": "scene-build",
+      "type": "reads"
+    },
+    {
+      "from": "v-render-graph",
+      "to": "badges-tests",
+      "type": "calls"
+    },
+    {
+      "from": "v-intro",
+      "to": "badges-status",
+      "type": "depends_on"
+    },
+    {
+      "from": "v-layout",
+      "to": "layout-grid",
+      "type": "calls"
+    },
+    {
+      "from": "v-layout",
+      "to": "layout-fit",
+      "type": "calls"
+    },
+    {
+      "from": "v-layout",
+      "to": "v-settings",
+      "type": "calls"
+    },
+    {
+      "from": "v-code",
+      "to": "hl-highlight",
+      "type": "calls"
+    },
+    {
+      "from": "v-code",
+      "to": "md-parse",
+      "type": "calls"
+    },
+    {
+      "from": "v-drift",
+      "to": "drift-of",
+      "type": "depends_on"
+    },
+    {
+      "from": "v-settings",
+      "to": "keys-resolve",
+      "type": "reads"
+    },
+    {
+      "from": "styles-start",
+      "to": "style-resolve",
+      "type": "calls"
+    },
+    {
+      "from": "styles-start",
+      "to": "styles-picker",
+      "type": "calls"
+    },
+    {
+      "from": "styles-picker",
+      "to": "v-settings",
+      "type": "calls"
+    },
+    {
+      "from": "spectacular",
+      "to": "scene-build",
+      "type": "reads"
+    },
+    {
+      "from": "immersive",
+      "to": "orb-layout",
+      "type": "calls"
+    },
+    {
+      "from": "orb-layout",
+      "to": "style-resolve",
+      "type": "depends_on"
+    },
+    {
+      "from": "refresh-feature",
+      "to": "schema-feature",
+      "type": "validates"
+    },
+    {
+      "from": "validate-feature",
+      "to": "schema-feature",
+      "type": "reads"
+    },
+    {
+      "from": "theme-normalize",
+      "to": "schema-theme",
+      "type": "reads"
+    },
+    {
+      "from": "load-vocab",
+      "to": "vocab-default",
+      "type": "reads"
+    },
+    {
+      "from": "t-core",
+      "to": "refresh-feature",
+      "type": "tests"
+    },
+    {
+      "from": "t-core",
+      "to": "validate-feature",
+      "type": "tests"
+    },
+    {
+      "from": "t-core",
+      "to": "render-html",
+      "type": "tests"
+    },
+    {
+      "from": "t-core",
+      "to": "model-build",
+      "type": "tests"
+    },
+    {
+      "from": "t-theme",
+      "to": "theme-normalize",
+      "type": "tests"
+    },
+    {
+      "from": "t-theme",
+      "to": "theme-render",
+      "type": "tests"
+    },
+    {
+      "from": "t-style",
+      "to": "style-resolve",
+      "type": "tests"
+    },
+    {
+      "from": "t-style",
+      "to": "orb-layout",
+      "type": "tests"
+    },
+    {
+      "from": "t-layout",
+      "to": "layout-fit",
+      "type": "tests"
+    },
+    {
+      "from": "t-dock",
+      "to": "layout-grid",
+      "type": "tests"
+    },
+    {
+      "from": "t-nav",
+      "to": "nav-create",
+      "type": "tests"
+    },
+    {
+      "from": "t-keys",
+      "to": "keys-resolve",
+      "type": "tests"
+    },
+    {
+      "from": "t-badges",
+      "to": "badges-status",
+      "type": "tests"
+    },
+    {
+      "from": "t-badges",
+      "to": "badges-tests",
+      "type": "tests"
+    },
+    {
+      "from": "t-commits",
+      "to": "commit-rule",
+      "type": "tests"
+    },
+    {
+      "from": "t-commits",
+      "to": "json-append",
+      "type": "tests"
+    },
+    {
+      "from": "t-init",
+      "to": "init-detect",
+      "type": "tests"
+    },
+    {
+      "from": "t-init",
+      "to": "init-plan",
+      "type": "tests"
+    },
+    {
+      "from": "t-highlight",
+      "to": "hl-highlight",
+      "type": "tests"
+    },
+    {
+      "from": "t-markdown",
+      "to": "md-parse",
+      "type": "tests"
+    },
+    {
+      "from": "t-scene",
+      "to": "scene-build",
+      "type": "tests"
+    },
+    {
+      "from": "later-ci-check",
+      "to": "cli-validate",
+      "type": "depends_on"
+    },
+    {
+      "from": "later-notes",
+      "to": "v-render-detail",
+      "type": "depends_on"
+    },
+    {
+      "from": "later-agent",
+      "to": "refresh-feature",
+      "type": "depends_on"
+    }
+  ],
+  "requirements": [
+    {
+      "id": "R-agnostic",
+      "text": "Works for any language and any spec tool: only git and text files, spec references are locators into markdown",
+      "refs": [
+        {
+          "doc": "README.md",
+          "heading": "Spec references"
+        }
+      ],
+      "satisfiedBy": [
+        "git-run",
+        "region-find",
+        "refs-resolve"
+      ],
+      "verifiedBy": [
+        "t-core"
+      ]
+    },
+    {
+      "id": "R-derived-split",
+      "text": "What can go stale is regenerated: the judgment lives in feature.json, the facts in derived.json",
+      "refs": [
+        {
+          "doc": "README.md",
+          "heading": "Authored vs derived"
+        }
+      ],
+      "satisfiedBy": [
+        "refresh-feature",
+        "cli-refresh",
+        "model-build"
+      ],
+      "verifiedBy": [
+        "t-core"
+      ]
+    },
+    {
+      "id": "R-drift",
+      "text": "The design (planned) is compared with git (actual) and the difference is shown",
+      "refs": [
+        {
+          "doc": "README.md",
+          "heading": "Planned vs actual (drift)"
+        }
+      ],
+      "satisfiedBy": [
+        "drift-of",
+        "model-build",
+        "v-drift"
+      ],
+      "verifiedBy": [
+        "t-core"
+      ]
+    },
+    {
+      "id": "R-code-in-page",
+      "text": "Code, commit diffs and scoped history are in the page, highlighted, offline",
+      "refs": [
+        {
+          "doc": "README.md",
+          "heading": "Reading code and diffs in the page"
+        }
+      ],
+      "satisfiedBy": [
+        "refresh-feature",
+        "git-blame",
+        "git-region-history",
+        "v-code",
+        "hl-highlight"
+      ],
+      "verifiedBy": [
+        "t-core",
+        "t-highlight"
+      ]
+    },
+    {
+      "id": "R-markdown-safe",
+      "text": "Markdown from a document cannot become markup in the page",
+      "refs": [
+        {
+          "doc": "README.md",
+          "heading": "Reading code and diffs in the page"
+        }
+      ],
+      "satisfiedBy": [
+        "md-parse"
+      ],
+      "verifiedBy": [
+        "t-markdown"
+      ]
+    },
+    {
+      "id": "R-spec-refs",
+      "text": "Spec references are locators with a content hash, and a change since pinned is flagged",
+      "refs": [
+        {
+          "doc": "README.md",
+          "heading": "Spec references"
+        }
+      ],
+      "satisfiedBy": [
+        "refs-resolve",
+        "pin-refs"
+      ],
+      "verifiedBy": [
+        "t-core"
+      ]
+    },
+    {
+      "id": "R-validate",
+      "text": "validate checks structure, ids, edge endpoints, vocabulary and the commit rule",
+      "refs": [
+        {
+          "doc": "README.md",
+          "heading": "Commands"
+        }
+      ],
+      "satisfiedBy": [
+        "validate-feature",
+        "cli-validate"
+      ],
+      "verifiedBy": [
+        "t-core",
+        "t-commits"
+      ]
+    },
+    {
+      "id": "R-vocab",
+      "text": "The vocabulary of kinds and edge types is extensible",
+      "refs": [
+        {
+          "doc": "README.md",
+          "heading": "Vocabulary (extensible)"
+        }
+      ],
+      "satisfiedBy": [
+        "merge-vocab",
+        "load-vocab",
+        "vocab-default"
+      ],
+      "verifiedBy": [
+        "t-core"
+      ]
+    },
+    {
+      "id": "R-one-file",
+      "text": "A map is one self-contained HTML file that works offline",
+      "refs": [
+        {
+          "doc": "README.md",
+          "heading": "Install"
+        }
+      ],
+      "satisfiedBy": [
+        "render-html",
+        "safe-json",
+        "cli-build"
+      ],
+      "verifiedBy": [
+        "t-core",
+        "t-highlight"
+      ]
+    },
+    {
+      "id": "R-theming",
+      "text": "Every map can be styled by its owner without changing what it says",
+      "refs": [
+        {
+          "doc": "README.md",
+          "heading": "Theming and branding"
+        }
+      ],
+      "satisfiedBy": [
+        "theme-normalize",
+        "theme-resolve",
+        "theme-render",
+        "theme-contrast"
+      ],
+      "verifiedBy": [
+        "t-theme"
+      ]
+    },
+    {
+      "id": "R-graph-styles",
+      "text": "Four graph styles, every effect its own setting, remembered per reader",
+      "refs": [
+        {
+          "doc": "README.md",
+          "heading": "Theming and branding"
+        }
+      ],
+      "satisfiedBy": [
+        "style-resolve",
+        "styles-start",
+        "styles-picker",
+        "spectacular",
+        "immersive",
+        "orb-layout"
+      ],
+      "verifiedBy": [
+        "t-style"
+      ]
+    },
+    {
+      "id": "R-layout",
+      "text": "The reader chooses where Browse, the graph and Details go, and the graph keeps a usable size",
+      "refs": [
+        {
+          "doc": "README.md",
+          "heading": "Layout"
+        }
+      ],
+      "satisfiedBy": [
+        "layout-grid",
+        "layout-fit",
+        "v-layout"
+      ],
+      "verifiedBy": [
+        "t-dock",
+        "t-layout"
+      ]
+    },
+    {
+      "id": "R-trail",
+      "text": "Everything opened is a stop in the browser's history, and a reload keeps it",
+      "refs": [
+        {
+          "doc": "README.md",
+          "heading": "Layout"
+        }
+      ],
+      "satisfiedBy": [
+        "nav-create",
+        "v-record",
+        "v-select"
+      ],
+      "verifiedBy": [
+        "t-nav"
+      ]
+    },
+    {
+      "id": "R-keys",
+      "text": "Every key is in one table, and the legend is built from it",
+      "refs": [
+        {
+          "doc": "README.md",
+          "heading": "Layout"
+        }
+      ],
+      "satisfiedBy": [
+        "keys-resolve",
+        "v-settings"
+      ],
+      "verifiedBy": [
+        "t-keys"
+      ]
+    },
+    {
+      "id": "R-marks",
+      "text": "Marks say how big a change was, whether it is tested and where it differs from the design",
+      "refs": [
+        {
+          "doc": "README.md",
+          "heading": "Planned vs actual (drift)"
+        }
+      ],
+      "satisfiedBy": [
+        "badges-status",
+        "badges-tests",
+        "v-render-graph",
+        "v-intro"
+      ],
+      "verifiedBy": [
+        "t-badges"
+      ]
+    },
+    {
+      "id": "R-commit-rule",
+      "text": "A commit rule finds the feature's commits and keeps them when the branch is gone",
+      "refs": [
+        {
+          "doc": "README.md",
+          "heading": "Which commits belong to the feature"
+        }
+      ],
+      "satisfiedBy": [
+        "commit-rule",
+        "json-append",
+        "cli-apply-rule",
+        "git-commit-log"
+      ],
+      "verifiedBy": [
+        "t-commits"
+      ]
+    },
+    {
+      "id": "R-init",
+      "text": "init sets up a data folder with an ignore list found from the repository, and never overwrites",
+      "refs": [
+        {
+          "doc": "README.md",
+          "heading": "Commands"
+        }
+      ],
+      "satisfiedBy": [
+        "init-detect",
+        "init-plan",
+        "init-apply",
+        "cli-init"
+      ],
+      "verifiedBy": [
+        "t-init"
+      ]
+    },
+    {
+      "id": "R-page-in-browser",
+      "text": "The page behaves in a real browser: selection, panels, Settings, keys, the graph styles",
+      "refs": [
+        {
+          "doc": "README.md",
+          "heading": "Layout"
+        }
+      ],
+      "satisfiedBy": [
+        "v-select",
+        "v-apply-state",
+        "v-render-detail",
+        "v-component",
+        "v-settings",
+        "v-intro",
+        "spectacular",
+        "immersive"
+      ],
+      "verifiedBy": []
+    }
+  ],
+  "flows": [
+    {
+      "id": "F-build",
+      "title": "From feature.json to the page",
+      "summary": "What mapo all does for one feature.",
+      "steps": [
+        {
+          "id": "s1",
+          "component": "cli-main",
+          "label": "The command finds the data folder and the repository and runs the steps for each feature",
+          "data": "flags, env, config.json"
+        },
+        {
+          "id": "s2",
+          "component": "validate-feature",
+          "label": "The feature is checked: structure, ids, edge ends, vocabulary, the commit rule",
+          "data": "errors, warnings"
+        },
+        {
+          "id": "s3",
+          "component": "commit-rule",
+          "label": "A commit rule, if there is one, finds the feature's commits and they are written into commits.items",
+          "data": "commit ids"
+        },
+        {
+          "id": "s4",
+          "component": "refresh-feature",
+          "label": "Git and the spec files are read: status, source with blame, scoped history, unclaimed files, resolved references",
+          "data": "derived.json"
+        },
+        {
+          "id": "s5",
+          "component": "model-build",
+          "label": "feature.json, the vocabulary and derived.json become one model, with a drift label per component",
+          "data": "model"
+        },
+        {
+          "id": "s6",
+          "component": "render-html",
+          "label": "The viewer, the theme and the model are inlined into one file",
+          "data": "<id>.html"
+        }
+      ]
+    },
+    {
+      "id": "F-drift",
+      "title": "From a commit to a mark on a component",
+      "summary": "How a difference between the design and git reaches the reader's eye.",
+      "steps": [
+        {
+          "id": "s1",
+          "component": "refresh-feature",
+          "label": "A component's code at head is compared with the code before the first feature commit that touched it: new, modified or untouched",
+          "data": "actual"
+        },
+        {
+          "id": "s2",
+          "component": "drift-of",
+          "label": "That is compared with what the design planned and becomes a drift label",
+          "data": "drift"
+        },
+        {
+          "id": "s3",
+          "component": "v-render-graph",
+          "label": "The node gets a symbol (+ or ≠), the size dots from the blame, and a tick if a requirement it serves has a test",
+          "data": "marks"
+        },
+        {
+          "id": "s4",
+          "component": "badges-status",
+          "label": "In Details one chip says it in words: \"Modified · design said new\"",
+          "data": "status line"
+        },
+        {
+          "id": "s5",
+          "component": "v-drift",
+          "label": "The Drift tab lists every difference together",
+          "data": "buckets"
+        }
+      ]
+    },
+    {
+      "id": "F-init",
+      "title": "Starting a map in a repository",
+      "summary": "What mapo init does.",
+      "steps": [
+        {
+          "id": "s1",
+          "component": "cli-init",
+          "label": "init is run in the repository, optionally with a feature id",
+          "data": "id, --private"
+        },
+        {
+          "id": "s2",
+          "component": "init-detect",
+          "label": "The files git tracks are matched against a short list of kinds that are not a feature's code",
+          "data": "ignore patterns with counts"
+        },
+        {
+          "id": "s3",
+          "component": "init-plan",
+          "label": "The config, the folders, the git ignore line and a starter feature (with a commit rule on a branch) are decided",
+          "data": "plan"
+        },
+        {
+          "id": "s4",
+          "component": "init-apply",
+          "label": "They are written, never over something that exists",
+          "data": "files"
+        }
+      ]
+    }
+  ],
+  "questions": [
+    {
+      "id": "Q-browser-test",
+      "status": "open",
+      "text": "Everything in the viewer is checked by browser scripts that live outside the repository (several hundred checks across the features, in headless Chrome). Should a smoke test in CI run them without adding a dependency to the project?",
+      "affects": [
+        "v-select",
+        "v-layout",
+        "spectacular",
+        "immersive"
+      ],
+      "refs": []
+    },
+    {
+      "id": "Q-new-symbols",
+      "status": "open",
+      "text": "refresh flags only whole files that no component claims. A new function inside a file a component already points at is invisible, and so is a renamed or moved file beyond \"path not found\". Should the discrepancy report grow to symbols and renames?",
+      "affects": [
+        "refresh-feature",
+        "region-find"
+      ],
+      "refs": []
+    },
+    {
+      "id": "Q-worktree",
+      "status": "deferred",
+      "text": "Should uncommitted working-tree changes appear as a pseudo-commit, for work in progress?",
+      "affects": [
+        "refresh-feature"
+      ],
+      "refs": []
+    },
+    {
+      "id": "Q-pr-rule",
+      "status": "open",
+      "text": "Should a commit rule accept pr: <number> through gh, for maps of someone else's pull request?",
+      "affects": [
+        "commit-rule"
+      ],
+      "refs": []
+    },
+    {
+      "id": "Q-agent",
+      "status": "deferred",
+      "text": "Should refresh be able to run an agent that drafts the judgment parts (new components, repaired paths) behind a configured command? Refined in the roadmap and set aside for now.",
+      "affects": [
+        "later-agent",
+        "refresh-feature"
+      ],
+      "refs": []
+    },
+    {
+      "id": "Q-notes-embedded",
+      "status": "open",
+      "text": "When notes exist, should deleted notes be embedded in a shared page?",
+      "affects": [
+        "later-notes"
+      ],
+      "refs": []
+    },
+    {
+      "id": "Q-epics",
+      "status": "deferred",
+      "text": "How far should a map see beyond its own feature: epics, tickets, other maps?",
+      "affects": [
+        "later-work-tab"
+      ],
+      "refs": []
+    }
+  ],
+  "risks": [
+    {
+      "id": "RK-disclosure",
+      "severity": "high",
+      "status": "mitigated",
+      "text": "The page embeds source code, diffs and spec text, so sending a page sends them. A secrets file that is committed could end up in a diff.",
+      "mitigation": "The ignore list keeps matching files' diffs out of the page; init finds the usual secrets files and says why; the README says what is embedded.",
+      "affects": [
+        "refresh-feature",
+        "init-detect",
+        "render-html"
+      ],
+      "mitigatedBy": [
+        "init-detect"
+      ],
+      "refs": []
+    },
+    {
+      "id": "RK-headless-only",
+      "severity": "medium",
+      "status": "open",
+      "text": "Every viewer check ran in headless Chrome on file://. Firefox, Safari, touch devices and real GPUs are untested, and the 3D styles are the likeliest to differ.",
+      "mitigation": "Motion is a setting and a rule, flat is always available, and big maps turn motion off by themselves. Not yet mitigated by testing elsewhere.",
+      "affects": [
+        "spectacular",
+        "immersive",
+        "v-layout",
+        "v-record"
+      ],
+      "mitigatedBy": [],
+      "refs": []
+    },
+    {
+      "id": "RK-symbol-history",
+      "severity": "medium",
+      "status": "accepted",
+      "text": "The history of a function comes from git log -L, which aligns lines by diff and can attribute a new function to old commits.",
+      "mitigation": "\"New\" is decided from the text instead (did the symbol exist before the first feature commit), and the history is labelled as scoped to the symbol.",
+      "affects": [
+        "git-region-history",
+        "refresh-feature"
+      ],
+      "mitigatedBy": [
+        "refresh-feature"
+      ],
+      "refs": []
+    },
+    {
+      "id": "RK-big-maps",
+      "severity": "medium",
+      "status": "mitigated",
+      "text": "The immersive style repositions orbs every frame, and a large map drawn with 3D layers is slow.",
+      "mitigation": "Immersive is limited to 120 components and motion turns itself off above 150; flat is always available.",
+      "affects": [
+        "immersive",
+        "spectacular",
+        "style-resolve"
+      ],
+      "mitigatedBy": [
+        "style-resolve"
+      ],
+      "refs": []
+    },
+    {
+      "id": "RK-rule-too-wide",
+      "severity": "medium",
+      "status": "mitigated",
+      "text": "A commit rule with a wrong range could put the whole history in feature.json.",
+      "mitigation": "A run that would add more than the limit adds none and warns; ignored-only commits and merges are skipped; the added commits are printed.",
+      "affects": [
+        "commit-rule"
+      ],
+      "mitigatedBy": [
+        "commit-rule"
+      ],
+      "refs": []
+    }
+  ],
+  "decisions": [
+    {
+      "id": "D-git-and-text",
+      "date": "2026-12-10",
+      "text": "Use only git and text files, and treat spec tools as locators into markdown.",
+      "rationale": "It makes Mapo work for any language and any spec tool without an adapter, and the inputs stay reviewable in a pull request.",
+      "refs": [
+        {
+          "doc": "README.md",
+          "heading": "Spec references"
+        }
+      ]
+    },
+    {
+      "id": "D-derived-split",
+      "date": "2026-12-10",
+      "text": "Keep authored judgment in feature.json and everything derivable in derived.json, which is never edited.",
+      "rationale": "Whatever can go stale is regenerated, so the map cannot quietly rot; what needs judgment stays reviewable.",
+      "refs": [
+        {
+          "doc": "README.md",
+          "heading": "Authored vs derived"
+        }
+      ]
+    },
+    {
+      "id": "D-one-file",
+      "date": "2026-12-10",
+      "text": "The built map is one HTML file with the data, scripts and styles inlined, and no request to anything.",
+      "rationale": "It opens offline, can be sent as a file, and cannot be broken by a server that went away.",
+      "refs": [
+        {
+          "doc": "README.md",
+          "heading": "Install"
+        }
+      ]
+    },
+    {
+      "id": "D-no-deps",
+      "date": "2026-12-10",
+      "text": "The project has no dependencies; tests use only Node's own runner.",
+      "rationale": "A tool that reads other people's repositories should be easy to trust, install and audit.",
+      "refs": [
+        {
+          "doc": "README.md",
+          "heading": "Install"
+        }
+      ]
+    },
+    {
+      "id": "D-pure-rules",
+      "date": "2026-12-10",
+      "text": "Decisions that can be made without a browser live in pure .cjs files with unit tests; the viewer only draws.",
+      "rationale": "The layout, the keys, the trail, the style rules and the marks are the parts that broke in browsers; as pure functions they are tested for every case, including ones no browser run covers.",
+      "refs": [
+        {
+          "doc": "README.md",
+          "heading": "Layout"
+        }
+      ]
+    },
+    {
+      "id": "D-planned-from-design",
+      "date": "2026-12-10",
+      "text": "planned comes from the design, never from the code; where they differ, that is the drift.",
+      "rationale": "Rewriting planned to match what was built would erase the thing the map exists to show.",
+      "refs": [
+        {
+          "doc": "README.md",
+          "heading": "Planned vs actual (drift)"
+        }
+      ]
+    },
+    {
+      "id": "D-no-model-calls",
+      "date": "2026-12-10",
+      "text": "Mapo itself makes no model calls; assistants author the judgment parts and Mapo derives the rest.",
+      "rationale": "It keeps refresh deterministic, offline and safe in CI; a model that drafts is an opt-in layer someone configures.",
+      "refs": [
+        {
+          "doc": "README.md",
+          "heading": "Commands"
+        }
+      ]
+    },
+    {
+      "id": "D-embed-caps",
+      "date": "2026-12-10",
+      "text": "What is embedded is capped (diff lines, source lines, history length) and the page says how much was cut.",
+      "rationale": "A page with every diff of a large feature would be too big to open; the caps keep it small and the note keeps it honest.",
+      "refs": [
+        {
+          "doc": "README.md",
+          "heading": "Limits to know about"
+        }
+      ]
+    }
+  ]
+}
