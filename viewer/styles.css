@@ -37,22 +37,6 @@ body.g-rich #search:focus { outline: none; border-color: var(--accent); box-shad
 body.g-rich .icon-btn { transition: box-shadow .2s, border-color .2s, transform .15s; }
 body.g-rich .icon-btn:hover { border-color: var(--accent); box-shadow: 0 0 12px -2px color-mix(in srgb, var(--accent) 55%, transparent); transform: translateY(-1px); }
 
-/* ── the picker ─────────────────────────────────────────────────────── */
-#styles-gear { font-size: 15px; line-height: 1; transition: transform .35s, color .2s; }
-#styles-gear:hover, #styles-gear:focus-visible, #styles-gear[aria-expanded="true"] { color: var(--accent); transform: rotate(70deg); }
-#styles-panel { position: absolute; top: 46px; right: 12px; z-index: 30; width: 270px; max-height: calc(100% - 60px); overflow: auto; padding: 10px 12px 12px; border-radius: 10px;
-  border: 1px solid var(--line); background: color-mix(in srgb, var(--panel) 94%, transparent); backdrop-filter: blur(8px); box-shadow: var(--shadow); font-size: 12px; }
-#styles-panel[hidden] { display: none; }
-#styles-panel h3 { margin: 0 0 8px; font-size: 12px; letter-spacing: .08em; text-transform: uppercase; color: var(--muted); }
-#styles-panel label.row { display: grid; grid-template-columns: 74px 1fr; align-items: center; gap: 8px; margin: 6px 0; }
-#styles-panel label.check { display: flex; align-items: center; gap: 7px; margin: 4px 0; }
-#styles-panel select { width: 100%; font: inherit; color: var(--text); background: var(--panel2); border: 1px solid var(--line); border-radius: 6px; padding: 3px 5px; }
-#styles-panel details { margin-top: 8px; }
-#styles-panel summary { cursor: pointer; color: var(--muted); }
-#styles-panel .note { margin: 6px 0 0; color: var(--muted); }
-#styles-panel .reset { margin-top: 10px; width: 100%; border: 1px solid var(--line); background: var(--panel2); border-radius: 6px; padding: 4px 8px; }
-#styles-panel .reset:hover { border-color: var(--accent); }
-
 /* ── "modern": cards ────────────────────────────────────────────────── */
 body.fx-cards .lane-bg { rx: 18px; fill: color-mix(in srgb, var(--panel) 62%, transparent); stroke: transparent; }
 body.fx-cards .lane-title { letter-spacing: .1em; }

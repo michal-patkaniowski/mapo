@@ -7,12 +7,12 @@
 - [x] 1.6 One `keydown` listener driven by the table; the splitter guard; `?` shows the legend (a small dialog until step B)
 
 ## 2. Step B - Settings
-- [ ] 2.1 The header gear and the Settings popover with sections and the section interface
-- [ ] 2.2 `styles.js` registers the picker as a section; the toolbar gear and its own panel removed; `graph.picker: false` hides the section only
-- [ ] 2.3 Reading section: wrap lines (setting, `W`, the overflow note); the per-selection chip deleted
-- [ ] 2.4 Keyboard section generated from the key table; `?` opens it
-- [ ] 2.5 Reset; focus handling, Esc, click outside, above every graph style
-- [ ] 2.6 Amend the `graph-styles` and `theming` specs and `docs/theming.md` for the picker's new place
+- [x] 2.1 The header gear and the Settings popover with sections and the section interface (Layout joins in step C)
+- [x] 2.2 `styles.js` registers the picker as a section; the toolbar gear and its own panel removed; `graph.picker: false` hides the section only
+- [x] 2.3 Reading section: wrap lines (setting, `W`, the overflow note); the per-selection chip deleted
+- [x] 2.4 Keyboard section generated from the key table; `?` opens it
+- [x] 2.5 Reset (reading options for now; layout joins in step C); focus handling, Esc, click outside, above every graph style
+- [x] 2.6 Amend the `graph-styles` and `theming` specs and `docs/theming.md` for the picker's new place
 
 ## 3. Step C - layout
 - [ ] 3.1 `layout.cjs`: edges, `grid(layout, sizes)`, per-axis limits and fitting; tests for all 16 pairs and for the existing horizontal rules
@@ -23,7 +23,7 @@
 - [ ] 3.6 Responsive layouts under 1100 and 720 px unchanged; graph styles re-measure after a layout change
 
 ## 4. Quality
-- [ ] 4.1 Checked in a real browser (step A: done in headless Chrome on `file://`, the spectacular style): the six layouts at three window sizes, light and dark, `flat` and `spectacular`; Back, Forward, Backspace, Alt+arrows and the mouse side buttons; reload at several points of a trail; `file://`
+- [ ] 4.1 Checked in a real browser (steps A and B: done in headless Chrome on `file://`, the spectacular style, and a map with the picker off): the six layouts at three window sizes, light and dark, `flat` and `spectacular`; Back, Forward, Backspace, Alt+arrows and the mouse side buttons; reload at several points of a trail; `file://`
 - [ ] 4.2 README (keys, settings, layout) and ROADMAP updated
 
 ## 5. Later (not in this change)

@@ -106,7 +106,7 @@
 
     // pan, zoom and (if on) parallax. Dragging and the wheel are the reader's own doing, so they work with motion off too.
     on(canvas, "pointerdown", (e) => {
-      if (e.target.closest(".node, #styles-panel, #styles-gear") || e.button !== 0) return;
+      if (e.target.closest(".node, #settings-panel, #settings-btn") || e.button !== 0) return;
       dragging = { x: e.clientX, y: e.clientY, tx: goal.tx, ty: goal.ty };
       canvas.classList.add("panning"); canvas.setPointerCapture(e.pointerId);
     });

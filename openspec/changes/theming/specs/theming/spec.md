@@ -108,7 +108,7 @@ screen-reader behaviour in every style.
 - **THEN** validation warns and the flat style is used
 
 ### Requirement: Readers can choose the graph style
-Mapo SHALL show, when more than one graph style is available, a picker for the graph style and for motion, SHALL use the
+Mapo SHALL show, when more than one graph style is available, a picker (a section of the Settings panel in the header) for the graph style and for motion, SHALL use the
 owner's `graph.style` and `graph.motion` as the defaults, SHALL remember the reader's choice in the browser and let it win over
 the default, and SHALL NOT show the picker when `graph.picker` is false.
 
@@ -126,7 +126,7 @@ the default, and SHALL NOT show the picker when `graph.picker` is false.
 
 #### Scenario: Picker switched off
 - **WHEN** `graph.picker` is false
-- **THEN** no picker is shown and a stored choice is not applied
+- **THEN** no picker section is shown in Settings and a stored choice is not applied
 
 #### Scenario: One style available
 - **WHEN** only the flat style exists in this version

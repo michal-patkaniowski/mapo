@@ -43,7 +43,7 @@ Mapo SHALL accept `theme.graph.style` (`flat`, `modern`, `spectacular`, `immersi
 - **THEN** validation reports an error and the `flat` style is used
 
 ### Requirement: Readers can choose the graph style
-Mapo SHALL show, when more than one graph style can be drawn, a picker for the style, for motion and, under details, for every
+Mapo SHALL show, when more than one graph style can be drawn, a picker (a section of the Settings panel in the header, see `settings-panel`) for the style, for motion and, under details, for every
 effect and orb option; SHALL use the theme's settings as the defaults; SHALL remember the reader's choice in the browser and let it
 win over the theme for each setting it covers; and SHALL NOT show the picker or apply a stored choice when `graph.picker` is false.
 
@@ -65,7 +65,7 @@ win over the theme for each setting it covers; and SHALL NOT show the picker or 
 
 #### Scenario: The picker is switched off
 - **WHEN** `graph.picker` is false
-- **THEN** no picker is shown and a stored choice is not applied
+- **THEN** no picker section is shown in Settings (the panel itself stays) and a stored choice is not applied
 
 ## ADDED Requirements
 

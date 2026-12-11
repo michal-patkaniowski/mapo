@@ -21,7 +21,7 @@
    * keys / label / where: what the legend shows.
    */
   const TABLE = [
-    { action: "closeOverlay", match: { key: "Escape" }, when: { overlay: true }, anyFocus: true, keys: ["Esc"], label: "Close the open list or key legend", where: "when one is open" },
+    { action: "closeOverlay", match: { key: "Escape" }, when: { overlay: true }, anyFocus: true, keys: ["Esc"], label: "Close the open list or Settings", where: "when one is open" },
     { action: "deselect", match: { key: "Escape" }, when: { overlay: false }, keys: ["Esc"], label: "Clear the selection (Back brings it back)", where: "anywhere outside a text box" },
     { action: "stepPrev", match: { key: "ArrowLeft" }, when: { flow: true }, keys: ["←"], label: "Previous step of the flow", where: "while a flow is open" },
     { action: "stepNext", match: { key: "ArrowRight" }, when: { flow: true }, keys: ["→"], label: "Next step of the flow", where: "while a flow is open" },
@@ -33,7 +33,7 @@
     { native: true, keys: ["Alt", "→"], label: "Forward (the browser's own key)", where: "everywhere" },
     { action: "wrap", match: { key: "w", shift: "any" }, keys: ["W"], label: "Wrap or unwrap long lines in code and diffs", where: "outside a text box" },
     { action: "search", match: { key: "/" }, keys: ["/"], label: "Go to the search box", where: "outside a text box" },
-    { action: "help", match: { key: "?", shift: "any" }, keys: ["?"], label: "Show this list", where: "outside a text box" },
+    { action: "help", match: { key: "?", shift: "any" }, keys: ["?"], label: "Open the key list (in Settings)", where: "outside a text box" },
     { local: true, keys: ["Tab"], label: "Move between graph nodes, panels and controls", where: "everywhere" },
     { local: true, keys: ["Enter", "Space"], label: "Open the focused component", where: "on a graph node" },
     { local: true, keys: ["← → ↑ ↓"], label: "Resize the panel; Shift for bigger steps, Home and End for the smallest and largest", where: "on a panel's edge" },

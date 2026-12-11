@@ -1,6 +1,6 @@
 /**
  * Graph styles in the browser: works out which style and effects are in force (the theme's settings, then the reader's remembered
- * choice, through the pure rules in style-rules.cjs), puts the matching classes on <body>, offers the picker, and gives the side
+ * choice, through the pure rules in style-rules.cjs), puts the matching classes on <body>, offers the picker (a section of the viewer's Settings panel), and gives the side
  * panels their motion.
  *
  * It gets everything it needs from the viewer through one object (see `start`), and reads nothing else from the page.
@@ -92,37 +92,25 @@
     function setChoice(patch) { choice = mergeChoice(choice, patch); writeChoice(choice); apply(); }
     function clearChoice() { choice = null; writeChoice(null); apply(); }
 
-    // ── the picker ───────────────────────────────────────────────────────
+    // ── the picker: a section of the viewer's Settings panel ─────────────
     let picker = null;
     function buildPicker() {
-      const gear = el("button", { id: "styles-gear", className: "icon-btn", type: "button", title: "Graph style", textContent: "⚙" });
-      gear.setAttribute("aria-label", "Graph style options"); gear.setAttribute("aria-expanded", "false"); gear.setAttribute("aria-controls", "styles-panel");
-      const panel = el("div", { id: "styles-panel", hidden: true });
-      panel.setAttribute("role", "dialog"); panel.setAttribute("aria-label", "Graph style");
-      const zoom = document.querySelector(".zoom");
-      (zoom || document.querySelector("#toolbar")).append(gear);
-      document.querySelector("#stage").append(panel);
-      const toggle = (open) => { const show = open ?? panel.hidden; panel.hidden = !show; gear.setAttribute("aria-expanded", String(show)); if (show) refresh(); };
-      gear.addEventListener("click", () => toggle());
-      document.addEventListener("keydown", (e) => { if (e.key === "Escape" && !panel.hidden) { toggle(false); gear.focus(); e.stopPropagation(); } }, true);
-      document.addEventListener("click", (e) => { if (!panel.hidden && !panel.contains(e.target) && e.target !== gear) toggle(false); });
-
       function selectRow(label, value, options, onChange, disabled) {
         const sel = el("select");
         for (const [v, text] of options) { const o = el("option", { value: v, textContent: text }); if (disabled && disabled.includes(v)) o.disabled = true; sel.append(o); }
         sel.value = value; sel.addEventListener("change", () => onChange(sel.value));
         return el("label", { className: "row" }, label, sel);
       }
-      function refresh() {
-        if (panel.hidden) return;
-        panel.replaceChildren(el("h3", { textContent: "Graph style" }));
+      /** The section's content; `box` is its element, which outlives a redraw (it remembers whether Details is open). */
+      function build(box) {
+        const out = [];
         const styles = Rules.STYLES.filter((s) => Rules.IMPLEMENTED.includes(s));
         const limited = Rules.STYLES.filter((s) => s === "immersive" && count > Rules.LIMITS.immersiveComponents);
-        panel.append(selectRow("Style", state.style, styles.filter((s) => !limited.includes(s)).map((s) => [s, STYLE_LABELS[s]]), (v) => setChoice({ style: v })));
-        panel.append(selectRow("Motion", state.motion, [["auto", "On (automatic)"], ["off", "Off"]], (v) => setChoice({ motion: v })));
+        out.push(selectRow("Style", state.style, styles.filter((s) => !limited.includes(s)).map((s) => [s, STYLE_LABELS[s]]), (v) => setChoice({ style: v })));
+        out.push(selectRow("Motion", state.motion, [["auto", "On (automatic)"], ["off", "Off"]], (v) => setChoice({ motion: v })));
         const why = reducedQuery.matches ? "Your system asks for reduced motion, so nothing moves." : count > Rules.LIMITS.motionComponents && state.motion === "auto" ? `This map has more than ${Rules.LIMITS.motionComponents} components, so motion is off.` : "";
-        if (why) panel.append(el("p", { className: "note", textContent: why }));
-        if (limited.length) panel.append(el("p", { className: "note", textContent: `The immersive style is limited to ${Rules.LIMITS.immersiveComponents} components; this map has ${count}.` }));
+        if (why) out.push(el("p", { className: "note", textContent: why }));
+        if (limited.length) out.push(el("p", { className: "note", textContent: `The immersive style is limited to ${Rules.LIMITS.immersiveComponents} components; this map has ${count}.` }));
         const names = EFFECTS_OF[state.style] || [];
         if (names.length || state.style === "immersive") {
           const details = el("details"); details.append(el("summary", { textContent: "Details" }));
@@ -138,12 +126,15 @@
             details.append(el("label", { className: "row" }, "Depth", depth));
           }
           if (state.style === "immersive") for (const [name, spec] of Object.entries(Rules.ORB_OPTIONS)) details.append(selectRow(ORB_LABELS[name], state.orbs[name], spec.values.map((v) => [v, v]), (v) => setChoice({ orbs: { [name]: v } })));
-          panel.append(details); details.open = panel.dataset.open === "1";
-          details.addEventListener("toggle", () => { panel.dataset.open = details.open ? "1" : "0"; });
+          details.open = box.dataset.open === "1";
+          details.addEventListener("toggle", () => { box.dataset.open = details.open ? "1" : "0"; });
+          out.push(details);
         }
-        panel.append(el("button", { className: "reset", type: "button", textContent: "Use the map's own settings", onclick: clearChoice }));
+        out.push(el("button", { className: "reset", type: "button", textContent: "Use the map's own settings", onclick: clearChoice }));
+        return out;
       }
-      return { refresh, toggle, gear, panel };
+      const section = api.settings.section("graph", "Graph style", build, 30);
+      return { refresh: () => section.refresh() };
     }
 
     // ── side panels: motion only when another item is chosen ─────────────

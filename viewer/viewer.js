@@ -96,7 +96,7 @@ const links = (M.derived.repo && M.derived.repo.links) || {};
 const headSha = M.derived.repo && M.derived.repo.head;
 
 // ───────────────────────── state ─────────────────────────
-const S = { sel: null, flow: null, step: 0, dtab: "overview", mdSource: false, wrap: false, tab: "questions", dimsOff: new Set(), statusOff: new Set(), onlyOpen: false, q: "", zoom: 1, menu: false, help: false };
+const S = { sel: null, flow: null, step: 0, dtab: "overview", mdSource: false, wrap: false, tab: "questions", dimsOff: new Set(), statusOff: new Set(), onlyOpen: false, q: "", zoom: 1, menu: false, settings: false };
 
 // ───────────────────────── header ─────────────────────────
 function renderHeader() {
@@ -833,6 +833,7 @@ function renderDetail() {
   el.classList.toggle("wrap", S.wrap);
   el.replaceChildren(...kids.flat(2).filter(Boolean));
   el.scrollTop = 0;
+  wrapNote();
 }
 
 function intro() {
@@ -860,8 +861,16 @@ function setWrap(on) {
   S.wrap = on;
   store.set("mapo-wrap", on ? "1" : "0");
   $("#detail").classList.toggle("wrap", on);
-  const b = document.querySelector(".wrap-btn");
-  if (b) b.setAttribute("aria-pressed", String(on));
+  wrapNote();
+  for (const sec of sections) if (sec.id === "reading" && S.settings) sec.refresh();
+}
+/** When lines overflow and wrapping is off, say so once, above the first box that scrolls sideways. */
+function wrapNote() {
+  const el = $("#detail");
+  el.querySelectorAll(".wrap-note").forEach((n) => n.remove());
+  if (S.wrap) return;
+  const over = [...el.querySelectorAll(".code, .diff, .md-code")].find((b) => b.scrollWidth > b.clientWidth + 1);
+  if (over) over.before(h("div", { class: "note wrap-note" }, "Long lines scroll sideways. ", h("button", { class: "link", onclick: () => setWrap(true) }, "Wrap them (W)")));
 }
 
 /**
@@ -1026,7 +1035,7 @@ function openMenu() {
   $("#recent-btn").setAttribute("aria-expanded", "true");
 }
 
-/** The row at the top of the details panel: back, forward, the recent list, the wrap toggle, close. It stays in view while the panel scrolls. */
+/** The row at the top of the details panel: back, forward, the recent list, close. It stays in view while the panel scrolls. */
 function detailHead() {
   const cur = trail.current();
   return h("div", { class: "dhead" },
@@ -1035,38 +1044,86 @@ function detailHead() {
     h("button", { id: "recent-btn", class: "icon-btn", "aria-label": "Recent items", "aria-haspopup": "menu", "aria-expanded": "false", title: "Recent items", disabled: !trail.canBack(),
       onclick: (ev) => { ev.stopPropagation(); if (S.menu) closeMenu(); else openMenu(); } }, "▾"),
     h("span", { class: "dtitle", text: cur ? labelOf(cur.entry) : "" }),
-    h("button", { class: "chip wrap-btn", "aria-pressed": String(S.wrap), title: "Wrap long lines in code and diffs, so nothing scrolls sideways (W)", onclick: () => setWrap(!S.wrap) }, "Wrap lines"),
     S.sel ? h("button", { class: "icon-btn close", "aria-label": "Close details", title: "Clear the selection (Esc)", onclick: () => select(null) }, "✕") : null);
 }
 
-// ───────────────────────── the keys ─────────────────────────
-let helpFrom = null;
-function closeHelp() { const d = $("#help"); if (d) d.remove(); S.help = false; if (helpFrom && helpFrom.focus) helpFrom.focus(); helpFrom = null; }
-function openHelp() {
-  closeHelp(); closeMenu();
-  helpFrom = document.activeElement;
-  const kbds = (keys) => keys.flatMap((k, i) => (i ? [" + ", h("kbd", { text: k })] : [h("kbd", { text: k })]));
-  const close = h("button", { class: "icon-btn", "aria-label": "Close the key list", onclick: closeHelp }, "✕");
-  document.body.append(h("div", { id: "help", role: "dialog", "aria-label": "Keyboard shortcuts" },
-    h("div", { class: "help-head" }, h("h2", { text: "Keyboard" }), close),
-    h("table", {}, ...KEYS.TABLE.map((r) => h("tr", {}, h("td", {}, ...kbds(r.keys)), h("td", { text: r.label }), h("td", { class: "note", text: r.where }))))));
-  S.help = true;
-  close.focus();
+// ───────────────────────── settings ─────────────────────────
+// One panel in the header. Its content is sections (Reading, Graph style, Keyboard...); a section is a function that returns
+// nodes, so the graph styles add theirs through the same call (api.settings.section) and the viewer knows nothing of their options.
+const sections = [];
+function addSection(id, title, build, order = 50) {
+  const box = h("section", { class: "set-sec", id: `set-${id}` });
+  const sec = {
+    id, order, box,
+    /** Draws the section again; false (and nothing drawn) when it has nothing to show. */
+    refresh() {
+      const kids = [build(box)].flat(2).filter(Boolean);
+      box.replaceChildren(h("h3", { text: title }), ...kids);
+      return kids.length > 0;
+    },
+  };
+  sections.push(sec);
+  sections.sort((a, b) => a.order - b.order);
+  if (S.settings) fillSettings();
+  return sec;
+}
+function fillSettings() {
+  const panel = $("#settings-panel");
+  const shown = sections.filter((sec) => sec.refresh()).map((sec) => sec.box);
+  panel.replaceChildren(h("h2", { text: "Settings" }), ...shown,
+    h("button", { class: "reset", onclick: resetReading }, "Reset reading options"));
+}
+function openSettings(sectionId) {
+  closeMenu();
+  const panel = $("#settings-panel");
+  panel.style.top = ($("#top").getBoundingClientRect().bottom + 4) + "px";
+  S.settings = true;
+  panel.hidden = false;
+  $("#settings-btn").setAttribute("aria-expanded", "true");
+  fillSettings();
+  panel.focus({ preventScroll: true });
+  const box = sectionId && $(`#set-${sectionId}`);
+  if (box) { const d = box.querySelector("details"); if (d) d.open = true; box.scrollIntoView({ block: "start" }); }
+}
+function closeSettings(refocus) {
+  if (!S.settings) return;
+  S.settings = false;
+  $("#settings-panel").hidden = true;
+  const btn = $("#settings-btn");
+  btn.setAttribute("aria-expanded", "false");
+  if (refocus) btn.focus();
 }
 document.addEventListener("mousedown", (ev) => {
-  if (S.help && !ev.target.closest("#help")) closeHelp();
+  if (S.settings && !ev.target.closest("#settings-panel, #settings-btn")) closeSettings();
   if (S.menu && !ev.target.closest("#recent, #recent-btn")) closeMenu();
 });
+
+function checkRow(label, checked, onChange, hint) {
+  const cb = h("input", { type: "checkbox" });
+  cb.checked = checked;
+  cb.addEventListener("change", () => onChange(cb.checked));
+  return h("label", { class: "check" }, cb, label, hint ? h("kbd", { text: hint }) : null);
+}
+const readingSection = () => checkRow("Wrap long lines in code and diffs", S.wrap, setWrap, "W");
+function keysSection(box) {
+  const kbds = (keys) => keys.flatMap((k, i) => (i ? [" + ", h("kbd", { text: k })] : [h("kbd", { text: k })]));
+  const d = h("details", {}, h("summary", { text: "Keys the page understands" }),
+    h("table", { class: "keytable" }, ...KEYS.TABLE.map((r) => h("tr", {}, h("td", {}, ...kbds(r.keys)), h("td", {}, r.label, h("div", { class: "note", text: r.where }))))));
+  d.open = box.dataset.open === "1";
+  d.addEventListener("toggle", () => { box.dataset.open = d.open ? "1" : "0"; });
+  return d;
+}
+function resetReading() { setWrap(false); }
 
 /** What the focus is on, in the terms keys.cjs asks for. */
 function keyContext(t) {
   const tag = t && t.tagName;
-  const typing = !!t && (tag === "TEXTAREA" || tag === "SELECT" || t.isContentEditable === true
-    || (tag === "INPUT" && !/^(checkbox|radio|button|submit)$/.test(t.type)) || !!(t.closest && t.closest('[role="dialog"]')));
-  return { typing, splitter: !!(t && t.getAttribute && t.getAttribute("role") === "separator"), flow: !!S.flow, overlay: S.help || S.menu };
+  const typing = S.settings || (!!t && (tag === "TEXTAREA" || tag === "SELECT" || t.isContentEditable === true
+    || (tag === "INPUT" && !/^(checkbox|radio|button|submit)$/.test(t.type)) || !!(t.closest && t.closest('[role="dialog"]'))));
+  return { typing, splitter: !!(t && t.getAttribute && t.getAttribute("role") === "separator"), flow: !!S.flow, overlay: S.settings || S.menu };
 }
 const run = {
-  closeOverlay: () => { if (S.help) closeHelp(); else closeMenu(); },
+  closeOverlay: () => { if (S.menu) closeMenu(); else closeSettings(true); },
   deselect: () => select(null),
   stepPrev: () => stepFlow(-1),
   stepNext: () => stepFlow(1),
@@ -1074,7 +1131,7 @@ const run = {
   forward: () => goTrail(1),
   wrap: () => setWrap(!S.wrap),
   search: () => { const el = $("#search"); el.focus(); el.select(); },
-  help: () => openHelp(),
+  help: () => openSettings("keys"),
 };
 
 // ───────────────────────── boot ─────────────────────────
@@ -1090,6 +1147,9 @@ function boot() {
     applyTheme(next);
     store.set("mapo-theme", next);
   });
+  $("#settings-btn").addEventListener("click", () => (S.settings ? closeSettings() : openSettings()));
+  addSection("reading", "Reading", readingSection, 10);
+  addSection("keys", "Keyboard", keysSection, 40);
   renderHeader();
   renderToolbar();
   renderGraph();
@@ -1127,6 +1187,7 @@ if (window.MapoStyles) {
     highlight: highlightSets,
     selected: () => S.sel,          // what the reader chose: { type, id } or null
     select,
+    settings: { section: addSection },   // a section of the Settings panel: section(id, title, build(box) -> nodes, order) -> { refresh() }
     onState: (f) => stateListeners.push(f),
     openCounts: (id) => ({ questions: openQ(id).length, risks: openR(id).length }),
     zoom: () => S.zoom,
