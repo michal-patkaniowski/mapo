@@ -7,6 +7,8 @@
   --shadow: 0 1px 2px rgba(20, 30, 50, .08), 0 4px 14px rgba(20, 30, 50, .06);
   --detail-w: 380px;
   --side-w: 360px;
+  --side-h: 200px;
+  --detail-h: 260px;
   --tk-k: #cf222e; --tk-s: #0a3069; --tk-c: #5b6572; --tk-n: #0550ae; --tk-f: #8250df; --tk-t: #953800; --tk-v: #0550ae; --tk-a: #116329;
   --font: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
   --mono: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
@@ -37,11 +39,12 @@ button, input { font: inherit; color: inherit; }
 button { cursor: pointer; }
 code, .mono { font-family: var(--mono); font-size: 12px; }
 
+/* The columns, rows and areas come from the reader's layout (viewer/layout.cjs, written into --grid-* by viewer.js); the defaults are the three columns. The narrow layouts below set their own. */
 #app {
   display: grid; height: 100vh;
-  grid-template-columns: var(--side-w) 7px minmax(0, 1fr) 7px var(--detail-w);
-  grid-template-rows: auto minmax(0, 1fr);
-  grid-template-areas: "top top top top top" "side splits stage splitd detail";
+  grid-template-columns: var(--grid-cols, var(--side-w) 7px minmax(0, 1fr) 7px var(--detail-w));
+  grid-template-rows: var(--grid-rows, auto minmax(0, 1fr));
+  grid-template-areas: var(--grid-areas, "top top top top top" "side splits stage splitd detail");
 }
 
 #top { grid-area: top; display: flex; align-items: center; gap: 16px; padding: 10px 16px; background: var(--panel); border-bottom: 1px solid var(--line); }
@@ -194,7 +197,7 @@ details > summary { cursor: pointer; padding: 2px 0; }
 .hint ul { padding-left: 18px; }
 
 @media (max-width: 1100px) {
-  #app { grid-template-columns: var(--side-w) 7px minmax(0, 1fr); grid-template-areas: "top top top" "side splits stage"; }
+  #app { grid-template-columns: var(--side-w) 7px minmax(0, 1fr); grid-template-rows: auto minmax(0, 1fr); grid-template-areas: "top top top" "side splits stage"; }
   #app #detail { position: fixed; right: 0; top: 0; bottom: 0; width: min(var(--detail-w), 96vw); z-index: 5; box-shadow: var(--shadow); }
   #app #detail, #app #split-detail { display: none; }
   #app.has-sel #detail { display: block; }
@@ -250,6 +253,41 @@ kbd { font: 11px/1 var(--mono); padding: 2px 6px; border: 1px solid var(--line);
 #split-side:hover, #split-side:focus-visible, #split-detail:hover, #split-detail:focus-visible, body.dragging .dragging-this { background: var(--accent); }
 #split-side:hover::after, #split-side:focus-visible::after, #split-detail:hover::after, #split-detail:focus-visible::after, body.dragging .dragging-this::after { background: var(--on-color); opacity: .9; }
 body.dragging { cursor: col-resize; user-select: none; }
+body.dragging-y { cursor: row-resize; }
+
+/* Wide windows only (the narrow layouts have their own placement): borders follow the edge a panel is docked to, handles of a panel docked top or bottom lie flat, and a wide panel uses its width. */
+@media (min-width: 1101px) {
+  #side[data-edge="right"] { border-right: 0; border-left: 1px solid var(--line); }
+  #side[data-edge="top"] { border-right: 0; border-bottom: 1px solid var(--line); }
+  #side[data-edge="bottom"] { border-right: 0; border-top: 1px solid var(--line); }
+  #detail[data-edge="left"] { border-left: 0; border-right: 1px solid var(--line); }
+  #detail[data-edge="top"] { border-left: 0; border-bottom: 1px solid var(--line); }
+  #detail[data-edge="bottom"] { border-left: 0; border-top: 1px solid var(--line); }
+  #split-side[data-axis="y"], #split-detail[data-axis="y"] { width: auto; height: 7px; cursor: row-resize; }
+  #split-side[data-axis="y"]::after, #split-detail[data-axis="y"]::after { left: 50%; top: 2px; width: 36px; height: 3px; margin: 0 0 0 -18px; }
+}
+
+/* A panel wider than about 640 px (docked top or bottom, or dragged wide) puts its cards in columns instead of stretching them across. */
+#side, #detail { container-type: inline-size; }
+@container (min-width: 640px) {
+  #tabpanel { display: grid; grid-template-columns: repeat(auto-fill, minmax(260px, 1fr)); gap: 0 10px; align-content: start; }
+  #tabpanel > :not(.card) { grid-column: 1 / -1; }
+}
+@container (min-width: 760px) {
+  #detail > :not(.dhead):not(.dtabs) { max-width: 110ch; }
+}
+
+/* the Layout section of Settings: small diagrams drawn from the same grid the page uses */
+.lay-opts { display: grid; grid-template-columns: repeat(3, 1fr); gap: 6px; margin: 4px 0 8px; }
+.lay-opt { display: flex; flex-direction: column; align-items: center; gap: 4px; padding: 6px 4px 5px; border: 1px solid var(--line); border-radius: 8px; background: var(--panel2); font-size: 11px; color: var(--muted); }
+.lay-opt:hover { border-color: var(--accent); }
+.lay-opt[aria-pressed="true"] { border-color: var(--accent); color: var(--text); background: var(--accent-soft); }
+.lay-mini { display: grid; gap: 0; width: 46px; height: 32px; border: 1px solid var(--line); border-radius: 3px; overflow: hidden; background: var(--bg); }
+.lay-mini > i { display: block; }
+.lay-mini .m-side { background: var(--muted); opacity: .55; }
+.lay-mini .m-detail { background: var(--accent); opacity: .7; }
+.lay-mini .m-stage { background: var(--panel); }
+.lay-mini .m-h { background: var(--line); }
 body.dragging iframe { pointer-events: none; }
 
 #detail.wrap .dl, #detail.wrap .cl .tx { white-space: pre-wrap; overflow-wrap: anywhere; min-width: 0; }

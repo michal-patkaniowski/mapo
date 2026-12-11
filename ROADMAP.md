@@ -40,12 +40,12 @@ Status: `[ ]` open, `[x]` done.
 ## Viewer
 - [x] Resizable left panel; the tab bar wraps instead of scrolling; double-click fits the tabs; both panels share one width rule (OpenSpec change `sidebar-fit`)
 - [ ] Collapse the left panel to a thin strip (left out of `sidebar-fit` on purpose)
-- [ ] **The reader's workspace** (OpenSpec change `workspace`, designed, not built). Found by using real maps; refinement:
+- [x] **The reader's workspace** (OpenSpec change `workspace`; built in three steps: the trail and keys, Settings, layout). Found by using real maps; refinement:
   - **Layout**: the left panel (renamed *Browse*) and the right panel (*Details*) each dock to any window edge and the graph takes the rest: three columns (today), mirrored, Details below or above the graph with Browse kept full height, three rows, Browse as a top bar. Six one-click diagrams plus two selectors reach all 16 combinations; each panel keeps a width and a height; narrow windows keep today's responsive layouts.
   - **A trail of what was open**: every different component, question, risk, flow or commit pushes a browser-history entry (steps of one flow and tab switches only replace it), so Back, Forward, Alt+arrows and the mouse side buttons work; back and forward buttons and a recent-items list in the Details header; reload restores the whole trail and the Details tab.
   - **One Settings panel in the header** (layout, reading, graph style, keyboard legend, reset); the graph-style gear moves into it, and the "Wrap lines" chip on every selection becomes a setting plus the `W` key.
   - **Keys written down once**: a key table drives both the handler and the legend (Esc, Backspace, arrows for the trail as well as flow steps, `W`, `/`, `?`).
-  - Delivered A (trail and keys), B (Settings), C (layout). Open: an owner-set default layout in the theme; Details spanning the full width at the bottom; panel collapse.
+  - Delivered A (trail and keys), B (Settings), C (layout). Still open: an owner-set default layout in the theme; Details spanning the full width at the bottom; panel collapse.
 - [x] **Theming and branding: every Mapo can be styled as its owner wants, independent of its data** (OpenSpec changes `theming` and `graph-styles`): JSON tokens (every status colour included), `theme.css`, per-feature override, brand, the fixed "powered by Mapo" line with an optional help link, presets, validation with contrast; graph styles `modern`, `spectacular` and `immersive` with every effect switchable and a reader's picker; data and display kept apart (scene and renderers).
 - [ ] Graph styles, next: a canvas renderer so `immersive` can serve maps above 120 components (or a cheaper drawing mode), a browser smoke test in CI for the style checks, the palette (light, dark, system) in the picker, embedded web fonts as an explicit option
 - [ ] Automated browser smoke test (without making the project depend on a browser library)
