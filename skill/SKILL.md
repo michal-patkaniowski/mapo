@@ -17,7 +17,7 @@ Never write `derived.json`; run `mapo refresh`.
    - `components`: one per class, function, module (file), table, test or document that matters. Give each `id`, `name`, `kind`, `group`, `role` (one sentence: what it does *here*), `planned`, and a real `path` (+ `symbol`, or `region` and `anchor`).
    - `edges`: relationships that explain the flow (`calls`, `dispatches_to`, `reads`, `writes`, `passes_to`, `depends_on`, `tests`). Only ones that help someone understand; not every import.
    - `requirements`, `questions`, `risks`, `decisions`, `flows` (3-10 steps each, each step names a component).
-   - `commits.items`: the feature's commits, with a short `note` where the commit message is not self-explanatory.
+   - `commits`: either a `rule` (`{ "range": "main..HEAD" }`, or a `match` on the subject; `mapo refresh` then adds the commits to `items` itself) or `items` listed by hand, with a short `note` where the commit message is not self-explanatory. Prefer the rule when the feature lives on a branch; notes on items stay yours.
 4. Run `mapo validate`, then `mapo refresh`, read the warnings and the Drift tab, fix, then `mapo build`.
 
 ## Rules
@@ -34,4 +34,4 @@ Never write `derived.json`; run `mapo refresh`.
 
 ## Updating after implementation work
 
-Add new commits to `commits.items`, add components the design did not foresee (`planned: "unplanned"`), tick questions that were settled (add the decision), re-run `refresh`, and read Drift: every "not built" or "not in design" entry deserves either a note in the PR or a new question.
+Add new commits to `commits.items` (or let the `commits.rule` do it on `mapo refresh`), add components the design did not foresee (`planned: "unplanned"`), tick questions that were settled (add the decision), re-run `refresh`, and read Drift: every "not built" or "not in design" entry deserves either a note in the PR or a new question.

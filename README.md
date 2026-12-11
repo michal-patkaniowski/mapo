@@ -77,7 +77,7 @@ mapo all                                          # -> .mapo/dist/my-feature.htm
 | Command | What it does |
 |---|---|
 | `validate [id]` | Structure, unique ids, edge endpoints, vocabulary. `--strict` turns warnings into errors (for CI). |
-| `refresh [id]` | Reads git and the spec files, writes `derived.json`. Needs the repository. |
+| `refresh [id]` | Reads git and the spec files, writes `derived.json`. Needs the repository. If the feature has a `commits.rule`, first adds the commits it finds to `commits.items` in `feature.json`. |
 | `pin [id]` | Stores the current hash of every spec reference. Later edits to that text show as "changed since pinned". |
 | `build [id]` | Writes the self-contained HTML. Needs only `feature.json` + `derived.json`. |
 | `all [id]` | validate, refresh, build. |
@@ -92,9 +92,26 @@ Settings come from flags, environment or a `.env` in the working directory: `--d
 | Components, their role and *planned* change | Actual status per component: new / modified / deleted / unchanged / not built |
 | Relationships between components | Commit history per file or symbol; which commits belong to the feature |
 | Flows, requirements, questions, risks, decisions | Commit diffs, component source with per-line attribution, local-only flags |
-| The list of commits that make up the feature | Files the feature changed that no component claims; resolved spec excerpts |
+| The list of commits that make up the feature (or the rule that finds them) | Files the feature changed that no component claims; resolved spec excerpts |
 
 Keeping derived data out of the authored file is what stops the map from rotting: whatever can go stale is regenerated.
+
+### Which commits belong to the feature
+
+`commits.items` lists them. To avoid copying SHAs by hand, add a rule next to it and `mapo refresh` finds the commits for you:
+
+```json
+"commits": {
+  "rule": { "range": "main..HEAD" },
+  "items": []
+}
+```
+
+- `range` is a git revision range (`main..HEAD`, `main..my-branch`, `v1.2..v1.3`); `match` is a regular expression tested against each commit's subject (`"^feat\\(workspace\\)"`). With both, the commits of the range whose subject matches; with only `match`, the newest 1000 commits before the head.
+- Every `refresh` adds the commits it finds that are not listed yet, **to `commits.items` in `feature.json`** (only that array is edited, in the file's own style; nothing else is rewritten), then reads them like any other. Because the list is written down, the map stays the same after the branch is merged, squashed or rebased away (`main..HEAD` finds nothing once `main` has caught up, and nothing is removed). Notes you write on an item are never touched.
+- Merge commits are never added, and neither are commits that touch only files in the `ignore` list of `config.json` (the map's own commits, the design documents). `exclude` lists commits (SHAs or prefixes) the rule must never add; delete an item you do not want and it comes back on the next run unless it is excluded.
+- A run that would add more than `limit` commits (default 200) adds none and warns, so a wrong range cannot pull in the whole history.
+- After a rebase the old SHAs stay in the list next to the new ones, as nothing is removed; delete the old ones by hand. The range is read as git reads it, from `HEAD` as it is when you run `refresh`, not from `commits.head`.
 
 ### Planned vs actual (drift)
 
@@ -169,7 +186,7 @@ openspec/               this project's own design documents (OpenSpec layout)
 
 ## Limits to know about
 
-- **Status comes from the feature's commit list**, which is authored. There is no automatic "which commits belong to this feature" yet.
+- **Status comes from the feature's commit list.** Write it by hand, or give the feature a `commits.rule` (below) and let `refresh` keep the list current.
 - **Symbol-level history** uses `git log -L` over a line range found by a heuristic (or a pinned `region`). "New vs modified" for a symbol is decided by whether an `anchor` text existed before the feature's first commit. Renames are reported as delete + add. On large repositories `refresh` can take tens of seconds.
 - **Relationships are authored**, not extracted from code (yet). Drift is therefore about components, not edges.
 - **"Has linked test"** means a test is attached to a requirement in `feature.json`. mapo does not run tests.
