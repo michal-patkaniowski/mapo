@@ -16,7 +16,7 @@
 
 ### 3. Build and viewer
 - [x] 3.1 `build.mjs`: render the theme `<style>` and favicon `<link>` after the built-in CSS; tab title from the brand name
-- [x] 3.2 Header: brand name, logo image or glyph; foot of the left panel: the fixed powered-by line and the optional help link
+- [x] 3.2 Header: brand name, logo image or glyph; top bar: the fixed powered-by line and the optional help link
 - [x] 3.3 `validate` reports theme errors and warnings; `--strict` fails on warnings
 - [x] 3.4 `graph` options accepted and validated; only `flat` available, others warn and fall back
 

@@ -32,6 +32,7 @@ width, within limits, when no width has been saved.
 - **THEN** the panel takes the width at which all tabs fit in one row, or the largest allowed width if that is smaller
 
 ### Requirement: The graph area keeps a usable size
+<!-- Generalised by the `workspace` change (workspace-layout): the same rule holds on both axes, with a minimum graph height as well as width. -->
 The viewer SHALL keep the graph at least a minimum width however the two panels are dragged, and SHALL shrink a panel
 before it lets the graph disappear.
 

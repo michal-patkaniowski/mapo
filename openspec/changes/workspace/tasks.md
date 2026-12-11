@@ -15,16 +15,16 @@
 - [x] 2.6 Amend the `graph-styles` and `theming` specs and `docs/theming.md` for the picker's new place
 
 ## 3. Step C - layout
-- [ ] 3.1 `layout.cjs`: edges, `grid(layout, sizes)`, per-axis limits and fitting; tests for all 16 pairs and for the existing horizontal rules
-- [ ] 3.2 `#app` grid from the built template; handles placed between a panel and what it wraps
-- [ ] 3.3 Splitters on both axes (pointer, keys, double-click, aria); sizes per axis remembered
-- [ ] 3.4 The Layout section: six diagrams, two selectors, the narrow-window note
-- [ ] 3.5 Container layouts for wide, short panels
-- [ ] 3.6 Responsive layouts under 1100 and 720 px unchanged; graph styles re-measure after a layout change
+- [x] 3.1 `layout.cjs`: edges, `grid(layout, sizes)`, per-axis limits and fitting; tests for all 16 pairs and for the existing horizontal rules
+- [x] 3.2 `#app` grid from the built template; handles placed between a panel and what it wraps
+- [x] 3.3 Splitters on both axes (pointer, keys, double-click, aria); sizes per axis remembered
+- [x] 3.4 The Layout section: six diagrams, two selectors, the narrow-window note
+- [x] 3.5 Container layouts for wide, short panels
+- [x] 3.6 Responsive layouts under 1100 and 720 px unchanged; graph styles re-measure after a layout change
 
 ## 4. Quality
-- [ ] 4.1 Checked in a real browser (steps A and B: done in headless Chrome on `file://`, the spectacular style, and a map with the picker off): the six layouts at three window sizes, light and dark, `flat` and `spectacular`; Back, Forward, Backspace, Alt+arrows and the mouse side buttons; reload at several points of a trail; `file://`
-- [ ] 4.2 README (keys, settings, layout) and ROADMAP updated
+- [x] 4.1 Checked in a real browser (headless Chrome on `file://`): steps A and B as before; step C: all 16 layouts at three window sizes in the spectacular, flat and immersive styles (no overlap, the graph keeps its minimum, no page scroll, handle orientation), drag, keys, double-click, reload, narrow window, reset, a live layout change with motion on and with the immersive renderer. Not tried: the mouse side buttons (they are the browser history's own), a touch device
+- [x] 4.2 README (keys, settings, layout) and ROADMAP updated
 
 ## 5. Later (not in this change)
 - [ ] 5.1 An owner-set default layout in the theme

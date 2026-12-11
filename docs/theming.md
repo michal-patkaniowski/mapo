@@ -91,7 +91,7 @@ oranges. Readers learn the colours, so a map that changes them should say so on 
 Images are embedded in the page as `data:` URIs, so it stays one file that works offline. An SVG is only ever used as an image;
 one that contains script is refused.
 
-**"Powered by Mapo"** is shown at the foot of the left panel on every page. Its wording and link are not settings.
+**"Powered by Mapo"** is shown in the top bar on every page. Its wording and link are not settings.
 
 ### `graph`: how the graph is drawn
 
