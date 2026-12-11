@@ -1,0 +1,544 @@
+{
+  "schemaVersion": "0.1",
+  "id": "workspace",
+  "title": "Workspace: dockable panels, a trail of what was open, one Settings panel, a key table",
+  "summary": "The reader now arranges the page. Browse (the old left panel) and Details (the old right panel) each dock to any edge of the window and the graph takes the rest: six one-click arrangements and two selectors, a width and a height per panel, a graph that keeps a minimum size on both axes. Everything opened is a stop in the browser's history, so Back, Forward, Backspace and the arrows work, with buttons and a recent list in the Details header, and a reload restores the trail. One Settings panel in the top bar holds the layout, the reading options (wrap lines, now a setting and the W key), the graph style picker (moved there from the toolbar) and the key legend, which is generated from the same table the key handler uses. Designed first (design merged as PR #19), then built in three steps: A the trail and keys (#20), B Settings (#20), C layout (#21).",
+  "status": "implemented",
+  "spec": { "tool": "openspec", "root": "openspec/changes/workspace" },
+  "commits": {
+    "head": "a2dbada",
+    "items": [
+      { "sha": "f6ce322", "note": "Step A: the trail as a pure model, the browser-history mirror, the Details header with back, forward and the recent list, the key table and its resolver, the legend dialog" },
+      { "sha": "5e3864e", "note": "Step B: the Settings panel in the top bar with sections, the picker as a section, wrap lines as a setting with an overflow note, the legend as a section, the per-selection chip removed" },
+      { "sha": "6e036b8", "note": "Step C: docking in layout.cjs (the grid builder, limits and fitting on both axes), splitters on both axes, the Layout section, container layouts for wide panels" },
+      { "sha": "a2dbada", "note": "Found by using it: the gear rotated the whole button, now only its glyph; the powered-by line moved from the foot of the left panel to the top bar, so a docked-on-top Browse does not lose room for it" }
+    ]
+  },
+  "groups": [
+    { "id": "rules", "label": "Rules (pure)" },
+    { "id": "trail", "label": "The trail" },
+    { "id": "keys", "label": "Keys" },
+    { "id": "settings", "label": "Settings" },
+    { "id": "layout", "label": "Layout in the page" },
+    { "id": "shell", "label": "Page and build" },
+    { "id": "quality", "label": "Tests & docs" },
+    { "id": "later", "label": "Later" }
+  ],
+  "components": [
+    {
+      "id": "nav-module", "name": "nav.cjs", "kind": "module", "group": "rules", "path": "viewer/nav.cjs", "planned": "new",
+      "role": "The trail of what was open as a pure model: stops with a seq number that is never reused, push or replace by what makes two entries the same thing, a cap, snapshot and restore, and the address fragment for an entry.",
+      "refs": [{ "doc": "openspec/changes/workspace/design.md", "heading": "The trail is the browser's history, mirrored by a small model" }]
+    },
+    {
+      "id": "nav-create", "name": "create", "kind": "function", "group": "rules", "path": "viewer/nav.cjs", "symbol": "create", "planned": "new",
+      "role": "Builds a trail: init, visit (a different thing is a new stop, the same thing or another step of the same flow only updates the current one), goBy, goToSeq, recent, patch, snapshot, restore.",
+      "refs": [{ "doc": "openspec/changes/workspace/specs/panel-history/spec.md", "heading": "Requirement: Every distinct thing opened is a stop in the history" }]
+    },
+    {
+      "id": "nav-to-hash", "name": "toHash", "kind": "function", "group": "rules", "path": "viewer/nav.cjs", "symbol": "toHash", "planned": "new",
+      "role": "The address fragment for an entry (#type:id, with &tab= and &comp= when they matter); ids are encoded so an ampersand in one is never a separator.",
+      "refs": [{ "doc": "openspec/changes/workspace/specs/panel-history/spec.md", "heading": "Requirement: The address stays readable and old links work" }]
+    },
+    {
+      "id": "nav-from-hash", "name": "fromHash", "kind": "function", "group": "rules", "path": "viewer/nav.cjs", "symbol": "fromHash", "planned": "new",
+      "role": "Reads a fragment back, in the new form or the old #type:id; anything malformed is not an entry. The page then checks the ids exist.",
+      "refs": [{ "doc": "openspec/changes/workspace/specs/panel-history/spec.md", "heading": "Requirement: The address stays readable and old links work" }]
+    },
+    {
+      "id": "keys-module", "name": "keys.cjs", "kind": "module", "group": "rules", "path": "viewer/keys.cjs", "planned": "new",
+      "role": "Every key the page handles as data (TABLE), for the handler and for the legend. A row has an action, or is listed only because the browser or an element does it.",
+      "refs": [{ "doc": "openspec/changes/workspace/design.md", "heading": "One table for the keys" }]
+    },
+    {
+      "id": "keys-resolve", "name": "resolve", "kind": "function", "group": "rules", "path": "viewer/keys.cjs", "symbol": "resolve", "planned": "new",
+      "role": "Which action a key press means, or none: nothing while typing or with Settings open (except Esc), no arrows on a focused splitter, no Ctrl or Meta, no repeat of Backspace.",
+      "refs": [{ "doc": "openspec/changes/workspace/specs/panel-history/spec.md", "heading": "Requirement: Keys for the trail" }]
+    },
+    {
+      "id": "layout-grid", "name": "grid", "kind": "function", "group": "rules", "path": "viewer/layout.cjs", "symbol": "grid", "planned": "new",
+      "role": "The CSS grid for a layout: Details is wrapped around the graph, then Browse around that, with a handle track between a panel and what it wraps. The default layout produces exactly the old template. The small diagrams in Settings are drawn from the same function.",
+      "refs": [{ "doc": "openspec/changes/workspace/design.md", "heading": "The grid is built, not hand-written" }]
+    },
+    {
+      "id": "layout-limits-on", "name": "limitsOn", "kind": "function", "group": "rules", "path": "viewer/layout.cjs", "symbol": "limitsOn", "planned": "modified",
+      "role": "The one rule on one axis: the panels docked there, their handles and the graph's minimum must fit the window. The old width functions are now this rule for the horizontal axis.",
+      "refs": [{ "doc": "openspec/changes/workspace/design.md", "heading": "Two axes, one rule" }]
+    },
+    {
+      "id": "layout-fit-on", "name": "fitOn", "kind": "function", "group": "rules", "path": "viewer/layout.cjs", "symbol": "fitOn", "planned": "modified",
+      "role": "Brings the panels on one axis inside the window, each giving up room in proportion to what it has above its minimum; the graph never shrinks first.",
+      "refs": [{ "doc": "openspec/changes/workspace/design.md", "heading": "Two axes, one rule" }]
+    },
+    {
+      "id": "layout-fit-sizes", "name": "fitSizes", "kind": "function", "group": "rules", "path": "viewer/layout.cjs", "symbol": "fitSizes", "planned": "new",
+      "role": "Both panels' sizes brought inside the window on both axes; the dimension a panel is not using in this layout is left alone, so moving it away and back loses nothing.",
+      "refs": [{ "doc": "openspec/changes/workspace/specs/workspace-layout/spec.md", "heading": "Requirement: The graph keeps a usable size on both axes" }]
+    },
+    {
+      "id": "layout-initial", "name": "initialSizes", "kind": "function", "group": "rules", "path": "viewer/layout.cjs", "symbol": "initialSizes", "planned": "new",
+      "role": "Sizes at page load: what was saved, else the defaults (Browse's width fitted to its tabs), then fitted to the window.",
+      "refs": [{ "doc": "openspec/changes/workspace/design.md", "heading": "Two axes, one rule" }]
+    },
+    {
+      "id": "layout-parse", "name": "parseLayout", "kind": "function", "group": "rules", "path": "viewer/layout.cjs", "symbol": "parseLayout", "planned": "new",
+      "role": "The stored pair (\"left,right\") back into edges; anything unusable is the three-column default, so a damaged or old stored value never breaks the page.",
+      "refs": [{ "doc": "openspec/changes/workspace/design.md", "heading": "Settings UI for it: six pictures and two selectors" }]
+    },
+    {
+      "id": "layout-pointer", "name": "sizeFromPointer", "kind": "function", "group": "rules", "path": "viewer/layout.cjs", "symbol": "sizeFromPointer", "planned": "new",
+      "role": "What a panel's size becomes when its handle is dragged to a point, for a panel docked on any of the four edges, from the panel's box at the start of the drag.",
+      "refs": [{ "doc": "openspec/changes/workspace/design.md", "heading": "Splitters work on both axes" }]
+    },
+    {
+      "id": "fit-to-viewport", "name": "fitToViewport", "kind": "function", "group": "rules", "path": "viewer/layout.cjs", "symbol": "fitToViewport", "planned": "modified",
+      "role": "The old width-only fitting, kept for its callers and tests, now delegating to fitOn. Its tests pass unchanged, which is the check that the refactor kept the horizontal rule.",
+      "refs": [{ "doc": "openspec/changes/workspace/design.md", "heading": "Two axes, one rule" }]
+    },
+
+    {
+      "id": "select-fn", "name": "select", "kind": "function", "group": "trail", "path": "viewer/viewer.js", "symbol": "select", "planned": "modified",
+      "role": "Opening something: sets the state, then records a stop (unless it is a restore). The old replaceState of the address is gone.",
+      "refs": [{ "doc": "openspec/changes/workspace/design.md", "heading": "The trail is the browser's history, mirrored by a small model" }]
+    },
+    {
+      "id": "record", "name": "record", "kind": "function", "group": "trail", "path": "viewer/viewer.js", "symbol": "record", "anchor": "function record()", "planned": "new",
+      "role": "Visits the trail with what is open now and writes the answer (push or replace) into the browser's history, then saves the trail for this tab.",
+      "refs": [{ "doc": "openspec/changes/workspace/specs/panel-history/spec.md", "heading": "Requirement: Moving inside a thing does not add stops" }]
+    },
+    {
+      "id": "write-history", "name": "writeHistory", "kind": "function", "group": "trail", "path": "viewer/viewer.js", "symbol": "writeHistory", "planned": "new",
+      "role": "pushState or replaceState with the stop's seq as the state and the readable fragment as the address; if the browser refuses, the trail alone keeps working.",
+      "refs": [{ "doc": "openspec/changes/workspace/specs/panel-history/spec.md", "heading": "Requirement: The trail survives a reload and stays bounded" }]
+    },
+    {
+      "id": "restore-entry", "name": "restoreEntry", "kind": "function", "group": "trail", "path": "viewer/viewer.js", "symbol": "restoreEntry", "planned": "new",
+      "role": "Shows a stop again without recording it: the item, its Details tab and the scroll position; an entry whose ids no longer exist becomes nothing selected.",
+      "refs": [{ "doc": "openspec/changes/workspace/design.md", "heading": "The trail is the browser's history, mirrored by a small model" }]
+    },
+    {
+      "id": "go-trail", "name": "goTrail", "kind": "function", "group": "trail", "path": "viewer/viewer.js", "symbol": "goTrail", "planned": "new",
+      "role": "Back or forward by some stops: history.go, so the popstate handler does the restoring and the browser's own buttons and keys stay in step; directly on the trail when history entries could not be written.",
+      "refs": [{ "doc": "openspec/changes/workspace/design.md", "heading": "The trail is the browser's history, mirrored by a small model" }]
+    },
+    {
+      "id": "detail-head", "name": "detailHead", "kind": "function", "group": "trail", "path": "viewer/viewer.js", "symbol": "detailHead", "planned": "new",
+      "role": "The sticky row at the top of Details: back, forward, the recent list, the title, close. Disabled, not hidden, when there is nowhere to go. It also held the wrap chip for one step, until Settings took it over.",
+      "refs": [{ "doc": "openspec/changes/workspace/design.md", "heading": "Where the buttons are" }]
+    },
+    {
+      "id": "open-menu", "name": "openMenu", "kind": "function", "group": "trail", "path": "viewer/viewer.js", "symbol": "openMenu", "planned": "new",
+      "role": "The list of the last ten stops under the header; choosing one is a jump by that many stops.",
+      "refs": [{ "doc": "openspec/changes/workspace/specs/panel-history/spec.md", "heading": "Requirement: Buttons and a list of recent items" }]
+    },
+
+    {
+      "id": "key-context", "name": "keyContext", "kind": "function", "group": "keys", "path": "viewer/viewer.js", "symbol": "keyContext", "planned": "new",
+      "role": "What the focus is on, in the terms keys.cjs asks for. An open Settings panel counts as typing: found when a browser check pressed Backspace with Settings open and the page went back.",
+      "refs": [{ "doc": "openspec/changes/workspace/design.md", "heading": "One table for the keys" }]
+    },
+    {
+      "id": "key-run", "name": "run", "kind": "function", "group": "keys", "path": "viewer/viewer.js", "symbol": "run", "anchor": "const run = {", "planned": "new",
+      "role": "The actions the key table names, one function each. A test checks that every action in the table has one here.",
+      "refs": [{ "doc": "openspec/changes/workspace/design.md", "heading": "One table for the keys" }]
+    },
+
+    {
+      "id": "add-section", "name": "addSection", "kind": "function", "group": "settings", "path": "viewer/viewer.js", "symbol": "addSection", "planned": "new",
+      "role": "The extension point of Settings: a section is an id, a title and a function that returns nodes, kept in order and redrawn on demand. The graph styles add theirs through it without the viewer knowing their options.",
+      "refs": [{ "doc": "openspec/changes/workspace/design.md", "heading": "One Settings panel, in the header" }]
+    },
+    {
+      "id": "open-settings", "name": "openSettings", "kind": "function", "group": "settings", "path": "viewer/viewer.js", "symbol": "openSettings", "planned": "new",
+      "role": "Opens the panel under the header, moves focus into it, and can open a section (the key list on ?). Closing returns focus to the gear.",
+      "refs": [{ "doc": "openspec/changes/workspace/specs/settings-panel/spec.md", "heading": "Requirement: One Settings panel in the header" }]
+    },
+    {
+      "id": "layout-section", "name": "layoutSection", "kind": "function", "group": "settings", "path": "viewer/viewer.js", "symbol": "layoutSection", "planned": "new",
+      "role": "The Layout section: six small diagrams drawn from the page's own grid, a selector for each panel's edge, and a note when the window is too narrow for the layout to apply.",
+      "refs": [{ "doc": "openspec/changes/workspace/design.md", "heading": "Settings UI for it: six pictures and two selectors" }]
+    },
+    {
+      "id": "keys-section", "name": "keysSection", "kind": "function", "group": "settings", "path": "viewer/viewer.js", "symbol": "keysSection", "planned": "new",
+      "role": "The key legend, generated from the key table, in a collapsible section that ? opens.",
+      "refs": [{ "doc": "openspec/changes/workspace/specs/settings-panel/spec.md", "heading": "Requirement: The key legend exists and cannot drift" }]
+    },
+    {
+      "id": "set-wrap", "name": "setWrap", "kind": "function", "group": "settings", "path": "viewer/viewer.js", "symbol": "setWrap", "planned": "modified",
+      "role": "Wrap long lines: a setting in Settings and the W key, remembered, applied to code, diffs, history and markdown source. The per-selection chip is gone.",
+      "refs": [{ "doc": "openspec/changes/workspace/design.md", "heading": "Wrap lines becomes a setting" }]
+    },
+    {
+      "id": "wrap-note", "name": "wrapNote", "kind": "function", "group": "settings", "path": "viewer/viewer.js", "symbol": "wrapNote", "planned": "new",
+      "role": "Where wrapping is off and a line overflows, one note above the first box that scrolls sideways, with a link that wraps. Nothing when nothing overflows.",
+      "refs": [{ "doc": "openspec/changes/workspace/specs/settings-panel/spec.md", "heading": "Requirement: Wrap lines is a setting" }]
+    },
+    {
+      "id": "reset-workspace", "name": "resetWorkspace", "kind": "function", "group": "settings", "path": "viewer/viewer.js", "symbol": "resetWorkspace", "planned": "new",
+      "role": "Reset layout and reading options: unwraps, clears the stored layout and sizes, and redraws. The graph style has its own reset in its section.",
+      "refs": [{ "doc": "openspec/changes/workspace/specs/settings-panel/spec.md", "heading": "Requirement: Reset" }]
+    },
+    {
+      "id": "picker", "name": "buildPicker", "kind": "function", "group": "settings", "path": "viewer/styles.js", "symbol": "buildPicker", "planned": "modified",
+      "role": "The graph style picker, no longer a gear and a panel of its own: it registers a Settings section through the interface the viewer hands over. graph.picker false removes this section only.",
+      "refs": [{ "doc": "openspec/changes/workspace/specs/settings-panel/spec.md", "heading": "Requirement: The graph style options are a section of Settings" }]
+    },
+
+    {
+      "id": "init-layout", "name": "initLayout", "kind": "function", "group": "layout", "path": "viewer/viewer.js", "symbol": "initLayout", "planned": "modified",
+      "role": "Where the panels are and how big: reads the stored layout and sizes, writes the grid into custom properties, wires both splitters, refits on window resize, and offers setLayout and reset to Settings.",
+      "refs": [{ "doc": "openspec/changes/workspace/design.md", "heading": "Two axes, one rule" }]
+    },
+    {
+      "id": "make-splitter", "name": "makeSplitter", "kind": "function", "group": "layout", "path": "viewer/viewer.js", "symbol": "makeSplitter", "planned": "modified",
+      "role": "One draggable edge on either axis: pointer, the arrow keys that match the panel's edge, Shift, Home, End, double-click; orientation and values for assistive technology.",
+      "refs": [{ "doc": "openspec/changes/workspace/design.md", "heading": "Splitters work on both axes" }]
+    },
+
+    {
+      "id": "viewer-html", "name": "viewer.html", "kind": "ui", "group": "shell", "path": "viewer/viewer.html", "planned": "modified",
+      "role": "Slots for nav.cjs and keys.cjs, the Settings button and its panel in the header.",
+      "refs": [{ "doc": "openspec/changes/workspace/proposal.md", "heading": "Impact" }]
+    },
+    {
+      "id": "viewer-css", "name": "viewer.css", "kind": "ui", "group": "shell", "path": "viewer/viewer.css", "planned": "modified",
+      "role": "The grid now comes from custom properties; borders follow the dock edge; flat handles for top and bottom; the Details header, recent list, Settings panel and diagrams; cards in columns for a wide panel. Details got only a maximum line length when wide, not the side-by-side fields the design sketched.",
+      "refs": [{ "doc": "openspec/changes/workspace/design.md", "heading": "A panel adapts to its shape" }]
+    },
+    {
+      "id": "render-html", "name": "renderHtml", "kind": "function", "group": "shell", "path": "lib/build.mjs", "symbol": "renderHtml", "planned": "modified",
+      "role": "Inlines the two new scripts. Two tests count the template's script blocks and slots, so a missing slot fails there.",
+      "refs": [{ "doc": "openspec/changes/workspace/proposal.md", "heading": "Impact" }]
+    },
+    {
+      "id": "powered-line", "name": "Powered-by line in the top bar", "kind": "ui", "group": "shell", "path": "viewer/viewer.html", "planned": "unplanned",
+      "role": "Not in the design: it sat at the foot of the left panel, which can now be docked anywhere (a top-docked Browse lost room for it). Moved to the top bar, with the owner's help link under it. The theming docs and spec were amended.",
+      "refs": []
+    },
+
+    {
+      "id": "nav-tests", "name": "nav.test.mjs", "kind": "test", "group": "quality", "path": "test/nav.test.mjs", "planned": "new",
+      "role": "Push and replace rules, the cap and the seq numbers surviving it, snapshot and restore (garbage refused), the address round trip with awkward ids, old links.",
+      "refs": [{ "doc": "openspec/changes/workspace/tasks.md", "quote": "the trail as a pure model" }]
+    },
+    {
+      "id": "keys-tests", "name": "keys.test.mjs", "kind": "test", "group": "quality", "path": "test/keys.test.mjs", "planned": "new",
+      "role": "Every row resolves to its action in its context, every action has a handler in viewer.js, the typing, splitter and dialog guards, the modifier rules.",
+      "refs": [{ "doc": "openspec/changes/workspace/tasks.md", "quote": "every row resolves, every action exists" }]
+    },
+    {
+      "id": "dock-tests", "name": "dock.test.mjs", "kind": "test", "group": "quality", "path": "test/dock.test.mjs", "planned": "new",
+      "role": "All sixteen layouts are well formed (every area one rectangle, handles between a panel and what it wraps, Browse outermost), limits on both axes, property tests that the graph keeps its minimum, the overlay layout, defaults.",
+      "refs": [{ "doc": "openspec/changes/workspace/tasks.md", "quote": "tests for all 16 pairs" }]
+    },
+    {
+      "id": "layout-tests", "name": "layout.test.mjs", "kind": "test", "group": "quality", "path": "test/layout.test.mjs", "planned": "untouched",
+      "role": "The existing width tests: not edited, and still green after the core was rebuilt on the axis helpers.",
+      "refs": [{ "doc": "openspec/changes/workspace/design.md", "heading": "Two axes, one rule" }]
+    },
+    {
+      "id": "core-tests", "name": "core.test.mjs", "kind": "test", "group": "quality", "path": "test/core.test.mjs", "planned": "untouched",
+      "role": "Not in the design: it counts the template's script blocks, so adding two scripts changed the expected number (and its comment).",
+      "refs": []
+    },
+    {
+      "id": "readme", "name": "README", "kind": "doc", "group": "quality", "path": "README.md", "planned": "modified",
+      "role": "The layout, the trail, Settings and the keys.",
+      "refs": [{ "doc": "openspec/changes/workspace/tasks.md", "quote": "README (keys, settings, layout) and ROADMAP updated" }]
+    },
+    {
+      "id": "theming-doc", "name": "theming.md", "kind": "doc", "group": "quality", "path": "docs/theming.md", "planned": "modified",
+      "role": "The picker is a section of Settings, and the powered-by line is in the top bar.",
+      "refs": [{ "doc": "openspec/changes/workspace/tasks.md", "quote": "Amend the `graph-styles` and `theming` specs" }]
+    },
+
+    {
+      "id": "default-layout-theme", "name": "A default layout set by the theme", "kind": "concept", "group": "later", "planned": "new", "deferred": true,
+      "role": "So a map made for a talk can open with Details under the graph; the reader's choice would still win.",
+      "refs": [{ "doc": "openspec/changes/workspace/tasks.md", "quote": "An owner-set default layout in the theme" }]
+    },
+    {
+      "id": "full-width-bottom", "name": "Details across the full width at the bottom", "kind": "concept", "group": "later", "planned": "new", "deferred": true,
+      "role": "The IDE shape: a bottom panel spanning under Browse as well. The grid builder could add it without changing the stored values.",
+      "refs": [{ "doc": "openspec/changes/workspace/tasks.md", "quote": "Details spanning the full width when docked at the bottom" }]
+    },
+    {
+      "id": "panel-collapse", "name": "Collapse a panel to a thin strip", "kind": "concept", "group": "later", "planned": "new", "deferred": true,
+      "role": "Also open in sidebar-fit.",
+      "refs": [{ "doc": "openspec/changes/workspace/tasks.md", "quote": "Collapse a panel to a thin strip" }]
+    }
+  ],
+  "edges": [
+    { "from": "select-fn", "to": "record", "type": "calls" },
+    { "from": "record", "to": "nav-create", "type": "calls" },
+    { "from": "record", "to": "write-history", "type": "calls" },
+    { "from": "write-history", "to": "nav-to-hash", "type": "calls" },
+    { "from": "restore-entry", "to": "select-fn", "type": "calls" },
+    { "from": "go-trail", "to": "restore-entry", "type": "calls" },
+    { "from": "detail-head", "to": "go-trail", "type": "calls" },
+    { "from": "detail-head", "to": "open-menu", "type": "calls" },
+    { "from": "open-menu", "to": "go-trail", "type": "calls" },
+    { "from": "key-run", "to": "go-trail", "type": "calls" },
+    { "from": "key-run", "to": "set-wrap", "type": "calls" },
+    { "from": "key-run", "to": "open-settings", "type": "calls" },
+    { "from": "key-context", "to": "keys-resolve", "type": "passes_to" },
+    { "from": "keys-resolve", "to": "keys-module", "type": "reads" },
+    { "from": "keys-section", "to": "keys-module", "type": "reads" },
+    { "from": "nav-create", "to": "nav-module", "type": "depends_on" },
+    { "from": "nav-to-hash", "to": "nav-module", "type": "depends_on" },
+    { "from": "nav-from-hash", "to": "nav-module", "type": "depends_on" },
+    { "from": "restore-entry", "to": "nav-from-hash", "type": "reads" },
+    { "from": "add-section", "to": "open-settings", "type": "depends_on" },
+    { "from": "layout-section", "to": "add-section", "type": "depends_on" },
+    { "from": "keys-section", "to": "add-section", "type": "depends_on" },
+    { "from": "picker", "to": "add-section", "type": "calls" },
+    { "from": "layout-section", "to": "init-layout", "type": "calls" },
+    { "from": "reset-workspace", "to": "init-layout", "type": "calls" },
+    { "from": "reset-workspace", "to": "set-wrap", "type": "calls" },
+    { "from": "set-wrap", "to": "wrap-note", "type": "calls" },
+    { "from": "init-layout", "to": "layout-grid", "type": "calls" },
+    { "from": "init-layout", "to": "layout-initial", "type": "calls" },
+    { "from": "init-layout", "to": "layout-fit-sizes", "type": "calls" },
+    { "from": "init-layout", "to": "layout-parse", "type": "calls" },
+    { "from": "init-layout", "to": "make-splitter", "type": "calls" },
+    { "from": "make-splitter", "to": "layout-pointer", "type": "calls" },
+    { "from": "layout-fit-sizes", "to": "layout-fit-on", "type": "calls" },
+    { "from": "layout-initial", "to": "layout-fit-sizes", "type": "calls" },
+    { "from": "layout-fit-sizes", "to": "layout-limits-on", "type": "depends_on" },
+    { "from": "fit-to-viewport", "to": "layout-fit-on", "type": "calls" },
+    { "from": "init-layout", "to": "add-section", "type": "calls" },
+    { "from": "viewer-css", "to": "layout-grid", "type": "depends_on" },
+    { "from": "render-html", "to": "nav-module", "type": "reads" },
+    { "from": "render-html", "to": "keys-module", "type": "reads" },
+    { "from": "nav-tests", "to": "nav-create", "type": "tests" },
+    { "from": "nav-tests", "to": "nav-to-hash", "type": "tests" },
+    { "from": "keys-tests", "to": "keys-resolve", "type": "tests" },
+    { "from": "keys-tests", "to": "key-run", "type": "tests" },
+    { "from": "dock-tests", "to": "layout-grid", "type": "tests" },
+    { "from": "dock-tests", "to": "layout-fit-sizes", "type": "tests" },
+    { "from": "layout-tests", "to": "fit-to-viewport", "type": "tests" }
+  ],
+  "requirements": [
+    { "id": "R-dock", "text": "Each side panel docks to an edge, Browse outside Details", "refs": [{ "doc": "openspec/changes/workspace/specs/workspace-layout/spec.md", "heading": "Requirement: Each side panel docks to an edge" }], "satisfiedBy": ["layout-grid", "init-layout", "viewer-css"], "verifiedBy": ["dock-tests"] },
+    { "id": "R-presets", "text": "Six ready-made arrangements and selectors that reach all sixteen", "refs": [{ "doc": "openspec/changes/workspace/specs/workspace-layout/spec.md", "heading": "Requirement: Ready-made arrangements and a complete choice" }], "satisfiedBy": ["layout-section", "layout-grid"], "verifiedBy": ["dock-tests"] },
+    { "id": "R-layout-remembered", "text": "The layout and each panel's size on each axis are remembered", "refs": [{ "doc": "openspec/changes/workspace/specs/workspace-layout/spec.md", "heading": "Requirement: The layout is remembered" }], "satisfiedBy": ["init-layout", "layout-parse", "layout-initial"], "verifiedBy": ["dock-tests"] },
+    { "id": "R-resize-axes", "text": "Panels resize on both axes, by pointer and keyboard", "refs": [{ "doc": "openspec/changes/workspace/specs/workspace-layout/spec.md", "heading": "Requirement: Panels resize on both axes" }], "satisfiedBy": ["make-splitter", "layout-pointer"], "verifiedBy": ["dock-tests"] },
+    { "id": "R-graph-min", "text": "The graph keeps a usable size on both axes", "refs": [{ "doc": "openspec/changes/workspace/specs/workspace-layout/spec.md", "heading": "Requirement: The graph keeps a usable size on both axes" }], "satisfiedBy": ["layout-limits-on", "layout-fit-on", "layout-fit-sizes"], "verifiedBy": ["dock-tests", "layout-tests"] },
+    { "id": "R-adapt-shape", "text": "A wide, short panel does not stretch its content across the width", "refs": [{ "doc": "openspec/changes/workspace/specs/workspace-layout/spec.md", "heading": "Requirement: Panels adapt to their shape" }], "satisfiedBy": ["viewer-css"], "verifiedBy": [] },
+    { "id": "R-narrow", "text": "Narrow windows keep the responsive layout and the choice", "refs": [{ "doc": "openspec/changes/workspace/specs/workspace-layout/spec.md", "heading": "Requirement: Narrow windows keep the responsive layout" }], "satisfiedBy": ["viewer-css", "layout-section"], "verifiedBy": ["dock-tests"] },
+    { "id": "R-stops", "text": "Every distinct thing opened is a stop in the browser's history", "refs": [{ "doc": "openspec/changes/workspace/specs/panel-history/spec.md", "heading": "Requirement: Every distinct thing opened is a stop in the history" }], "satisfiedBy": ["select-fn", "record", "write-history", "nav-create"], "verifiedBy": ["nav-tests"] },
+    { "id": "R-inside-thing", "text": "Steps of one flow and tab switches do not add stops", "refs": [{ "doc": "openspec/changes/workspace/specs/panel-history/spec.md", "heading": "Requirement: Moving inside a thing does not add stops" }], "satisfiedBy": ["nav-create", "record"], "verifiedBy": ["nav-tests"] },
+    { "id": "R-address", "text": "The address stays readable and old links work", "refs": [{ "doc": "openspec/changes/workspace/specs/panel-history/spec.md", "heading": "Requirement: The address stays readable and old links work" }], "satisfiedBy": ["nav-to-hash", "nav-from-hash"], "verifiedBy": ["nav-tests"] },
+    { "id": "R-buttons-recent", "text": "Back and forward buttons and a list of recent items", "refs": [{ "doc": "openspec/changes/workspace/specs/panel-history/spec.md", "heading": "Requirement: Buttons and a list of recent items" }], "satisfiedBy": ["detail-head", "open-menu", "go-trail"], "verifiedBy": ["nav-tests"] },
+    { "id": "R-trail-survives", "text": "The trail survives a reload and stays bounded", "refs": [{ "doc": "openspec/changes/workspace/specs/panel-history/spec.md", "heading": "Requirement: The trail survives a reload and stays bounded" }], "satisfiedBy": ["nav-create", "write-history", "restore-entry"], "verifiedBy": ["nav-tests"] },
+    { "id": "R-trail-keys", "text": "Backspace, the arrows and Alt+arrows move through the trail, never while typing", "refs": [{ "doc": "openspec/changes/workspace/specs/panel-history/spec.md", "heading": "Requirement: Keys for the trail" }], "satisfiedBy": ["keys-resolve", "key-context", "key-run"], "verifiedBy": ["keys-tests"] },
+    { "id": "R-settings-header", "text": "One Settings panel in the header, above every graph style", "refs": [{ "doc": "openspec/changes/workspace/specs/settings-panel/spec.md", "heading": "Requirement: One Settings panel in the header" }], "satisfiedBy": ["open-settings", "add-section", "viewer-html"], "verifiedBy": [] },
+    { "id": "R-picker-section", "text": "The graph style options are a section of Settings; picker off removes only that section", "refs": [{ "doc": "openspec/changes/workspace/specs/settings-panel/spec.md", "heading": "Requirement: The graph style options are a section of Settings" }], "satisfiedBy": ["picker", "add-section"], "verifiedBy": [] },
+    { "id": "R-wrap-setting", "text": "Wrap lines is a setting, with a note where lines overflow", "refs": [{ "doc": "openspec/changes/workspace/specs/settings-panel/spec.md", "heading": "Requirement: Wrap lines is a setting" }], "satisfiedBy": ["set-wrap", "wrap-note"], "verifiedBy": [] },
+    { "id": "R-key-legend", "text": "The key legend exists and is built from the table the handler uses", "refs": [{ "doc": "openspec/changes/workspace/specs/settings-panel/spec.md", "heading": "Requirement: The key legend exists and cannot drift" }], "satisfiedBy": ["keys-module", "keys-section"], "verifiedBy": ["keys-tests"] },
+    { "id": "R-reset", "text": "Reset restores the layout and reading defaults", "refs": [{ "doc": "openspec/changes/workspace/specs/settings-panel/spec.md", "heading": "Requirement: Reset" }], "satisfiedBy": ["reset-workspace"], "verifiedBy": [] }
+  ],
+  "flows": [
+    {
+      "id": "F-open-back",
+      "title": "Opening something, then going back",
+      "summary": "How a click becomes a stop in the browser's history and how Back returns to it.",
+      "steps": [
+        { "id": "s1", "component": "select-fn", "label": "The reader opens a component, question, flow or commit", "data": "type, id" },
+        { "id": "s2", "component": "record", "label": "A stop is recorded: a different thing pushes, the same thing or another step of its flow updates the current stop", "data": "entry" },
+        { "id": "s3", "component": "nav-create", "label": "The trail decides push or replace by what makes two entries the same thing", "data": "push | replace" },
+        { "id": "s4", "component": "write-history", "label": "The browser's history gets the stop's seq as its state and a readable fragment as the address", "data": "#component:id&tab=code" },
+        { "id": "s5", "component": "detail-head", "label": "Back, pressed or typed as Backspace, asks the history to go back", "data": "history.go(-1)" },
+        { "id": "s6", "component": "go-trail", "label": "popstate hands the seq to the trail, which finds the stop", "data": "seq" },
+        { "id": "s7", "component": "restore-entry", "label": "The item, its tab and the scroll position are shown again without recording anything", "data": "entry" }
+      ]
+    },
+    {
+      "id": "F-keys",
+      "title": "From a key press to an action",
+      "summary": "One table decides, and the same table is the legend.",
+      "steps": [
+        { "id": "s1", "component": "key-context", "label": "On keydown the page says what has focus: a text box, a dialog, a splitter, a flow open", "data": "ctx" },
+        { "id": "s2", "component": "keys-resolve", "label": "The table gives the action, or none (typing, Settings open, Ctrl or Meta, key repeat on Backspace)", "data": "action" },
+        { "id": "s3", "component": "key-run", "label": "The matching function runs: go back, step the flow, wrap, search, open the key list", "data": "action" },
+        { "id": "s4", "component": "keys-section", "label": "The legend is drawn from the same table, so a key cannot be handled and missing from it", "data": "rows" }
+      ]
+    },
+    {
+      "id": "F-layout",
+      "title": "Choosing a layout",
+      "summary": "From a diagram in Settings to the panels in their new places.",
+      "steps": [
+        { "id": "s1", "component": "layout-section", "label": "The reader picks a diagram, or sets one panel's edge in a selector", "data": "{ side, detail }" },
+        { "id": "s2", "component": "init-layout", "label": "The choice is stored and both panels are refitted to the window on both axes", "data": "mapo-layout" },
+        { "id": "s3", "component": "layout-fit-sizes", "label": "Sizes are reduced where the panels on an axis would leave the graph below its minimum", "data": "sizes" },
+        { "id": "s4", "component": "layout-grid", "label": "The grid for the layout is built: Details wrapped round the graph, then Browse, with a handle between each panel and what it wraps", "data": "columns, rows, areas" },
+        { "id": "s5", "component": "viewer-css", "label": "The template is applied (narrow windows ignore it); borders follow the edges and handles lie flat on a top or bottom panel", "data": "--grid-*" }
+      ]
+    }
+  ],
+  "questions": [
+    {
+      "id": "Q-arrows-scroller", "status": "open",
+      "text": "Plain left and right now mean back and forward when no flow is open. Recent Chromium makes sideways-scrolling code blocks keyboard-focusable, where the arrows would also scroll. Only checked with a script, not with a real keyboard on a long code block. If it annoys, plain arrows go back to flow-only and Backspace and Alt+arrows remain.",
+      "affects": ["keys-resolve", "key-context"],
+      "refs": [{ "doc": "openspec/changes/workspace/design.md", "heading": "One table for the keys" }]
+    },
+    {
+      "id": "Q-slash-quickfind", "status": "open",
+      "text": "Does the / key (go to the search box) collide with a browser's quick find on any common setup? Firefox's quick find uses / only when no input is focused, the same case; not confirmed.",
+      "affects": ["keys-resolve"],
+      "refs": [{ "doc": "openspec/changes/workspace/design.md", "heading": "Open Questions" }]
+    },
+    {
+      "id": "Q-details-wide", "status": "open",
+      "text": "The design said Details docked at the bottom would show its key-value block and chips side by side. Built: only a maximum line length. Is that enough, or should a wide Details lay its overview out in columns?",
+      "affects": ["viewer-css"],
+      "refs": [{ "doc": "openspec/changes/workspace/design.md", "heading": "A panel adapts to its shape" }]
+    },
+    {
+      "id": "Q-browser-test", "status": "open",
+      "text": "Checked again by browser scripts that live outside the repository (about 100 checks across the three steps, in headless Chrome on file://). Fifth map with the same question: should a smoke test in CI run them without adding a dependency to the project?",
+      "affects": ["init-layout", "record", "open-settings"],
+      "refs": []
+    },
+    {
+      "id": "Q-per-map", "status": "resolved", "resolvedBy": "D-global-settings",
+      "text": "Should the saved layout and sizes be remembered per map or once for all maps in the browser?",
+      "affects": ["init-layout"],
+      "refs": [{ "doc": "openspec/changes/workspace/design.md", "heading": "Open Questions" }]
+    },
+    {
+      "id": "Q-trail-browse-tab", "status": "resolved", "resolvedBy": "D-trail-not-view",
+      "text": "Should the trail also record the Browse tab (Questions, Risks...) as part of a stop?",
+      "affects": ["nav-create"],
+      "refs": [{ "doc": "openspec/changes/workspace/design.md", "heading": "Open Questions" }]
+    },
+    {
+      "id": "Q-theme-layout", "status": "deferred",
+      "text": "Should the owner's theme be able to set a default layout, with the reader's choice winning?",
+      "affects": ["default-layout-theme"],
+      "refs": [{ "doc": "openspec/changes/workspace/design.md", "heading": "Open Questions" }]
+    },
+    {
+      "id": "Q-full-width-details", "status": "deferred",
+      "text": "Should Details be able to span the full window width when docked at the bottom, the IDE shape?",
+      "affects": ["full-width-bottom"],
+      "refs": [{ "doc": "openspec/changes/workspace/design.md", "heading": "Open Questions" }]
+    }
+  ],
+  "risks": [
+    {
+      "id": "RK-sticky-back", "severity": "medium", "status": "mitigated",
+      "text": "A history entry per click could make Back feel sticky and leaving the page take many presses.",
+      "mitigation": "Only a different thing pushes; steps of one flow, tab switches and re-opening the same thing replace the current stop; the trail is capped at 100; the recent list shows what is in it.",
+      "affects": ["nav-create", "record"], "mitigatedBy": ["nav-create"],
+      "refs": [{ "doc": "openspec/changes/workspace/design.md", "heading": "Risks / Trade-offs" }]
+    },
+    {
+      "id": "RK-two-truths", "severity": "medium", "status": "mitigated",
+      "text": "The trail and the browser's history could disagree about where the reader is.",
+      "mitigation": "The trail is a pure tested model and the truth; the browser's history is written from it and read back only through popstate; the in-page buttons call history.go so both move together; if the history cannot be written, the buttons act on the trail alone.",
+      "affects": ["record", "go-trail", "write-history"], "mitigatedBy": ["nav-create", "go-trail"],
+      "refs": [{ "doc": "openspec/changes/workspace/design.md", "heading": "The trail is the browser's history, mirrored by a small model" }]
+    },
+    {
+      "id": "RK-keys-in-settings", "severity": "medium", "status": "mitigated",
+      "text": "Found by a browser check, not by the design: with Settings opened by the ? key, focus stayed on the page, so Backspace in the panel still went back.",
+      "mitigation": "An open Settings panel counts as typing in the key context, focus moves into the panel when it opens, and a test presses a key in the panel.",
+      "affects": ["key-context", "open-settings"], "mitigatedBy": ["key-context"],
+      "refs": []
+    },
+    {
+      "id": "RK-graph-measure", "severity": "medium", "status": "mitigated",
+      "text": "The spectacular and immersive styles measure their canvas; a layout change moves and resizes it under them.",
+      "mitigation": "A layout change fires the same resize path the splitters use; checked live with the spectacular style (motion on) and with the immersive renderer, whose orbs re-centred inside the new canvas.",
+      "affects": ["init-layout"], "mitigatedBy": ["init-layout"],
+      "refs": [{ "doc": "openspec/changes/workspace/design.md", "heading": "Risks / Trade-offs" }]
+    },
+    {
+      "id": "RK-layout-matrix", "severity": "medium", "status": "mitigated",
+      "text": "Sixteen layouts at several window sizes is a lot of states to get wrong.",
+      "mitigation": "The grid and the limits are pure and tested for all sixteen pairs, with property tests on both axes; a browser matrix checked all sixteen at three window sizes in three graph styles for overlap, minimum graph size, page scroll and handle orientation.",
+      "affects": ["layout-grid", "layout-fit-sizes"], "mitigatedBy": ["layout-grid", "layout-fit-sizes"],
+      "refs": [{ "doc": "openspec/changes/workspace/design.md", "heading": "Risks / Trade-offs" }]
+    },
+    {
+      "id": "RK-chrome-only", "severity": "medium", "status": "open",
+      "text": "Everything was checked in headless Chrome on file://. Not tried: Firefox and Safari (history entries on file://, container queries), the mouse's side buttons, a touch device, the light palette with the new layouts.",
+      "mitigation": "The history mirror falls back to the trail alone if pushState throws; the layouts fall back to three columns when stored values are unusable; the narrow layouts are unchanged. Not yet mitigated by testing elsewhere.",
+      "affects": ["write-history", "viewer-css", "init-layout"],
+      "refs": []
+    }
+  ],
+  "decisions": [
+    {
+      "id": "D-two-dock-edges", "date": "2026-12-11",
+      "text": "The layout is two values, the edge Browse docks to and the edge Details docks to, not a catalogue of arrangements; Browse is wrapped outside Details.",
+      "rationale": "Free arrangement of three areas has 36 layouts and a menu of them is unusable; two edges give 16, reach \"Browse stays, Details goes below or above the graph\" directly, and keep Browse (the stable list) full length while Details (which changes every click) stays next to the graph.",
+      "refs": [{ "doc": "openspec/changes/workspace/design.md", "heading": "The layout is two dock edges, not a catalogue of arrangements" }]
+    },
+    {
+      "id": "D-grid-built", "date": "2026-12-11",
+      "text": "The CSS grid is built by a pure function from the layout and written into custom properties; the narrow layouts set their own template and ignore them.",
+      "rationale": "Sixteen hand-written templates would drift; a builder is testable for every pair, and the media queries still win without any JavaScript knowing about them.",
+      "refs": [{ "doc": "openspec/changes/workspace/design.md", "heading": "The grid is built, not hand-written" }]
+    },
+    {
+      "id": "D-axis-helpers", "date": "2026-12-11",
+      "text": "The old width rule became two generic helpers (limitsOn, fitOn); the old functions delegate to them instead of the new code duplicating them.",
+      "rationale": "The design said the old functions would gain an axis argument. Delegating keeps their signatures and tests untouched, which is the proof that the horizontal rule did not change, and leaves one rule for both axes.",
+      "refs": [{ "doc": "openspec/changes/workspace/design.md", "heading": "Two axes, one rule" }]
+    },
+    {
+      "id": "D-trail-history", "date": "2026-12-11",
+      "text": "Every distinct thing opened is a browser-history entry, mirrored from a small pure model that numbers its stops with a seq that is never reused.",
+      "rationale": "The browser's Back, Forward, Alt+arrows and the mouse buttons then work with no extra code. history.length cannot tell the buttons whether there is anywhere to go, and entries in the browser's history must still find their stop after old ones are dropped, hence the model and the seq.",
+      "refs": [{ "doc": "openspec/changes/workspace/design.md", "heading": "The trail is the browser's history, mirrored by a small model" }]
+    },
+    {
+      "id": "D-trail-not-view", "date": "2026-12-11",
+      "text": "A stop is the thing and its Details tab, not the Browse tab, the zoom or the filters.",
+      "rationale": "Those are the way of looking, not where you were; recording them would turn a click on a tab into a stop and fill the trail with noise.",
+      "resolves": ["Q-trail-browse-tab"],
+      "refs": [{ "doc": "openspec/changes/workspace/design.md", "heading": "The trail is the browser's history, mirrored by a small model" }]
+    },
+    {
+      "id": "D-key-table", "date": "2026-12-11",
+      "text": "One table of keys drives the handler and the legend, and the tests check that every row resolves and every action has a handler.",
+      "rationale": "A key list written by hand goes stale; generated from the table the handler reads, a key cannot be handled and missing from the legend.",
+      "refs": [{ "doc": "openspec/changes/workspace/design.md", "heading": "One table for the keys" }]
+    },
+    {
+      "id": "D-alt-native", "date": "2026-12-11",
+      "text": "Alt+Left and Alt+Right are listed in the legend but not handled by the page.",
+      "rationale": "The design's table showed them as keys of the trail. Because every stop is a browser-history entry the browser already does them, and handling them as well would go back twice.",
+      "refs": [{ "doc": "openspec/changes/workspace/design.md", "heading": "One table for the keys" }]
+    },
+    {
+      "id": "D-settings-sections", "date": "2026-12-11",
+      "text": "Settings is built from sections that are functions returning nodes; the graph picker registers its own, and a theme's graph.picker false removes only that section.",
+      "rationale": "Layout, keys and reading are not styled by the owner, so the panel is always there; the styles keep their options to themselves and the viewer needs no knowledge of them.",
+      "refs": [{ "doc": "openspec/changes/workspace/design.md", "heading": "One Settings panel, in the header" }]
+    },
+    {
+      "id": "D-wrap-setting", "date": "2026-12-11",
+      "text": "Wrap lines is a setting and the W key, with a note where lines overflow; no control stays in the code views.",
+      "rationale": "One control for one setting; the note and the key are enough of a hint, and the chip it replaced was repeated at the top of every selection though it matters only for code and diffs.",
+      "refs": [{ "doc": "openspec/changes/workspace/design.md", "heading": "Wrap lines becomes a setting" }]
+    },
+    {
+      "id": "D-global-settings", "date": "2026-12-11",
+      "text": "The layout and the sizes are one setting for every map in the browser, not one per map.",
+      "rationale": "Like the widths before them; a reader's arrangement says how they like to work, not something about one map. A per-map key can be added later without changing what is stored.",
+      "resolves": ["Q-per-map"],
+      "refs": [{ "doc": "openspec/changes/workspace/design.md", "heading": "Open Questions" }]
+    },
+    {
+      "id": "D-powered-top", "date": "2026-12-11",
+      "text": "The powered-by line and the owner's help link live in the top bar, not at the foot of the left panel.",
+      "rationale": "Not in the design. Once Browse could dock to the top or bottom, a footer inside it cost a docked panel room and could scroll out of reach; the top bar is the one place that never moves. Its wording and target are still not settings.",
+      "refs": []
+    }
+  ]
+}
