@@ -40,7 +40,7 @@ body.g-rich .icon-btn:hover { border-color: var(--accent); box-shadow: 0 0 12px 
 /* ── "modern": cards ────────────────────────────────────────────────── */
 body.fx-cards .lane-bg { rx: 18px; fill: color-mix(in srgb, var(--panel) 62%, transparent); stroke: transparent; }
 body.fx-cards .lane-title { letter-spacing: .1em; }
-body.fx-cards .node .box { rx: 13px; stroke: color-mix(in srgb, var(--line) 55%, transparent); filter: drop-shadow(0 7px 9px rgba(10, 20, 40, .2)); }
+body.fx-cards .node .box { rx: 13px; stroke: color-mix(in srgb, var(--line) 55%, transparent); filter: drop-shadow(0 7px 9px rgba(0, 0, 0, .25)); }
 body.fx-cards .node .stripe { rx: 3px; x: 7px; y: 12px; height: 42px; width: 4px; }
 body.fx-cards .node:hover .box { stroke: var(--accent); }
 body.fx-cards .node.sel .box { stroke-width: 2; }
