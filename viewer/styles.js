@@ -159,10 +159,10 @@
       new MutationObserver(() => { const k = tabKey(); tabpanel.classList.toggle("same-item", k === lastTab); lastTab = k; number(tabpanel); }).observe(tabpanel, { childList: true });
       number(tabpanel);
       document.querySelectorAll("#legend > *, #statusChips > *").forEach((c, i) => c.style.setProperty("--i", String(Math.min(i, 12))));
-      // the panels slide in once at load, and the numbers in the header count up
+      // the panels slide in once at load, and the numbers in "How to read this" count up
       if (body.classList.contains("fx-panels") && state.moving) {
         body.classList.add("s-boot"); setTimeout(() => body.classList.remove("s-boot"), 1400);
-        document.querySelectorAll(".pill b").forEach((b) => {
+        document.querySelectorAll(".glance b").forEach((b) => {
           const n = parseInt(b.textContent, 10);
           if (!(n > 0) || String(n) !== b.textContent.trim()) return;
           const t0 = performance.now();
