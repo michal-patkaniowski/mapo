@@ -67,9 +67,6 @@ code, .mono { font-family: var(--mono); font-size: 12px; }
 .titles { min-width: 0; }
 h1 { margin: 0; font-size: 16px; font-weight: 650; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .meta { color: var(--muted); font-size: 12px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-.counts { display: flex; gap: 8px; flex-wrap: wrap; justify-content: flex-end; }
-.pill { display: inline-flex; align-items: center; gap: 5px; padding: 2px 8px; border-radius: 999px; border: 1px solid var(--line); background: var(--panel2); font-size: 12px; white-space: nowrap; }
-.pill b { font-weight: 650; }
 .dot { width: 8px; height: 8px; border-radius: 50%; display: inline-block; flex: none; }
 .icon-btn { width: 30px; height: 28px; border: 1px solid var(--line); border-radius: 6px; background: var(--panel); }
 .icon-btn:hover { background: var(--panel2); }
@@ -207,6 +204,14 @@ details > summary { cursor: pointer; padding: 2px 0; }
 .hint { color: var(--muted); padding: 18px 4px; }
 .hint h2 { color: var(--text); }
 .hint ul { padding-left: 18px; }
+.hint ul.glance { list-style: none; padding: 0; margin: 6px 0 12px; }
+.glance li { display: flex; align-items: baseline; gap: 8px; padding: 3px 0; border-top: 1px solid var(--line); }
+.glance li:first-child { border-top: 0; }
+.glance li > :first-child { flex: none; align-self: center; }
+.glance b { flex: none; min-width: 2ch; text-align: right; color: var(--text); font-weight: 650; font-variant-numeric: tabular-nums; }
+.glance .mk { width: 14px; text-align: center; font-weight: 700; font-size: 12px; }
+.glance .mk.q { color: var(--q); }
+.glance .mk.r { color: var(--risk); }
 
 @media (max-width: 1100px) {
   #app { grid-template-columns: var(--side-w) 7px minmax(0, 1fr); grid-template-rows: auto minmax(0, 1fr); grid-template-areas: "top top top" "side splits stage"; }
@@ -220,7 +225,6 @@ details > summary { cursor: pointer; padding: 2px 0; }
   #split-side { display: none; }
   #side { max-height: 40vh; border-right: 0; border-bottom: 1px solid var(--line); }
   #stage { min-height: 70vh; }
-  .counts { display: none; }
   #top { flex-wrap: wrap; row-gap: 4px; }
   #powered { order: 9; width: 100%; flex-direction: row; justify-content: flex-start; gap: 14px; }
   #app.has-sel #split-detail { display: none; }

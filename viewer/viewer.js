@@ -106,20 +106,6 @@ function renderHeader() {
   if (M.derived.generatedAt) bits.push(`derived ${fmtDate(M.derived.generatedAt)}`);
   $("#meta").textContent = bits.filter(Boolean).join("  ·  ");
   $("#meta").title = M.feature.summary || "";
-
-  const by = M.counts.byActual;
-  const pill = (color, n, label) => h("span", { class: "pill" }, color && h("span", { class: "dot", style: `background:${color}` }), h("b", { text: n }), label);
-  const unplanned = (M.counts.byDrift.unplanned || 0) + (M.counts.byDrift["unplanned-change"] || 0);
-  const notBuilt = (by.unbuilt || 0);
-  $("#counts").replaceChildren(
-    pill(null, M.counts.components, "components"),
-    pill("var(--new)", by.new || 0, "new"),
-    pill("var(--modified)", by.modified || 0, "modified"),
-    pill("var(--unbuilt)", notBuilt, "not built"),
-    pill("var(--q)", unplanned, "not in design"),
-    pill("var(--q)", M.counts.questionsOpen, "open questions"),
-    pill("var(--risk)", M.counts.risksOpen, "open risks"),
-  );
 }
 
 // ───────────────────────── graph ─────────────────────────
@@ -837,16 +823,22 @@ function renderDetail() {
 }
 
 function intro() {
-  const sw = (a, label) => h("li", {}, h("span", { class: "dot", style: `background:${statusVar(a)}` }), " ", label);
+  const by = M.counts.byActual;
+  const unplanned = (M.counts.byDrift.unplanned || 0) + (M.counts.byDrift["unplanned-change"] || 0);
+  const row = (mark, n, text) => h("li", {}, mark, h("b", { text: n }), " ", text);
+  const dot = (color) => h("span", { class: "dot", style: `background:${color}` });
   return h("div", { class: "hint" },
     h("h2", { text: "How to read this" }),
     h("p", { text: M.feature.summary || "" }),
-    h("ul", {},
-      sw("new", "Green stripe: the feature's commits created it."),
-      sw("modified", "Amber: it existed and the feature's commits changed it."),
-      sw("untouched", "Grey: unchanged (context)."),
-      h("li", {}, "Dashed box: planned, but no code in the feature's commits yet.")),
-    h("p", {}, h("b", { text: "?n" }), " open questions · ", h("b", { text: "!n" }), " open risks on that component."),
+    h("p", { class: "note", text: `${M.counts.components} components in ${new Set(M.components.map((c) => c.group)).size} lanes. What the colours and marks mean, with how many of each:` }),
+    h("ul", { class: "glance" },
+      row(dot(statusVar("new")), by.new || 0, "new: the feature's commits created it (green stripe)."),
+      row(dot(statusVar("modified")), by.modified || 0, "modified: it existed and the feature's commits changed it (amber)."),
+      row(dot(statusVar("untouched")), by.untouched || 0, "unchanged: context (grey)."),
+      row(dot(statusVar("unbuilt")), by.unbuilt || 0, "not built: planned, but no code in the feature's commits yet (dashed box)."),
+      row(dot("var(--q)"), unplanned, "not in the design: built, but the design did not plan it."),
+      row(h("span", { class: "mk q", text: "?" }), M.counts.questionsOpen, "open questions, shown as ?n on the components they concern."),
+      row(h("span", { class: "mk r", text: "!" }), M.counts.risksOpen, "open risks, shown as !n on the components they concern.")),
     h("p", { text: "Click a component to see its spec text, questions, risks, relationships and commit history. Click a question or risk on the left to light up the classes it concerns. Open Flows to step through how data moves." }),
     h("p", { class: "note", text: "Drift = the design (planned) compared with git (actual). Status comes from the feature's commit list, not from tests." }));
 }

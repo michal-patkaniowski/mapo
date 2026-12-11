@@ -101,7 +101,7 @@ Motion in the side panels belongs to `spectacular`, `modern` and `immersive` (se
 - when another item is chosen (in the chart or in the left panel), the blocks of the detail panel arrive one after another and a light sweeps over the panel; code and diff lines reveal in turn;
 - a change of the panel's own tab (Overview, Code, History) re-renders the same item, so it only fades (a short opacity transition, like the left panel's own);
 - the left panel's list animates when its tab changes, not on every selection;
-- the tab underline draws itself, cards lift on hover and glow when current, the panels slide in at load, the header numbers count up;
+- the tab underline draws itself, cards lift on hover and glow when current, the panels slide in at load, the numbers in "How to read this" count up;
 - all of it off under the motion rules above.
 How the panel knows "the same item": it compares the heading of the new content with the previous one.
 **Learned: animated blocks create their own stacking layers and paint over earlier floated controls.** The close and "Wrap lines" buttons stopped receiving clicks until they were lifted above the content. The header controls of the detail panel must always sit above its animated content; there is a browser check that clicks both in every style.

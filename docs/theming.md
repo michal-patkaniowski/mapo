@@ -122,7 +122,7 @@ A style this version cannot draw yet is accepted (so a theme written for a later
 | Effect | What it does |
 |---|---|
 | `cards` | components drawn as cards |
-| `panels` | the side panels respond when another item is chosen: the blocks of the detail panel arrive one after another with a light sweep (a change of the panel's own tab only fades), code lines reveal in turn, the tab underline draws itself, cards lift on hover, the panels slide in at load and the header numbers count up |
+| `panels` | the side panels respond when another item is chosen: the blocks of the detail panel arrive one after another with a light sweep (a change of the panel's own tab only fades), code lines reveal in turn, the tab underline draws itself, cards lift on hover, the panels slide in at load and the numbers in "How to read this" count up |
 | `glow` | the selection and what it concerns glow (in `immersive`: a halo around the emphasised orbs) |
 | `parallax` | the camera follows the mouse |
 | `entrance` | the lanes arrive from the back, one after another (also in `immersive`: the orbs) |

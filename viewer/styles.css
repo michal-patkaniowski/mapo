@@ -69,8 +69,6 @@ body.fx-panels .card:hover { transform: translateY(-2px); box-shadow: var(--shad
 body.fx-panels .card[aria-current="true"] { border-color: var(--accent); box-shadow: 0 0 0 1px var(--accent), 0 6px 18px color-mix(in srgb, var(--accent) 22%, transparent); }
 body.fx-panels #tabs button, body.fx-panels .dtabs button { position: relative; transition: color .2s, background .2s; border-bottom-color: transparent !important; }
 body.fx-panels #tabs button[aria-selected="true"]::after, body.fx-panels .dtabs button[aria-selected="true"]::after { content: ""; position: absolute; left: 0; right: 0; bottom: -2px; height: 2px; background: var(--accent); transform-origin: 0 50%; animation: s-tab .3s ease-out both; box-shadow: 0 0 8px var(--accent); }
-body.fx-panels .pill { transition: transform .15s; }
-body.fx-panels .pill:hover { transform: translateY(-1px); }
 body.fx-panels.s-boot #legend > *, body.fx-panels.s-boot #statusChips > * { animation: s-rise .5s cubic-bezier(.2, .8, .2, 1) both; animation-delay: calc(250ms + var(--i, 0) * 55ms); }
 /* a light sweep over the detail panel when another item is chosen */
 #sweep { position: fixed; pointer-events: none; overflow: hidden; z-index: 25; display: none; }
