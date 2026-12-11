@@ -11,7 +11,7 @@ Never write `derived.json`; run `mapo refresh`.
 ## Steps
 
 1. Find the spec (OpenSpec change, Spec Kit, Kiro, ADR, plain design doc) and the feature's commits (`git log`, PR).
-2. Create `<MAPO_DIR>/features/<id>/feature.json` (default dir `.mapo`). Shape: `schema/feature.schema.json`.
+2. Run `mapo init <id>` if the data folder does not exist yet (it writes `config.json`, the `.gitignore` line and a starter `feature.json` with a commit rule and the spec folder it found), then fill `<MAPO_DIR>/features/<id>/feature.json` (default dir `.mapo`). Shape: `schema/feature.schema.json`.
 3. Fill, in this order:
    - `groups`: 4-6 swimlanes in data-flow order (e.g. entry, gating, write path, persistence, tests).
    - `components`: one per class, function, module (file), table, test or document that matters. Give each `id`, `name`, `kind`, `group`, `role` (one sentence: what it does *here*), `planned`, and a real `path` (+ `symbol`, or `region` and `anchor`).
