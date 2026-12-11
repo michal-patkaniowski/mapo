@@ -76,10 +76,10 @@ body.fx-panels.s-boot #top { animation: s-from-top .6s cubic-bezier(.2, .8, .2, 
 body.fx-panels.s-boot #side { animation: s-from-left .7s cubic-bezier(.2, .8, .2, 1) .1s both; }
 body.fx-panels.s-boot #detail { animation: s-from-right .7s cubic-bezier(.2, .8, .2, 1) .15s both; }
 /* styles.js numbers the children of the panels (--i) so each arrives a little after the one before */
-body.fx-panels #detail:not(.same-item) > *, body.fx-panels #tabpanel:not(.same-item) > * { animation: s-rise .44s cubic-bezier(.2, .8, .2, 1) both; animation-delay: calc(var(--i, 0) * 42ms); }
+body.fx-panels #detail:not(.same-item) > :not(.dhead), body.fx-panels #tabpanel:not(.same-item) > * { animation: s-rise .44s cubic-bezier(.2, .8, .2, 1) both; animation-delay: calc(var(--i, 0) * 42ms); }
 body.fx-panels #detail:not(.same-item) .cl, body.fx-panels #detail:not(.same-item) .dl { animation: s-line .32s ease-out both; animation-delay: calc(120ms + var(--i, 0) * 12ms); }
 /* the same item redrawn (its own tab changed): only a short fade */
-body.fx-panels #detail.same-item > * { animation: s-fade .2s ease-out both; }
+body.fx-panels #detail.same-item > :not(.dhead) { animation: s-fade .2s ease-out both; }
 body.fx-panels .card { transition: transform .18s, box-shadow .18s, border-color .18s, background .18s; }
 body.fx-panels .card:hover { transform: translateY(-2px); box-shadow: var(--shadow); }
 body.fx-panels .card[aria-current="true"] { border-color: var(--accent); box-shadow: 0 0 0 1px var(--accent), 0 6px 18px color-mix(in srgb, var(--accent) 22%, transparent); }
@@ -95,7 +95,7 @@ body.fx-panels #sweep { display: block; }
   background: linear-gradient(to bottom, transparent, color-mix(in srgb, var(--accent) 20%, transparent) 70%, color-mix(in srgb, var(--accent) 55%, transparent) 99%, transparent); }
 #sweep.go::before { animation: s-scan .85s cubic-bezier(.3, .1, .3, 1) both; }
 /* The header controls of the detail panel are floats; an animated block would paint over them and swallow the click, so they stay above. */
-body.fx-panels #detail > .close, body.fx-panels #detail > .wrap-btn { position: relative; z-index: 6; }
+body.fx-panels #detail > .dhead { z-index: 6; }
 
 /* ── "spectacular": the camera, the floor, the glow and the flow ────────── */
 #canvas.s-camera { overflow: hidden !important; position: relative; perspective: 1600px; perspective-origin: 50% 42%; cursor: grab; touch-action: none; }

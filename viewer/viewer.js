@@ -96,7 +96,7 @@ const links = (M.derived.repo && M.derived.repo.links) || {};
 const headSha = M.derived.repo && M.derived.repo.head;
 
 // ───────────────────────── state ─────────────────────────
-const S = { sel: null, flow: null, step: 0, dtab: "overview", mdSource: false, wrap: false, tab: "questions", dimsOff: new Set(), statusOff: new Set(), onlyOpen: false, q: "", zoom: 1 };
+const S = { sel: null, flow: null, step: 0, dtab: "overview", mdSource: false, wrap: false, tab: "questions", dimsOff: new Set(), statusOff: new Set(), onlyOpen: false, q: "", zoom: 1, menu: false, help: false };
 
 // ───────────────────────── header ─────────────────────────
 function renderHeader() {
@@ -355,9 +355,10 @@ function select(type, id, opts = {}) {
     if (type === "step") { S.flow = id.split(".")[0]; S.step = flows.get(S.flow).steps.findIndex((st) => `${S.flow}.${st.id}` === id); }
     if (type !== "flow" && type !== "step") S.flow = opts.keepFlow ? S.flow : null;
     if (type === "component" && !(S.sel && S.sel.type === "component" && S.sel.id === id)) S.dtab = "overview";
-    S.sel = { type, id };
+    if (opts.dtab) S.dtab = opts.dtab;
+    S.sel = { type, id, comp: opts.comp };
   }
-  try { history.replaceState(null, "", type ? `#${type}:${encodeURIComponent(id)}` : location.pathname + location.search); } catch (_) { /* file:// in some browsers */ }
+  if (!opts.restore) record(); // going back or forward restores a stop; it is not a new one
   applyState();
   renderDetail();
   if (type === "component" || type === "step") scrollToNode(type === "step" ? stepComp.get(id) : id);
@@ -466,18 +467,23 @@ function tabDrift() {
 }
 
 // ───────────────────────── flow bar ─────────────────────────
+function stepFlow(d) {
+  const f = flows.get(S.flow);
+  if (!f) return;
+  const n = Math.max(0, Math.min(f.steps.length - 1, (S.step < 0 ? (d > 0 ? -1 : f.steps.length) : S.step) + d));
+  select("step", `${f.id}.${f.steps[n].id}`);
+}
 function renderFlowbar() {
   const bar = $("#flowbar");
   const f = S.flow ? flows.get(S.flow) : null;
   bar.hidden = !f;
   if (!f) return;
   const st = S.step >= 0 ? f.steps[S.step] : null;
-  const go = (d) => { const n = Math.max(0, Math.min(f.steps.length - 1, (S.step < 0 ? (d > 0 ? -1 : f.steps.length) : S.step) + d)); select("step", `${f.id}.${f.steps[n].id}`); };
   bar.replaceChildren(
-    h("button", { onclick: () => go(-1), disabled: S.step === 0, "aria-label": "Previous step" }, "◀"),
+    h("button", { onclick: () => stepFlow(-1), disabled: S.step === 0, "aria-label": "Previous step" }, "◀"),
     h("div", { class: "stepinfo" }, h("div", { class: "t", text: `${f.title}${st ? `  —  step ${S.step + 1} of ${f.steps.length}` : `  —  ${f.steps.length} steps`}` }),
       h("div", { class: "note", text: st ? st.label : "Press ▶ or the right arrow to walk through it" })),
-    h("button", { onclick: () => go(1), disabled: S.step === f.steps.length - 1, "aria-label": "Next step" }, "▶"),
+    h("button", { onclick: () => stepFlow(1), disabled: S.step === f.steps.length - 1, "aria-label": "Next step" }, "▶"),
     h("button", { onclick: () => select(null), "aria-label": "Close flow" }, "✕"),
   );
 }
@@ -613,7 +619,7 @@ function detailComponent(c) {
   if (!c.path) return [...head, ...body];
   const d = c.derived;
   const bar = h("div", { class: "dtabs", role: "tablist" }, [["overview", "Overview"], ["code", "Code"], ["history", `History (${d.historyTotal ?? 0})`]].map(([id, label]) =>
-    h("button", { role: "tab", "aria-selected": String(S.dtab === id), onclick: () => { S.dtab = id; renderDetail(); } }, label)));
+    h("button", { role: "tab", "aria-selected": String(S.dtab === id), onclick: () => { S.dtab = id; record(); renderDetail(); } }, label)));
   return [...head, bar, ...(S.dtab === "code" ? codeView(c) : S.dtab === "history" ? historyView(c) : body)];
 }
 
@@ -822,10 +828,8 @@ function renderDetail() {
     kids = [h("div", { class: "note", text: `${f.title} — step ${S.step + 1}/${f.steps.length}` }), h("p", { class: "lede", text: st.label }), st.data ? h("div", { class: "chiprow" }, h("span", { class: "tag", text: `data: ${st.data}` })) : null,
       ...(st.refs && st.refs.length ? [h("h3", { text: "Spec" }), refBlocks(`${f.id}.${st.id}`, st.refs, true)] : []), h("hr"), ...detailComponent(comp.get(st.component))];
   }
-  if (cur) {
-    kids.unshift(h("button", { class: "icon-btn close", "aria-label": "Close details", onclick: () => select(null) }, "✕"),
-      h("button", { class: "chip wrap-btn", "aria-pressed": String(S.wrap), title: "Wrap long lines in code and diffs, so nothing scrolls sideways", onclick: () => setWrap(!S.wrap) }, "Wrap lines"));
-  }
+  S.menu = false;
+  kids.unshift(detailHead());
   el.classList.toggle("wrap", S.wrap);
   el.replaceChildren(...kids.flat(2).filter(Boolean));
   el.scrollTop = 0;
@@ -948,6 +952,131 @@ function initLayout() {
   });
 }
 
+// ───────────────────────── the trail: back, forward, and the browser's history ─────────────────────────
+// viewer/nav.cjs decides what a stop is and when there is a new one; this section mirrors it into the browser's history
+// (pushState / replaceState, with the stop's seq as the state) and reads it back through popstate, so the browser's own
+// Back and Forward, Alt+arrows and a mouse's side buttons all work.
+const NAV = window.MapoNav, KEYS = window.MapoKeys;
+const trail = NAV.create();
+const trailKey = `mapo-trail:${M.feature.id || M.feature.title}`;
+let mirror = true; // false when the browser refuses history entries (some file:// setups): the buttons then work on the trail alone
+const sstore = {
+  get(k) { try { return sessionStorage.getItem(k); } catch (_) { return null; } },
+  set(k, v) { try { sessionStorage.setItem(k, v); } catch (_) { /* the trail then only lasts until a reload */ } },
+};
+
+const emptyEntry = () => ({ type: null, id: null });
+const entryNow = () => (S.sel ? { type: S.sel.type, id: S.sel.id, dtab: S.dtab, comp: S.sel.comp } : emptyEntry());
+const validEntry = (e) => !e.type || kindOf(e.id) === e.type;
+function entryFromHash() {
+  const p = NAV.fromHash(location.hash);
+  return p && validEntry(p) ? { type: p.type, id: p.id, dtab: p.dtab || "overview", comp: p.comp } : emptyEntry();
+}
+function saveTrail() { sstore.set(trailKey, JSON.stringify(trail.snapshot())); }
+function writeHistory(kind) {
+  if (!mirror) return;
+  const cur = trail.current();
+  try { history[kind === "push" ? "pushState" : "replaceState"]({ seq: cur.seq }, "", NAV.toHash(cur.entry) || location.pathname + location.search); }
+  catch (_) { mirror = false; }
+}
+/** The reader opened something (or switched tab): a new stop, or an update of the current one. */
+function record() { writeHistory(trail.visit(entryNow())); saveTrail(); }
+/** Shows a stop again without recording anything. */
+function restoreEntry(e) {
+  if (!validEntry(e)) e = emptyEntry();
+  if (!e.type) select(null, null, { restore: true });
+  else select(e.type, e.id, { restore: true, comp: e.comp, dtab: e.dtab });
+  if (e.scroll) $("#detail").scrollTop = e.scroll;
+}
+/** delta stops back (negative) or forward. With history entries behind it this is history.go and popstate does the rest. */
+function goTrail(delta) {
+  if (!trail.can(delta)) return;
+  if (mirror) { history.go(delta); return; }
+  restoreEntry(trail.goBy(delta).entry);
+  saveTrail();
+}
+window.addEventListener("popstate", (ev) => {
+  const stop = ev.state && ev.state.seq != null ? trail.goToSeq(ev.state.seq) : null;
+  if (stop) { restoreEntry(stop.entry); saveTrail(); return; }
+  // an address the trail does not know (typed in, or a stop that was dropped as too old): it becomes a stop of its own
+  const e = entryFromHash();
+  trail.visit(e); writeHistory("replace"); restoreEntry(e); saveTrail();
+});
+window.addEventListener("pagehide", saveTrail); // the scroll positions are only patched into the entries
+
+/** A line for a stop, for the recent list. */
+function labelOf(e) {
+  if (!e.type) return "Nothing selected";
+  if (e.type === "component") return comp.has(e.id) ? comp.get(e.id).name : e.id;
+  if (e.type === "flow" || e.type === "step") { const f = flows.get(e.type === "flow" ? e.id : e.id.split(".")[0]); return f ? f.title : e.id; }
+  if (e.type === "commit") { const k = commitsBySha.get(e.id); return k ? `${k.short} ${trunc(k.subject, 44)}` : e.id; }
+  const x = { question: qs, risk: rks, requirement: reqs, decision: decs }[e.type];
+  const t = x && x.get(e.id) && x.get(e.id).text;
+  return t ? `${e.id}: ${trunc(t, 44)}` : e.id;
+}
+const typeLabel = (e) => (e.type === "step" ? "flow" : e.type || "none");
+
+function closeMenu() { const m = $("#recent"); if (m) m.remove(); S.menu = false; const t = $("#recent-btn"); if (t) t.setAttribute("aria-expanded", "false"); }
+function openMenu() {
+  closeMenu();
+  const items = trail.recent(10).map((st) => h("button", { role: "menuitem", class: "recent-item", "aria-current": String(st.current), disabled: st.current,
+    onclick: () => { closeMenu(); goTrail(st.delta); } }, h("span", { class: "tag", text: typeLabel(st.entry) }), " ", labelOf(st.entry)));
+  $("#detail .dhead").append(h("div", { id: "recent", role: "menu", "aria-label": "Recent items" }, items));
+  S.menu = true;
+  $("#recent-btn").setAttribute("aria-expanded", "true");
+}
+
+/** The row at the top of the details panel: back, forward, the recent list, the wrap toggle, close. It stays in view while the panel scrolls. */
+function detailHead() {
+  const cur = trail.current();
+  return h("div", { class: "dhead" },
+    h("button", { class: "icon-btn", "aria-label": "Back to the previous item", title: "Back (Backspace)", disabled: !trail.canBack(), onclick: () => goTrail(-1) }, "←"),
+    h("button", { class: "icon-btn", "aria-label": "Forward to the next item", title: "Forward (Shift+Backspace)", disabled: !trail.canForward(), onclick: () => goTrail(1) }, "→"),
+    h("button", { id: "recent-btn", class: "icon-btn", "aria-label": "Recent items", "aria-haspopup": "menu", "aria-expanded": "false", title: "Recent items", disabled: !trail.canBack(),
+      onclick: (ev) => { ev.stopPropagation(); if (S.menu) closeMenu(); else openMenu(); } }, "▾"),
+    h("span", { class: "dtitle", text: cur ? labelOf(cur.entry) : "" }),
+    h("button", { class: "chip wrap-btn", "aria-pressed": String(S.wrap), title: "Wrap long lines in code and diffs, so nothing scrolls sideways (W)", onclick: () => setWrap(!S.wrap) }, "Wrap lines"),
+    S.sel ? h("button", { class: "icon-btn close", "aria-label": "Close details", title: "Clear the selection (Esc)", onclick: () => select(null) }, "✕") : null);
+}
+
+// ───────────────────────── the keys ─────────────────────────
+let helpFrom = null;
+function closeHelp() { const d = $("#help"); if (d) d.remove(); S.help = false; if (helpFrom && helpFrom.focus) helpFrom.focus(); helpFrom = null; }
+function openHelp() {
+  closeHelp(); closeMenu();
+  helpFrom = document.activeElement;
+  const kbds = (keys) => keys.flatMap((k, i) => (i ? [" + ", h("kbd", { text: k })] : [h("kbd", { text: k })]));
+  const close = h("button", { class: "icon-btn", "aria-label": "Close the key list", onclick: closeHelp }, "✕");
+  document.body.append(h("div", { id: "help", role: "dialog", "aria-label": "Keyboard shortcuts" },
+    h("div", { class: "help-head" }, h("h2", { text: "Keyboard" }), close),
+    h("table", {}, ...KEYS.TABLE.map((r) => h("tr", {}, h("td", {}, ...kbds(r.keys)), h("td", { text: r.label }), h("td", { class: "note", text: r.where }))))));
+  S.help = true;
+  close.focus();
+}
+document.addEventListener("mousedown", (ev) => {
+  if (S.help && !ev.target.closest("#help")) closeHelp();
+  if (S.menu && !ev.target.closest("#recent, #recent-btn")) closeMenu();
+});
+
+/** What the focus is on, in the terms keys.cjs asks for. */
+function keyContext(t) {
+  const tag = t && t.tagName;
+  const typing = !!t && (tag === "TEXTAREA" || tag === "SELECT" || t.isContentEditable === true
+    || (tag === "INPUT" && !/^(checkbox|radio|button|submit)$/.test(t.type)) || !!(t.closest && t.closest('[role="dialog"]')));
+  return { typing, splitter: !!(t && t.getAttribute && t.getAttribute("role") === "separator"), flow: !!S.flow, overlay: S.help || S.menu };
+}
+const run = {
+  closeOverlay: () => { if (S.help) closeHelp(); else closeMenu(); },
+  deselect: () => select(null),
+  stepPrev: () => stepFlow(-1),
+  stepNext: () => stepFlow(1),
+  back: () => goTrail(-1),
+  forward: () => goTrail(1),
+  wrap: () => setWrap(!S.wrap),
+  search: () => { const el = $("#search"); el.focus(); el.select(); },
+  help: () => openHelp(),
+};
+
 // ───────────────────────── boot ─────────────────────────
 function applyTheme(t) {
   if (t) document.documentElement.setAttribute("data-theme", t); else document.documentElement.removeAttribute("data-theme");
@@ -969,16 +1098,20 @@ function boot() {
   renderDetail();
   fit();
   window.addEventListener("keydown", (e) => {
-    if (e.target && /input|textarea/i.test(e.target.tagName)) return;
-    if (e.key === "Escape") select(null);
-    if (S.flow && (e.key === "ArrowRight" || e.key === "ArrowLeft")) {
-      const f = flows.get(S.flow);
-      const n = Math.max(0, Math.min(f.steps.length - 1, (S.step < 0 ? (e.key === "ArrowRight" ? -1 : f.steps.length) : S.step) + (e.key === "ArrowRight" ? 1 : -1)));
-      select("step", `${f.id}.${f.steps[n].id}`);
-    }
+    const action = KEYS.resolve(e, keyContext(e.target));
+    if (!action) return;
+    e.preventDefault();
+    run[action]();
   });
-  const m = location.hash.match(/^#(\w+):(.+)$/);
-  if (m) { const id = decodeURIComponent(m[2]); if (kindOf(id) === m[1]) select(m[1], id); }
+  $("#detail").addEventListener("scroll", (e) => trail.patch({ scroll: e.target.scrollTop }));
+  // Where the page was opened: after a reload, the trail saved for this tab and this map; otherwise a new trail from the address.
+  const seq = history.state && history.state.seq;
+  let known = false;
+  try { known = seq != null && trail.restore(JSON.parse(sstore.get(trailKey) || "null")) && !!trail.goToSeq(seq); } catch (_) { /* a damaged copy: start again */ }
+  if (!known) trail.init(entryFromHash());
+  writeHistory("replace");
+  restoreEntry(trail.current().entry);
+  saveTrail();
 }
 boot();
 

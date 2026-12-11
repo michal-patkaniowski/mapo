@@ -209,8 +209,23 @@ details > summary { cursor: pointer; padding: 2px 0; }
   #app.has-sel #split-detail { display: none; }
   #app #detail { width: 100vw; }
 }
-.close { float: right; margin: -4px -4px 0 8px; }
-.wrap-btn { float: right; margin: -2px 6px 0 0; }
+/* the row at the top of the details panel: it stays in view while the panel scrolls */
+.dhead { position: sticky; top: -14px; z-index: 3; display: flex; align-items: center; gap: 6px; margin: -14px -14px 10px; padding: 8px 14px; background: var(--panel); border-bottom: 1px solid var(--line); }
+.dhead .icon-btn { width: 28px; flex: none; }
+.dhead .icon-btn:disabled { opacity: .35; cursor: default; }
+.dhead .dtitle { flex: 1; min-width: 0; color: var(--muted); font-size: 12px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.dhead .wrap-btn { flex: none; }
+#recent { position: absolute; left: 14px; top: 100%; z-index: 4; min-width: 260px; max-width: calc(100% - 28px); max-height: 60vh; overflow: auto; padding: 4px; border: 1px solid var(--line); border-radius: 8px; background: var(--panel); box-shadow: var(--shadow); }
+.recent-item { display: flex; gap: 6px; align-items: baseline; width: 100%; text-align: left; border: 0; border-radius: 5px; padding: 5px 8px; background: none; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.recent-item:hover:not(:disabled), .recent-item:focus-visible { background: var(--panel2); }
+.recent-item:disabled { color: var(--muted); cursor: default; }
+#help { position: fixed; z-index: 50; left: 50%; top: 14vh; transform: translateX(-50%); width: min(560px, calc(100vw - 24px)); max-height: 72vh; overflow: auto; padding: 12px 16px 14px; border: 1px solid var(--line); border-radius: 10px; background: var(--panel); color: var(--text); box-shadow: var(--shadow); }
+#help .help-head { display: flex; align-items: center; justify-content: space-between; margin-bottom: 6px; }
+#help h2 { margin: 0; font-size: 15px; }
+#help table { border-collapse: collapse; width: 100%; }
+#help td { padding: 5px 8px 5px 0; vertical-align: top; border-top: 1px solid var(--line); }
+#help td:first-child { white-space: nowrap; }
+kbd { font: 11px/1 var(--mono); padding: 2px 6px; border: 1px solid var(--line); border-bottom-width: 2px; border-radius: 4px; background: var(--panel2); }
 
 #split-side, #split-detail { cursor: col-resize; background: var(--line); width: 7px; position: relative; touch-action: none; outline: none; }
 #split-side { grid-area: splits; }
