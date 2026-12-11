@@ -190,3 +190,14 @@ test("init: a .gitignore that already covers the folder, in any usual spelling, 
   const priv = repoWith({ ".gitignore": ".mapo/dist/\n" });
   assert.equal(planInit({ env: envFor(priv), mode: "private" }).appendLines[0].present, false, "dist/ does not cover the whole folder in private mode");
 });
+
+test("init: the same folder spelled two ways (a symlink or junction, a short Windows name) is still the repository's own", () => {
+  const repo = repoWith({ "src/a.js": "1", "package-lock.json": "{}" });
+  const alias = path.join(fs.mkdtempSync(path.join(os.tmpdir(), "mapo-alias-")), "link");
+  fs.symlinkSync(repo, alias, "junction");
+  const plan = planInit({ env: resolveEnv({ dir: path.join(alias, ".mapo"), repo: alias }, os.tmpdir()) });
+  assert.equal(plan.dataDir, ".mapo", "inside the repository, whatever the spelling");
+  assert.deepEqual(plan.config.ignore, [".mapo/**", "**/package-lock.json"]);
+  assert.equal(plan.config.repo, "..");
+  assert.equal(plan.appendLines[0].line, ".mapo/dist/");
+});
