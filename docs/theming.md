@@ -151,7 +151,7 @@ The `immersive` style is not offered for a map with more than **120 components**
 
 **Motion** (`motion`): `auto` or `off`. Nothing animates or moves the camera when the reader's system asks for reduced motion, when printing, when `motion` is `off`, or, on `auto`, when the map has more than 150 components. Effects that are only motion are then off; the rest still draw.
 
-**Picker** (`picker`): when `true` (the default) a gear button in the graph's toolbar opens a small panel where the reader chooses the style and motion and, under Details, each effect. The choice is remembered in the browser (key `mapo-graph-style`), wins over the theme for each setting it covers, and "Use the map's own settings" removes it. A stored value that is not valid is ignored; if the browser refuses storage the picker still works for the visit. With `picker: false` there is no gear and a stored choice is not applied.
+**Picker** (`picker`): when `true` (the default) the **Settings** panel (the gear in the top bar) has a Graph style section where the reader chooses the style and motion and, under Details, each effect. The choice is remembered in the browser (key `mapo-graph-style`), wins over the theme for each setting it covers, and "Use the map's own settings" removes it. A stored value that is not valid is ignored; if the browser refuses storage the picker still works for the visit. With `picker: false` Settings has no Graph style section (it still holds the reading options and the key list) and a stored choice is not applied.
 
 **Legend**: in every style each legend item carries the colour of the edge kind it switches (the checkbox included), so none shows the browser's default blue.
 
