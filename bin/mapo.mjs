@@ -6,6 +6,7 @@ import { readJson, writeJson } from "../lib/util.mjs";
 import { validateFeature } from "../lib/validate.mjs";
 import { refreshFeature, pinRefs } from "../lib/refresh.mjs";
 import { resolveCommitRule } from "../lib/commits.mjs";
+import { planInit, applyInit } from "../lib/init.mjs";
 import { appendToArray } from "../lib/jsonedit.mjs";
 import { loadVocabulary, renderHtml, buildModel } from "../lib/build.mjs";
 import { resolveTheme, checkGraphSize } from "../lib/theme.mjs";
@@ -15,6 +16,8 @@ const HELP = `mapo - interactive feature map for spec-driven development
 Usage: mapo <command> [feature-id] [options]
 
 Commands
+  init [id]       set up the data folder (config.json with an ignore list found from the repository, .gitignore),
+                  and with an id a starter feature.json
   validate [id]   check feature.json (structure, ids, edge endpoints, vocabulary)
   refresh  [id]   read git + spec files, write derived.json (commits, planned-vs-actual, resolved refs)
   pin      [id]   record the current hash of every spec reference (later edits show as "stale")
@@ -27,6 +30,8 @@ Options
   --repo <path>   git repository the feature describes (env MAPO_REPO)
   --out <file>    output file for build
   --strict        treat validation warnings as errors
+  --private       init: keep the whole data folder out of git (.git/info/exclude) and touch no file of the repository
+  --dry-run       init: say what would be done, write nothing
 `;
 
 function parseArgs(argv) {
@@ -36,7 +41,7 @@ function parseArgs(argv) {
     const a = argv[i];
     if (a.startsWith("--")) {
       const key = a.slice(2);
-      if (key === "strict" || key === "help") flags[key] = true;
+      if (key === "strict" || key === "help" || key === "private" || key === "dry-run") flags[key] = true;
       else flags[key] = argv[++i];
     } else pos.push(a);
   }
@@ -87,6 +92,30 @@ function applyCommitRule(env, p, feature) {
   for (const c of found.added) console.log(`    ${c.short} ${c.subject}`);
 }
 
+function doInit(env, flags, featureId) {
+  const plan = planInit({ env, featureId, mode: flags.private ? "private" : "shared" });
+  const dry = !!flags["dry-run"];
+  console.log(`mapo init: data folder ${path.relative(process.cwd(), env.dir) || "."}, repository ${plan.top}`);
+  for (const line of applyInit(plan, { dryRun: dry })) console.log("  " + line);
+  const cfgExists = plan.files[0].exists;
+  console.log(`\nWhat the ignore list is for: files that match are not counted as part of a feature (they are left out of "unmapped files", their diffs are not embedded in the page, and a commit that touches only them is not picked up by a commit rule).`);
+  const show = cfgExists ? plan.missing : plan.ignore;
+  if (cfgExists && !show.length) console.log("config.json already covers everything init would suggest.");
+  else if (show.length) {
+    console.log(cfgExists ? "config.json exists and was left alone; init would also suggest:" : "Found in this repository:");
+    for (const d of show) console.log(`  ${d.pattern.padEnd(28)} ${String(d.count).padStart(4)} file(s)  ${d.reason}`);
+    console.log(cfgExists ? 'Add the ones you want to "ignore" in config.json.' : 'Edit "ignore" in config.json to taste.');
+  }
+  for (const n of plan.notes) console.log("note: " + n);
+  if (plan.branch) console.log(plan.branch.base && plan.branch.current && plan.branch.current !== plan.branch.base
+    ? `The feature's commits are found by a rule: ${plan.branch.base}..HEAD (you are on ${plan.branch.current}). Change "commits.rule" if the feature is not this branch.`
+    : 'No commit rule was written (on the default branch, or none found). Add one to commits, e.g. { "rule": { "range": "main..HEAD" } }, or list commits by hand.');
+  if (dry) return console.log("\n(dry run: nothing was written)");
+  console.log(featureId
+    ? `\nNext: write the map. Give an assistant skill/SKILL.md from the Mapo repository and the feature's spec, then: mapo all ${featureId}`
+    : "\nNext: mapo init <feature-id> for a starter feature.json, or write one by hand (shape: schema/feature.schema.json).");
+}
+
 function doRefresh(env, id) {
   const p = featurePaths(env, id);
   const feature = readJson(p.feature);
@@ -128,6 +157,7 @@ function main() {
   if (!cmd || flags.help || cmd === "help") return void console.log(HELP);
   const env = resolveEnv(flags);
 
+  if (cmd === "init") return doInit(env, flags, id);
   if (cmd === "list") {
     const found = listFeatures(env);
     for (const f of found) console.log(f);

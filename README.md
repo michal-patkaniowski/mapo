@@ -46,11 +46,11 @@ mapo all           # validate + refresh from git + build
 In your own repository:
 
 ```bash
-mkdir -p .mapo/features/my-feature
-# have an assistant write .mapo/features/my-feature/feature.json (instructions: skill/SKILL.md, shape: schema/feature.schema.json)
+mapo init my-feature   # .mapo/config.json (with an ignore list found from your repository), .gitignore, a starter feature.json
+# have an assistant fill in .mapo/features/my-feature/feature.json (instructions: skill/SKILL.md, shape: schema/feature.schema.json)
 mapo validate
 mapo refresh      # git + spec files -> derived.json
-mapo build        # -> .mapo/dist/my-feature.html
+mapo build        # -> .mapo/dist/my-feature.html   (mapo all does the three)
 ```
 
 `mapo` always works on the folder you run it in: it looks for `.mapo/` there (or the folder named by `--dir` / `MAPO_DIR`).
@@ -62,13 +62,13 @@ Mapo needs no files in the repository it describes except its own data folder, a
 ```bash
 npm install -g github:michal-patkaniowski/mapo    # once per machine (option B above)
 cd path/to/target-repo
-echo ".mapo/" >> .git/info/exclude                # or add `.mapo/` to the repo's .gitignore
-mkdir -p .mapo/features/my-feature                # then feature.json as above
+mapo init my-feature --private                    # .mapo/ with a config and a starter feature.json; kept out of git in .git/info/exclude
+# fill in .mapo/features/my-feature/feature.json as above
 mapo all                                          # -> .mapo/dist/my-feature.html
 ```
 
 - The repository stays untouched: no dependency, no config, no extra commits. Everything Mapo writes (`feature.json`, `derived.json`, `dist/`) lives in `.mapo/`.
-- Use `.git/info/exclude` to keep it entirely local, or `.gitignore` to ignore it for everyone. (This repository tracks `.mapo/` and lists it under `ignore` in its `config.json` so that the map's own files are not counted as feature changes; an ignored folder needs no such entry.)
+- `--private` keeps it entirely local (`.git/info/exclude`); without it, `init` adds only `.mapo/dist/` to the repository's `.gitignore`, for maps you commit. (This repository tracks `.mapo/` and lists it under `ignore` in its `config.json` so that the map's own files are not counted as feature changes; an ignored folder needs no such entry.)
 - Nothing is shared by default: the maps are yours alone. To share one, send the built `.mapo/dist/<id>.html` (it is self-contained and works offline), or commit `.mapo/features/` after all (ignore only `.mapo/dist/`, as this repository does).
 - To keep the data folder elsewhere, point at it: `mapo --dir ~/maps/target-repo --repo path/to/target-repo all` (or `MAPO_DIR` / `MAPO_REPO` in a `.env`).
 
@@ -76,6 +76,7 @@ mapo all                                          # -> .mapo/dist/my-feature.htm
 
 | Command | What it does |
 |---|---|
+| `init [id]` | Sets up the data folder: `config.json` (with an `ignore` list found from the repository, see below), the `features/` folder, a `.gitignore` line, and, with an id, a starter `feature.json`. Never overwrites. `--private` keeps the folder out of git without touching a file of the repository; `--dry-run` only says what it would do. |
 | `validate [id]` | Structure, unique ids, edge endpoints, vocabulary. `--strict` turns warnings into errors (for CI). |
 | `refresh [id]` | Reads git and the spec files, writes `derived.json`. Needs the repository. If the feature has a `commits.rule`, first adds the commits it finds to `commits.items` in `feature.json`. |
 | `pin [id]` | Stores the current hash of every spec reference. Later edits to that text show as "changed since pinned". |
@@ -95,6 +96,20 @@ Settings come from flags, environment or a `.env` in the working directory: `--d
 | The list of commits that make up the feature (or the rule that finds them) | Files the feature changed that no component claims; resolved spec excerpts |
 
 Keeping derived data out of the authored file is what stops the map from rotting: whatever can go stale is regenerated.
+
+### What `ignore` is, and how `init` fills it
+
+`ignore` in `config.json` is a list of globs (`**` crosses folders). A file that matches is not counted as part of a feature: it is left out of "unmapped files", its diff is not embedded in the page (it is listed as "diff left out"), and a commit that touches only such files is not picked up by a `commits.rule`. It does not stop a component you point at such a file from showing it.
+
+`mapo init` proposes the list from the repository's tracked files (`git ls-files`), and only writes a pattern when it matches something, then prints each with its file count and the reason, so it is easy to cut:
+
+- the data folder itself, so the map's own commits are not "the feature";
+- spec and design folders it recognises (`openspec/`, `.specify/`, `.kiro/`, ADR and RFC folders; `specs/` only when it looks like Spec Kit);
+- lockfiles (`package-lock.json`, `yarn.lock`, `composer.lock`, `Cargo.lock`, `go.sum`...);
+- generated or vendored files that are committed anyway (`dist/`, `build/`, `vendor/`, `*.min.js`, snapshots);
+- files that may hold secrets (`.env`, `*.pem`, `*.key`...; `.env.example` is not one). Because ignored diffs are never embedded, this is also what keeps them out of the HTML you share.
+
+It cannot know what is specific to your project (a folder of generated clients, a fixtures directory); look at the printed list, and run `mapo init` again later: it leaves your config alone and prints what it would still suggest.
 
 ### Which commits belong to the feature
 
