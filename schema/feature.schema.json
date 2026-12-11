@@ -21,6 +21,16 @@
       "description": "The feature's commit set. `head` is the revision the code is read at (default HEAD).",
       "properties": {
         "head": { "type": "string" },
+        "rule": {
+          "type": "object",
+          "description": "Which commits belong to the feature, found from git on every refresh and written back into `items`. Needs `range` or `match`.",
+          "properties": {
+            "range": { "type": "string", "description": "A git revision range, e.g. main..HEAD." },
+            "match": { "type": "string", "description": "A regular expression tested against each commit's subject (within `range`, or among the newest 1000 commits before the head)." },
+            "exclude": { "type": "array", "items": { "type": "string" }, "description": "Commits (SHAs or prefixes) the rule never adds." },
+            "limit": { "type": "integer", "minimum": 1, "description": "Most commits one run may add (default 200); more adds none and warns." }
+          }
+        },
         "items": { "type": "array", "items": { "type": "object", "required": ["sha"], "properties": { "sha": { "type": "string" }, "note": { "type": "string" } } } }
       }
     },
