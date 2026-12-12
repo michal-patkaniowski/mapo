@@ -30,8 +30,8 @@
 - [x] 5.2 `viewer/manifest.json` (styles and scripts, in order); `build.mjs` reads it and the template has one `<!--__SCRIPTS__-->` marker; `test/manifest.test.mjs`: every listed file exists, every script in `viewer/` is listed, the page holds each once in order
 
 ## 6. F: the browser suite
-- [ ] 6.1 `test/browser/` with Playwright as a devDependency, its own CI job (not required at first)
-- [ ] 6.2 The reader's actions listed in the spec, written against the current viewer and passing
+- [x] 6.1 `e2e/` with Playwright (1.57, a devDependency, a lockfile) in its own CI job `browser tests` (not part of the required `ci` yet); `npm run test:browser`; `MAPO_BROWSER=chrome` uses an installed browser
+- [x] 6.2 24 tests of the reader's actions against the current viewer, grouped as open and select, tabs and flows, trail and keys, settings and style; run three times over without a failure; the fixture repository is shared with the golden test (`test/fixture.mjs`)
 
 ## 7. G to I: the viewer
 - [ ] 7.1 G: `state.js` (store, selectors) with the existing code calling it

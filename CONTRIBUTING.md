@@ -44,6 +44,18 @@ A new source file has to be placed in a layer in `test/architecture.json`, or th
 
 If a change is meant to change what `mapo` writes, `test/golden/` changes too: run `UPDATE_GOLDEN=1 npm test`, read the diff, and say in the pull request why it changed.
 
+## The page in a browser
+
+`npm test` has no dependencies and does not open a browser. What a reader does in a built page (open a map, select, switch tabs, step a flow, go back through the trail, the keys, Settings and the graph styles) is tested in `e2e/` with Playwright, a dev-only dependency, in its own CI job:
+
+```bash
+npm ci
+npx playwright install chromium     # once; or use a browser you already have: MAPO_BROWSER=chrome (or msedge)
+npm run test:browser
+```
+
+The tests build a page from the fixture repository in `test/fixture.mjs` and use the flat graph style, which stands still, so a click lands where it was aimed.
+
 ## Development
 
 ```bash

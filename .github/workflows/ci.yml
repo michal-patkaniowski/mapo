@@ -33,6 +33,33 @@ jobs:
       - name: This project's own feature map is valid
         run: node bin/mapo.mjs validate --strict
 
+  # What a reader does in a built page, in a real browser (e2e/). Its own job so the tests above stay free of dependencies; not part of
+  # the required `ci` check until it has run stable for a while (openspec/changes/architecture).
+  browser:
+    name: browser tests
+    # pinned: Playwright installs its browser's system libraries only for the Ubuntu versions it knows (not yet for ubuntu-latest)
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - run: npm ci
+      - run: npx playwright install --with-deps chromium
+      - name: The page in a browser
+        run: npx playwright test
+      - name: Keep the report when it fails
+        if: failure()
+        uses: actions/upload-artifact@v4
+        with:
+          name: playwright-report
+          path: |
+            test-results/
+            playwright-report/
+          retention-days: 7
+
   # One stable name for branch protection to require, whatever the matrix looks like.
   ci:
     name: ci
