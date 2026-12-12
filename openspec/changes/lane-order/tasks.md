@@ -14,6 +14,7 @@
 ## 4. Quality
 - [x] 4.1 Golden files changed on purpose (the new label, `orders`, `layout`, the new script)
 - [x] 4.2 README, ROADMAP, the project's own map
+- [x] 4.3 The authoring skill (`skill/SKILL.md`): the direction of an edge, `calls` inside a lane, one edge per pair, `orders` for a custom edge type
 
 ## 5. Later (not in this change)
 - [ ] 5.1 A mark on a master box ("calls 3") and a line in "How to read this"

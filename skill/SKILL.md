@@ -15,7 +15,8 @@ Never write `derived.json`; run `mapo refresh`.
 3. Fill, in this order:
    - `groups`: 4-6 swimlanes in data-flow order (e.g. entry, gating, write path, persistence, tests).
    - `components`: one per class, function, module (file), table, test or document that matters. Give each `id`, `name`, `kind`, `group`, `role` (one sentence: what it does *here*), `planned`, and a real `path` (+ `symbol`, or `region` and `anchor`).
-   - `edges`: relationships that explain the flow (`calls`, `dispatches_to`, `reads`, `writes`, `passes_to`, `depends_on`, `tests`). Only ones that help someone understand; not every import.
+   - `edges`: relationships that explain the flow (`calls`, `dispatches_to`, `reads`, `writes`, `passes_to`, `depends_on`, `tests`). Only ones that help someone understand; not every import. The edge goes **from the one that uses to the one that is used** (`from` calls `to`). Write the `calls` between the components of a lane too, not only across lanes: the viewer orders the boxes of each lane by them (callers above callees), so a master that calls three others stands above them, and a map with no such edges shows its lanes in the order you wrote the components. Still write the entry points first among `components`; that order is the tie-break, and the only order if `layout.orderByFlow` is `false`.
+   - **One pair, one edge.** A call already implies a dependency and a data flow (the arguments and the result), so do not add `imports`, `depends_on` or `passes_to` for a pair that has a `calls` edge. The *passive* dimensions are for what a call does not say: `imports`, `depends_on`, `inherits` (needed, never run: a type, a config, a base class) and `reads`, `writes`, `passes_to` (data that moves outside a call: state read or written, a message passed).
    - `requirements`, `questions`, `risks`, `decisions`, `flows` (3-10 steps each, each step names a component).
    - `commits`: either a `rule` (`{ "range": "main..HEAD" }`, or a `match` on the subject; `mapo refresh` then adds the commits to `items` itself) or `items` listed by hand, with a short `note` where the commit message is not self-explanatory. Prefer the rule when the feature lives on a branch; notes on items stay yours.
 4. Run `mapo validate`, then `mapo refresh`, read the warnings and the Drift tab, fix, then `mapo build`.
@@ -29,7 +30,7 @@ Never write `derived.json`; run `mapo refresh`.
 - **Questions** need `affects` (components or flow steps `flowId.stepId`). A `resolved` question needs `resolvedBy` pointing at a decision with a `rationale`.
 - **Risks** have `severity` (low/medium/high), `status` (open/mitigated/accepted), `mitigation`, `affects`.
 - **Ids** are unique across the whole file (components, requirements, questions, risks, decisions, flows).
-- If an edge type is missing from the vocabulary, add it to `<dir>/vocabulary.json` with a `dimension` instead of using an unknown name.
+- If an edge type is missing from the vocabulary, add it to `<dir>/vocabulary.json` with a `dimension` instead of using an unknown name. Give it `"orders": "down"` if its `from` is above its `to` in the structure (A invokes B), `"up"` for the reverse (A returns to B); without `orders` it does not affect where boxes stand.
 - If you could not verify something (a status, a root cause), write it as a question, not as a fact.
 
 ## Updating after implementation work
