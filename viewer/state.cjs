@@ -12,7 +12,7 @@
 /**
  * @typedef {{
  *   sel: Selection | null, flow: string | null, step: number, dtab: string, mdSource: boolean, wrap: boolean, tab: string,
- *   dimsOff: Set<string>, statusOff: Set<string>, onlyOpen: boolean, q: string, zoom: number, menu: boolean, settings: boolean,
+ *   dimsOff: Set<string | undefined>, statusOff: Set<string>, onlyOpen: boolean, q: string, zoom: number, menu: boolean, settings: boolean,
  * }} PageState what the reader has chosen
  */
 
@@ -123,7 +123,10 @@ function create(M, deps = {}) {
     return { label: "has linked test", cls: "ok" };
   }
 
+  // an edge has no dimension, and a component no kind, when the model does not say
+  /** @type {Map<string | undefined, string | undefined>} */
   const dimLabel = new Map(M.vocabulary.dimensions.map((d) => [d.id, d.label]));
+  /** @type {Map<string | undefined, string | undefined>} */
   const kindGlyph = new Map(M.vocabulary.componentKinds.map((k) => [k.id, k.glyph]));
   /** @type {import("../types/data.js").LinkTemplates} */
   const links = (M.derived.repo && M.derived.repo.links) || {};
