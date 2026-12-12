@@ -13,27 +13,44 @@ const HL = window.MapoHighlight || null; // syntax highlighter (viewer/highlight
 const BG = window.MapoBadges; // what the marks mean (viewer/badges.cjs)
 
 // ───────────────────────── helpers ─────────────────────────
-const $ = (s) => document.querySelector(s);
+/** @type {MapoApp["$"]} */
+const $ = (s) => /** @type {any} */ (document.querySelector(s)); // the template has every element the scripts ask for
+/** @type {MapoApp["h"]} */
 function h(tag, attrs, ...kids) {
   const el = document.createElement(tag);
   for (const [k, v] of Object.entries(attrs || {})) {
     if (v == null || v === false) continue;
-    if (k === "class") el.className = v;
-    else if (k === "text") el.textContent = v;
-    else if (k.startsWith("on")) el.addEventListener(k.slice(2), v);
-    else el.setAttribute(k, v === true ? "" : v);
+    if (k === "class") el.className = String(v);
+    else if (k === "text") el.textContent = String(v);
+    else if (k.startsWith("on")) el.addEventListener(k.slice(2), /** @type {EventListener} */ (v));
+    else el.setAttribute(k, v === true ? "" : String(v));
   }
-  for (const kid of kids.flat()) if (kid != null && kid !== false) el.append(kid.nodeType ? kid : document.createTextNode(String(kid)));
-  return el;
+  for (const kid of /** @type {Exclude<Kid, Kid[]>[]} */ (kids.flat())) if (kid != null && kid !== false) el.append(typeof kid === "object" ? kid : document.createTextNode(String(kid)));
+  return /** @type {any} */ (el); // the type is the one the tag names (MapoApp["h"])
 }
+/** @type {MapoApp["s"]} */
 function s(tag, attrs, ...kids) {
   const el = document.createElementNS(NS, tag);
-  for (const [k, v] of Object.entries(attrs || {})) if (v != null) el.setAttribute(k, v);
-  for (const kid of kids.flat()) if (kid != null) el.append(kid.nodeType ? kid : document.createTextNode(String(kid)));
-  return el;
+  for (const [k, v] of Object.entries(attrs || {})) if (v != null) el.setAttribute(k, String(v));
+  for (const kid of /** @type {Exclude<Kid, Kid[]>[]} */ (kids.flat())) if (kid != null) el.append(typeof kid === "object" ? kid : document.createTextNode(String(kid)));
+  return /** @type {any} */ (el); // the type is the one the tag names (MapoApp["s"])
 }
+/**
+ * @param {string} t
+ * @param {number} n
+ * @returns {string}
+ */
 const trunc = (t, n) => (t.length > n ? t.slice(0, n - 1) + "…" : t);
+/**
+ * @param {string | null | undefined} tpl
+ * @param {Record<string, unknown>} vars
+ * @returns {string | null}
+ */
 const fill = (tpl, vars) => (tpl ? tpl.replace(/\{(\w+)\}/g, (_, k) => encodeURI(String(vars[k] ?? "")).replace(/#/g, "%23")) : null);
+/**
+ * @param {string | null | undefined} iso
+ * @returns {string}
+ */
 const fmtDate = (iso) => (iso || "").slice(0, 10);
 
 // What the page knows (indexes and selectors over the model) and what the reader has chosen (the store) are in viewer/state.cjs.
@@ -42,26 +59,39 @@ const { store: appState, comp, reqs, qs, rks, decs, flows, commitsBySha, stepCom
 const S = appState.state;       // read: S.sel, S.tab ...
 const setState = appState.set;  // write: setState({ sel: ... }); subscribers are told which keys changed
 
+/** @type {Record<string, string>} */
 const STATUS_LABEL = { new: "new", modified: "modified", deleted: "deleted", untouched: "unchanged", unbuilt: "not built", missing: "path missing", unknown: "unknown" };
+/**
+ * @param {string} a
+ * @returns {string}
+ */
 const statusVar = (a) => ({ new: "var(--new)", modified: "var(--modified)", deleted: "var(--deleted)", missing: "var(--missing)", untouched: "var(--untouched)" }[a] || "var(--unbuilt)");
 // Edge colours come from CSS custom properties (--dim-<id>), written at build time from the vocabulary and the theme; an id that cannot be a property name is drawn in the neutral colour.
+/**
+ * @param {string | undefined} id
+ * @returns {string}
+ */
 const dimCss = (id) => (/^[A-Za-z][A-Za-z0-9_-]*$/.test(id || "") ? `var(--dim-${id}, var(--untouched))` : "var(--untouched)");
 
 // where the reader has been (viewer/nav.cjs decides what a stop is); the events change it, the trail row draws it
 const trail = window.MapoNav.create();
 
 // localStorage that never throws: where the page keeps what the reader chose (wrap, layout, theme)
+/** @type {MapoApp["store"]} */
 const store = {
   get(k) { try { return localStorage.getItem(k); } catch (_) { return null; } },
   set(k, v) { try { localStorage.setItem(k, v); } catch (_) { /* storage blocked: the setting just does not persist */ } },
   del(k) { try { localStorage.removeItem(k); } catch (_) { /* nothing was stored */ } },
 };
 
-window.MapoApp = {
+/** @type {MapoApp} */
+const app = {
   M, NS, MDP, HL, BG, $, h, s, trunc, fill, fmtDate, store, trail,
   appState, S, setState, comp, reqs, qs, rks, decs, flows, commitsBySha, stepComp, kindOf, compsOf, edgesFor, UNBUILT, isBuilt, testState,
   affecting, openQ, openR, coverage, dimLabel, kindGlyph, links, headSha, STATUS_LABEL, statusVar, dimCss,
-  views: {},    // each file in views/ registers what it draws: views.detail = { render, ... }
-  actions: {},  // what the views may ask the page to do, set by viewer/events.js: select, jump, record, goTrail, detailHead, closeMenu, wrapNote
+  views: /** @type {Views} */ ({}),      // each file in views/ registers what it draws: views.detail = { render, ... }
+  actions: /** @type {Actions} */ ({}),  // what the views may ask the page to do, set by viewer/events.js: select, jump, record, goTrail, detailHead, closeMenu, wrapNote
+  events: /** @type {MapoApp["events"]} */ ({}), // set by viewer/events.js
 };
+window.MapoApp = app;
 })();

@@ -8,8 +8,10 @@
 const A = window.MapoApp;
 const { M, $, fmtDate, headSha } = A;
 
+/** @returns {void} */
 function renderHeader() {
   $("#title").textContent = M.feature.title;
+  /** @type {(string | undefined)[]} */
   const bits = [M.feature.status, M.feature.spec && M.feature.spec.tool && `spec: ${M.feature.spec.tool}`];
   if (headSha) bits.push(`code @ ${headSha.slice(0, 8)}`);
   if (M.derived.generatedAt) bits.push(`derived ${fmtDate(M.derived.generatedAt)}`);

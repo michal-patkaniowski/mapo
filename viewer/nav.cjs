@@ -12,7 +12,8 @@
  */
 "use strict";
 
-/** @typedef {{ type: string | null, id?: string, dtab?: string, comp?: string, scroll?: number }} Entry */
+/** @typedef {{ dtab?: string, comp?: string, scroll?: number }} EntryExtras */
+/** @typedef {({ type: null, id?: null } | { type: string, id: string }) & EntryExtras} Entry what the reader had open: a thing (type and id), or nothing (type null), and how it was being shown */
 /** @typedef {{ seq: number, entry: Entry }} Stop */
 /** @typedef {{ v: number, i: number, next: number, list: Stop[] }} Snapshot */
 
@@ -37,7 +38,7 @@ function keyOf(e) {
  */
 function toHash(e) {
   if (!e || !e.type) return "";
-  let h = "#" + e.type + ":" + encodeURIComponent(String(e.id));
+  let h = "#" + e.type + ":" + encodeURIComponent(e.id);
   if (e.dtab && e.dtab !== "overview" && TABS.includes(e.dtab)) h += "&tab=" + e.dtab;
   if (e.comp) h += "&comp=" + encodeURIComponent(e.comp);
   return h;
@@ -46,13 +47,13 @@ function toHash(e) {
 /**
  * Reads a fragment, in the new form or the old one (#type:id). null when it is not one. The caller checks the ids exist.
  * @param {string | null | undefined} hash
- * @returns {Entry | null}
+ * @returns {Extract<Entry, { type: string }> | null}
  */
 function fromHash(hash) {
   const m = /^#(\w+):([^&]*)(?:&(.*))?$/.exec(hash || "");
   if (!m) return null;
   try {
-    /** @type {Entry} */
+    /** @type {Extract<Entry, { type: string }>} */
     const out = { type: m[1], id: decodeURIComponent(m[2]) };
     if (!out.id) return null;
     for (const part of (m[3] || "").split("&")) {

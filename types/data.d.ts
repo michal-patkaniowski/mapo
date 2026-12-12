@@ -46,16 +46,17 @@ export interface Component {
   planned?: Planned | string;
   deferred?: boolean;
   role?: string;
+  note?: string;
   refs?: Ref[];
 }
 export interface Edge { from: string; to: string; type: string; note?: string; source?: string }
 export interface Requirement { id: string; text: string; refs?: Ref[]; satisfiedBy?: string[]; verifiedBy?: string[] }
-export interface Question { id: string; text: string; status?: string; affects?: string[]; resolvedBy?: string; refs?: Ref[] }
-export interface Risk { id: string; text: string; status?: string; severity?: string; affects?: string[]; mitigatedBy?: string[]; refs?: Ref[] }
-export interface Decision { id: string; text?: string; rationale?: string; date?: string; resolves?: string[]; refs?: Ref[] }
+export interface Question { id: string; text: string; status?: string; owner?: string; affects?: string[]; resolvedBy?: string; refs?: Ref[] }
+export interface Risk { id: string; text: string; status?: string; severity?: string; mitigation?: string; affects?: string[]; mitigatedBy?: string[]; refs?: Ref[] }
+export interface Decision { id: string; text: string; rationale?: string; date?: string; resolves?: string[]; refs?: Ref[] }
 export interface FlowStep { id: string; component: string; label?: string; data?: string; refs?: Ref[] }
-export interface Flow { id: string; title?: string; summary?: string; steps?: FlowStep[] }
-export interface Group { id: string; label?: string }
+export interface Flow { id: string; title: string; summary?: string; steps: FlowStep[] }
+export interface Group { id: string; label: string }
 export interface CommitRule { range?: string; match?: string; exclude?: string[]; limit?: number }
 export interface CommitItem { sha: string; note?: string }
 export interface CommitsSpec { head?: string; rule?: CommitRule; items?: CommitItem[] }
@@ -63,7 +64,7 @@ export interface CommitsSpec { head?: string; rule?: CommitRule; items?: CommitI
 export interface Feature {
   schemaVersion?: string;
   id: string;
-  title?: string;
+  title: string;
   summary?: string;
   status?: string;
   spec?: { tool?: string; root?: string };
@@ -137,6 +138,11 @@ export interface Derived {
 
 // ── the model the page is built from ─────────────────────────────────────────
 export interface ModelComponent extends Component { derived: DerivedComponent; drift: string }
+/** What the model counts for the page (buildModel). */
+export interface ModelCounts {
+  components: number; byActual: Record<string, number>; byDrift: Record<string, number>;
+  questionsOpen: number; questionsTotal: number; risksOpen: number; risksTotal: number; unmapped: number; commits: number;
+}
 export type ModelEdge = Edge & { dimension?: string; color?: string; known: boolean };
 export interface Model {
   feature: Feature; // without its components and edges, which are the model's own
@@ -150,7 +156,7 @@ export interface Model {
   flows: Flow[];
   groups: Group[];
   derived: Partial<Pick<Derived, "commits" | "unmapped" | "refs" | "warnings" | "repo" | "generatedAt">>;
-  counts: Record<string, number | Record<string, number>>;
+  counts: ModelCounts;
 }
 
 // ── themes ───────────────────────────────────────────────────────────────────
