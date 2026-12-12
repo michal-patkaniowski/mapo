@@ -385,9 +385,9 @@ function scrollToNode(id) {
   const p = pos.get(id), c = $("#canvas");
   if (!p) return;
   const x = (p.x + (p.w || W) / 2) * S.zoom, y = (p.y + H / 2) * S.zoom;
-  // the middle of what the cards over the chart leave free, not of the whole canvas
-  const left = S.flyout ? $("#flyout").offsetWidth + 20 : 0, right = S.sel ? $("#detail").offsetWidth + 20 : 0;
-  c.scrollTo({ left: Math.max(0, x - (left + (c.clientWidth - left - right) / 2)), top: Math.max(0, y - c.clientHeight / 2), behavior: "smooth" });
+  // the middle of what the list leaves free (the details card goes beside the box, wherever it is)
+  const left = S.flyout ? $("#flyout").offsetWidth + 20 : 0;
+  c.scrollTo({ left: Math.max(0, x - (left + (c.clientWidth - left) / 2)), top: Math.max(0, y - c.clientHeight / 2), behavior: "smooth" });
 }
 
 A.views.graph = {

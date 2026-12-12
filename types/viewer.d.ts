@@ -57,6 +57,7 @@ interface Views {
   };
   reading: { setWrap(on: boolean): void; wrapNote(): void };
   help: { open(from?: HTMLElement): void; init(): void };
+  placement: { init(): void; update(): void };
   graph: {
     render(): void; renderToolbar(): void; setZoom(z: number): void; fit(): void; restoreView(): boolean; initView(): void; applyState(): void; scrollToNode(id: string): void;
     highlightSets(): Lit;
@@ -143,6 +144,7 @@ interface Window {
   MapoMarkdown: typeof import("../viewer/markdown.cjs");
   MapoNav: typeof import("../viewer/nav.cjs");
   MapoScene: typeof import("../viewer/scene.cjs");
+  MapoPlace: typeof import("../viewer/place.cjs");
   MapoState: typeof import("../viewer/state.cjs");
   MapoStyleRules: typeof import("../core/style-rules.cjs");
   MapoApp: MapoApp;

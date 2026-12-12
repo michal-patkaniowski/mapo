@@ -1,0 +1,69 @@
+import { test } from "node:test";
+import assert from "node:assert/strict";
+import fs from "node:fs";
+import path from "node:path";
+import { createRequire } from "node:module";
+import { fileURLToPath } from "node:url";
+
+const require = createRequire(import.meta.url);
+const P = require("../../viewer/place.cjs");
+const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..", "..");
+
+const chart = { w: 1200, h: 700 }, card = { w: 460, h: 400 };
+
+test("placeBeside: on the right of the box when it fits, level with the box's middle", () => {
+  const anchor = { x: 100, y: 300, w: 206, h: 66 };
+  const p = P.placeBeside({ anchor, card, chart });
+  assert.equal(p?.side, "right");
+  assert.equal(p?.x, 100 + 206 + P.GAP);
+  assert.equal(p?.y, 333 - 200, "its middle is the box's middle");
+});
+
+test("placeBeside: near the bottom or top the card slides along the box to stay inside the chart", () => {
+  const low = P.placeBeside({ anchor: { x: 100, y: 640, w: 206, h: 66 }, card, chart });
+  assert.equal(low?.y, 700 - 400 - P.MARGIN);
+  const high = P.placeBeside({ anchor: { x: 100, y: 0, w: 206, h: 66 }, card, chart });
+  assert.equal(high?.y, P.MARGIN);
+});
+
+test("placeBeside: a box at the right edge gets the card on its left; one in the middle of a narrow chart gets it below or above", () => {
+  const right = P.placeBeside({ anchor: { x: 900, y: 300, w: 206, h: 66 }, card, chart });
+  assert.equal(right?.side, "left");
+  assert.equal(right?.x, 900 - P.GAP - 460);
+  const narrow = { w: 700, h: 900 };
+  const below = P.placeBeside({ anchor: { x: 240, y: 100, w: 206, h: 66 }, card: { w: 460, h: 300 }, chart: narrow });
+  assert.equal(below?.side, "below");
+  const above = P.placeBeside({ anchor: { x: 240, y: 640, w: 206, h: 66 }, card: { w: 460, h: 300 }, chart: narrow });
+  assert.equal(above?.side, "above");
+});
+
+test("placeBeside: nothing fits, or the only room is under something else, gives null", () => {
+  assert.equal(P.placeBeside({ anchor: { x: 300, y: 300, w: 206, h: 66 }, card: { w: 900, h: 600 }, chart: { w: 1000, h: 650 } }), null);
+  const list = { x: 0, y: 0, w: 380, h: 700 };
+  const onLeft = P.placeBeside({ anchor: { x: 700, y: 300, w: 206, h: 66 }, card: { w: 460, h: 400 }, chart: { w: 1000, h: 700 }, avoid: [list] });
+  assert.equal(onLeft, null, "right is too narrow and left is the list");
+});
+
+test("placeBeside: the card never covers the box it is about, nor a rectangle to avoid", () => {
+  for (let x = 0; x < 1000; x += 90) for (let y = 0; y < 640; y += 70) {
+    const anchor = { x, y, w: 206, h: 66 }, avoid = [{ x: 0, y: 0, w: 300, h: 700 }];
+    const p = P.placeBeside({ anchor, card, chart, avoid });
+    if (!p) continue;
+    const r = { x: p.x, y: p.y, w: card.w, h: card.h };
+    assert.ok(!P.overlaps(r, anchor) && !P.overlaps(r, avoid[0]) && r.x >= P.MARGIN && r.y >= P.MARGIN && r.x + r.w <= chart.w - P.MARGIN && r.y + r.h <= chart.h - P.MARGIN, JSON.stringify([anchor, p]));
+  }
+});
+
+test("dockSide: the side with fewer lit boxes, the right one on a tie, and always the right one while the list is on the left", () => {
+  const at = (x) => ({ x, y: 100, w: 206, h: 66 });
+  assert.equal(P.dockSide({ lit: [at(900), at(950), at(100)], chart }), "left", "two on the right, one on the left: the card goes left");
+  assert.equal(P.dockSide({ lit: [at(100), at(150), at(900)], chart }), "right");
+  assert.equal(P.dockSide({ lit: [at(100), at(900)], chart }), "right");
+  assert.equal(P.dockSide({ lit: [], chart }), "right");
+  assert.equal(P.dockSide({ lit: [at(900), at(950)], chart, leftTaken: true }), "right");
+});
+
+test("the placement rules know nothing of the page: no DOM, no colours", () => {
+  const src = fs.readFileSync(path.join(root, "viewer", "place.cjs"), "utf8").replace(/\/\*[\s\S]*?\*\//g, "");
+  assert.doesNotMatch(src, /document\.|window\.|#[0-9a-fA-F]{3,8}\b/);
+});

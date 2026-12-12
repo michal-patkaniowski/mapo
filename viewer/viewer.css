@@ -247,7 +247,7 @@ details > summary { cursor: pointer; padding: 2px 0; }
 .dhead { position: sticky; top: -14px; z-index: 3; display: flex; align-items: center; gap: 6px; margin: -14px -14px 10px; padding: 8px 14px; background: var(--panel); border-bottom: 1px solid var(--line); }
 .dhead .icon-btn { width: 28px; flex: none; }
 .dhead .icon-btn:disabled { opacity: .35; cursor: default; }
-.dhead .dtitle { flex: 1; min-width: 0; color: var(--muted); font-size: 12px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.dhead .dspace { flex: 1; }
 #recent { position: absolute; left: 14px; top: 100%; z-index: 4; min-width: 260px; max-width: calc(100% - 28px); max-height: 60vh; overflow: auto; padding: 4px; border: 1px solid var(--line); border-radius: 8px; background: var(--panel); box-shadow: var(--shadow); }
 .recent-item { display: flex; gap: 6px; align-items: baseline; width: 100%; text-align: left; border: 0; border-radius: 5px; padding: 5px 8px; background: none; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .recent-item:hover:not(:disabled), .recent-item:focus-visible { background: var(--panel2); }
@@ -345,5 +345,18 @@ details.hist summary .sha { font-family: var(--mono); font-size: 12px; color: va
 .sz circle.on { fill: var(--muted); }
 .tag.status { font-weight: 600; }
 .tag.size .dots { letter-spacing: 1px; font-size: 10px; }
-#detail h2 .kglyph { color: var(--muted); font-weight: 400; margin-right: 8px; }
+/* The header of a card is the chart's box made large: the same stripe, the name, the line under it */
+#detail .chead { position: relative; padding: 2px 0 4px 18px; margin-bottom: 8px; }
+#detail .chead::before { content: ""; position: absolute; left: 0; top: 3px; bottom: 7px; width: 5px; border-radius: 3px; background: var(--stripe, var(--muted)); }
+#detail .chead .ctitle { display: flex; align-items: baseline; gap: 9px; min-width: 0; }
+#detail .chead h2 { margin: 0; font-size: 22px; line-height: 1.25; font-weight: 650; letter-spacing: -.01em; overflow-wrap: anywhere; }
+#detail .chead .kglyph { color: var(--muted); font-size: 18px; font-weight: 400; flex: none; }
+#detail .chead .csub { color: var(--muted); font-size: 12px; margin: 2px 0 10px; }
+#detail .chead .lede { font-size: 16px; line-height: 1.55; margin: 10px 0 12px; }
+#detail .chead .csub + .lede { margin-top: 0; }
+#detail .chead .chiprow { gap: 6px; }
+#detail .chead .note { margin: 10px 0 0; }
+/* the file and the lines, over the code and the history */
+#detail .loc { margin: 0 0 10px; }
+#detail .loc .kv { margin: 4px 0 0; }
 .path .kindword { color: var(--muted); font-family: var(--font); }

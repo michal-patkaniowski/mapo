@@ -23,6 +23,14 @@ export { expect };
 
 /** @typedef {import("@playwright/test").Page} Page */
 
+/**
+ * Opens a component by the keyboard (focus the box, Enter). The card of the one before stands beside its box and can cover the next, so a click would land on the card.
+ * @param {Page} page @param {string} name
+ */
+export async function open(page, name) {
+  await node(page, name).focus();
+  await page.keyboard.press("Enter");
+}
 /** @param {Page} page @param {string} name */
 export const node = (page, name) => page.locator("g.node", { hasText: name }).first();
 /** @param {Page} page */

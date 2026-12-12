@@ -33,6 +33,7 @@ function boot() {
   G.applyState();
   V.tabs.initRail();
   V.help.init();
+  V.placement.init();
   V.detail.render();
   G.initView();
   if (!G.restoreView()) G.fit();

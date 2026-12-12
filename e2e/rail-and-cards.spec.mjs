@@ -1,5 +1,5 @@
 // The page without panels: the rail and the list it opens, the card for what is selected, and the help dialog.
-import { test, expect, node, tab, hash } from "./helpers.mjs";
+import { test, expect, node, open, tab, hash, detailTab } from "./helpers.mjs";
 import { test as plain, expect as expectPlain } from "@playwright/test";
 
 test("the rail opens a list over the chart, the same button closes it, and Esc closes it when nothing is selected", async ({ page }) => {
@@ -64,21 +64,73 @@ test("the ? button and the title open How to read this in a dialog; Esc closes i
   await expect(page.locator("#help")).toBeHidden();
 });
 
-test("selecting a component puts it in the middle of what the cards leave free (when the chart is big enough to move)", async ({ page }) => {
+test("selecting a component puts it in the middle of what the list leaves free (when the chart is big enough to move)", async ({ page }) => {
   await page.setViewportSize({ width: 1400, height: 800 });
   for (let i = 0; i < 6; i++) await page.locator("#zoomIn").click();
   await tab(page, "Questions").click();
   // a box in the last lane: one near the left edge cannot be scrolled to the middle, there is nothing to its left
   const name = await page.locator("g.node").evaluateAll((ns) => ns.map((n) => ({ x: Number(/translate\(([\d.]+)/.exec(n.getAttribute("transform") ?? "")?.[1]), name: n.querySelector(".name")?.textContent ?? "" })).sort((a, b) => b.x - a.x)[0].name);
-  await node(page, name).focus();                                                    // (by keyboard: the list may cover the box)
-  await page.keyboard.press("Enter");
+  await open(page, name);                                                            // (by keyboard: the list may cover the box)
   await expect(page.locator("#detail")).toBeVisible();
   await page.waitForTimeout(700);                                                    // the chart scrolls smoothly
-  const [n, fly, det] = await Promise.all([node(page, name).boundingBox(), page.locator("#flyout").boundingBox(), page.locator("#detail").boundingBox()]);
-  const free = { left: (fly?.x ?? 0) + (fly?.width ?? 0), right: det?.x ?? 0 };
+  const [n, fly] = await Promise.all([node(page, name).boundingBox(), page.locator("#flyout").boundingBox()]);
   const middle = (n?.x ?? 0) + (n?.width ?? 0) / 2;
-  expect(middle).toBeGreaterThan(free.left);
-  expect(middle).toBeLessThan(free.right);
+  expect(middle).toBeGreaterThan((fly?.x ?? 0) + (fly?.width ?? 0));
+});
+
+/** The box of an element, or a failed test when it is not drawn. @param {import("@playwright/test").Locator} loc */
+async function bounds(loc) { const b = await loc.boundingBox(); if (!b) throw new Error("not drawn"); return b; }
+const apart = (a, b) => a.x + a.width <= b.x || b.x + b.width <= a.x || a.y + a.height <= b.y || b.y + b.height <= a.y;
+
+test("a component's card stands beside its box, never over it, and says on which side", async ({ page }) => {
+  await open(page, "alpha");
+  await expect(page.locator("#detail")).toBeVisible();
+  await expect(page.locator("#detail")).toHaveAttribute("data-place", /^(right|left|below|above)$/);
+  expect(apart(await bounds(page.locator("#detail")), await bounds(node(page, "alpha")))).toBe(true);
+  const chart = await bounds(page.locator("#chart")), card = await bounds(page.locator("#detail"));
+  expect(card.x).toBeGreaterThanOrEqual(chart.x);
+  expect(card.x + card.width).toBeLessThanOrEqual(chart.x + chart.width + 1);
+  expect(card.y).toBeGreaterThanOrEqual(chart.y);
+  expect(card.y + card.height).toBeLessThanOrEqual(chart.y + chart.height + 1);
+});
+
+test("the card follows its box when the chart is moved", async ({ page }) => {
+  await page.setViewportSize({ width: 1400, height: 800 });
+  for (let i = 0; i < 4; i++) await page.locator("#zoomIn").click();
+  await open(page, "store");
+  await page.waitForTimeout(700);
+  const gap = async () => { const n = await bounds(node(page, "store")), c = await bounds(page.locator("#detail")); return [c.x - n.x, c.y - n.y]; };
+  const before = await gap();
+  const area = await bounds(page.locator("#canvas"));
+  await page.mouse.move(area.x + area.width / 2, area.y + area.height - 30);
+  await page.mouse.down();
+  await page.mouse.move(area.x + area.width / 2 - 40, area.y + area.height - 70, { steps: 5 });
+  await page.mouse.up();
+  await page.waitForTimeout(200);
+  const after = await gap();
+  expect(Math.abs(after[0] - before[0])).toBeLessThan(30);       // the card is still where it was against the box
+});
+
+test("a card that is not about a box is docked to an edge, on the side with fewer of the boxes it lights", async ({ page }) => {
+  await tab(page, "Questions").click();
+  await page.locator("#tabpanel").getByText("Should the cache expire?").click();
+  await expect(page.locator("#detail")).toHaveAttribute("data-place", /^dock-/);
+  const chart = await bounds(page.locator("#chart")), card = await bounds(page.locator("#detail"));
+  expect(card.height).toBeGreaterThan(chart.height - 40);          // full height
+});
+
+test("the header of a component's card is its box made large; the file and the lines are with the code", async ({ page }) => {
+  await open(page, "alpha");
+  const head = page.locator("#detail .chead");
+  await expect(head.locator("h2")).toHaveText("alpha");
+  await expect(head.locator(".csub")).toContainText("function");
+  await expect(head.locator(".lede")).toContainText("Answers a request.");
+  await expect(head.locator(".chiprow")).toContainText("Modified");
+  await expect(page.locator("#detail .loc")).toHaveCount(0);
+  await detailTab(page, "Code").click();
+  await expect(page.locator("#detail .loc .path")).toContainText("src/");
+  await detailTab(page, "History").click();
+  await expect(page.locator("#detail .loc .path")).toBeVisible();
 });
 
 plain("the first visit opens How to read this by itself, once", async ({ page }) => {

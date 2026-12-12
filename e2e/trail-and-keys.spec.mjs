@@ -1,10 +1,10 @@
 // The way back: the trail of what was looked at, the browser's history, and the keys.
-import { test, expect, node, hash, back, forward } from "./helpers.mjs";
+import { test, expect, node, open, hash, back, forward } from "./helpers.mjs";
 
 test("Back and Forward walk the trail of what was selected", async ({ page }) => {
-  await node(page, "alpha").click();
-  await node(page, "store").click();
-  await node(page, "gamma").click();
+  await open(page, "alpha");
+  await open(page, "store");
+  await open(page, "gamma");
   expect(await hash(page)).toBe("#component:gamma");
 
   await back(page).click();
@@ -17,8 +17,8 @@ test("Back and Forward walk the trail of what was selected", async ({ page }) =>
 });
 
 test("the browser's own Back button does the same (the page writes history entries)", async ({ page }) => {
-  await node(page, "alpha").click();
-  await node(page, "store").click();
+  await open(page, "alpha");
+  await open(page, "store");
   await page.goBack();
   await expect(page.locator("#detail h2")).toContainText("alpha");
   await page.goForward();
@@ -26,8 +26,8 @@ test("the browser's own Back button does the same (the page writes history entri
 });
 
 test("the recent list opens and picks an earlier item", async ({ page }) => {
-  await node(page, "alpha").click();
-  await node(page, "store").click();
+  await open(page, "alpha");
+  await open(page, "store");
   await page.locator("#recent-btn").click();
   await expect(page.locator("#recent")).toBeVisible();
   await page.locator("#recent").getByText("alpha").first().click();
@@ -35,8 +35,8 @@ test("the recent list opens and picks an earlier item", async ({ page }) => {
 });
 
 test("keys: Backspace goes back, Shift+Backspace forward, Escape clears the selection", async ({ page }) => {
-  await node(page, "alpha").click();
-  await node(page, "store").click();
+  await open(page, "alpha");
+  await open(page, "store");
   await page.keyboard.press("Backspace");
   await expect(page.locator("#detail h2")).toContainText("alpha");
   await page.keyboard.press("Shift+Backspace");
@@ -71,7 +71,7 @@ test("keys: Enter on a focused graph node opens it", async ({ page }) => {
 });
 
 test("a reload comes back to the same item, from the address", async ({ page }) => {
-  await node(page, "store").click();
+  await open(page, "store");
   await page.reload();
   await expect(page.locator("#detail h2")).toContainText("store");
 });
@@ -79,17 +79,17 @@ test("a reload comes back to the same item, from the address", async ({ page }) 
 // ── what the trail keeps about a stop, and the ways a stop is reached ────────────────────────────
 
 test("a stop remembers the details tab: Back to a component shows the Code tab it was left on", async ({ page }) => {
-  await node(page, "alpha").click();
+  await open(page, "alpha");
   await page.locator("#detail .dtabs button", { hasText: "Code" }).click();
   await expect(page.locator("#detail .code")).toBeVisible();
-  await node(page, "store").click();
+  await open(page, "store");
   await back(page).click();
   await expect(page.locator("#detail h2")).toContainText("alpha");
   await expect(page.locator("#detail .code")).toBeVisible();
 });
 
 test("a flow is one stop however many steps are walked: Back leaves the flow, Forward returns to the step it was left on", async ({ page }) => {
-  await node(page, "alpha").click();
+  await open(page, "alpha");
   await page.locator("#tabs button", { hasText: "Flows" }).click();
   await page.locator("#tabpanel").getByText("A request").first().click();
   await page.keyboard.press("ArrowRight");
@@ -114,7 +114,7 @@ test("a reload in the middle of a flow comes back to the same step", async ({ pa
 });
 
 test("an address typed in (the hash changed from outside) becomes a stop of its own", async ({ page }) => {
-  await node(page, "alpha").click();
+  await open(page, "alpha");
   await page.evaluate(() => { location.hash = "#component:gamma"; });
   await expect(page.locator("#detail h2")).toContainText("gamma");
   await back(page).click();
@@ -127,8 +127,8 @@ test("an address the page cannot make sense of shows nothing selected instead of
 });
 
 test("Escape closes the recent list first and leaves the selection alone", async ({ page }) => {
-  await node(page, "alpha").click();
-  await node(page, "store").click();
+  await open(page, "alpha");
+  await open(page, "store");
   await page.locator("#recent-btn").click();
   await expect(page.locator("#recent")).toBeVisible();
   await page.keyboard.press("Escape");
@@ -137,7 +137,7 @@ test("Escape closes the recent list first and leaves the selection alone", async
 });
 
 test("the card's Back and Forward buttons are disabled where there is nowhere to go; Back to nothing closes the card, the key brings it back", async ({ page }) => {
-  await node(page, "alpha").click();
+  await open(page, "alpha");
   await expect(back(page)).toBeEnabled();      // back to nothing selected
   await expect(forward(page)).toBeDisabled();
   await back(page).click();
@@ -148,8 +148,8 @@ test("the card's Back and Forward buttons are disabled where there is nowhere to
 });
 
 test("selecting the same thing twice does not add a stop", async ({ page }) => {
-  await node(page, "alpha").click();
-  await node(page, "alpha").click();
+  await open(page, "alpha");
+  await open(page, "alpha");
   await back(page).click();
   await expect(page.locator("#detail")).toBeHidden();
 });

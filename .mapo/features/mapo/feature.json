@@ -1731,6 +1731,26 @@
       "role": "How to read this as the page's one dialog: opened from the ? button or the title, and by itself once on the first visit."
     },
     {
+      "id": "place-beside",
+      "name": "placeBeside",
+      "kind": "function",
+      "group": "viewer",
+      "path": "viewer/place.cjs",
+      "symbol": "placeBeside",
+      "planned": "new",
+      "role": "Pure rule: the side of a box (right, left, below, above) where its card fits whole inside the chart and clear of the list; null when none does."
+    },
+    {
+      "id": "v-placement",
+      "name": "update (placement)",
+      "kind": "function",
+      "group": "viewer",
+      "path": "viewer/views/placement.js",
+      "symbol": "update",
+      "planned": "new",
+      "role": "Puts the details card beside the selected box and keeps it there while the chart is moved, zoomed or resized; any other card is docked to the edge with fewer of the boxes it lights."
+    },
+    {
       "id": "v-flowbar",
       "name": "renderFlowbar",
       "kind": "function",
@@ -1948,6 +1968,15 @@
       "path": "e2e/rail-and-cards.spec.mjs",
       "planned": "new",
       "role": "In a real page: the rail opens and closes a list over the chart, the card is there only while something is selected, Esc closes the card and then the list, the rail expands and remembers it, the help dialog opens from the button and the title and by itself once, and a selected box is centred in what the cards leave free."
+    },
+    {
+      "id": "t-place",
+      "name": "place.test.mjs",
+      "kind": "test",
+      "group": "tests",
+      "path": "test/viewer/place.test.mjs",
+      "planned": "new",
+      "role": "The side a card takes, the sliding along the box, the dock side, and that a card never covers its box or the list."
     },
     {
       "id": "later-master-mark",
@@ -2881,6 +2910,21 @@
       "from": "v-settings",
       "to": "v-reading",
       "type": "calls"
+    },
+    {
+      "from": "v-placement",
+      "to": "place-beside",
+      "type": "calls"
+    },
+    {
+      "from": "t-place",
+      "to": "place-beside",
+      "type": "tests"
+    },
+    {
+      "from": "v-placement",
+      "to": "app-context",
+      "type": "calls"
     }
   ],
   "requirements": [
@@ -3099,10 +3143,13 @@
       "satisfiedBy": [
         "v-tabs",
         "v-help",
-        "v-render-detail"
+        "v-render-detail",
+        "place-beside",
+        "v-placement"
       ],
       "verifiedBy": [
-        "t-rail-browser"
+        "t-rail-browser",
+        "t-place"
       ]
     },
     {
