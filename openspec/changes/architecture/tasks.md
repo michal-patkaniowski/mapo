@@ -10,8 +10,8 @@
 - [x] 2.3 Known violations for `init` → `refresh` (gone) and `theme` → `viewer` (gone); `init` → `util` left the known list
 
 ## 3. C: adapters
-- [ ] 3.1 `lib/adapters/git.mjs`, `fs.mjs`, `env.mjs` with the same functions behind one small interface
-- [ ] 3.2 A fake git and a fake fs for tests
+- [x] 3.1 `lib/adapters/git.mjs`, `fs.mjs`, `env.mjs` moved; `ports.mjs` builds the one `ports` object (git, fs, hash, env, log) from them and lists the functions of the interface
+- [x] 3.2 `test/fakes.mjs` (a git that answers only what it is told, a file system in memory, a collected log) and `test/ports.test.mjs` (the fakes have exactly the real functions; the fake file system agrees with the real one on a story)
 
 ## 4. D: services and commands
 - [ ] 4.1 Refresh service in steps (commit set, facts per commit, components, unmapped, references), one `ports` object

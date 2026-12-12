@@ -6,7 +6,7 @@ import path from "node:path";
 import { execFileSync } from "node:child_process";
 import { fileURLToPath } from "node:url";
 import { applyInit, defaultBranch, detectIgnore, planInit } from "../lib/init.mjs";
-import { resolveEnv } from "../lib/env.mjs";
+import { resolveEnv } from "../lib/adapters/env.mjs";
 import { validateFeature } from "../core/validate.cjs";
 import { loadVocabulary } from "../lib/build.mjs";
 

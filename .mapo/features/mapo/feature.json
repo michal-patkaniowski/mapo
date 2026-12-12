@@ -174,6 +174,12 @@
       },
       {
         "sha": "7a525ea"
+      },
+      {
+        "sha": "b67e011"
+      },
+      {
+        "sha": "abf8c3c"
       }
     ]
   },
@@ -321,7 +327,7 @@
       "name": "git",
       "kind": "function",
       "group": "adapters",
-      "path": "lib/git.mjs",
+      "path": "lib/adapters/git.mjs",
       "symbol": "git",
       "planned": "new",
       "role": "Every git call goes through here: one function, arguments as a list (never a shell string), a large buffer, and a clear error.",
@@ -337,7 +343,7 @@
       "name": "commitInfo",
       "kind": "function",
       "group": "adapters",
-      "path": "lib/git.mjs",
+      "path": "lib/adapters/git.mjs",
       "symbol": "commitInfo",
       "planned": "new",
       "role": "One commit's header and the files it changed with added and removed lines; renames are a delete and an add.",
@@ -348,7 +354,7 @@
       "name": "blameLines",
       "kind": "function",
       "group": "adapters",
-      "path": "lib/git.mjs",
+      "path": "lib/adapters/git.mjs",
       "symbol": "blameLines",
       "planned": "new",
       "role": "git blame for a line range, so the page can mark the lines the feature wrote.",
@@ -364,7 +370,7 @@
       "name": "regionHistory",
       "kind": "function",
       "group": "adapters",
-      "path": "lib/git.mjs",
+      "path": "lib/adapters/git.mjs",
       "symbol": "regionHistory",
       "planned": "new",
       "role": "The history of a function or a line range (git log -L), with diffs scoped to it.",
@@ -380,7 +386,7 @@
       "name": "commitLog",
       "kind": "function",
       "group": "adapters",
-      "path": "lib/git.mjs",
+      "path": "lib/adapters/git.mjs",
       "symbol": "commitLog",
       "planned": "new",
       "role": "Commits in a range, oldest first, merges left out: what a commit rule searches.",
@@ -514,7 +520,7 @@
       "name": "resolveEnv",
       "kind": "function",
       "group": "adapters",
-      "path": "lib/env.mjs",
+      "path": "lib/adapters/env.mjs",
       "symbol": "resolveEnv",
       "planned": "new",
       "role": "Where the data folder and the repository are: flags, then environment, then .env, then the defaults; a relative repo in config.json is relative to the data folder.",
@@ -1412,6 +1418,35 @@
       "planned": "new",
       "role": "Lists every spec reference in a feature with the key it is stored under; pure, so refresh and pin share it.",
       "group": "core"
+    },
+    {
+      "id": "ports",
+      "name": "createPorts",
+      "kind": "function",
+      "path": "lib/adapters/ports.mjs",
+      "symbol": "createPorts",
+      "planned": "new",
+      "role": "The one object a service receives instead of importing git and the file system: git, fs, a hash, the env and a log.",
+      "group": "adapters"
+    },
+    {
+      "id": "fakes",
+      "name": "fakeGit, fakeFs, fakePorts",
+      "kind": "function",
+      "path": "test/fakes.mjs",
+      "symbol": "fakePorts",
+      "planned": "new",
+      "role": "Stand-ins for the ports in tests: a git that answers only what it is told, a file system in memory, a log that is collected.",
+      "group": "tests"
+    },
+    {
+      "id": "t-ports",
+      "name": "ports tests",
+      "kind": "test",
+      "path": "test/ports.test.mjs",
+      "planned": "new",
+      "role": "The fakes have exactly the functions of the real adapters, the fake file system behaves like the real one on one story, and the real git works through the ports object.",
+      "group": "tests"
     }
   ],
   "edges": [
@@ -1879,6 +1914,16 @@
       "from": "pin-refs",
       "to": "walk-refs",
       "type": "calls"
+    },
+    {
+      "from": "t-ports",
+      "to": "ports",
+      "type": "tests"
+    },
+    {
+      "from": "t-ports",
+      "to": "fakes",
+      "type": "tests"
     }
   ],
   "requirements": [
@@ -2247,6 +2292,23 @@
       ],
       "verifiedBy": [
         "t-golden"
+      ]
+    },
+    {
+      "id": "R-ports",
+      "text": "A service can be tested without git or a disk: it receives its adapters as one ports object",
+      "refs": [
+        {
+          "doc": "openspec/changes/architecture/design.md",
+          "heading": "Splitting refresh"
+        }
+      ],
+      "satisfiedBy": [
+        "ports",
+        "fakes"
+      ],
+      "verifiedBy": [
+        "t-ports"
       ]
     }
   ],
