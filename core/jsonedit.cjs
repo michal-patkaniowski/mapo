@@ -6,8 +6,18 @@
 
 const WS = /\s/;
 
+/**
+ * @param {string} t
+ * @param {number} i
+ * @returns {number}
+ */
 function skipWs(t, i) { while (i < t.length && WS.test(t[i])) i++; return i; }
 
+/**
+ * @param {string} t
+ * @param {number} i
+ * @returns {number}
+ */
 function skipString(t, i) { // t[i] is the opening quote; returns the index after the closing one
   for (i++; i < t.length; i++) {
     if (t[i] === "\\") i++;
@@ -16,7 +26,12 @@ function skipString(t, i) { // t[i] is the opening quote; returns the index afte
   throw new Error("unterminated string");
 }
 
-/** The index just after the JSON value that starts at i. */
+/**
+ * The index just after the JSON value that starts at i.
+ * @param {string} t
+ * @param {number} i
+ * @returns {number}
+ */
 function skipValue(t, i) {
   const c = t[i];
   if (c === '"') return skipString(t, i);
@@ -33,8 +48,14 @@ function skipValue(t, i) {
   return i;
 }
 
-/** The members of the object that starts at i: [{ key, keyStart, start, end }] (start and end span the value). */
+/**
+ * The members of the object that starts at i: [{ key, keyStart, start, end }] (start and end span the value).
+ * @param {string} t
+ * @param {number} i
+ * @returns {{ key: string, keyStart: number, start: number, end: number }[]}
+ */
 function members(t, i) {
+  /** @type {{ key: string, keyStart: number, start: number, end: number }[]} */
   const out = [];
   i = skipWs(t, i + 1);
   while (t[i] !== "}") {
@@ -52,8 +73,14 @@ function members(t, i) {
   return out;
 }
 
-/** The elements of the array that starts at i: [{ start, end }]. */
+/**
+ * The elements of the array that starts at i: [{ start, end }].
+ * @param {string} t
+ * @param {number} i
+ * @returns {{ start: number, end: number }[]}
+ */
 function elements(t, i) {
+  /** @type {{ start: number, end: number }[]} */
   const out = [];
   i = skipWs(t, i + 1);
   while (t[i] !== "]") {
@@ -66,7 +93,12 @@ function elements(t, i) {
   return out;
 }
 
-/** Span of the value at a path of object keys, or null. The document must be an object. */
+/**
+ * Span of the value at a path of object keys, or null. The document must be an object.
+ * @param {string} text
+ * @param {string[]} keys
+ * @returns {{ start: number, end: number } | null}
+ */
 function locate(text, keys) {
   let start = skipWs(text, 0), end = skipValue(text, start);
   if (text[start] !== "{") return null;
@@ -79,15 +111,28 @@ function locate(text, keys) {
   return { start, end };
 }
 
-const lineIndent = (text, i) => { const ls = text.lastIndexOf("\n", i - 1) + 1; return /^[ \t]*/.exec(text.slice(ls, i))[0]; };
+/**
+ * @param {string} text
+ * @param {number} i
+ * @returns {string}
+ */
+const lineIndent = (text, i) => { const ls = text.lastIndexOf("\n", i - 1) + 1; return (/^[ \t]*/.exec(text.slice(ls, i)) || [""])[0]; };
 
-/** An object as one line in the file's own hand style: { "sha": "abc", "note": "x" }. */
+/**
+ * An object as one line in the file's own hand style: { "sha": "abc", "note": "x" }.
+ * @param {Record<string, unknown>} o
+ * @returns {string}
+ */
 const compact = (o) => "{ " + Object.entries(o).map(([k, v]) => `${JSON.stringify(k)}: ${JSON.stringify(v)}`).join(", ") + " }";
 
 /**
  * Appends objects to the array at `keys` (creating the array, as the last property of the object above it, when that object
  * exists but the array does not). The new elements copy the spacing and the line or compact style of the last element.
  * Returns the new text, or null when the path's parent object does not exist.
+ * @param {string} text
+ * @param {string[]} keys
+ * @param {Record<string, unknown>[]} items
+ * @returns {string | null}
  */
 function appendToArray(text, keys, items) {
   if (!items.length) return text;
@@ -103,7 +148,8 @@ function appendToArray(text, keys, items) {
     const from = els.length > 1 ? text.indexOf(",", els[els.length - 2].end) + 1 : arr.start + 1;
     const gap = text.slice(from, last.start);
     const multi = text.slice(last.start, last.end).includes("\n");
-    const render = (o) => (multi ? JSON.stringify(o, null, 2).split("\n").join("\n" + (/[ \t]*$/.exec(gap)[0])) : compact(o));
+    /** @param {Record<string, unknown>} o */
+    const render = (o) => (multi ? JSON.stringify(o, null, 2).split("\n").join("\n" + ((/[ \t]*$/.exec(gap) || [""])[0])) : compact(o));
     return text.slice(0, last.end) + items.map((o) => "," + gap + render(o)).join("") + text.slice(last.end);
   }
   if (arr) return null; // something other than an array is there
@@ -117,7 +163,7 @@ function appendToArray(text, keys, items) {
   }
   const lastM = ms[ms.length - 1];
   const gap = text.slice(ms.length > 1 ? text.indexOf(",", ms[ms.length - 2].end) + 1 : parent.start + 1, lastM.keyStart);
-  const indent = /[ \t]*$/.exec(gap)[0];
+  const indent = (/[ \t]*$/.exec(gap) || [""])[0];
   const list = "[\n" + items.map((o) => indent + "  " + compact(o)).join(",\n") + "\n" + indent + "]";
   return text.slice(0, lastM.end) + "," + gap + key + ": " + list + text.slice(lastM.end);
 }

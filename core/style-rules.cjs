@@ -10,7 +10,7 @@
 (function (root, factory) {
   const api = factory();
   if (typeof module === "object" && module.exports) module.exports = api;
-  else root.MapoStyleRules = api;
+  else /** @type {Record<string, unknown>} */ (root).MapoStyleRules = api;
 })(typeof self !== "undefined" ? self : this, function () {
   "use strict";
 
@@ -20,6 +20,7 @@
 
   /** Effects that a style switches on by itself. A theme or the reader can switch each one on or off. */
   const EFFECTS = ["cards", "parallax", "entrance", "flow", "lights", "glow", "floor", "fade", "fly", "panels"];
+  /** @type {Record<string, string[]>} */
   const STYLE_EFFECTS = {
     flat: [],
     modern: ["cards", "panels"],
@@ -29,6 +30,7 @@
   /** Effects that are a camera or an animation, and so are off whenever motion is not allowed. */
   const MOTION_EFFECTS = ["parallax", "entrance", "flow", "lights", "fly"];
 
+  /** @type {Record<string, { values: string[], default: string }>} */
   const ORB_OPTIONS = {
     caption: { values: ["inside", "below", "beside"], default: "inside" },
     look: { values: ["glossy", "glass", "flat"], default: "glossy" },
@@ -38,25 +40,33 @@
 
   const LIMITS = { motionComponents: 150, immersiveComponents: 120, depthDefault: 90 };
 
+  /** @typedef {{ style?: string, motion?: string, depth?: number, effects?: Record<string, boolean>, orbs?: Record<string, string | boolean> }} GraphChoice */
+
+  /** @param {unknown} v @returns {v is Record<string, unknown>} */
   const isObject = (v) => v !== null && typeof v === "object" && !Array.isArray(v);
-  const oneOf = (v, allowed) => (allowed.includes(v) ? v : undefined);
+  /** The value if it is one of the allowed ones, else undefined. @param {unknown} v @param {string[]} allowed @returns {string | undefined} */
+  const oneOf = (v, allowed) => (typeof v === "string" && allowed.includes(v) ? v : undefined);
 
   /**
    * Keep only what a stored reader's choice may validly say. Anything else (unknown names, wrong types, garbage) is dropped.
-   * @returns {{style?:string, motion?:string, depth?:number, effects?:Object<string,boolean>, orbs?:Object}}
+   * @param {unknown} raw
+   * @returns {GraphChoice}
    */
   function normalizeChoice(raw) {
+    /** @type {GraphChoice} */
     const out = {};
     if (!isObject(raw)) return out;
     const style = oneOf(raw.style, STYLES); if (style) out.style = style;
     const motion = oneOf(raw.motion, MOTIONS); if (motion) out.motion = motion;
     if (typeof raw.depth === "number" && raw.depth >= 0 && raw.depth <= 100) out.depth = raw.depth;
     if (isObject(raw.effects)) {
+      /** @type {Record<string, boolean>} */
       const effects = {};
-      for (const name of EFFECTS) if (typeof raw.effects[name] === "boolean") effects[name] = raw.effects[name];
+      for (const name of EFFECTS) { const v = raw.effects[name]; if (typeof v === "boolean") effects[name] = v; }
       if (Object.keys(effects).length) out.effects = effects;
     }
     if (isObject(raw.orbs)) {
+      /** @type {Record<string, string | boolean>} */
       const orbs = {};
       for (const [name, spec] of Object.entries(ORB_OPTIONS)) { const v = oneOf(raw.orbs[name], spec.values); if (v) orbs[name] = v; }
       if (typeof raw.orbs.orbit === "boolean") orbs.orbit = raw.orbs.orbit;
@@ -65,7 +75,11 @@
     return out;
   }
 
-  /** May anything animate or move the camera? */
+  /**
+   * May anything animate or move the camera?
+   * @param {{ motion?: string, reducedMotion?: boolean, print?: boolean, components?: number }} [options]
+   * @returns {boolean}
+   */
   function motionAllowed({ motion = "auto", reducedMotion = false, print = false, components = 0 } = {}) {
     if (reducedMotion || print) return false;
     if (motion === "off") return false;
@@ -75,11 +89,12 @@
 
   /**
    * The style and settings in force.
-   * @param {object} theme      the theme's `graph` settings as the build embedded them (already validated)
-   * @param {object} choice     the reader's stored choice, as read (it is normalised here)
+   * @param {unknown} theme     the theme's `graph` settings as the build embedded them (already validated)
+   * @param {unknown} choice    the reader's stored choice, as read (it is normalised here)
    * @param {{reducedMotion?:boolean, print?:boolean, components?:number}} env
    */
   function resolveGraph(theme, choice, env = {}) {
+    /** @type {GraphChoice & { picker?: boolean }} */
     const t = isObject(theme) ? theme : {};
     const picker = t.picker !== false;
     const c = picker ? normalizeChoice(choice) : {};
@@ -95,6 +110,7 @@
     const moving = motionAllowed({ motion, reducedMotion: env.reducedMotion, print: env.print, components });
 
     const requested = { ...(isObject(t.effects) ? t.effects : {}), ...(c.effects || {}) };
+    /** @type {Record<string, boolean>} */
     const effects = {};
     for (const name of EFFECTS) {
       let on = STYLE_EFFECTS[style].includes(name);
@@ -104,8 +120,9 @@
       effects[name] = on;
     }
     const depth = style === "spectacular" ? (c.depth ?? (typeof t.depth === "number" ? t.depth : LIMITS.depthDefault)) : 0;
+    /** @type {Record<string, string | boolean>} */
     const orbs = { caption: ORB_OPTIONS.caption.default, look: ORB_OPTIONS.look.default, size: ORB_OPTIONS.size.default, orbit: true };
-    for (const source of [isObject(t.orbs) ? t.orbs : {}, c.orbs || {}]) {
+    for (const source of /** @type {Record<string, unknown>[]} */ ([isObject(t.orbs) ? t.orbs : {}, c.orbs || {}])) {
       for (const [name, spec] of Object.entries(ORB_OPTIONS)) { const v = oneOf(source[name], spec.values); if (v) orbs[name] = v; }
       if (typeof source.orbit === "boolean") orbs.orbit = source.orbit;
     }
@@ -117,6 +134,7 @@
   // ── the immersive style: pure parts ──────────────────────────────────
 
   /** Cell sizes per caption position. A lane with more items than `rows` wraps into further columns, so a long lane stays compact. */
+  /** @type {Record<string, { rows: number, cellX: number, cellY: number, radius: number }>} */
   const ORB_GRID = {
     beside: { rows: 10, cellX: 216, cellY: 68, radius: 19 },
     below: { rows: 8, cellX: 124, cellY: 94, radius: 21 },
@@ -128,11 +146,15 @@
    * Where the orbs go. The lanes keep their order, left to right; each is a slab, and a lane with more items than the grid has rows
    * wraps into further columns. The middle lane is nearest the viewer. Coordinates are centred on (0, 0).
    * @param {{label:string, items:string[]}[]} lanes
-   * @returns {{centres:Map<string,{x:number,y:number,z:number,lane:number}>, boxes:object[], extent:{w:number,h:number}}}
+   * @param {string} caption  where the caption goes: inside, below or beside
+   * @returns {{centres:Map<string,{x:number,y:number,z:number,lane:number}>, boxes:{ title: string, x0: number, x1: number, y0: number, y1: number, z: number }[], extent:{w:number,h:number}}}
    */
   function orbLayout(lanes, caption) {
     const g = ORB_GRID[caption] || ORB_GRID.inside, middle = (lanes.length - 1) / 2;
-    const centres = new Map(), boxes = [];
+    /** @type {Map<string, { x: number, y: number, z: number, lane: number }>} */
+    const centres = new Map();
+    /** @type {{ title: string, x0: number, x1: number, y0: number, y1: number, z: number }[]} */
+    const boxes = [];
     let x = 0, tallest = 0;
     lanes.forEach((lane, li) => {
       const cols = Math.ceil(lane.items.length / g.rows), rows = Math.min(g.rows, lane.items.length), z = (middle - Math.abs(li - middle)) * ORB_LANE_DEPTH;
@@ -148,6 +170,7 @@
   }
 
   /** Break a name into a few short lines for a caption inside an orb: after spaces, dots, dashes and slashes, and between camelCase words. */
+  /** @param {string} name @param {number} perLine @param {number} maxLines @returns {string[]} */
   function nameLines(name, perLine, maxLines) {
     const BREAK = String.fromCharCode(0x200b);      // an invisible mark where a camelCase name may break
     const parts = String(name).replace(/([a-z0-9])([A-Z])/g, "$1" + BREAK + "$2").split(new RegExp("(?<=[\\s.\\-_/" + BREAK + "])")).filter(Boolean);
@@ -162,8 +185,12 @@
   }
 
   /** What `id` depends on (`ins`: edges that arrive at it) and what depends on it (`outs`), each component once. */
+  /** @param {{ from: string, to: string }[]} edges @param {string} id @returns {{ ins: string[], outs: string[] }} */
   function neighbours(edges, id) {
-    const outs = [], ins = [];
+    /** @type {string[]} */
+    const outs = [];
+    /** @type {string[]} */
+    const ins = [];
     for (const e of edges) {
       if (e.from === id && e.to !== id && !outs.includes(e.to)) outs.push(e.to);
       if (e.to === id && e.from !== id && !ins.includes(e.from) && !outs.includes(e.from)) ins.push(e.from);
@@ -176,10 +203,13 @@
    * (one component and its connections, or the components a question, risk, flow or commit concerns); else what a filter leaves.
    * @param {{hover?:string|null, selected?:{type:string,id:string}|null, sel:Set<string>, ring:Set<string>, filtered?:Set<string>|null}} state
    *        `selected` is what the reader chose (a component, a question, a flow step, ...); `sel` and `ring` are the components it highlights
+   * @param {{ from: string, to: string }[]} edges
+   * @param {Iterable<string>} knownIds
    * @returns {{focus:string|null, set:Set<string>}|null}
    */
   function emphasisOf({ hover = null, selected = null, sel, ring, filtered = null }, edges, knownIds) {
     const known = new Set(knownIds);
+    /** @param {string} id */
     const around = (id) => { const { ins, outs } = neighbours(edges, id); return new Set([id, ...ins, ...outs]); };
     if (hover && known.has(hover)) return { focus: hover, set: around(hover) };
     if (selected && selected.type === "component") return known.has(selected.id) ? { focus: selected.id, set: around(selected.id) } : null;
@@ -188,7 +218,14 @@
     return null;
   }
 
-  /** Perspective projection of a point in the orbs' space for a camera `cam` ({lx, ly, tx, ty, k, uz, yaw, pitch}) looking at a W x H stage. */
+  /**
+   * Perspective projection of a point in the orbs' space for a camera `cam` looking at a W x H stage.
+   * @param {{ lx?: number, ly?: number, tx?: number, ty?: number, k: number, uz: number, yaw: number, pitch: number }} cam
+   * @param {{ w: number, h: number }} view
+   * @param {number} X @param {number} Y @param {number} Z
+   * @param {number} [perspective]
+   * @returns {{ x: number, y: number, f: number, z: number, behind: boolean }}
+   */
   function project(cam, view, X, Y, Z, perspective) {
     const P = perspective || 1100;
     X -= cam.lx || 0; Y -= cam.ly || 0;

@@ -6,33 +6,62 @@
 const Rules = require("./style-rules.cjs");
 const { LIMITS, DEFAULTS, AVAILABLE_STYLES, STYLE_HAS_DEPTH } = require("./theme-tokens.cjs");
 
-const isObj = (v) => v && typeof v === "object" && !Array.isArray(v);
+/**
+ * @param {unknown} v
+ * @returns {boolean}
+ */
+const isObj = (v) => !!v && typeof v === "object" && !Array.isArray(v);
 
 const NUM = "-?(?:\\d+\\.?\\d*|\\.\\d+)(?:%|deg)?";
 const SEP = "(?:\\s*,\\s*|\\s+|\\s*/\\s*)";
 const HEX = /^#(?:[0-9a-fA-F]{3,4}|[0-9a-fA-F]{6}|[0-9a-fA-F]{8})$/;
 const COLOR_FN = new RegExp(`^(?:rgb|rgba|hsl|hsla)\\(\\s*${NUM}(?:${SEP}${NUM}){2,3}\\s*\\)$`);
+/**
+ * @param {unknown} v
+ * @returns {boolean}
+ */
 const isColor = (v) => typeof v === "string" && v.length <= 64 && (HEX.test(v) || COLOR_FN.test(v));
 
+/**
+ * @param {unknown} v
+ * @returns {boolean}
+ */
 function isFontStack(v) {
   if (typeof v !== "string" || !/^[A-Za-z0-9 ,.'"_-]{1,200}$/.test(v)) return false;
   return (v.match(/"/g) || []).length % 2 === 0 && (v.match(/'/g) || []).length % 2 === 0;
 }
 
+/**
+ * @param {unknown} v
+ * @param {number} max
+ * @returns {boolean}
+ */
 const isPlainText = (v, max) => typeof v === "string" && v.trim().length > 0 && v.length <= max && !/[\u0000-\u001f\u007f]/.test(v);
+/**
+ * @param {unknown} v
+ * @returns {boolean}
+ */
 const isHttpUrl = (v) => {
   if (typeof v !== "string" || v.length > LIMITS.url || /[\s"'<>\\]/.test(v)) return false;
   try { return /^https?:$/.test(new URL(v).protocol); } catch { return false; }
 };
 const SAFE_ID = /^[A-Za-z][A-Za-z0-9_-]*$/;
 
-/** Problems in a theme.css text, as [{ line, message }]. Comments are blanked (keeping line numbers) before the CSS-level checks. */
+/**
+ * Problems in a theme.css text, as [{ line, message }]. Comments are blanked (keeping line numbers) before the CSS-level checks.
+ * @param {string} text
+ * @returns {{ line: number, message: string }[]}
+ */
 function scanCss(text) {
+  /** @type {{ line: number, message: string }[]} */
   const problems = [];
+  /** @param {number} i */
   const lineOf = (i) => text.slice(0, i).split("\n").length;
+  /** @type {[RegExp, string][]} */
   const raw = [[/<\/style/i, "contains \"</style\""], [/<!--/, "contains \"<!--\""], [/<script/i, "contains \"<script\""]];
   for (const [re, message] of raw) { const m = re.exec(text); if (m) problems.push({ line: lineOf(m.index), message }); }
   const bare = text.replace(/\/\*[\s\S]*?\*\//g, (c) => c.replace(/[^\n]/g, " "));
+  /** @type {[RegExp, string][]} */
   const css = [
     [/@import\b/i, "@import is not allowed (a map never fetches anything)"],
     [/\\/, "backslash escapes are not allowed (they would hide what the file does from the check)"],
@@ -47,6 +76,12 @@ function scanCss(text) {
 }
 
 const REPLACED = new Set(["logo"]); // a logo is one thing: a later layer's logo replaces the earlier one instead of mixing with it
+/**
+ * Merges two theme objects of any depth; what they hold has been checked by now, and the logo is replaced, not mixed.
+ * @param {any} a
+ * @param {any} b
+ * @returns {any}
+ */
 const deepMerge = (a, b) => {
   if (!isObj(a) || !isObj(b)) return b === undefined ? a : b;
   const out = { ...a };
@@ -54,11 +89,17 @@ const deepMerge = (a, b) => {
   return out;
 };
 
+/**
+ * @param {import("../types/index.js").Theme} merged
+ * @param {import("../types/index.js").Issue[]} issues
+ * @returns {string} the style that will be drawn
+ */
 function checkGraph(merged, issues) {
   const g = merged.graph || {};
+  /** @param {string} p @param {string} message */
   const warn = (p, message) => issues.push({ level: "warn", path: `theme.graph.${p}`, message });
   if (g.style && !AVAILABLE_STYLES.includes(g.style)) warn("style", `"${g.style}" is not available in this version of Mapo yet; the flat style is used`);
-  const style = AVAILABLE_STYLES.includes(g.style) ? g.style : "flat";
+  const style = g.style && AVAILABLE_STYLES.includes(g.style) ? g.style : "flat";
   const named = g.style || "flat";
   if (g.depth !== undefined && !STYLE_HAS_DEPTH[named]) warn("depth", `the ${named} style has no depth; the setting is ignored`);
   if (g.effects && Object.keys(g.effects).length && named === "flat") warn("effects", "the flat style has no effects; the settings are ignored");
@@ -66,7 +107,13 @@ function checkGraph(merged, issues) {
   return style;
 }
 
-/** The immersive style is not offered for a map with too many components; say so (the page falls back by itself). */
+/**
+ * The immersive style is not offered for a map with too many components; say so (the page falls back by itself).
+ * @param {import("../types/index.js").Theme} merged
+ * @param {number} componentCount
+ * @param {import("../types/index.js").Issue[]} issues
+ * @returns {void}
+ */
 function checkGraphSize(merged, componentCount, issues) {
   const g = merged.graph || {};
   if (g.style === "immersive" && componentCount > Rules.LIMITS.immersiveComponents) {
@@ -74,7 +121,11 @@ function checkGraphSize(merged, componentCount, issues) {
   }
 }
 
-/** [r, g, b] 0-255 of a colour value, or null when it cannot be worked out (or is not opaque). */
+/**
+ * [r, g, b] 0-255 of a colour value, or null when it cannot be worked out (or is not opaque).
+ * @param {unknown} v
+ * @returns {number[] | null}
+ */
 function parseColor(v) {
   if (typeof v !== "string") return null;
   let m;
@@ -88,18 +139,29 @@ function parseColor(v) {
   if (!fn) return null;
   const parts = fn[2].split(/\s*[,/]\s*|\s+/).filter(Boolean);
   if (parts.length === 4 && parseFloat(parts[3]) * (parts[3].endsWith("%") ? 0.01 : 1) < 1) return null;
+  /** @param {string} p */
   const num = (p) => parseFloat(p);
   if (/^rgb/i.test(fn[1])) return parts.slice(0, 3).map((p) => Math.max(0, Math.min(255, p.endsWith("%") ? (num(p) * 255) / 100 : num(p))));
   const h = (((num(parts[0]) % 360) + 360) % 360) / 360, s = num(parts[1]) / 100, l = num(parts[2]) / 100;
   const q = l < 0.5 ? l * (1 + s) : l + s - l * s, p = 2 * l - q;
+  /** @param {number} t */
   const f = (t) => { t = (t + 1) % 1; return t < 1 / 6 ? p + (q - p) * 6 * t : t < 1 / 2 ? q : t < 2 / 3 ? p + (q - p) * (2 / 3 - t) * 6 : p; };
   return [f(h + 1 / 3), f(h), f(h - 1 / 3)].map((x) => x * 255);
 }
 
+/**
+ * @param {number[]} rgb
+ * @returns {number}
+ */
 const luminance = ([r, g, b]) => {
-  const c = [r, g, b].map((x) => { x /= 255; return x <= 0.03928 ? x / 12.92 : ((x + 0.055) / 1.055) ** 2.4; });
+  const c = [r, g, b].map((/** @type {number} */ x) => { x /= 255; return x <= 0.03928 ? x / 12.92 : ((x + 0.055) / 1.055) ** 2.4; });
   return 0.2126 * c[0] + 0.7152 * c[1] + 0.0722 * c[2];
 };
+/**
+ * @param {unknown} a
+ * @param {unknown} b
+ * @returns {number | null}
+ */
 function contrastRatio(a, b) {
   const x = parseColor(a), y = parseColor(b);
   if (!x || !y) return null;
@@ -107,16 +169,25 @@ function contrastRatio(a, b) {
   return (hi + 0.05) / (lo + 0.05);
 }
 
+/** @type {[string, string, number][]} */
 const TEXT_PAIRS = [["text", "bg", 4.5], ["text", "panel", 4.5], ["muted", "panel", 4.5], ["accent", "panel", 3]];
 const SIGNALS = ["new", "modified", "deleted", "missing", "question", "risk", "ok", "warn"];
 
-/** Warn about low contrast, only for pairs the theme touched (the built-in defaults are not the owner's doing). */
+/**
+ * Warn about low contrast, only for pairs the theme touched (the built-in defaults are not the owner's doing).
+ * @param {import("../types/index.js").Theme} merged
+ * @param {import("../types/index.js").Issue[]} issues
+ * @returns {void}
+ */
 function checkContrast(merged, issues) {
-  for (const mode of ["light", "dark"]) {
+  for (const mode of /** @type {("light" | "dark")[]} */ (["light", "dark"])) {
     const set = (merged.colors && merged.colors[mode]) || {};
+    /** @param {string} name @returns {string} */
     const eff = (name) => set[name] ?? (name === "missing" ? set.deleted ?? DEFAULTS[mode].deleted : DEFAULTS[mode][name]);
+    /** @param {string} name */
     const touched = (name) => set[name] !== undefined || (name === "missing" && set.deleted !== undefined);
-    const pairs = [...TEXT_PAIRS, ...SIGNALS.map((s) => [s, "panel", 3])];
+    /** @type {[string, string, number][]} */
+    const pairs = [...TEXT_PAIRS, ...SIGNALS.map((s) => /** @type {[string, string, number]} */ ([s, "panel", 3]))];
     for (const [fg, bg, need] of pairs) {
       if (!touched(fg) && !touched(bg)) continue;
       const p = `theme.colors.${mode}.${touched(fg) ? fg : bg}`;

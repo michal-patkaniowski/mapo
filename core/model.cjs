@@ -4,8 +4,14 @@
  * viewer and the validator agree on one graph.
  */
 
+/**
+ * @param {import("../types/index.js").Vocabulary} base
+ * @param {Partial<import("../types/index.js").Vocabulary> | null | undefined} extra
+ * @returns {import("../types/index.js").Vocabulary}
+ */
 function mergeVocabulary(base, extra) {
   if (!extra) return base;
+  /** @param {{ id: string }[] | undefined} a @param {{ id: string }[] | undefined} b */
   const byId = (a, b) => {
     const m = new Map((a ?? []).map((x) => [x.id, x]));
     for (const x of b ?? []) m.set(x.id, { ...(m.get(x.id) ?? {}), ...x });
@@ -20,9 +26,15 @@ function mergeVocabulary(base, extra) {
   };
 }
 
-/** Expand convenience fields into edges. Each edge: { from, to, type, source, note? } */
+/**
+ * Expand convenience fields into edges. Each edge: { from, to, type, source, note? }
+ * @param {import("../types/index.js").Feature} feature
+ * @returns {import("../types/index.js").Edge[]}
+ */
 function expandEdges(feature) {
+  /** @type {import("../types/index.js").Edge[]} */
   const edges = [];
+  /** @param {string} from @param {string} to @param {string} type @param {Partial<import("../types/index.js").Edge>} [extra] */
   const add = (from, to, type, extra = {}) => edges.push({ from, to, type, source: "authored", ...extra });
   for (const e of feature.edges ?? []) add(e.from, e.to, e.type, { note: e.note, source: e.source ?? "authored" });
   for (const r of feature.requirements ?? []) {
@@ -52,7 +64,13 @@ function expandEdges(feature) {
 
 const BUILT = new Set(["new", "modified", "deleted"]);
 
-/** planned (from the design) vs actual (from git) -> a drift label the viewer can filter on. */
+/**
+ * planned (from the design) vs actual (from git) -> a drift label the viewer can filter on.
+ * @param {string} planned
+ * @param {string} actual
+ * @param {boolean | undefined} deferred
+ * @returns {string}
+ */
 function driftOf(planned, actual, deferred) {
   if (actual === "missing") return "path-missing";
   if (actual === "unbuilt") return deferred ? "deferred" : BUILT.has(planned) ? "not-built" : "as-planned";
@@ -62,15 +80,21 @@ function driftOf(planned, actual, deferred) {
   return planned === actual ? "as-planned" : "status-mismatch";
 }
 
-function buildModel({ feature, vocabulary, derived }) {
-  derived = derived ?? { commits: [], components: {}, unmapped: [], refs: {}, warnings: [], repo: {} };
+/**
+ * @param {{ feature: import("../types/index.js").Feature, vocabulary: import("../types/index.js").Vocabulary, derived?: Partial<import("../types/index.js").Derived> | null }} input
+ * @returns {import("../types/index.js").Model}
+ */
+function buildModel({ feature, vocabulary, derived: given }) {
+  /** @type {Partial<import("../types/index.js").Derived>} */
+  const derived = given ?? { commits: [], components: {}, unmapped: [], refs: {}, warnings: [], repo: /** @type {import("../types/index.js").Derived["repo"]} */ ({}) }; // no git facts yet
   const dim = new Map(vocabulary.dimensions.map((d) => [d.id, d]));
   const etype = new Map(vocabulary.edgeTypes.map((t) => [t.id, t]));
 
   const edges = expandEdges(feature).map((e) => {
     const t = etype.get(e.type);
     const dimension = t ? t.dimension : "dynamic";
-    return { ...e, dimension, color: (dim.get(dimension) ?? dim.get("dynamic")).color, known: !!t };
+    const dm = (dimension !== undefined ? dim.get(dimension) : undefined) ?? dim.get("dynamic");
+    return { ...e, dimension, color: dm && dm.color, known: !!t };
   });
 
   const components = (feature.components ?? []).map((c) => {
@@ -106,11 +130,21 @@ function buildModel({ feature, vocabulary, derived }) {
   };
 }
 
+/**
+ * @param {import("../types/index.js").Component} c
+ * @param {import("../types/index.js").DerivedComponent} d
+ * @returns {string}
+ */
 function derivedDrift(c, d) {
   return driftOf(c.planned ?? "untouched", d.actual, c.deferred);
 }
 
+/**
+ * @param {string[]} list
+ * @returns {Record<string, number>}
+ */
 function tally(list) {
+  /** @type {Record<string, number>} */
   const o = {};
   for (const x of list) o[x] = (o[x] ?? 0) + 1;
   return o;

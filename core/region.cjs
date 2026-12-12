@@ -2,9 +2,16 @@
  * Locate a symbol's line range inside source text. Heuristic, good enough for brace languages
  * (TS/JS/PHP/Java/C#...) formatted with consistent indentation. A component can always pin
  * `region: [start, end]` when the heuristic guesses wrong.
+ * @param {string} s
+ * @returns {string}
  */
 const esc = (s) => s.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
 
+/**
+ * @param {string} text
+ * @param {string} symbol
+ * @returns {import("../types/index.js").Region | null}
+ */
 function findRegion(text, symbol) {
   const lines = text.split(/\r?\n/);
   const s = esc(symbol);
@@ -23,7 +30,8 @@ function findRegion(text, symbol) {
   }
   if (start < 0) return null;
 
-  const indent = (l) => l.match(/^\s*/)[0].length;
+  /** @param {string} l */
+  const indent = (l) => (l.match(/^\s*/) || [""])[0].length;
   const base = indent(lines[start]);
   const startLine = lines[start];
   let end = start;

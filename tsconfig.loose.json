@@ -1,0 +1,6 @@
+{
+  "//": "The rest of the Node side, checked without `strict` (no implicit-any complaints, but real type errors still fail). The aim is to move files into tsconfig.json as they get their JSDoc: `npm run typecheck`.",
+  "extends": "./tsconfig.json",
+  "compilerOptions": { "strict": false, "noImplicitAny": false },
+  "include": ["types/**/*.d.ts", "lib/commands/**/*.mjs", "lib/render/**/*.mjs", "bin/**/*.mjs"]
+}

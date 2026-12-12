@@ -44,6 +44,10 @@ A new source file has to be placed in a layer in `test/architecture.json`, or th
 
 If a change is meant to change what `mapo` writes, `test/golden/` changes too: run `UPDATE_GOLDEN=1 npm test`, read the diff, and say in the pull request why it changed.
 
+## Types
+
+The code is typed with JSDoc and checked by TypeScript, which is a dev-only dependency: nothing is compiled and nothing is shipped. `npm run typecheck` runs it; CI requires it. The shapes of the data (a feature, what git says, the derived layer, the model, the ports) are in `types/index.d.ts`; `test/types.test.mjs` checks that what the types say about feature.json is in the schema. `core/`, `lib/adapters/` and `lib/services/` are checked strictly (`tsconfig.json`: a parameter needs its type), the rest of the Node side loosely (`tsconfig.loose.json`). A file moves from the second to the first as it gets its JSDoc; an `any` needs a comment that says why. The viewer's scripts are not checked yet.
+
 ## The page in a browser
 
 `npm test` has no dependencies and does not open a browser. What a reader does in a built page (open a map, select, switch tabs, step a flow, go back through the trail, the keys, Settings and the graph styles) is tested in `e2e/` with Playwright, a dev-only dependency, in its own CI job:
