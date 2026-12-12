@@ -213,6 +213,9 @@
       },
       {
         "sha": "57dc129"
+      },
+      {
+        "sha": "6e9e7fb"
       }
     ]
   },
@@ -950,7 +953,7 @@
       "name": "renderGraph",
       "kind": "function",
       "group": "viewer",
-      "path": "viewer/viewer.js",
+      "path": "viewer/views/graph.js",
       "symbol": "renderGraph",
       "planned": "new",
       "role": "Draws the components, the edges and the marks on each (shapes for questions and risks, size, test, drift), from the scene.",
@@ -961,7 +964,7 @@
       "name": "applyState",
       "kind": "function",
       "group": "viewer",
-      "path": "viewer/viewer.js",
+      "path": "viewer/views/graph.js",
       "symbol": "applyState",
       "planned": "new",
       "role": "Dims, rings and highlights the graph for the selection, the filters and the open flow.",
@@ -1743,6 +1746,25 @@
       "symbol": "renderFlowbar",
       "planned": "new",
       "role": "The bar under the graph while a flow is open: title, step, buttons, and the way to close it."
+    },
+    {
+      "id": "v-toolbar",
+      "name": "renderToolbar",
+      "kind": "function",
+      "group": "viewer",
+      "path": "viewer/views/graph.js",
+      "symbol": "renderToolbar",
+      "planned": "new",
+      "role": "The toolbar over the graph: search, status filters, the open-questions switch, zoom."
+    },
+    {
+      "id": "v-graph-state",
+      "name": "the graph's own state",
+      "kind": "module",
+      "group": "viewer",
+      "path": "viewer/views/graph.js",
+      "planned": "new",
+      "role": "Positions, elements, lanes and size of the drawing, shown through the object the graph registers; the page and the graph styles read them from there instead of sharing variables."
     }
   ],
   "edges": [
@@ -2514,6 +2536,26 @@
     {
       "from": "v-tabs",
       "to": "v-select",
+      "type": "calls"
+    },
+    {
+      "from": "v-toolbar",
+      "to": "app-context",
+      "type": "calls"
+    },
+    {
+      "from": "v-graph-state",
+      "to": "app-context",
+      "type": "calls"
+    },
+    {
+      "from": "v-render-graph",
+      "to": "v-graph-state",
+      "type": "calls"
+    },
+    {
+      "from": "v-toolbar",
+      "to": "v-apply-state",
       "type": "calls"
     }
   ],
