@@ -1,9 +1,9 @@
 {
   "schemaVersion": "0.1",
-  "generatedAt": "2026-12-12T17:18:44.273Z",
+  "generatedAt": "2026-12-12T17:20:33.346Z",
   "repo": {
-    "head": "871a944f9741e4bbc29d700f555e99d2035597ca",
-    "headShort": "871a944f",
+    "head": "fff8bb1e1bb082a489ccfb5ab5ed2eec45073d47",
+    "headShort": "fff8bb1e",
     "remote": "git@github.com:michal-patkaniowski/mapo.git",
     "hasRemoteRefs": true,
     "name": "mapo",
@@ -7583,7 +7583,7 @@
         }
       ],
       "body": "",
-      "pushed": false,
+      "pushed": true,
       "patch": [
         {
           "path": ".mapo/features/mapo/feature.json",
@@ -13192,7 +13192,7 @@
           "author": "Michał Patkaniowski",
           "subject": "refactor(viewer): the details panel is its own file - views/detail.js draws a component, a commit, a question, a risk, a requirement, a decision, a flow and the introduction; the page's shared context is app.js, through which a view asks the page to move by action name; viewer.js is 400 lines shorter; the browser suite and the golden output pass unchanged but for the two added scripts",
           "inFeature": true,
-          "pushed": false,
+          "pushed": true,
           "diff": "@@ -0,0 +347,24 @@\n+function renderDetail() {\n+  const el = $(\"#detail\");\n+  const cur = S.sel;\n+  let kids;\n+  if (!cur) kids = [intro()];\n+  else if (cur.type === \"component\") kids = detailComponent(comp.get(cur.id));\n+  else if (cur.type === \"question\") kids = detailQuestion(qs.get(cur.id));\n+  else if (cur.type === \"risk\") kids = detailRisk(rks.get(cur.id));\n+  else if (cur.type === \"requirement\") kids = detailRequirement(reqs.get(cur.id));\n+  else if (cur.type === \"decision\") kids = detailDecision(decs.get(cur.id));\n+  else if (cur.type === \"flow\") kids = detailFlow(flows.get(cur.id), -1);\n+  else if (cur.type === \"commit\") kids = detailCommit(cur.id);\n+  else if (cur.type === \"step\") {\n+    const f = flows.get(S.flow), st = f.steps[S.step];\n+    kids = [h(\"div\", { class: \"note\", text: `${f.title} — step ${S.step + 1}/${f.steps.length}` }), h(\"p\", { class: \"lede\", text: st.label }), st.data ? h(\"div\", { class: \"chiprow\" }, h(\"span\", { class: \"tag\", text: `data: ${st.data}` })) : null,\n+      ...(st.refs && st.refs.length ? [h(\"h3\", { text: \"Spec\" }), refBlocks(`${f.id}.${st.id}`, st.refs, true)] : []), h(\"hr\"), ...detailComponent(comp.get(st.component))];\n+  }\n+  setState({ menu: false });\n+  kids.unshift(detailHead());\n+  el.classList.toggle(\"wrap\", S.wrap);\n+  el.replaceChildren(...kids.flat(2).filter(Boolean));\n+  el.scrollTop = 0;\n+  wrapNote();\n+}",
           "diffOmitted": 0
         }
@@ -13263,7 +13263,7 @@
             "date": "2026-12-12T18:17:22+01:00",
             "author": "Michał Patkaniowski",
             "inFeature": true,
-            "pushed": false
+            "pushed": true
           }
         ]
       },
@@ -13289,7 +13289,7 @@
           "author": "Michał Patkaniowski",
           "subject": "refactor(viewer): the details panel is its own file - views/detail.js draws a component, a commit, a question, a risk, a requirement, a decision, a flow and the introduction; the page's shared context is app.js, through which a view asks the page to move by action name; viewer.js is 400 lines shorter; the browser suite and the golden output pass unchanged but for the two added scripts",
           "inFeature": true,
-          "pushed": false,
+          "pushed": true,
           "diff": "@@ -0,0 +120,38 @@\n+function componentOverview(c) {\n+  const d = c.derived;\n+  const e = edgesFor(c.id);\n+  const edgeLines = (list, dir) => list.filter((x) => comp.has(dir === \"out\" ? x.to : x.from)).map((x) => {\n+    const other = dir === \"out\" ? x.to : x.from;\n+    return h(\"div\", { class: \"edgeline\" }, dir === \"in\" ? chip(other) : null,\n+      h(\"span\", { class: \"edgetype\", style: `background:${dimCss(x.dimension)}`, text: `${dir === \"in\" ? \"→ \" : \"\"}${x.type}${dir === \"out\" ? \" →\" : \"\"}` }),\n+      dir === \"out\" ? chip(other) : null, x.note ? h(\"span\", { class: \"note\", text: x.note }) : null);\n+  });\n+  const reqSat = M.requirements.filter((r) => (r.satisfiedBy || []).includes(c.id)).map((r) => r.id);\n+  const reqVer = M.requirements.filter((r) => (r.verifiedBy || []).includes(c.id)).map((r) => r.id);\n+  const inFlows = M.flows.filter((f) => f.steps.some((st) => st.component === c.id)).map((f) => f.id);\n+  const qsHere = affecting(M.questions, c.id), rsHere = affecting(M.risks, c.id);\n+  const mitigates = M.risks.filter((r) => (r.mitigatedBy || []).includes(c.id)).map((r) => r.id);\n+  const codeUrl = c.path && links.blob && headSha ? fill(links.blob, { sha: headSha, path: c.path, line: (d.region && d.region.start) || 1 }) : null;\n+  const loc = c.path ? `${c.path}${d.region ? `:${d.region.start}-${d.region.end}` : \"\"}` : null;\n+\n+  const head = [\n+    h(\"h2\", {}, h(\"span\", { class: \"kglyph\", title: c.kind || \"component\", \"aria-hidden\": \"true\", text: kindGlyph.get(c.kind) || \"•\" }), c.name),\n+    h(\"div\", { class: \"chiprow\" }, statusChip(c), sizeChip(c), testChip(c)),\n+    h(\"p\", { class: \"lede\", text: c.role || \"\" }),\n+    loc ? h(\"div\", { class: \"path\" }, h(\"span\", { class: \"kindword\", text: `${c.kind || \"component\"} · ` }), codeUrl ? h(\"a\", { href: codeUrl, target: \"_blank\", rel: \"noopener\", text: loc }) : loc) : h(\"div\", { class: \"note\", text: `${c.kind || \"component\"} · no code yet: this is a planned component.` }),\n+    d.add != null && d.exists ? h(\"dl\", { class: \"kv\" }, h(\"dt\", { text: \"In feature\" }), h(\"dd\", { text: `+${d.add} / −${d.del} lines (file), ${(d.featureCommits || []).length} commit(s)` })) :\n+      (d.featureCommits ? h(\"dl\", { class: \"kv\" }, h(\"dt\", { text: \"In feature\" }), h(\"dd\", { text: `${d.featureCommits.length} commit(s) touching this ${d.region ? \"region\" : \"file\"}` })) : null),\n+    c.note ? h(\"p\", { class: \"note\", text: c.note }) : null,\n+  ];\n+  const body = [\n+    h(\"h3\", { text: \"Spec\" }), refBlocks(c.id, c.refs, true) || h(\"div\", { class: \"note\", text: \"No spec reference.\" }),\n+    h(\"h3\", { text: \"Requirements\" }),\n+    h(\"dl\", { class: \"kv\" }, h(\"dt\", { text: \"implements\" }), h(\"dd\", {}, chips(reqSat)), h(\"dt\", { text: \"verifies\" }), h(\"dd\", {}, chips(reqVer))),\n+    h(\"h3\", { text: `Open questions & risks (${qsHere.length + rsHere.length})` }),\n+    h(\"div\", { class: \"chiprow\" }, qsHere.map((q) => chip(q.id, \"q\")), [...new Set([...rsHere.map((r) => r.id), ...mitigates])].map((r) => chip(r, \"r\"))),\n+    inFlows.length ? [h(\"h3\", { text: \"Appears in flows\" }), chips(inFlows)] : null,\n+    h(\"h3\", { text: \"Relationships\" }),\n+    h(\"div\", {}, edgeLines(e.out, \"out\"), edgeLines(e.in, \"in\"), (!e.out.length && !e.in.length) ? h(\"div\", { class: \"note\", text: \"none recorded\" }) : null),\n+  ];\n+  return { head, body };\n+}",
           "diffOmitted": 0
         }
@@ -13388,7 +13388,7 @@
             "date": "2026-12-12T18:17:22+01:00",
             "author": "Michał Patkaniowski",
             "inFeature": true,
-            "pushed": false
+            "pushed": true
           }
         ]
       },
@@ -13414,7 +13414,7 @@
           "author": "Michał Patkaniowski",
           "subject": "refactor(viewer): the details panel is its own file - views/detail.js draws a component, a commit, a question, a risk, a requirement, a decision, a flow and the introduction; the page's shared context is app.js, through which a view asks the page to move by action name; viewer.js is 400 lines shorter; the browser suite and the golden output pass unchanged but for the two added scripts",
           "inFeature": true,
-          "pushed": false,
+          "pushed": true,
           "diff": "@@ -0,0 +219,42 @@\n+function codeView(c) {\n+  const src = c.derived.source;\n+  if (!src) return [h(\"div\", { class: \"note\", text: c.path ? \"No source embedded — run \\\"mapo refresh\\\".\" : \"No code yet — this is a planned component.\" })];\n+  const canFormat = !!MDP && isMarkdownPath(c.path);\n+  if (canFormat && !S.mdSource) {\n+    const toggle = h(\"button\", { class: \"link md-toggle\", title: \"Switch between the formatted document and the line-by-line source\", onclick: () => { setState({ mdSource: true }); renderDetail(); } }, \"source\");\n+    return [\n+      h(\"div\", { class: \"note\", text: `${c.path} · lines ${src.start}–${src.shown}${src.truncated ? ` of ${src.start + src.total - 1} (cut: maxSourceLines)` : \"\"} · at ${(headSha || \"\").slice(0, 8)}` }),\n+      (src.blame || []).length ? h(\"div\", { class: \"note\" }, h(\"span\", { class: \"legend-mark\" }), \" blocks changed by this feature's commits (click to open the commit)\") : null,\n+      h(\"div\", { class: \"md-bar\" }, toggle),\n+      markdownCode(c, src),\n+    ];\n+  }\n+  const blame = src.blame || [];\n+  const wrap = h(\"div\", { class: \"code\", role: \"region\", \"aria-label\": \"source\" });\n+  const lang = HL ? HL.langOf(c.path) : null;\n+  const toks = lang ? HL.highlight(src.lines, lang) : null;\n+  src.lines.forEach((text, i) => {\n+    const sh = blame.length ? src.shas[blame[i]] : null;\n+    const feat = !!(sh && sh.inFeature);\n+    const mark = feat\n+      ? h(\"button\", { class: \"mark feat\", title: `${sh.short} ${sh.subject}\\n${fmtDate(sh.date)} · ${sh.author}`, \"aria-label\": `Changed by ${sh.short}: ${sh.subject}`, onclick: () => select(\"commit\", sh.sha, { comp: c.id }) })\n+      : h(\"span\", { class: \"mark\", title: sh ? `${sh.short} ${sh.subject}\\n${fmtDate(sh.date)} · ${sh.author}` : \"\" });\n+    wrap.append(h(\"div\", { class: `cl${feat ? \" feat\" : \"\"}` }, h(\"span\", { class: \"ln\", text: String(src.start + i) }), mark, h(\"span\", { class: \"tx\" }, ...(toks && toks[i].length ? spans(toks[i]) : [text || \" \"]))));\n+  });\n+\n+  const counts = new Map();\n+  blame.forEach((i) => counts.set(i, (counts.get(i) || 0) + 1));\n+  const rows = [...counts.entries()].sort((a, b) => (src.shas[b[0]].inFeature - src.shas[a[0]].inFeature) || b[1] - a[1]).slice(0, 8).map(([i, n]) => {\n+    const sh = src.shas[i];\n+    return h(\"div\", { class: \"edgeline\" },\n+      h(\"button\", { class: \"link\", onclick: () => (commitsBySha.has(sh.sha) ? select(\"commit\", sh.sha, { comp: c.id }) : null), disabled: !commitsBySha.has(sh.sha) }, sh.short),\n+      h(\"span\", { text: `${n} line(s) · ${sh.subject}` }), sh.inFeature ? h(\"span\", { class: \"tag ok\", text: \"this feature\" }) : null, localTag(sh.pushed));\n+  });\n+  return [\n+    h(\"div\", { class: \"note\", text: `${c.path} · lines ${src.start}–${src.shown}${src.truncated ? ` of ${src.start + src.total - 1} (cut: maxSourceLines)` : \"\"} · at ${(headSha || \"\").slice(0, 8)}` }),\n+    blame.length ? h(\"div\", { class: \"note\" }, h(\"span\", { class: \"legend-mark\" }), \" lines last changed by this feature's commits (click to open the commit)\") : null,\n+    canFormat ? h(\"div\", { class: \"md-bar\" }, h(\"button\", { class: \"link md-toggle\", title: \"Switch between the formatted document and the line-by-line source\", onclick: () => { setState({ mdSource: false }); renderDetail(); } }, \"formatted\")) : null,\n+    wrap,\n+    rows.length ? [h(\"h3\", { text: \"Who last changed these lines\" }), ...rows] : null,\n+  ];\n+}",
           "diffOmitted": 0
         }
@@ -13521,7 +13521,7 @@
             "date": "2026-12-12T18:17:22+01:00",
             "author": "Michał Patkaniowski",
             "inFeature": true,
-            "pushed": false
+            "pushed": true
           }
         ]
       },
@@ -14062,7 +14062,7 @@
           "author": "Michał Patkaniowski",
           "subject": "refactor(viewer): the details panel is its own file - views/detail.js draws a component, a commit, a question, a risk, a requirement, a decision, a flow and the introduction; the page's shared context is app.js, through which a view asks the page to move by action name; viewer.js is 400 lines shorter; the browser suite and the golden output pass unchanged but for the two added scripts",
           "inFeature": true,
-          "pushed": false,
+          "pushed": true,
           "diff": "@@ -0,0 +372,30 @@\n+function intro() {\n+  const by = M.counts.byActual;\n+  const unplanned = (M.counts.byDrift.unplanned || 0) + (M.counts.byDrift[\"unplanned-change\"] || 0);\n+  const row = (mark, n, text) => h(\"li\", {}, mark, h(\"b\", { text: n == null ? \"\" : n }), \" \", text);\n+  const dot = (color) => h(\"span\", { class: \"dot\", style: `background:${color}` });\n+  const svgIn = (w, h2, ...kids) => { const el = s(\"svg\", { width: w, height: h2, viewBox: `0 0 ${w} ${h2}`, \"aria-hidden\": \"true\" }); el.append(...kids); return el; };\n+  const shapeIcon = (kind) => svgIn(14, 14, s(\"g\", { class: `mk ${kind}` }, s(\"path\", { class: \"mk-shape\", d: BG.SHAPES[kind].d }), s(\"text\", { class: \"mk-glyph\", x: BG.SHAPES[kind].gx, y: BG.SHAPES[kind].gy }, BG.SHAPES[kind].glyph)));\n+  const driftIcon = (drift) => { const m = BG.driftMark(drift); return svgIn(16, 16, s(\"g\", { class: `dm ${m.tone}`, transform: \"translate(8,8)\" }, s(\"circle\", { r: 7.2 }), s(\"text\", { class: \"dm-g\", x: 0, y: 4 }, m.glyph))); };\n+  const dots = svgIn(30, 10, ...[0, 1, 2].map((i) => s(\"g\", { class: \"sz\" }, s(\"circle\", { class: i < 2 ? \"on\" : \"\", cx: 4 + i * 9, cy: 5, r: 2.8 }))));\n+  const mismatched = (M.counts.byDrift[\"status-mismatch\"] || 0) + (M.counts.byDrift[\"not-changed\"] || 0);\n+  return h(\"div\", { class: \"hint\" },\n+    h(\"h2\", { text: \"How to read this\" }),\n+    h(\"p\", { text: M.feature.summary || \"\" }),\n+    h(\"p\", { class: \"note\", text: `${M.counts.components} components in ${new Set(M.components.map((c) => c.group)).size} lanes. What the colours and marks mean, with how many of each:` }),\n+    h(\"ul\", { class: \"glance\" },\n+      row(dot(statusVar(\"new\")), by.new || 0, \"new: the feature's commits created it (green stripe).\"),\n+      row(dot(statusVar(\"modified\")), by.modified || 0, \"modified: it existed and the feature's commits changed it (amber).\"),\n+      row(dot(statusVar(\"untouched\")), by.untouched || 0, \"unchanged: context (grey).\"),\n+      row(dot(statusVar(\"unbuilt\")), by.unbuilt || 0, \"not built: planned, but no code in the feature's commits yet (dashed box).\"),\n+      row(driftIcon(\"unplanned\"), unplanned, \"not in the design: built, but the design did not plan it.\"),\n+      row(driftIcon(\"status-mismatch\"), mismatched, \"differs from the plan: the design said one thing, git shows another.\"),\n+      row(shapeIcon(\"question\"), M.counts.questionsOpen, \"open questions, with a count on the components they concern.\"),\n+      row(shapeIcon(\"risk\"), M.counts.risksOpen, \"open risks, with a count on the components they concern.\")),\n+    h(\"p\", { class: \"note\", text: \"On each component:\" }),\n+    h(\"ul\", { class: \"glance\" },\n+      row(dots, null, \"how much of it the feature wrote: small, medium or large (about 20 and 100 lines are the steps).\"),\n+      row(h(\"span\", { class: \"tick\", text: \"✓\" }), null, \"a requirement it serves has a linked test; a hollow circle means one has not.\")),\n+    h(\"p\", { text: \"Click a component to see its spec text, questions, risks, relationships and commit history. Click a question or risk on the left to light up the classes it concerns. Open Flows to step through how data moves.\" }),\n+    h(\"p\", { class: \"note\", text: \"Drift = the design (planned) compared with git (actual). Status comes from the feature's commit list, not from tests.\" }));\n+}",
           "diffOmitted": 0
         }
@@ -14145,7 +14145,7 @@
             "date": "2026-12-12T18:17:22+01:00",
             "author": "Michał Patkaniowski",
             "inFeature": true,
-            "pushed": false
+            "pushed": true
           }
         ]
       },
@@ -17170,7 +17170,7 @@
           "author": "Michał Patkaniowski",
           "subject": "refactor(viewer): the details panel is its own file - views/detail.js draws a component, a commit, a question, a risk, a requirement, a decision, a flow and the introduction; the page's shared context is app.js, through which a view asks the page to move by action name; viewer.js is 400 lines shorter; the browser suite and the golden output pass unchanged but for the two added scripts",
           "inFeature": true,
-          "pushed": false,
+          "pushed": true,
           "diff": "@@ -369,12 +369,15 @@ test(\"refreshFeature caps embedded diffs and says how much was cut\", () => {\n   assert.ok(f.omitted > 40);\n });\n \n-test(\"viewer.js is syntactically valid and references no removed helpers\", async () => {\n+test(\"every script of the page is syntactically valid and references no removed helpers\", async () => {\n   const vm = await import(\"node:vm\");\n-  const js = fs.readFileSync(new URL(\"../viewer/viewer.js\", import.meta.url), \"utf8\");\n-  assert.doesNotThrow(() => new vm.Script(js));\n-  assert.ok(!js.includes(\"commitRows(\"));\n-  assert.ok(!js.includes(\"isAbs(\"));\n+  const manifest = JSON.parse(fs.readFileSync(new URL(\"../viewer/manifest.json\", import.meta.url), \"utf8\"));\n+  for (const f of manifest.scripts) {\n+    const js = fs.readFileSync(new URL(\"../\" + f, import.meta.url), \"utf8\");\n+    assert.doesNotThrow(() => new vm.Script(js), f);\n+    assert.ok(!js.includes(\"commitRows(\"), f);\n+    assert.ok(!js.includes(\"isAbs(\"), f);\n+  }\n });\n \n test(\"local-only detection: pushed commits are true, unpushed are false, and the diff is still embedded\", () => {",
           "diffOmitted": 0
         },
@@ -18231,7 +18231,7 @@
             "date": "2026-12-12T18:17:22+01:00",
             "author": "Michał Patkaniowski",
             "inFeature": true,
-            "pushed": false
+            "pushed": true
           },
           {
             "sha": "4d110dde0c9cd64fd130ab51c85f78f4d20465de",
@@ -18286,7 +18286,7 @@
           "author": "Michał Patkaniowski",
           "subject": "refactor(viewer): the details panel is its own file - views/detail.js draws a component, a commit, a question, a risk, a requirement, a decision, a flow and the introduction; the page's shared context is app.js, through which a view asks the page to move by action name; viewer.js is 400 lines shorter; the browser suite and the golden output pass unchanged but for the two added scripts",
           "inFeature": true,
-          "pushed": false,
+          "pushed": true,
           "diff": "@@ -324,7 +324,7 @@ test(\"DEFAULTS in theme.mjs equal the palettes in viewer.css\", () => {\n \n test(\"no colour is written in the viewer's scripts, and none in the css outside its palettes\", () => {\n   const strip = (s) => s.replace(/\\/\\*[\\s\\S]*?\\*\\//g, \"\").replace(/^\\s*\\/\\/.*$/gm, \"\");\n-  for (const file of [\"viewer/viewer.js\", \"viewer/styles.js\", \"core/style-rules.cjs\"]) {\n+  for (const file of [\"viewer/viewer.js\", \"viewer/app.js\", \"viewer/views/detail.js\", \"viewer/styles.js\", \"core/style-rules.cjs\"]) {\n     const js = strip(fs.readFileSync(path.join(root, file), \"utf8\"));\n     assert.deepEqual(js.match(/#[0-9a-fA-F]{3,8}\\b|\\brgba?\\(|\\bhsla?\\(/g) || [], [], `${file}: move colours to tokens (css custom properties)`);\n   }",
           "diffOmitted": 0
         },
@@ -19065,7 +19065,7 @@
             "date": "2026-12-12T18:17:22+01:00",
             "author": "Michał Patkaniowski",
             "inFeature": true,
-            "pushed": false
+            "pushed": true
           }
         ]
       },
@@ -24883,7 +24883,7 @@
           "author": "Michał Patkaniowski",
           "subject": "refactor(viewer): the details panel is its own file - views/detail.js draws a component, a commit, a question, a risk, a requirement, a decision, a flow and the introduction; the page's shared context is app.js, through which a view asks the page to move by action name; viewer.js is 400 lines shorter; the browser suite and the golden output pass unchanged but for the two added scripts",
           "inFeature": true,
-          "pushed": false,
+          "pushed": true,
           "diff": "@@ -32,7 +32,7 @@ function modelOf(html) {\n function shellOf(html) {\n   const dir = path.join(root, \"viewer\");\n   const own = (d) => fs.readdirSync(path.join(root, d)).filter((f) => /\\.(js|cjs|css)$/.test(f)).map((f) => [`${d}/${f}`, fs.readFileSync(path.join(root, d, f), \"utf8\")]);\n-  const parts = [...own(\"viewer\"), ...own(\"core\")];\n+  const parts = [...own(\"viewer\"), ...own(\"viewer/views\"), ...own(\"core\")];\n   parts.push([\"viewer/viewer.css+styles.css\", [fs.readFileSync(path.join(dir, \"viewer.css\"), \"utf8\"), fs.readFileSync(path.join(dir, \"styles.css\"), \"utf8\")].join(\"\\n\")]);\n   parts.sort((a, b) => b[1].length - a[1].length); // the longest first, so a file inside a joined one is not cut twice\n   let out = html.replace(/const MODEL = .*;\\r?\\n/, \"const MODEL = «model»;\\n\");",
           "diffOmitted": 0
         },
@@ -25142,7 +25142,7 @@
             "date": "2026-12-12T18:17:22+01:00",
             "author": "Michał Patkaniowski",
             "inFeature": true,
-            "pushed": false
+            "pushed": true
           },
           {
             "sha": "10bd498c6dae021b419d94921ffe3aedf319d55f",
@@ -27971,7 +27971,7 @@
           "author": "Michał Patkaniowski",
           "subject": "refactor(viewer): the details panel is its own file - views/detail.js draws a component, a commit, a question, a risk, a requirement, a decision, a flow and the introduction; the page's shared context is app.js, through which a view asks the page to move by action name; viewer.js is 400 lines shorter; the browser suite and the golden output pass unchanged but for the two added scripts",
           "inFeature": true,
-          "pushed": false,
+          "pushed": true,
           "diff": "@@ -17,6 +17,8 @@\n     \"viewer/styles.js\",\n     \"viewer/spectacular.js\",\n     \"viewer/immersive.js\",\n+    \"viewer/app.js\",\n+    \"viewer/views/detail.js\",\n     \"viewer/viewer.js\"\n   ]\n }",
           "diffOmitted": 0
         },
@@ -28082,7 +28082,7 @@
             "date": "2026-12-12T18:17:22+01:00",
             "author": "Michał Patkaniowski",
             "inFeature": true,
-            "pushed": false
+            "pushed": true
           }
         ]
       },
@@ -28109,7 +28109,7 @@
           "author": "Michał Patkaniowski",
           "subject": "refactor(viewer): the details panel is its own file - views/detail.js draws a component, a commit, a question, a risk, a requirement, a decision, a flow and the introduction; the page's shared context is app.js, through which a view asks the page to move by action name; viewer.js is 400 lines shorter; the browser suite and the golden output pass unchanged but for the two added scripts",
           "inFeature": true,
-          "pushed": false,
+          "pushed": true,
           "diff": "@@ -17,9 +17,10 @@ test(\"manifest: every listed file exists, none is listed twice\", () => {\n });\n \n test(\"manifest: every script and style file in viewer/ is listed, so a new one cannot be forgotten\", () => {\n-  const files = fs.readdirSync(path.join(root, \"viewer\"));\n-  const scripts = files.filter((f) => /\\.(js|cjs)$/.test(f)).map((f) => `viewer/${f}`);\n-  const styles = files.filter((f) => f.endsWith(\".css\")).map((f) => `viewer/${f}`);\n+  const walk = (dir) => fs.readdirSync(path.join(root, dir), { withFileTypes: true }).flatMap((d) => (d.isDirectory() ? walk(`${dir}/${d.name}`) : [`${dir}/${d.name}`]));\n+  const files = walk(\"viewer\");\n+  const scripts = files.filter((f) => /\\.(js|cjs)$/.test(f));\n+  const styles = files.filter((f) => f.endsWith(\".css\"));\n   assert.deepEqual(scripts.filter((f) => !manifest.scripts.includes(f)), [], \"a script in viewer/ that the page would not load: add it to viewer/manifest.json\");\n   assert.deepEqual(styles.filter((f) => !manifest.styles.includes(f)), [], \"a stylesheet in viewer/ that the page would not load: add it to viewer/manifest.json\");\n });",
           "diffOmitted": 0
         },
@@ -28244,7 +28244,7 @@
             "date": "2026-12-12T18:17:22+01:00",
             "author": "Michał Patkaniowski",
             "inFeature": true,
-            "pushed": false
+            "pushed": true
           }
         ]
       },
@@ -29128,7 +29128,7 @@
           "author": "Michał Patkaniowski",
           "subject": "refactor(viewer): the details panel is its own file - views/detail.js draws a component, a commit, a question, a risk, a requirement, a decision, a flow and the introduction; the page's shared context is app.js, through which a view asks the page to move by action name; viewer.js is 400 lines shorter; the browser suite and the golden output pass unchanged but for the two added scripts",
           "inFeature": true,
-          "pushed": false,
+          "pushed": true,
           "diff": "@@ -0,0 +1,57 @@\n+/**\n+ * The page's shared context, made once from the model: the helpers that build DOM, the indexes and selectors and the store of the\n+ * reader's choices (viewer/state.cjs), the few words and colours both the graph and the details use, and two places the other files meet:\n+ * `views` (each views/*.js registers what it draws there) and `actions` (what the views may ask the page to do: select, jump, record...).\n+ * A view reads this and draws; it does not reach into another view, and it calls an action by name when it needs the page to move.\n+ */\n+(() => {\n+\"use strict\";\n+const M = MODEL;\n+const NS = \"http://www.w3.org/2000/svg\";\n+const MDP = window.MapoMarkdown || null; // markdown parser (viewer/markdown.cjs)\n+const HL = window.MapoHighlight || null; // syntax highlighter (viewer/highlight.cjs); the page works without it\n+const BG = window.MapoBadges; // what the marks mean (viewer/badges.cjs)\n+\n+// ───────────────────────── helpers ─────────────────────────\n+const $ = (s) => document.querySelector(s);\n+function h(tag, attrs, ...kids) {\n+  const el = document.createElement(tag);\n+  for (const [k, v] of Object.entries(attrs || {})) {\n+    if (v == null || v === false) continue;\n+    if (k === \"class\") el.className = v;\n+    else if (k === \"text\") el.textContent = v;\n+    else if (k.startsWith(\"on\")) el.addEventListener(k.slice(2), v);\n+    else el.setAttribute(k, v === true ? \"\" : v);\n+  }\n+  for (const kid of kids.flat()) if (kid != null && kid !== false) el.append(kid.nodeType ? kid : document.createTextNode(String(kid)));\n+  return el;\n+}\n+function s(tag, attrs, ...kids) {\n+  const el = document.createElementNS(NS, tag);\n+  for (const [k, v] of Object.entries(attrs || {})) if (v != null) el.setAttribute(k, v);\n+  for (const kid of kids.flat()) if (kid != null) el.append(kid.nodeType ? kid : document.createTextNode(String(kid)));\n+  return el;\n+}\n+const trunc = (t, n) => (t.length > n ? t.slice(0, n - 1) + \"…\" : t);\n+const fill = (tpl, vars) => (tpl ? tpl.replace(/\\{(\\w+)\\}/g, (_, k) => encodeURI(String(vars[k] ?? \"\")).replace(/#/g, \"%23\")) : null);\n+const fmtDate = (iso) => (iso || \"\").slice(0, 10);\n+\n+// What the page knows (indexes and selectors over the model) and what the reader has chosen (the store) are in viewer/state.cjs.\n+const { store: appState, comp, reqs, qs, rks, decs, flows, commitsBySha, stepComp, kindOf, compsOf, edgesFor, UNBUILT, isBuilt, testState, affecting, openQ, openR, coverage, dimLabel, kindGlyph, links, headSha } =\n+  window.MapoState.create(M, { testMarks: BG.testMarks });\n+const S = appState.state;       // read: S.sel, S.tab ...\n+const setState = appState.set;  // write: setState({ sel: ... }); subscribers are told which keys changed\n+\n+const STATUS_LABEL = { new: \"new\", modified: \"modified\", deleted: \"deleted\", untouched: \"unchanged\", unbuilt: \"not built\", missing: \"path missing\", unknown: \"unknown\" };\n+const statusVar = (a) => ({ new: \"var(--new)\", modified: \"var(--modified)\", deleted: \"var(--deleted)\", missing: \"var(--missing)\", untouched: \"var(--untouched)\" }[a] || \"var(--unbuilt)\");\n+// Edge colours come from CSS custom properties (--dim-<id>), written at build time from the vocabulary and the theme; an id that cannot be a property name is drawn in the neutral colour.\n+const dimCss = (id) => (/^[A-Za-z][A-Za-z0-9_-]*$/.test(id || \"\") ? `var(--dim-${id}, var(--untouched))` : \"var(--untouched)\");\n+\n+window.MapoApp = {\n+  M, NS, MDP, HL, BG, $, h, s, trunc, fill, fmtDate,\n+  appState, S, setState, comp, reqs, qs, rks, decs, flows, commitsBySha, stepComp, kindOf, compsOf, edgesFor, UNBUILT, isBuilt, testState,\n+  affecting, openQ, openR, coverage, dimLabel, kindGlyph, links, headSha, STATUS_LABEL, statusVar, dimCss,\n+  views: {},    // each file in views/ registers what it draws: views.detail = { render, ... }\n+  actions: {},  // what the views may ask the page to do, set by viewer.js: select, jump, record, detailHead, wrapNote\n+};\n+})();",
           "diffOmitted": 0
         }
@@ -29265,7 +29265,7 @@
             "date": "2026-12-12T18:17:22+01:00",
             "author": "Michał Patkaniowski",
             "inFeature": true,
-            "pushed": false
+            "pushed": true
           }
         ]
       },

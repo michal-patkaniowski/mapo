@@ -1715,7 +1715,7 @@
     {
       "id": "app-context",
       "name": "page context",
-      "kind": "function",
+      "kind": "module",
       "group": "viewer",
       "path": "viewer/app.js",
       "planned": "new",
