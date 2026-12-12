@@ -1,9 +1,9 @@
 {
   "schemaVersion": "0.1",
-  "generatedAt": "2026-12-12T17:20:33.346Z",
+  "generatedAt": "2026-12-12T17:31:57.705Z",
   "repo": {
-    "head": "fff8bb1e1bb082a489ccfb5ab5ed2eec45073d47",
-    "headShort": "fff8bb1e",
+    "head": "57dc129b7f5e7a0f0b8ca566fe7ea3e3bb7ce69a",
+    "headShort": "57dc129b",
     "remote": "git@github.com:michal-patkaniowski/mapo.git",
     "hasRemoteRefs": true,
     "name": "mapo",
@@ -7678,6 +7678,128 @@
           "omitted": 5
         }
       ]
+    },
+    {
+      "sha": "57dc129b7f5e7a0f0b8ca566fe7ea3e3bb7ce69a",
+      "short": "57dc129",
+      "date": "2026-12-12T18:31:15+01:00",
+      "author": "Michał Patkaniowski",
+      "subject": "refactor(viewer): the left panel's tabs and the flow bar are their own files (views/tabs.js, views/flowbar.js); viewer.js is 724 lines; the browser suite and the golden output pass unchanged but for the two added scripts; the colour test follows the manifest so a new view is covered without being listed",
+      "files": [
+        {
+          "status": "M",
+          "path": ".mapo/features/mapo/feature.json",
+          "add": 46,
+          "del": 1
+        },
+        {
+          "status": "M",
+          "path": "openspec/changes/architecture/tasks.md",
+          "add": 1,
+          "del": 1
+        },
+        {
+          "status": "M",
+          "path": "test/golden/shell.html",
+          "add": 6,
+          "del": 0
+        },
+        {
+          "status": "M",
+          "path": "test/theme.test.mjs",
+          "add": 2,
+          "del": 1
+        },
+        {
+          "status": "M",
+          "path": "viewer/manifest.json",
+          "add": 2,
+          "del": 0
+        },
+        {
+          "status": "M",
+          "path": "viewer/viewer.js",
+          "add": 3,
+          "del": 126
+        },
+        {
+          "status": "A",
+          "path": "viewer/views/flowbar.js",
+          "add": 34,
+          "del": 0
+        },
+        {
+          "status": "A",
+          "path": "viewer/views/tabs.js",
+          "add": 117,
+          "del": 0
+        }
+      ],
+      "body": "",
+      "pushed": false,
+      "patch": [
+        {
+          "path": ".mapo/features/mapo/feature.json",
+          "status": "M",
+          "add": 46,
+          "del": 1,
+          "ignored": true
+        },
+        {
+          "path": "openspec/changes/architecture/tasks.md",
+          "status": "M",
+          "add": 1,
+          "del": 1,
+          "ignored": true
+        },
+        {
+          "path": "test/golden/shell.html",
+          "status": "M",
+          "add": 6,
+          "del": 0,
+          "ignored": true
+        },
+        {
+          "path": "test/theme.test.mjs",
+          "status": "M",
+          "add": 2,
+          "del": 1,
+          "diff": "@@ -324,7 +324,8 @@ test(\"DEFAULTS in theme.mjs equal the palettes in viewer.css\", () => {\n \n test(\"no colour is written in the viewer's scripts, and none in the css outside its palettes\", () => {\n   const strip = (s) => s.replace(/\\/\\*[\\s\\S]*?\\*\\//g, \"\").replace(/^\\s*\\/\\/.*$/gm, \"\");\n-  for (const file of [\"viewer/viewer.js\", \"viewer/app.js\", \"viewer/views/detail.js\", \"viewer/styles.js\", \"core/style-rules.cjs\"]) {\n+  const manifest = JSON.parse(fs.readFileSync(path.join(root, \"viewer\", \"manifest.json\"), \"utf8\"));\n+  for (const file of manifest.scripts.filter((f) => !/highlight|markdown/.test(f))) { // every script that draws, so a new view is covered without being listed here\n     const js = strip(fs.readFileSync(path.join(root, file), \"utf8\"));\n     assert.deepEqual(js.match(/#[0-9a-fA-F]{3,8}\\b|\\brgba?\\(|\\bhsla?\\(/g) || [], [], `${file}: move colours to tokens (css custom properties)`);\n   }",
+          "omitted": 0
+        },
+        {
+          "path": "viewer/manifest.json",
+          "status": "M",
+          "add": 2,
+          "del": 0,
+          "diff": "@@ -19,6 +19,8 @@\n     \"viewer/immersive.js\",\n     \"viewer/app.js\",\n     \"viewer/views/detail.js\",\n+    \"viewer/views/flowbar.js\",\n+    \"viewer/views/tabs.js\",\n     \"viewer/viewer.js\"\n   ]\n }",
+          "omitted": 0
+        },
+        {
+          "path": "viewer/viewer.js",
+          "status": "M",
+          "add": 3,
+          "del": 126,
+          "diff": "@@ -4,7 +4,9 @@\n const A = window.MapoApp;\n const { M, NS, MDP, HL, BG, $, h, s, trunc, fill, fmtDate, S, setState, comp, reqs, qs, rks, decs, flows, commitsBySha, stepComp, kindOf, compsOf, edgesFor, UNBUILT, isBuilt, testState,\n   affecting, openQ, openR, coverage, dimLabel, kindGlyph, links, headSha, STATUS_LABEL, statusVar, dimCss } = A;\n-const { render: renderDetail, chip, statusChip, localTag } = A.views.detail;\n+const { render: renderDetail } = A.views.detail;\n+const { render: renderTabs } = A.views.tabs;\n+const { render: renderFlowbar, stepFlow } = A.views.flowbar;\n \n // ───────────────────────── header ─────────────────────────\n function renderHeader() {\n@@ -291,131 +293,6 @@ function scrollToNode(id) {\n }\n function jump(id) { const t = kindOf(id); if (t) select(t, id); }\n \n-// ───────────────────────── sidebar ─────────────────────────\n-function driftBuckets() {\n-  const by = (pred) => M.components.filter((c) => pred(c.drift));\n-  const refs = Object.entries(M.derived.refs || {});\n-  return {\n-    notBuilt: by((d) => d === \"not-built\"),\n-    deferred: by((d) => d === \"deferred\"),\n-    unplanned: by((d) => d === \"unplanned\" || d === \"unplanned-change\"),\n-    mismatch: by((d) => d === \"status-mismatch\" || d === \"not-changed\" || d === \"path-missing\"),\n-    unmapped: M.derived.unmapped || [],\n-    stale: refs.filter(([, r]) => r.stale),\n-    broken: refs.filter(([, r]) => r.status === \"broken\" || r.status === \"fallback\"),\n-  };\n-}\n-\n-const TABS = [\n-  [\"questions\", \"Questions\", () => M.counts.questionsOpen],\n-  [\"risks\", \"Risks\", () => M.counts.risksOpen],\n-  [\"spec\", \"Spec\", () => M.requirements.length],\n-  [\"flows\", \"Flows\", () => M.flows.length],\n-  [\"commits\", \"Commits\", () => (M.derived.commits || []).length],\n-  [\"drift\", \"Drift\", () => { const b = driftBuckets(); return b.notBuilt.length + b.unplanned.length + b.mismatch.length + b.unmapped.length + b.stale.length + b.broken.length; }],\n-];\n-\n-function renderTabs() {\n-  $(\"#tabs\").replaceChildren(...TABS.map(([id, label, n]) => h(\"button\", {\n-    role: \"tab\", \"aria-selected\": String(S.tab === id), onclick: () => { setState({ tab: id }); renderTabs(); },\n-  }, label, h(\"span\", { class: \"n\", text: `(${n()})` }))));\n-  const panel = $(\"#tabpanel\");\n-  const keepScroll = panel.scrollTop;\n-  panel.replaceChildren(...({ questions: tabQuestions, risks: tabRisks, spec: tabSpec, flows: tabFlows, commits: tabCommits, drift: tabDrift }[S.tab])());\n-  panel.scrollTop = keepScroll;\n-}\n-\n-const isCur = (type, id) => !!(S.sel && S.sel.type === type && S.sel.id === id);\n-function card(type, id, head, text, extra, label) {\n-  return h(\"button\", { class: \"card\", \"aria-current\": String(isCur(type, id)), onclick: () => select(type, id) },\n-    h(\"div\", { class: \"row\" }, h(\"span\", { class: \"id\", text: label || id }), head), h(\"div\", { class: \"txt\" }, text), extra);\n-}\n-\n-function tabQuestions() {\n-  const order = { open: 0, deferred: 1, resolved: 2 };\n-  const list = [...M.questions].sort((a, b) => order[a.status || \"open\"] - order[b.status || \"open\"]);\n-  const out = [];\n-  let last = null;\n-  for (const q of list) {\n-    const st = q.status || \"open\";\n-    const grp = st === \"resolved\" ? \"Resolved\" : \"Open\";\n-    if (grp !== last) { out.push(h(\"div\", { class: \"sect\", text: grp })); last = grp; }\n-    out.push(card(\"question\", q.id, h(\"span\", { class: `tag ${st}`, text: st }), trunc(q.text, 150),\n-      h(\"div\", { class: \"note\", text: `touches ${(q.affects || []).length} item(s)` })));\n-  }\n-  return out.length ? out : [h(\"div\", { class: \"empty\", text: \"No questions recorded.\" })];\n-}\n-function tabRisks() {\n-  const sev = { high: 0, medium: 1, low: 2 }, st = { open: 0, mitigated: 1, accepted: 2 };\n-  const list = [...M.risks].sort((a, b) => (st[a.status || \"open\"] - st[b.status || \"open\"]) || (sev[a.severity || \"low\"] - sev[b.severity || \"low\"]));\n-  return list.length ? list.map((r) => card(\"risk\", r.id, h(\"span\", {}, h(\"span\", { class: `tag ${r.severity || \"low\"}`, text: r.severity || \"low\" }), \" \", h(\"span\", { class: `tag ${r.status || \"open\"}`, text: r.status || \"open\" })), trunc(r.text, 150))) : [h(\"div\", { class: \"empty\", text: \"No risks recorded.\" })];\n-}\n-function tabSpec() {\n-  const out = [h(\"div\", { class: \"note\", text: \"“Linked test” means a test is attached to the requirement in feature.json. mapo does not run tests.\" })];\n-  for (const r of M.requirements) {\n-    const cv = coverage(r);\n-    out.push(card(\"requirement\", r.id, h(\"span\", { class: `tag ${cv.cls}`, text: cv.label }), r.text));\n-  }\n-  return out;\n-}\n-function tabFlows() {\n-  return M.flows.length ? M.flows.map((f) => card(\"flow\", f.id, h(\"span\", { class: \"tag\", text: `${f.steps.length} steps` }), f.title, f.summary && h(\"div\", { class: \"note\", text: f.summary }))) : [h(\"div\", { class: \"empty\", text: \"No flows recorded.\" })];\n-}\n-function tabDrift() {\n-  const b = driftBuckets();\n-  const out = [h(\"div\", { class: \"note\", text: \"Differences between the design (planned) and git (actual).\" })];\n-  const compList = (title, list, hint) => {\n-    out.push(h(\"div\", { class: \"sect\", text: `${title} (${list.length})` }));\n-    if (hint) out.push(h(\"div\", { class: \"note\", text: hint }));\n-    if (!list.length) out.push(h(\"div\", { class: \"empty\", text: \"None.\" }));\n-    for (const c of list) out.push(card(\"component\", c.id, h(\"span\", { class: \"tag\", text: `${c.planned || \"?\"} → ${STATUS_LABEL[c.derived.actual] || c.derived.actual}` }), c.name));\n-  };\n-  compList(\"Planned, not built\", b.notBuilt, \"Components the design called for that have no code in the feature's commits.\");\n-  compList(\"Deferred\", b.deferred, \"Consciously postponed.\");\n-  compList(\"Built, not in the design\", b.unplanned, \"Components that appeared during implementation, or existing ones changed that the design said stay untouched.\");\n-  compList(\"Different from plan\", b.mismatch);\n-  out.push(h(\"div\", { class: \"sect\", text: `Changed by the feature, no component (${b.unmapped.length})` }));\n-  if (!b.unmapped.length) out.push(h(\"div\", { class: \"empty\", text: \"None.\" }));\n-  for (const u of b.unmapped) out.push(h(\"div\", { class: \"card\", style: \"cursor:default\" }, h(\"div\", { class: \"row\" }, h(\"span\", { class: \"tag\", text: u.status }), h(\"span\", { class: \"path mono\", text: u.path })), h(\"div\", { class: \"note\", text: `${u.commits.length} commit(s), +${u.add}/−${u.del}` })));\n-  out.push(h(\"div\", { class: \"sect\", text: `Spec references to review (${b.stale.length + b.broken.length})` }));\n-  if (!b.stale.length && !b.broken.length) out.push(h(\"div\", { class: \"empty\", text: \"All references resolve and match their pinned text.\" }));\n-  for (const [key, r] of [...b.stale, ...b.broken]) {\n-    const owner = key.split(\"#\")[0];\n-    out.push(card(kindOf(owner) || \"component\", owner, h(\"span\", { class: `tag ${r.stale ? \"warn\" : \"bad\"}`, text: r.stale ? \"changed since pinned\" : r.status }), r.label || r.doc));\n-  }\n-  return out;\n-}\n-\n-// ───────────────────────── flow bar ─────────────────────────\n-function stepFlow(d) {\n-  const f = flows.get(S.flow);\n-  if (!f) return;\n-  const n = Math.max(0, Math.min(f.steps.length - 1, (S.step < 0 ? (d > 0 ? -1 : f.steps.length) : S.step) + d));\n-  select(\"step\", `${f.id}.${f.steps[n].id}`);\n-}\n-function renderFlowbar() {\n-  const bar = $(\"#flowbar\");\n-  const f = S.flow ? flows.get(S.flow) : null;\n-  bar.hidden = !f;\n-  if (!f) return;\n-  const st = S.step >= 0 ? f.steps[S.step] : null;\n-  bar.replaceChildren(\n-    h(\"button\", { onclick: () => stepFlow(-1), disabled: S.step === 0, \"aria-label\": \"Previous step\" }, \"◀\"),\n-    h(\"div\", { class: \"stepinfo\" }, h(\"div\", { class: \"t\", text: `${f.title}${st ? `  —  step ${S.step + 1} of ${f.steps.length}` : `  —  ${f.steps.length} steps`}` }),\n-      h(\"div\", { class: \"note\", text: st ? st.label : \"Press ▶ or the right arrow to walk through it\" })),\n-    h(\"button\", { onclick: () => stepFlow(1), disabled: S.step === f.steps.length - 1, \"aria-label\": \"Next step\" }, \"▶\"),\n-    h(\"button\", { onclick: () => select(null), \"aria-label\": \"Close flow\" }, \"✕\"),\n-  );\n-}\n-\n-function tabCommits() {\n-  const list = [...(M.derived.commits || [])].sort((a, b) => a.date.localeCompare(b.date));\n-  if (!list.length) return [h(\"div\", { class: \"empty\", text: \"No commits listed in feature.json.\" })];\n-  return [h(\"div\", { class: \"note\", text: \"The feature's commits, oldest first.\" }), ...list.map((k) =>\n-    card(\"commit\", k.sha, h(\"span\", {}, localTag(k.pushed), \" \", h(\"span\", { class: \"tag\", text: `${k.files.length} file(s)` })), k.subject,\n-      k.note ? h(\"div\", { class: \"note\", text: k.note }) : null, k.short))];\n-}\n-\n // ───────────────────────── resizable detail panel ─────────────────────────\n const store = {\n   get(k) { try { return localStorage.getItem(k); } catch (_) { return null; } },",
+          "omitted": 0
+        },
+        {
+          "path": "viewer/views/flowbar.js",
+          "status": "A",
+          "add": 34,
+          "del": 0,
+          "diff": "@@ -0,0 +1,34 @@\n+/**\n+ * The bar under the graph while a flow is open: its title, the step, the buttons and the way to close it.\n+ * Reads the page's context (viewer/app.js) and draws; selecting goes through the page's actions.\n+ */\n+(() => {\n+\"use strict\";\n+const A = window.MapoApp;\n+const { $, h, S, flows } = A;\n+// the page moves through these; they are set by viewer.js after this file has run\n+const select = (...a) => A.actions.select(...a);\n+\n+function stepFlow(d) {\n+  const f = flows.get(S.flow);\n+  if (!f) return;\n+  const n = Math.max(0, Math.min(f.steps.length - 1, (S.step < 0 ? (d > 0 ? -1 : f.steps.length) : S.step) + d));\n+  select(\"step\", `${f.id}.${f.steps[n].id}`);\n+}\n+function renderFlowbar() {\n+  const bar = $(\"#flowbar\");\n+  const f = S.flow ? flows.get(S.flow) : null;\n+  bar.hidden = !f;\n+  if (!f) return;\n+  const st = S.step >= 0 ? f.steps[S.step] : null;\n+  bar.replaceChildren(\n+    h(\"button\", { onclick: () => stepFlow(-1), disabled: S.step === 0, \"aria-label\": \"Previous step\" }, \"◀\"),\n+    h(\"div\", { class: \"stepinfo\" }, h(\"div\", { class: \"t\", text: `${f.title}${st ? `  —  step ${S.step + 1} of ${f.steps.length}` : `  —  ${f.steps.length} steps`}` }),\n+      h(\"div\", { class: \"note\", text: st ? st.label : \"Press ▶ or the right arrow to walk through it\" })),\n+    h(\"button\", { onclick: () => stepFlow(1), disabled: S.step === f.steps.length - 1, \"aria-label\": \"Next step\" }, \"▶\"),\n+    h(\"button\", { onclick: () => select(null), \"aria-label\": \"Close flow\" }, \"✕\"),\n+  );\n+}\n+\n+A.views.flowbar = { render: renderFlowbar, stepFlow };\n+})();",
+          "omitted": 0
+        },
+        {
+          "path": "viewer/views/tabs.js",
+          "status": "A",
+          "add": 117,
+          "del": 0,
+          "diff": "@@ -0,0 +1,117 @@\n+/**\n+ * The left panel: the tabs (questions, risks, spec, flows, commits, drift) and what each lists. A card selects what it is about.\n+ * Reads the page's context (viewer/app.js) and draws; selecting goes through the page's actions.\n+ */\n+(() => {\n+\"use strict\";\n+const A = window.MapoApp;\n+const { M, $, h, trunc, S, setState, flows, kindOf, coverage, STATUS_LABEL } = A;\n+const { localTag } = A.views.detail;\n+// the page moves through these; they are set by viewer.js after this file has run\n+const select = (...a) => A.actions.select(...a);\n+\n+function driftBuckets() {\n+  const by = (pred) => M.components.filter((c) => pred(c.drift));\n+  const refs = Object.entries(M.derived.refs || {});\n+  return {\n+    notBuilt: by((d) => d === \"not-built\"),\n+    deferred: by((d) => d === \"deferred\"),\n+    unplanned: by((d) => d === \"unplanned\" || d === \"unplanned-change\"),\n+    mismatch: by((d) => d === \"status-mismatch\" || d === \"not-changed\" || d === \"path-missing\"),\n+    unmapped: M.derived.unmapped || [],\n+    stale: refs.filter(([, r]) => r.stale),\n+    broken: refs.filter(([, r]) => r.status === \"broken\" || r.status === \"fallback\"),\n+  };\n+}\n+\n+const TABS = [\n+  [\"questions\", \"Questions\", () => M.counts.questionsOpen],\n+  [\"risks\", \"Risks\", () => M.counts.risksOpen],\n+  [\"spec\", \"Spec\", () => M.requirements.length],\n+  [\"flows\", \"Flows\", () => M.flows.length],\n+  [\"commits\", \"Commits\", () => (M.derived.commits || []).length],\n+  [\"drift\", \"Drift\", () => { const b = driftBuckets(); return b.notBuilt.length + b.unplanned.length + b.mismatch.length + b.unmapped.length + b.stale.length + b.broken.length; }],\n+];\n+\n+function renderTabs() {\n+  $(\"#tabs\").replaceChildren(...TABS.map(([id, label, n]) => h(\"button\", {\n+    role: \"tab\", \"aria-selected\": String(S.tab === id), onclick: () => { setState({ tab: id }); renderTabs(); },\n+  }, label, h(\"span\", { class: \"n\", text: `(${n()})` }))));\n+  const panel = $(\"#tabpanel\");\n+  const keepScroll = panel.scrollTop;\n+  panel.replaceChildren(...({ questions: tabQuestions, risks: tabRisks, spec: tabSpec, flows: tabFlows, commits: tabCommits, drift: tabDrift }[S.tab])());\n+  panel.scrollTop = keepScroll;\n+}\n+\n+const isCur = (type, id) => !!(S.sel && S.sel.type === type && S.sel.id === id);\n+function card(type, id, head, text, extra, label) {\n+  return h(\"button\", { class: \"card\", \"aria-current\": String(isCur(type, id)), onclick: () => select(type, id) },\n+    h(\"div\", { class: \"row\" }, h(\"span\", { class: \"id\", text: label || id }), head), h(\"div\", { class: \"txt\" }, text), extra);\n+}\n+\n+function tabQuestions() {\n+  const order = { open: 0, deferred: 1, resolved: 2 };\n+  const list = [...M.questions].sort((a, b) => order[a.status || \"open\"] - order[b.status || \"open\"]);\n+  const out = [];\n+  let last = null;\n+  for (const q of list) {\n+    const st = q.status || \"open\";\n+    const grp = st === \"resolved\" ? \"Resolved\" : \"Open\";\n+    if (grp !== last) { out.push(h(\"div\", { class: \"sect\", text: grp })); last = grp; }\n+    out.push(card(\"question\", q.id, h(\"span\", { class: `tag ${st}`, text: st }), trunc(q.text, 150),\n+      h(\"div\", { class: \"note\", text: `touches ${(q.affects || []).length} item(s)` })));\n+  }\n+  return out.length ? out : [h(\"div\", { class: \"empty\", text: \"No questions recorded.\" })];\n+}\n+function tabRisks() {\n+  const sev = { high: 0, medium: 1, low: 2 }, st = { open: 0, mitigated: 1, accepted: 2 };\n+  const list = [...M.risks].sort((a, b) => (st[a.status || \"open\"] - st[b.status || \"open\"]) || (sev[a.severity || \"low\"] - sev[b.severity || \"low\"]));\n+  return list.length ? list.map((r) => card(\"risk\", r.id, h(\"span\", {}, h(\"span\", { class: `tag ${r.severity || \"low\"}`, text: r.severity || \"low\" }), \" \", h(\"span\", { class: `tag ${r.status || \"open\"}`, text: r.status || \"open\" })), trunc(r.text, 150))) : [h(\"div\", { class: \"empty\", text: \"No risks recorded.\" })];\n+}\n+function tabSpec() {\n+  const out = [h(\"div\", { class: \"note\", text: \"“Linked test” means a test is attached to the requirement in feature.json. mapo does not run tests.\" })];\n+  for (const r of M.requirements) {\n+    const cv = coverage(r);\n+    out.push(card(\"requirement\", r.id, h(\"span\", { class: `tag ${cv.cls}`, text: cv.label }), r.text));\n+  }\n+  return out;\n+}\n+function tabFlows() {\n+  return M.flows.length ? M.flows.map((f) => card(\"flow\", f.id, h(\"span\", { class: \"tag\", text: `${f.steps.length} steps` }), f.title, f.summary && h(\"div\", { class: \"note\", text: f.summary }))) : [h(\"div\", { class: \"empty\", text: \"No flows recorded.\" })];\n+}\n+function tabDrift() {\n+  const b = driftBuckets();\n+  const out = [h(\"div\", { class: \"note\", text: \"Differences between the design (planned) and git (actual).\" })];\n+  const compList = (title, list, hint) => {\n+    out.push(h(\"div\", { class: \"sect\", text: `${title} (${list.length})` }));\n+    if (hint) out.push(h(\"div\", { class: \"note\", text: hint }));\n+    if (!list.length) out.push(h(\"div\", { class: \"empty\", text: \"None.\" }));\n+    for (const c of list) out.push(card(\"component\", c.id, h(\"span\", { class: \"tag\", text: `${c.planned || \"?\"} → ${STATUS_LABEL[c.derived.actual] || c.derived.actual}` }), c.name));\n+  };\n+  compList(\"Planned, not built\", b.notBuilt, \"Components the design called for that have no code in the feature's commits.\");\n+  compList(\"Deferred\", b.deferred, \"Consciously postponed.\");\n+  compList(\"Built, not in the design\", b.unplanned, \"Components that appeared during implementation, or existing ones changed that the design said stay untouched.\");\n+  compList(\"Different from plan\", b.mismatch);\n+  out.push(h(\"div\", { class: \"sect\", text: `Changed by the feature, no component (${b.unmapped.length})` }));\n+  if (!b.unmapped.length) out.push(h(\"div\", { class: \"empty\", text: \"None.\" }));\n+  for (const u of b.unmapped) out.push(h(\"div\", { class: \"card\", style: \"cursor:default\" }, h(\"div\", { class: \"row\" }, h(\"span\", { class: \"tag\", text: u.status }), h(\"span\", { class: \"path mono\", text: u.path })), h(\"div\", { class: \"note\", text: `${u.commits.length} commit(s), +${u.add}/−${u.del}` })));\n+  out.push(h(\"div\", { class: \"sect\", text: `Spec references to review (${b.stale.length + b.broken.length})` }));\n+  if (!b.stale.length && !b.broken.length) out.push(h(\"div\", { class: \"empty\", text: \"All references resolve and match their pinned text.\" }));\n+  for (const [key, r] of [...b.stale, ...b.broken]) {\n+    const owner = key.split(\"#\")[0];\n+    out.push(card(kindOf(owner) || \"component\", owner, h(\"span\", { class: `tag ${r.stale ? \"warn\" : \"bad\"}`, text: r.stale ? \"changed since pinned\" : r.status }), r.label || r.doc));\n+  }\n+  return out;\n+}\n+\n+\n+function tabCommits() {\n+  const list = [...(M.derived.commits || [])].sort((a, b) => a.date.localeCompare(b.date));\n+  if (!list.length) return [h(\"div\", { class: \"empty\", text: \"No commits listed in feature.json.\" })];\n+  return [h(\"div\", { class: \"note\", text: \"The feature's commits, oldest first.\" }), ...list.map((k) =>\n+    card(\"commit\", k.sha, h(\"span\", {}, localTag(k.pushed), \" \", h(\"span\", { class: \"tag\", text: `${k.files.length} file(s)` })), k.subject,\n+      k.note ? h(\"div\", { class: \"note\", text: k.note }) : null, k.short))];\n+}\n+\n+A.views.tabs = { render: renderTabs };\n+})();",
+          "omitted": 0
+        }
+      ]
     }
   ],
   "components": {
@@ -12535,11 +12657,11 @@
     "v-select": {
       "exists": true,
       "region": {
-        "start": 271,
-        "end": 285
+        "start": 273,
+        "end": 287
       },
       "symbolFound": true,
-      "lines": 848,
+      "lines": 725,
       "history": [
         {
           "sha": "6dbc81c10f5cf0d59eee74bc74e48f7361e2bf92",
@@ -12587,9 +12709,9 @@
         }
       ],
       "source": {
-        "start": 271,
-        "end": 285,
-        "shown": 285,
+        "start": 273,
+        "end": 287,
+        "shown": 287,
         "total": 15,
         "truncated": false,
         "lines": [
@@ -12668,11 +12790,11 @@
     "v-render-graph": {
       "exists": true,
       "region": {
-        "start": 31,
-        "end": 139
+        "start": 33,
+        "end": 141
       },
       "symbolFound": true,
-      "lines": 848,
+      "lines": 725,
       "history": [
         {
           "sha": "ed57b9bce813385dd9afffb50e46b340ad2f99e4",
@@ -12731,9 +12853,9 @@
         }
       ],
       "source": {
-        "start": 31,
-        "end": 139,
-        "shown": 139,
+        "start": 33,
+        "end": 141,
+        "shown": 141,
         "total": 109,
         "truncated": false,
         "lines": [
@@ -13019,11 +13141,11 @@
     "v-apply-state": {
       "exists": true,
       "region": {
-        "start": 225,
-        "end": 269
+        "start": 227,
+        "end": 271
       },
       "symbolFound": true,
-      "lines": 848,
+      "lines": 725,
       "history": [
         {
           "sha": "a5b97e831a05d52c52e71bdeedde3dff799edef7",
@@ -13049,9 +13171,9 @@
         }
       ],
       "source": {
-        "start": 225,
-        "end": 269,
-        "shown": 269,
+        "start": 227,
+        "end": 271,
+        "shown": 271,
         "total": 45,
         "truncated": false,
         "lines": [
@@ -13534,28 +13656,28 @@
     "v-drift": {
       "exists": true,
       "region": {
-        "start": 364,
-        "end": 387
+        "start": 82,
+        "end": 105
       },
       "symbolFound": true,
-      "lines": 848,
+      "lines": 118,
       "history": [
         {
-          "sha": "6187bf3eb00d4e3c1b8769d371ca11fb7dd0a42b",
-          "short": "6187bf3",
-          "date": "2026-12-10T15:25:08+01:00",
+          "sha": "57dc129b7f5e7a0f0b8ca566fe7ea3e3bb7ce69a",
+          "short": "57dc129",
+          "date": "2026-12-12T18:31:15+01:00",
           "author": "Michał Patkaniowski",
-          "subject": "feat: single-file HTML viewer - swimlane graph, questions, risks, spec, flows, drift",
+          "subject": "refactor(viewer): the left panel's tabs and the flow bar are their own files (views/tabs.js, views/flowbar.js); viewer.js is 724 lines; the browser suite and the golden output pass unchanged but for the two added scripts; the colour test follows the manifest so a new view is covered without being listed",
           "inFeature": true,
-          "pushed": true,
-          "diff": "@@ -0,0 +452,24 @@\n+function tabDrift() {\n+  const b = driftBuckets();\n+  const out = [h(\"div\", { class: \"note\", text: \"Differences between the design (planned) and git (actual).\" })];\n+  const compList = (title, list, hint) => {\n+    out.push(h(\"div\", { class: \"sect\", text: `${title} (${list.length})` }));\n+    if (hint) out.push(h(\"div\", { class: \"note\", text: hint }));\n+    if (!list.length) out.push(h(\"div\", { class: \"empty\", text: \"None.\" }));\n+    for (const c of list) out.push(card(\"component\", c.id, h(\"span\", { class: \"tag\", text: `${c.planned || \"?\"} → ${STATUS_LABEL[c.derived.actual] || c.derived.actual}` }), c.name));\n+  };\n+  compList(\"Planned, not built\", b.notBuilt, \"Components the design called for that have no code in the feature's commits.\");\n+  compList(\"Deferred\", b.deferred, \"Consciously postponed.\");\n+  compList(\"Built, not in the design\", b.unplanned, \"Components that appeared during implementation, or existing ones changed that the design said stay untouched.\");\n+  compList(\"Different from plan\", b.mismatch);\n+  out.push(h(\"div\", { class: \"sect\", text: `Changed by the feature, no component (${b.unmapped.length})` }));\n+  if (!b.unmapped.length) out.push(h(\"div\", { class: \"empty\", text: \"None.\" }));\n+  for (const u of b.unmapped) out.push(h(\"div\", { class: \"card\", style: \"cursor:default\" }, h(\"div\", { class: \"row\" }, h(\"span\", { class: \"tag\", text: u.status }), h(\"span\", { class: \"path mono\", text: u.path })), h(\"div\", { class: \"note\", text: `${u.commits.length} commit(s), +${u.add}/−${u.del}` })));\n+  out.push(h(\"div\", { class: \"sect\", text: `Spec references to review (${b.stale.length + b.broken.length})` }));\n+  if (!b.stale.length && !b.broken.length) out.push(h(\"div\", { class: \"empty\", text: \"All references resolve and match their pinned text.\" }));\n+  for (const [key, r] of [...b.stale, ...b.broken]) {\n+    const owner = key.split(\"#\")[0];\n+    out.push(card(kindOf(owner) || \"component\", owner, h(\"span\", { class: `tag ${r.stale ? \"warn\" : \"bad\"}`, text: r.stale ? \"changed since pinned\" : r.status }), r.label || r.doc));\n+  }\n+  return out;\n+}",
+          "pushed": false,
+          "diff": "@@ -0,0 +82,24 @@\n+function tabDrift() {\n+  const b = driftBuckets();\n+  const out = [h(\"div\", { class: \"note\", text: \"Differences between the design (planned) and git (actual).\" })];\n+  const compList = (title, list, hint) => {\n+    out.push(h(\"div\", { class: \"sect\", text: `${title} (${list.length})` }));\n+    if (hint) out.push(h(\"div\", { class: \"note\", text: hint }));\n+    if (!list.length) out.push(h(\"div\", { class: \"empty\", text: \"None.\" }));\n+    for (const c of list) out.push(card(\"component\", c.id, h(\"span\", { class: \"tag\", text: `${c.planned || \"?\"} → ${STATUS_LABEL[c.derived.actual] || c.derived.actual}` }), c.name));\n+  };\n+  compList(\"Planned, not built\", b.notBuilt, \"Components the design called for that have no code in the feature's commits.\");\n+  compList(\"Deferred\", b.deferred, \"Consciously postponed.\");\n+  compList(\"Built, not in the design\", b.unplanned, \"Components that appeared during implementation, or existing ones changed that the design said stay untouched.\");\n+  compList(\"Different from plan\", b.mismatch);\n+  out.push(h(\"div\", { class: \"sect\", text: `Changed by the feature, no component (${b.unmapped.length})` }));\n+  if (!b.unmapped.length) out.push(h(\"div\", { class: \"empty\", text: \"None.\" }));\n+  for (const u of b.unmapped) out.push(h(\"div\", { class: \"card\", style: \"cursor:default\" }, h(\"div\", { class: \"row\" }, h(\"span\", { class: \"tag\", text: u.status }), h(\"span\", { class: \"path mono\", text: u.path })), h(\"div\", { class: \"note\", text: `${u.commits.length} commit(s), +${u.add}/−${u.del}` })));\n+  out.push(h(\"div\", { class: \"sect\", text: `Spec references to review (${b.stale.length + b.broken.length})` }));\n+  if (!b.stale.length && !b.broken.length) out.push(h(\"div\", { class: \"empty\", text: \"All references resolve and match their pinned text.\" }));\n+  for (const [key, r] of [...b.stale, ...b.broken]) {\n+    const owner = key.split(\"#\")[0];\n+    out.push(card(kindOf(owner) || \"component\", owner, h(\"span\", { class: `tag ${r.stale ? \"warn\" : \"bad\"}`, text: r.stale ? \"changed since pinned\" : r.status }), r.label || r.doc));\n+  }\n+  return out;\n+}",
           "diffOmitted": 0
         }
       ],
       "source": {
-        "start": 364,
-        "end": 387,
-        "shown": 387,
+        "start": 82,
+        "end": 105,
+        "shown": 105,
         "total": 24,
         "truncated": false,
         "lines": [
@@ -13612,30 +13734,30 @@
         ],
         "shas": [
           {
-            "sha": "6187bf3eb00d4e3c1b8769d371ca11fb7dd0a42b",
-            "short": "6187bf3",
-            "subject": "feat: single-file HTML viewer - swimlane graph, questions, risks, spec, flows, drift",
-            "date": "2026-12-10T15:25:08+01:00",
+            "sha": "57dc129b7f5e7a0f0b8ca566fe7ea3e3bb7ce69a",
+            "short": "57dc129",
+            "subject": "refactor(viewer): the left panel's tabs and the flow bar are their own files (views/tabs.js, views/flowbar.js); viewer.js is 724 lines; the browser suite and the golden output pass unchanged but for the two added scripts; the colour test follows the manifest so a new view is covered without being listed",
+            "date": "2026-12-12T18:31:15+01:00",
             "author": "Michał Patkaniowski",
             "inFeature": true,
-            "pushed": true
+            "pushed": false
           }
         ]
       },
       "historyTotal": 1,
       "featureCommits": [
-        "6187bf3eb00d4e3c1b8769d371ca11fb7dd0a42b"
+        "57dc129b7f5e7a0f0b8ca566fe7ea3e3bb7ce69a"
       ],
       "actual": "new"
     },
     "v-layout": {
       "exists": true,
       "region": {
-        "start": 490,
-        "end": 578
+        "start": 367,
+        "end": 455
       },
       "symbolFound": true,
-      "lines": 848,
+      "lines": 725,
       "history": [
         {
           "sha": "6e036b889b209675b26772cdf08d6607de564a0e",
@@ -13672,9 +13794,9 @@
         }
       ],
       "source": {
-        "start": 490,
-        "end": 578,
-        "shown": 578,
+        "start": 367,
+        "end": 455,
+        "shown": 455,
         "total": 89,
         "truncated": false,
         "lines": [
@@ -13891,11 +14013,11 @@
     "v-record": {
       "exists": true,
       "region": {
-        "start": 635,
-        "end": 642
+        "start": 512,
+        "end": 519
       },
       "symbolFound": true,
-      "lines": 848,
+      "lines": 725,
       "history": [
         {
           "sha": "f6ce322a5b43a776fba795e95eb0cbb023c4c5cb",
@@ -13910,9 +14032,9 @@
         }
       ],
       "source": {
-        "start": 635,
-        "end": 642,
-        "shown": 642,
+        "start": 512,
+        "end": 519,
+        "shown": 519,
         "total": 8,
         "truncated": false,
         "lines": [
@@ -13956,11 +14078,11 @@
     "v-settings": {
       "exists": true,
       "region": {
-        "start": 697,
-        "end": 712
+        "start": 574,
+        "end": 589
       },
       "symbolFound": true,
-      "lines": 848,
+      "lines": 725,
       "history": [
         {
           "sha": "5e3864e1beb549139c703cfd24977ee9abaaad07",
@@ -13986,9 +14108,9 @@
         }
       ],
       "source": {
-        "start": 697,
-        "end": 712,
-        "shown": 712,
+        "start": 574,
+        "end": 589,
+        "shown": 589,
         "total": 16,
         "truncated": false,
         "lines": [
@@ -18277,8 +18399,19 @@
       "exists": true,
       "region": null,
       "symbolFound": null,
-      "lines": 339,
+      "lines": 340,
       "history": [
+        {
+          "sha": "57dc129b7f5e7a0f0b8ca566fe7ea3e3bb7ce69a",
+          "short": "57dc129",
+          "date": "2026-12-12T18:31:15+01:00",
+          "author": "Michał Patkaniowski",
+          "subject": "refactor(viewer): the left panel's tabs and the flow bar are their own files (views/tabs.js, views/flowbar.js); viewer.js is 724 lines; the browser suite and the golden output pass unchanged but for the two added scripts; the colour test follows the manifest so a new view is covered without being listed",
+          "inFeature": true,
+          "pushed": false,
+          "diff": "@@ -324,7 +324,8 @@ test(\"DEFAULTS in theme.mjs equal the palettes in viewer.css\", () => {\n \n test(\"no colour is written in the viewer's scripts, and none in the css outside its palettes\", () => {\n   const strip = (s) => s.replace(/\\/\\*[\\s\\S]*?\\*\\//g, \"\").replace(/^\\s*\\/\\/.*$/gm, \"\");\n-  for (const file of [\"viewer/viewer.js\", \"viewer/app.js\", \"viewer/views/detail.js\", \"viewer/styles.js\", \"core/style-rules.cjs\"]) {\n+  const manifest = JSON.parse(fs.readFileSync(path.join(root, \"viewer\", \"manifest.json\"), \"utf8\"));\n+  for (const file of manifest.scripts.filter((f) => !/highlight|markdown/.test(f))) { // every script that draws, so a new view is covered without being listed here\n     const js = strip(fs.readFileSync(path.join(root, file), \"utf8\"));\n     assert.deepEqual(js.match(/#[0-9a-fA-F]{3,8}\\b|\\brgba?\\(|\\bhsla?\\(/g) || [], [], `${file}: move colours to tokens (css custom properties)`);\n   }",
+          "diffOmitted": 0
+        },
         {
           "sha": "871a944f9741e4bbc29d700f555e99d2035597ca",
           "short": "871a944",
@@ -18337,9 +18470,9 @@
       ],
       "source": {
         "start": 1,
-        "end": 338,
-        "shown": 338,
-        "total": 338,
+        "end": 339,
+        "shown": 339,
+        "total": 339,
         "truncated": false,
         "lines": [
           "import { test } from \"node:test\";",
@@ -18668,7 +18801,8 @@
           "",
           "test(\"no colour is written in the viewer's scripts, and none in the css outside its palettes\", () => {",
           "  const strip = (s) => s.replace(/\\/\\*[\\s\\S]*?\\*\\//g, \"\").replace(/^\\s*\\/\\/.*$/gm, \"\");",
-          "  for (const file of [\"viewer/viewer.js\", \"viewer/app.js\", \"viewer/views/detail.js\", \"viewer/styles.js\", \"core/style-rules.cjs\"]) {",
+          "  const manifest = JSON.parse(fs.readFileSync(path.join(root, \"viewer\", \"manifest.json\"), \"utf8\"));",
+          "  for (const file of manifest.scripts.filter((f) => !/highlight|markdown/.test(f))) { // every script that draws, so a new view is covered without being listed here",
           "    const js = strip(fs.readFileSync(path.join(root, file), \"utf8\"));",
           "    assert.deepEqual(js.match(/#[0-9a-fA-F]{3,8}\\b|\\brgba?\\(|\\bhsla?\\(/g) || [], [], `${file}: move colours to tokens (css custom properties)`);",
           "  }",
@@ -19009,6 +19143,7 @@
           1,
           0,
           4,
+          4,
           3,
           1,
           1,
@@ -19059,18 +19194,19 @@
             "pushed": true
           },
           {
-            "sha": "871a944f9741e4bbc29d700f555e99d2035597ca",
-            "short": "871a944",
-            "subject": "refactor(viewer): the details panel is its own file - views/detail.js draws a component, a commit, a question, a risk, a requirement, a decision, a flow and the introduction; the page's shared context is app.js, through which a view asks the page to move by action name; viewer.js is 400 lines shorter; the browser suite and the golden output pass unchanged but for the two added scripts",
-            "date": "2026-12-12T18:17:22+01:00",
+            "sha": "57dc129b7f5e7a0f0b8ca566fe7ea3e3bb7ce69a",
+            "short": "57dc129",
+            "subject": "refactor(viewer): the left panel's tabs and the flow bar are their own files (views/tabs.js, views/flowbar.js); viewer.js is 724 lines; the browser suite and the golden output pass unchanged but for the two added scripts; the colour test follows the manifest so a new view is covered without being listed",
+            "date": "2026-12-12T18:31:15+01:00",
             "author": "Michał Patkaniowski",
             "inFeature": true,
-            "pushed": true
+            "pushed": false
           }
         ]
       },
-      "historyTotal": 5,
+      "historyTotal": 6,
       "featureCommits": [
+        "57dc129b7f5e7a0f0b8ca566fe7ea3e3bb7ce69a",
         "871a944f9741e4bbc29d700f555e99d2035597ca",
         "d16f86fc57f4fe447c1b8dd8277f6bac525de174",
         "7a525eaa582cb00f8bf16c77860cdc2c21358f7c",
@@ -19078,8 +19214,8 @@
         "676e9a7d470b12b9c87f6beea36d4520198e3bde"
       ],
       "actual": "new",
-      "add": 355,
-      "del": 17
+      "add": 357,
+      "del": 18
     },
     "t-style": {
       "exists": true,
@@ -27962,8 +28098,19 @@
       "exists": true,
       "region": null,
       "symbolFound": null,
-      "lines": 25,
+      "lines": 27,
       "history": [
+        {
+          "sha": "57dc129b7f5e7a0f0b8ca566fe7ea3e3bb7ce69a",
+          "short": "57dc129",
+          "date": "2026-12-12T18:31:15+01:00",
+          "author": "Michał Patkaniowski",
+          "subject": "refactor(viewer): the left panel's tabs and the flow bar are their own files (views/tabs.js, views/flowbar.js); viewer.js is 724 lines; the browser suite and the golden output pass unchanged but for the two added scripts; the colour test follows the manifest so a new view is covered without being listed",
+          "inFeature": true,
+          "pushed": false,
+          "diff": "@@ -19,6 +19,8 @@\n     \"viewer/immersive.js\",\n     \"viewer/app.js\",\n     \"viewer/views/detail.js\",\n+    \"viewer/views/flowbar.js\",\n+    \"viewer/views/tabs.js\",\n     \"viewer/viewer.js\"\n   ]\n }",
+          "diffOmitted": 0
+        },
         {
           "sha": "871a944f9741e4bbc29d700f555e99d2035597ca",
           "short": "871a944",
@@ -28000,9 +28147,9 @@
       ],
       "source": {
         "start": 1,
-        "end": 24,
-        "shown": 24,
-        "total": 24,
+        "end": 26,
+        "shown": 26,
+        "total": 26,
         "truncated": false,
         "lines": [
           "{",
@@ -28026,6 +28173,8 @@
           "    \"viewer/immersive.js\",",
           "    \"viewer/app.js\",",
           "    \"viewer/views/detail.js\",",
+          "    \"viewer/views/flowbar.js\",",
+          "    \"viewer/views/tabs.js\",",
           "    \"viewer/viewer.js\"",
           "  ]",
           "}"
@@ -28052,6 +28201,8 @@
           0,
           2,
           2,
+          3,
+          3,
           0,
           0,
           0
@@ -28083,17 +28234,27 @@
             "author": "Michał Patkaniowski",
             "inFeature": true,
             "pushed": true
+          },
+          {
+            "sha": "57dc129b7f5e7a0f0b8ca566fe7ea3e3bb7ce69a",
+            "short": "57dc129",
+            "subject": "refactor(viewer): the left panel's tabs and the flow bar are their own files (views/tabs.js, views/flowbar.js); viewer.js is 724 lines; the browser suite and the golden output pass unchanged but for the two added scripts; the colour test follows the manifest so a new view is covered without being listed",
+            "date": "2026-12-12T18:31:15+01:00",
+            "author": "Michał Patkaniowski",
+            "inFeature": true,
+            "pushed": false
           }
         ]
       },
-      "historyTotal": 3,
+      "historyTotal": 4,
       "featureCommits": [
+        "57dc129b7f5e7a0f0b8ca566fe7ea3e3bb7ce69a",
         "871a944f9741e4bbc29d700f555e99d2035597ca",
         "6dbc81c10f5cf0d59eee74bc74e48f7361e2bf92",
         "d16f86fc57f4fe447c1b8dd8277f6bac525de174"
       ],
       "actual": "new",
-      "add": 24,
+      "add": 26,
       "del": 0
     },
     "t-manifest": {
@@ -29276,6 +29437,150 @@
       "actual": "new",
       "add": 57,
       "del": 0
+    },
+    "v-tabs": {
+      "exists": true,
+      "region": {
+        "start": 36,
+        "end": 44
+      },
+      "symbolFound": true,
+      "lines": 118,
+      "history": [
+        {
+          "sha": "57dc129b7f5e7a0f0b8ca566fe7ea3e3bb7ce69a",
+          "short": "57dc129",
+          "date": "2026-12-12T18:31:15+01:00",
+          "author": "Michał Patkaniowski",
+          "subject": "refactor(viewer): the left panel's tabs and the flow bar are their own files (views/tabs.js, views/flowbar.js); viewer.js is 724 lines; the browser suite and the golden output pass unchanged but for the two added scripts; the colour test follows the manifest so a new view is covered without being listed",
+          "inFeature": true,
+          "pushed": false,
+          "diff": "@@ -0,0 +36,9 @@\n+function renderTabs() {\n+  $(\"#tabs\").replaceChildren(...TABS.map(([id, label, n]) => h(\"button\", {\n+    role: \"tab\", \"aria-selected\": String(S.tab === id), onclick: () => { setState({ tab: id }); renderTabs(); },\n+  }, label, h(\"span\", { class: \"n\", text: `(${n()})` }))));\n+  const panel = $(\"#tabpanel\");\n+  const keepScroll = panel.scrollTop;\n+  panel.replaceChildren(...({ questions: tabQuestions, risks: tabRisks, spec: tabSpec, flows: tabFlows, commits: tabCommits, drift: tabDrift }[S.tab])());\n+  panel.scrollTop = keepScroll;\n+}",
+          "diffOmitted": 0
+        }
+      ],
+      "source": {
+        "start": 36,
+        "end": 44,
+        "shown": 44,
+        "total": 9,
+        "truncated": false,
+        "lines": [
+          "function renderTabs() {",
+          "  $(\"#tabs\").replaceChildren(...TABS.map(([id, label, n]) => h(\"button\", {",
+          "    role: \"tab\", \"aria-selected\": String(S.tab === id), onclick: () => { setState({ tab: id }); renderTabs(); },",
+          "  }, label, h(\"span\", { class: \"n\", text: `(${n()})` }))));",
+          "  const panel = $(\"#tabpanel\");",
+          "  const keepScroll = panel.scrollTop;",
+          "  panel.replaceChildren(...({ questions: tabQuestions, risks: tabRisks, spec: tabSpec, flows: tabFlows, commits: tabCommits, drift: tabDrift }[S.tab])());",
+          "  panel.scrollTop = keepScroll;",
+          "}"
+        ],
+        "blame": [
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0
+        ],
+        "shas": [
+          {
+            "sha": "57dc129b7f5e7a0f0b8ca566fe7ea3e3bb7ce69a",
+            "short": "57dc129",
+            "subject": "refactor(viewer): the left panel's tabs and the flow bar are their own files (views/tabs.js, views/flowbar.js); viewer.js is 724 lines; the browser suite and the golden output pass unchanged but for the two added scripts; the colour test follows the manifest so a new view is covered without being listed",
+            "date": "2026-12-12T18:31:15+01:00",
+            "author": "Michał Patkaniowski",
+            "inFeature": true,
+            "pushed": false
+          }
+        ]
+      },
+      "historyTotal": 1,
+      "featureCommits": [
+        "57dc129b7f5e7a0f0b8ca566fe7ea3e3bb7ce69a"
+      ],
+      "actual": "new"
+    },
+    "v-flowbar": {
+      "exists": true,
+      "region": {
+        "start": 18,
+        "end": 31
+      },
+      "symbolFound": true,
+      "lines": 35,
+      "history": [
+        {
+          "sha": "57dc129b7f5e7a0f0b8ca566fe7ea3e3bb7ce69a",
+          "short": "57dc129",
+          "date": "2026-12-12T18:31:15+01:00",
+          "author": "Michał Patkaniowski",
+          "subject": "refactor(viewer): the left panel's tabs and the flow bar are their own files (views/tabs.js, views/flowbar.js); viewer.js is 724 lines; the browser suite and the golden output pass unchanged but for the two added scripts; the colour test follows the manifest so a new view is covered without being listed",
+          "inFeature": true,
+          "pushed": false,
+          "diff": "@@ -0,0 +18,14 @@\n+function renderFlowbar() {\n+  const bar = $(\"#flowbar\");\n+  const f = S.flow ? flows.get(S.flow) : null;\n+  bar.hidden = !f;\n+  if (!f) return;\n+  const st = S.step >= 0 ? f.steps[S.step] : null;\n+  bar.replaceChildren(\n+    h(\"button\", { onclick: () => stepFlow(-1), disabled: S.step === 0, \"aria-label\": \"Previous step\" }, \"◀\"),\n+    h(\"div\", { class: \"stepinfo\" }, h(\"div\", { class: \"t\", text: `${f.title}${st ? `  —  step ${S.step + 1} of ${f.steps.length}` : `  —  ${f.steps.length} steps`}` }),\n+      h(\"div\", { class: \"note\", text: st ? st.label : \"Press ▶ or the right arrow to walk through it\" })),\n+    h(\"button\", { onclick: () => stepFlow(1), disabled: S.step === f.steps.length - 1, \"aria-label\": \"Next step\" }, \"▶\"),\n+    h(\"button\", { onclick: () => select(null), \"aria-label\": \"Close flow\" }, \"✕\"),\n+  );\n+}",
+          "diffOmitted": 0
+        }
+      ],
+      "source": {
+        "start": 18,
+        "end": 31,
+        "shown": 31,
+        "total": 14,
+        "truncated": false,
+        "lines": [
+          "function renderFlowbar() {",
+          "  const bar = $(\"#flowbar\");",
+          "  const f = S.flow ? flows.get(S.flow) : null;",
+          "  bar.hidden = !f;",
+          "  if (!f) return;",
+          "  const st = S.step >= 0 ? f.steps[S.step] : null;",
+          "  bar.replaceChildren(",
+          "    h(\"button\", { onclick: () => stepFlow(-1), disabled: S.step === 0, \"aria-label\": \"Previous step\" }, \"◀\"),",
+          "    h(\"div\", { class: \"stepinfo\" }, h(\"div\", { class: \"t\", text: `${f.title}${st ? `  —  step ${S.step + 1} of ${f.steps.length}` : `  —  ${f.steps.length} steps`}` }),",
+          "      h(\"div\", { class: \"note\", text: st ? st.label : \"Press ▶ or the right arrow to walk through it\" })),",
+          "    h(\"button\", { onclick: () => stepFlow(1), disabled: S.step === f.steps.length - 1, \"aria-label\": \"Next step\" }, \"▶\"),",
+          "    h(\"button\", { onclick: () => select(null), \"aria-label\": \"Close flow\" }, \"✕\"),",
+          "  );",
+          "}"
+        ],
+        "blame": [
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0
+        ],
+        "shas": [
+          {
+            "sha": "57dc129b7f5e7a0f0b8ca566fe7ea3e3bb7ce69a",
+            "short": "57dc129",
+            "subject": "refactor(viewer): the left panel's tabs and the flow bar are their own files (views/tabs.js, views/flowbar.js); viewer.js is 724 lines; the browser suite and the golden output pass unchanged but for the two added scripts; the colour test follows the manifest so a new view is covered without being listed",
+            "date": "2026-12-12T18:31:15+01:00",
+            "author": "Michał Patkaniowski",
+            "inFeature": true,
+            "pushed": false
+          }
+        ]
+      },
+      "historyTotal": 1,
+      "featureCommits": [
+        "57dc129b7f5e7a0f0b8ca566fe7ea3e3bb7ce69a"
+      ],
+      "actual": "new"
     }
   },
   "unmapped": [
