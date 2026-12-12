@@ -13,6 +13,7 @@ const IGNORE_RULES = [
   {
     reason: "Spec Kit feature folders",
     patterns: ["specs/**"],
+    /** @param {string[]} files */
     only: (files) => files.some((f) => /^specs\/[^/]+\/(spec|plan|tasks)\.md$/.test(f)), // "specs/" alone could be anything
   },
   {
@@ -33,6 +34,9 @@ const IGNORE_RULES = [
 /**
  * The ignore list for a repository: the data folder itself (when it lies inside the repository), then every rule whose pattern
  * matches at least one tracked file. [{ pattern, reason, count }]
+ * @param {string[]} files
+ * @param {{ dataDir?: string | null }} [options]
+ * @returns {{ pattern: string, reason: string, count: number }[]}
  */
 function detectIgnore(files, { dataDir } = {}) {
   const out = [];

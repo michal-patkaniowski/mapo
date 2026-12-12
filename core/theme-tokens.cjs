@@ -17,12 +17,14 @@ const SYNTAX_TOKENS = {
 const GRAPH_STYLES = Rules.STYLES;
 /** Styles this version can draw. Others are accepted in a theme (so a newer theme file does not break) but fall back to flat. */
 const AVAILABLE_STYLES = Rules.IMPLEMENTED;
+/** @type {Record<string, boolean>} */
 const STYLE_HAS_DEPTH = { spectacular: true };
 const GRAPH_EFFECTS = Rules.EFFECTS;
 const MODES = ["auto", "light", "dark"];
 const MOTIONS = Rules.MOTIONS;
 
 /** The built-in palettes. A test keeps these equal to the :root blocks in viewer/viewer.css. */
+/** @type {Record<"light" | "dark", Record<string, string>>} */
 const DEFAULTS = {
   light: {
     bg: "#f6f7f9", panel: "#ffffff", panel2: "#f0f2f5", line: "#d8dde3", text: "#1b2330", muted: "#5d6b7c",
@@ -37,6 +39,7 @@ const DEFAULTS = {
     question: "#a98bff", risk: "#f06a6a", ok: "#3fb97a", warn: "#e0a526",
   },
 };
+/** @type {Record<"light" | "dark", Record<string, string>>} */
 const SYNTAX_DEFAULTS = {
   light: { keyword: "#cf222e", string: "#0a3069", comment: "#5b6572", number: "#0550ae", function: "#8250df", type: "#953800", variable: "#0550ae", attribute: "#116329" },
   dark: { keyword: "#ff7b72", string: "#a5d6ff", comment: "#8b949e", number: "#79c0ff", function: "#d2a8ff", type: "#ffa657", variable: "#79c0ff", attribute: "#7ee787" },

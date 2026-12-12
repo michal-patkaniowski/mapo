@@ -9,11 +9,19 @@ const SEVERITY = ["low", "medium", "high"];
 /**
  * Structural + referential validation. Returns { errors: string[], warnings: string[] }.
  * (schema/feature.schema.json documents the same shape for editors and for Claude; this is the enforcer.)
+ * @param {import("../types/index.js").Feature} feature
+ * @param {import("../types/index.js").Vocabulary} vocabulary
+ * @param {{ strict?: boolean }} [options]
+ * @returns {{ errors: string[], warnings: string[] }}
  */
 function validateFeature(feature, vocabulary, { strict = false } = {}) {
+  /** @type {string[]} */
   const errors = [];
+  /** @type {string[]} */
   const warnings = [];
+  /** @param {string} m */
   const err = (m) => errors.push(m);
+  /** @param {string} m */
   const warn = (m) => (strict ? errors : warnings).push(m);
 
   if (!feature || typeof feature !== "object") return { errors: ["feature.json is not an object"], warnings };
@@ -22,6 +30,7 @@ function validateFeature(feature, vocabulary, { strict = false } = {}) {
   if (feature.status && !FEATURE_STATUS.includes(feature.status)) err(`status must be one of ${FEATURE_STATUS.join(", ")}`);
 
   const ids = new Map(); // id -> collection
+  /** @param {string | undefined} id @param {string} coll */
   const claim = (id, coll) => {
     if (!id) return err(`${coll}: entry without id`);
     if (ids.has(id)) err(`duplicate id "${id}" (in ${ids.get(id)} and ${coll})`);
@@ -71,6 +80,7 @@ function validateFeature(feature, vocabulary, { strict = false } = {}) {
     }
   }
 
+  /** @param {string} id */
   const known = (id) => ids.has(id) || stepIds.has(id);
   const types = new Set((vocabulary.edgeTypes ?? []).map((t) => t.id));
   for (const e of expandEdges(feature)) {
@@ -91,7 +101,7 @@ function validateFeature(feature, vocabulary, { strict = false } = {}) {
       if (rule.range !== undefined && (typeof rule.range !== "string" || !rule.range.trim())) err("commits.rule.range must be a non-empty string");
       if (rule.match !== undefined) {
         if (typeof rule.match !== "string") err("commits.rule.match must be a string");
-        else { try { new RegExp(rule.match); } catch (e) { err(`commits.rule.match is not a valid regular expression: ${e.message}`); } }
+        else { try { new RegExp(rule.match); } catch (e) { err(`commits.rule.match is not a valid regular expression: ${/** @type {Error} */ (e).message}`); } }
       }
       if (rule.exclude !== undefined && !(Array.isArray(rule.exclude) && rule.exclude.every((x) => typeof x === "string" && x))) err("commits.rule.exclude must be a list of commit ids");
       if (rule.limit !== undefined && !(Number.isInteger(rule.limit) && rule.limit > 0)) err("commits.rule.limit must be a positive whole number");

@@ -1824,6 +1824,33 @@
       "symbol": "boot",
       "planned": "new",
       "role": "Starts the page: the theme, the Settings button, the first drawing of every view in order, the events, and the door the graph styles are given."
+    },
+    {
+      "id": "types",
+      "name": "the data types",
+      "kind": "module",
+      "group": "core",
+      "path": "types/index.d.ts",
+      "planned": "new",
+      "role": "The shapes of what Mapo works with - a feature, what git says, the derived layer, the model, the ports - as types the JSDoc of core, adapters and services refers to."
+    },
+    {
+      "id": "tsconfig",
+      "name": "type-check configuration",
+      "kind": "config",
+      "group": "docs",
+      "path": "tsconfig.json",
+      "planned": "new",
+      "role": "Strict type checking of core, adapters and services (checkJs, noEmit); tsconfig.loose.json does the rest of the Node side. Nothing is compiled."
+    },
+    {
+      "id": "t-types",
+      "name": "types tests",
+      "kind": "test",
+      "group": "tests",
+      "path": "test/types.test.mjs",
+      "planned": "new",
+      "role": "Every property the types name for something authored in feature.json is in the schema."
     }
   ],
   "edges": [
@@ -2676,6 +2703,16 @@
       "from": "v-trail",
       "to": "v-record",
       "type": "calls"
+    },
+    {
+      "from": "t-types",
+      "to": "types",
+      "type": "tests"
+    },
+    {
+      "from": "tsconfig",
+      "to": "types",
+      "type": "reads"
     }
   ],
   "requirements": [
@@ -3081,6 +3118,23 @@
       ],
       "verifiedBy": [
         "t-browser"
+      ]
+    },
+    {
+      "id": "R-types",
+      "text": "The data the code works with is typed, and a type check fails CI",
+      "refs": [
+        {
+          "doc": "openspec/changes/architecture/design.md",
+          "heading": "Types: JSDoc checked by `tsc`, not `.ts` files"
+        }
+      ],
+      "satisfiedBy": [
+        "types",
+        "tsconfig"
+      ],
+      "verifiedBy": [
+        "t-types"
       ]
     }
   ],

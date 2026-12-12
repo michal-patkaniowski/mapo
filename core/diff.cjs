@@ -3,14 +3,23 @@
  * and `git log -p` output. Pure functions, no git calls (see git.mjs).
  */
 
-/** Keep at most `max` lines; report how many were left out. */
+/**
+ * Keep at most `max` lines; report how many were left out.
+ * @param {string} text
+ * @param {number} max
+ * @returns {{ text: string, omitted: number }}
+ */
 function capLines(text, max) {
   const lines = text.split("\n");
   if (lines.length <= max) return { text, omitted: 0 };
   return { text: lines.slice(0, max).join("\n"), omitted: lines.length - max };
 }
 
-/** Drop the "diff --git / index / --- / +++" header, keep everything from the first hunk. */
+/**
+ * Drop the "diff --git / index / --- / +++" header, keep everything from the first hunk.
+ * @param {string} block
+ * @returns {string}
+ */
 function stripDiffHeader(block) {
   const i = block.search(/^@@/m);
   if (i >= 0) return block.slice(i).replace(/\s+$/, "");
@@ -18,7 +27,11 @@ function stripDiffHeader(block) {
   return "";
 }
 
-/** Split `git show` output into [{ path, add, del, diff }] (diff has no header). */
+/**
+ * Split `git show` output into [{ path, add, del, diff }] (diff has no header).
+ * @param {string} patch
+ * @returns {{ path: string, add: number, del: number, diff: string }[]}
+ */
 function splitPatchByFile(patch) {
   const out = [];
   const parts = patch.split(/^diff --git /m).slice(1);
@@ -42,6 +55,8 @@ function splitPatchByFile(patch) {
 /**
  * Parse `git blame --porcelain` into one sha per line, in file order.
  * Each source line is preceded by a header "<sha> <orig> <final> [count]" and followed by "\t<text>".
+ * @param {string} porcelain
+ * @returns {{ sha: string, line: number }[]}
  */
 function parseBlame(porcelain) {
   const out = [];
@@ -57,6 +72,9 @@ function parseBlame(porcelain) {
 /**
  * Parse `git log -p --format=%x1e<fields joined by %x1f>` output into
  * [{ header: "<fields line>", diff }], newest first. Diff headers are stripped.
+ * @param {string} output
+ * @param {string} [sep]
+ * @returns {{ header: string, diff: string }[]}
  */
 function parseLogPatches(output, sep = "\x1e") {
   const out = [];

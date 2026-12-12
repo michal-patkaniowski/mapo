@@ -1,0 +1,16 @@
+{
+  "//": "Type-checks the JSDoc of the code that has been typed so far (openspec/changes/architecture, slice T). No files are written: `npm run typecheck`.",
+  "compilerOptions": {
+    "allowJs": true,
+    "checkJs": true,
+    "noEmit": true,
+    "strict": true,
+    "target": "ES2022",
+    "module": "NodeNext",
+    "moduleResolution": "NodeNext",
+    "skipLibCheck": true,
+    "types": ["node"],
+    "lib": ["ES2022"]
+  },
+  "include": ["types/**/*.d.ts", "core/**/*.cjs", "lib/adapters/**/*.mjs", "lib/services/**/*.mjs"]
+}

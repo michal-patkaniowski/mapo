@@ -33,6 +33,19 @@ jobs:
       - name: This project's own feature map is valid
         run: node bin/mapo.mjs validate --strict
 
+  # The JSDoc types of the code (tsconfig.json: strict for core, adapters and services; tsconfig.loose.json: the rest of the Node side).
+  # Nothing is compiled or shipped: TypeScript is a dev-only dependency.
+  types:
+    name: types
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - run: npm ci
+      - run: npm run typecheck
+
   # What a reader does in a built page, in a real browser (e2e/). Its own job so the tests above stay free of dependencies; not part of
   # the required `ci` check until it has run stable for a while (openspec/changes/architecture).
   browser:
@@ -64,9 +77,10 @@ jobs:
   ci:
     name: ci
     if: always()
-    needs: test
+    needs: [test, types]
     runs-on: ubuntu-latest
     steps:
       - name: All test jobs passed
         run: |
           if [ "${{ needs.test.result }}" != "success" ]; then echo "tests: ${{ needs.test.result }}"; exit 1; fi
+          if [ "${{ needs.types.result }}" != "success" ]; then echo "types: ${{ needs.types.result }}"; exit 1; fi

@@ -20,10 +20,10 @@
 - [x] 4.4 Tests of the steps, init and pin with fakes (`test/services.test.mjs`); the real-git tests stay as contract tests through `createPorts`
 
 ## 4b. T: types
-- [ ] 4b.1 `types/` with the data model (`Feature`, `Derived`, `Model`, `Theme`, `Component`...) and `Ports` as `.d.ts`, checked against the JSON schemas by a test
-- [ ] 4b.2 `tsconfig.json` (`checkJs`, `noEmit`, `strict` for `core/`, `lib/services`, `lib/adapters`; looser elsewhere) and `npm run typecheck`; TypeScript as a devDependency; a CI step
-- [ ] 4b.3 JSDoc on the exported functions of core, services, adapters; the fakes typed as `Ports`; the viewer's `.cjs` modules last
-- [ ] 4b.4 The strict set grows slice by slice until it is every layer; no `any` without a comment saying why
+- [x] 4b.1 `types/index.d.ts`: the data model and `Ports`; `test/types.test.mjs` checks the authored shapes against `schema/feature.schema.json` (it found `Decision.title`, `Decision.affects` and `Edge.label` named in my first draft that nothing uses and the schema does not have)
+- [x] 4b.2 `tsconfig.json` (`checkJs`, `noEmit`, `strict`) for `core/`, `lib/adapters`, `lib/services`; `tsconfig.loose.json` for `lib/commands`, `lib/render`, `bin`; TypeScript 5.9 and `@types/node` as devDependencies; `npm run typecheck`; a `types` job that the required `ci` now needs
+- [x] 4b.3 JSDoc on every function of core, adapters and services (about 400 places); two overloads for `git` (a string, or null when allowFail); the viewer's scripts last
+- [ ] 4b.4 The strict set grows until it is every layer (commands, render, then the viewer's pure `.cjs` files and views); no `any` without a comment saying why
 
 ## 5. E: render
 - [x] 5.1 `theme.mjs` split by job into `core/theme-tokens.cjs` (vocabulary, palettes, limits), `core/theme-checks.cjs` (what is acceptable, contrast, graph options, merge; pure) and `lib/render/theme/` (`images`, `normalize`, `resolve`, `render`, and an `index.mjs` that keeps every old name); `theme.test.mjs` only changed its import

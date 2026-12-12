@@ -34,10 +34,13 @@
     "test": "node --test",
     "mapo": "node bin/mapo.mjs",
     "example": "node bin/mapo.mjs all",
-    "test:browser": "playwright test"
+    "test:browser": "playwright test",
+    "typecheck": "tsc -p tsconfig.json && tsc -p tsconfig.loose.json"
   },
   "private": true,
   "devDependencies": {
-    "@playwright/test": "1.57.0"
+    "@playwright/test": "1.57.0",
+    "@types/node": "18.19.130",
+    "typescript": "5.9.3"
   }
 }
