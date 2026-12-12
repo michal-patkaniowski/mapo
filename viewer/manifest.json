@@ -22,6 +22,9 @@
     "viewer/views/flowbar.js",
     "viewer/views/tabs.js",
     "viewer/views/graph.js",
+    "viewer/views/header.js",
+    "viewer/views/settings.js",
+    "viewer/views/layout.js",
     "viewer/viewer.js"
   ]
 }

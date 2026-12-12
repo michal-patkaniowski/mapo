@@ -1029,7 +1029,7 @@
       "name": "initLayout",
       "kind": "function",
       "group": "viewer",
-      "path": "viewer/viewer.js",
+      "path": "viewer/views/layout.js",
       "symbol": "initLayout",
       "planned": "new",
       "role": "Places Browse and Details on the chosen edges, wires the splitters, and refits on resize.",
@@ -1056,7 +1056,7 @@
       "name": "addSection",
       "kind": "function",
       "group": "viewer",
-      "path": "viewer/viewer.js",
+      "path": "viewer/views/settings.js",
       "symbol": "addSection",
       "planned": "new",
       "role": "The extension point of the Settings panel: a section is a title and a function that returns nodes.",
@@ -1765,6 +1765,16 @@
       "path": "viewer/views/graph.js",
       "planned": "new",
       "role": "Positions, elements, lanes and size of the drawing, shown through the object the graph registers; the page and the graph styles read them from there instead of sharing variables."
+    },
+    {
+      "id": "v-header",
+      "name": "renderHeader",
+      "kind": "function",
+      "group": "viewer",
+      "path": "viewer/views/header.js",
+      "symbol": "renderHeader",
+      "planned": "new",
+      "role": "The line at the top: the map's title, its status and spec tool, the commit the code was read at and when the facts were derived."
     }
   ],
   "edges": [
@@ -2556,6 +2566,26 @@
     {
       "from": "v-toolbar",
       "to": "v-apply-state",
+      "type": "calls"
+    },
+    {
+      "from": "v-header",
+      "to": "app-context",
+      "type": "calls"
+    },
+    {
+      "from": "v-settings",
+      "to": "v-layout",
+      "type": "calls"
+    },
+    {
+      "from": "v-settings",
+      "to": "app-context",
+      "type": "calls"
+    },
+    {
+      "from": "v-layout",
+      "to": "app-context",
       "type": "calls"
     }
   ],
