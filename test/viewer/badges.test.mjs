@@ -15,15 +15,16 @@ test("drift marks: a symbol for each kind of difference, none where the box alre
   assert.deepEqual(["unplanned", "unplanned-change"].map((d) => B.driftMark(d)?.glyph), ["+", "+"]);
   assert.deepEqual(["status-mismatch", "not-changed"].map((d) => B.driftMark(d)?.glyph), ["≠", "≠"]);
   assert.equal(B.driftMark("path-missing")?.glyph, "✕");
-  for (const d of ["as-planned", "not-built", "deferred", undefined, "nonsense"]) assert.equal(B.driftMark(String(d)), null, String(d));
-  for (const m of Object.values(B.DRIFT_MARKS)) assert.ok(["q", "warn", "risk"].includes(m.tone) && m.label.length > 8);
+  for (const d of ["as-planned", "not-built", undefined, "nonsense"]) assert.equal(B.driftMark(String(d)), null, String(d));
+  assert.equal(B.driftMark("deferred")?.icon, "deferred", "postponed on purpose has its own mark: the dashed box only says it is not built");
+  for (const m of Object.values(B.DRIFT_MARKS)) assert.ok(["q", "warn", "risk", "muted"].includes(m.tone) && m.label.length > 8);
 });
 
 test("every drift the model can produce is either marked or deliberately not", () => {
   const planned = ["new", "modified", "deleted", "untouched", "unplanned"], actual = ["new", "modified", "deleted", "untouched", "unbuilt", "missing"];
   const seen = new Set();
   for (const p of planned) for (const a of actual) for (const def of [false, true]) seen.add(driftOf(p, a, def));
-  const quiet = new Set(["as-planned", "not-built", "deferred"]);
+  const quiet = new Set(["as-planned", "not-built"]);
   for (const d of seen) assert.ok(quiet.has(d) || B.driftMark(d), `${d} has neither a mark nor a reason not to`);
 });
 
@@ -89,10 +90,31 @@ test("test marks: covered when every requirement it serves has a built test, unc
   assert.equal(B.testMarks(undefined, isBuilt).size, 0);
 });
 
-test("shapes: the two marks have different outlines, each with its glyph, and both fit the 14 box", () => {
-  assert.notEqual(B.SHAPES.question.d, B.SHAPES.risk.d);
-  assert.deepEqual([B.SHAPES.question.glyph, B.SHAPES.risk.glyph], ["?", "!"]);
-  for (const s of Object.values(B.SHAPES)) { assert.ok(s.gx > 0 && s.gx < 14 && s.gy > 0 && s.gy < 14); assert.match(s.d, /^M[\d. a-zA-Z-]+z$/); }
+const TONES = ["q", "warn", "risk", "ok", "muted"];
+
+test("icons: every mark and every drift mark has one, drawn as paths on the 16 box, never as text", () => {
+  for (const [name, m] of [...Object.entries(B.MARKS), ...Object.entries(B.DRIFT_MARKS)]) {
+    assert.ok(B.ICONS[m.icon], `${name} names an icon that is not there`);
+    assert.ok(TONES.includes(m.tone), `${name}: tone ${m.tone}`);
+    assert.ok(m.label.length >= 8, name);
+    assert.deepEqual(B.markOf(name), { icon: m.icon, tone: m.tone, label: m.label });
+  }
+  for (const [name, ic] of Object.entries(B.ICONS)) {
+    for (const d of [ic.outline, ...ic.paths]) {
+      assert.match(d, /^[MmLlHhVvAaCcZz0-9., -]+$/, `${name}: a path is only drawing commands`);
+      for (const n of d.match(/-?d+(.d+)?/g) || []) assert.ok(Math.abs(Number(n)) <= 16, `${name}: ${n} is off the box`);
+    }
+    for (const [cx, cy] of ic.dots) assert.ok(cx > 0 && cx < 16 && cy > 0 && cy < 16, name);
+  }
+  assert.equal(B.markOf("nothing here"), null);
+});
+
+test("icons: a question and a risk differ without colour (a circle and a triangle), and a postponed one is dashed", () => {
+  assert.notEqual(B.ICONS.question.outline, B.ICONS.risk.outline);
+  assert.equal(B.ICONS.deferred.dashed, true);
+  assert.notEqual(B.MARKS.question.tone, B.MARKS.risk.tone);
+  assert.equal(B.markOf("tested")?.tone, "ok");
+  assert.equal(B.markOf("untested")?.tone, "warn");
 });
 
 test("badges.cjs contains nothing that could break an inlined script", () => {

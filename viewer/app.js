@@ -36,6 +36,30 @@ function s(tag, attrs, ...kids) {
   return /** @type {any} */ (el); // the type is the one the tag names (MapoApp["s"])
 }
 /**
+ * A mark as its one shared icon (viewer/badges.cjs: ICONS and MARKS, or a drift), `size` px square, in the mark's tone (a colour of the theme,
+ * through the class). The chart, the lists, the details and "How to read this" all call this, so a mark looks the same everywhere.
+ * `attrs` are more attributes of the <svg> (x and y, to place it inside the chart).
+ * @param {string} name
+ * @param {number} [size]
+ * @param {Record<string, string | number>} [attrs]
+ * @returns {SVGSVGElement}
+ */
+function markIcon(name, size = 14, attrs = {}) {
+  const m = BG.markOf(name) || { icon: "hollow", tone: "muted", label: name };
+  const ic = BG.ICONS[m.icon];
+  const el = s("svg", { class: `mark tone-${m.tone}`, width: size, height: size, viewBox: "0 0 16 16", "aria-hidden": "true", focusable: "false", ...attrs },
+    s("path", { class: ic.dashed ? "mk-o dashed" : "mk-o", d: ic.outline }), ...ic.paths.map((d) => s("path", { class: "mk-p", d })), ...ic.dots.map(([cx, cy]) => s("circle", { class: "mk-d", cx, cy, r: 0.95 })));
+  return /** @type {SVGSVGElement} */ (el);
+}
+/**
+ * A small label that starts with a mark's icon: the way a list or a detail says "open question", "resolved", "high risk", so it matches the chart.
+ * @param {string} name a mark (MARKS) or a drift
+ * @param {string} cls the tag's class (its colour, if any: open, resolved, high ...)
+ * @param {string} text
+ * @returns {HTMLElement}
+ */
+const markTag = (name, cls, text) => h("span", { class: `tag ${cls}`.trim() }, markIcon(name, 12), text);
+/**
  * @param {string} t
  * @param {number} n
  * @returns {string}
@@ -86,7 +110,7 @@ const store = {
 
 /** @type {MapoApp} */
 const app = {
-  M, NS, MDP, HL, BG, $, h, s, trunc, fill, fmtDate, store, trail,
+  M, NS, MDP, HL, BG, $, h, s, markIcon, markTag, trunc, fill, fmtDate, store, trail,
   appState, S, setState, comp, reqs, qs, rks, decs, flows, commitsBySha, stepComp, kindOf, compsOf, edgesFor, UNBUILT, isBuilt, testState,
   affecting, openQ, openR, coverage, dimLabel, kindGlyph, links, headSha, STATUS_LABEL, statusVar, dimCss,
   views: /** @type {Views} */ ({}),      // each file in views/ registers what it draws: views.detail = { render, ... }

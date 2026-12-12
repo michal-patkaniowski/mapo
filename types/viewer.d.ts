@@ -82,6 +82,8 @@ interface MapoApp extends Omit<StateIndex, "store"> {
   $<E extends HTMLElement = HTMLElement>(selector: string): E;
   h<K extends string>(tag: K, attrs?: Attrs, ...kids: Kid[]): K extends keyof HTMLElementTagNameMap ? HTMLElementTagNameMap[K] : HTMLElement;
   s<K extends string>(tag: K, attrs?: Attrs, ...kids: Kid[]): K extends keyof SVGElementTagNameMap ? SVGElementTagNameMap[K] : SVGElement;
+  markIcon(name: string, size?: number, attrs?: Record<string, string | number>): SVGSVGElement;
+  markTag(name: string, cls: string, text: string): HTMLElement;
   trunc(t: string, n: number): string;
   fill(tpl: string | null | undefined, vars: Record<string, unknown>): string | null;
   fmtDate(iso: string | null | undefined): string;
