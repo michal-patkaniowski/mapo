@@ -5,7 +5,7 @@
 (() => {
 "use strict";
 const A = window.MapoApp;
-const { M, $, h, trunc, S, setState, flows, kindOf, coverage, STATUS_LABEL } = A;
+const { M, BG, $, h, markIcon, markTag, trunc, S, setState, flows, kindOf, coverage, STATUS_LABEL } = A;
 const { localTag } = A.views.detail;
 // the page moves through these; they are set by viewer.js after this file has run
 /** @type {Actions["select"]} */
@@ -77,7 +77,7 @@ function tabQuestions() {
     const st = q.status || "open";
     const grp = st === "resolved" ? "Resolved" : "Open";
     if (grp !== last) { out.push(h("div", { class: "sect", text: grp })); last = grp; }
-    out.push(card("question", q.id, h("span", { class: `tag ${st}`, text: st }), trunc(q.text, 150),
+    out.push(card("question", q.id, markTag(st === "resolved" ? "resolved" : st === "deferred" ? "deferred" : "question", st, st), trunc(q.text, 150),
       h("div", { class: "note", text: `touches ${(q.affects || []).length} item(s)` })));
   }
   return out.length ? out : [h("div", { class: "empty", text: "No questions recorded." })];
@@ -88,7 +88,7 @@ function tabRisks() {
   /** @type {Record<string, number>} */
   const st = { open: 0, mitigated: 1, accepted: 2 };
   const list = [...M.risks].sort((a, b) => (st[a.status || "open"] - st[b.status || "open"]) || (sev[a.severity || "low"] - sev[b.severity || "low"]));
-  return list.length ? list.map((r) => card("risk", r.id, h("span", {}, h("span", { class: `tag ${r.severity || "low"}`, text: r.severity || "low" }), " ", h("span", { class: `tag ${r.status || "open"}`, text: r.status || "open" })), trunc(r.text, 150))) : [h("div", { class: "empty", text: "No risks recorded." })];
+  return list.length ? list.map((r) => card("risk", r.id, h("span", {}, markTag("risk", r.severity || "low", r.severity || "low"), " ", h("span", { class: `tag ${r.status || "open"}`, text: r.status || "open" })), trunc(r.text, 150))) : [h("div", { class: "empty", text: "No risks recorded." })];
 }
 function tabSpec() {
   /** @type {HTMLElement[]} */
@@ -111,7 +111,7 @@ function tabDrift() {
     out.push(h("div", { class: "sect", text: `${title} (${list.length})` }));
     if (hint) out.push(h("div", { class: "note", text: hint }));
     if (!list.length) out.push(h("div", { class: "empty", text: "None." }));
-    for (const c of list) out.push(card("component", c.id, h("span", { class: "tag", text: `${c.planned || "?"} → ${STATUS_LABEL[c.derived.actual] || c.derived.actual}` }), c.name));
+    for (const c of list) out.push(card("component", c.id, h("span", { class: "tag" }, BG.driftMark(c.drift) ? markIcon(c.drift || "", 12) : null, `${c.planned || "?"} → ${STATUS_LABEL[c.derived.actual] || c.derived.actual}`), c.name));
   };
   compList("Planned, not built", b.notBuilt, "Components the design called for that have no code in the feature's commits.");
   compList("Deferred", b.deferred, "Consciously postponed.");

@@ -207,7 +207,7 @@ details > summary { cursor: pointer; padding: 2px 0; }
 .glance li { display: flex; align-items: baseline; gap: 8px; padding: 3px 0; border-top: 1px solid var(--line); }
 .glance li:first-child { border-top: 0; }
 .glance li > :first-child { flex: none; align-self: center; }
-.glance svg, .glance span.tick { flex: none; }
+.glance svg { flex: none; }
 .glance b { flex: none; min-width: 2ch; text-align: right; color: var(--text); font-weight: 650; font-variant-numeric: tabular-nums; }
 
 @media (max-width: 1100px) {
@@ -353,20 +353,17 @@ details.hist summary .sha { font-family: var(--mono); font-size: 12px; color: va
 @media (prefers-reduced-motion: reduce) { * { transition: none !important; } }
 
 /* the marks on a component (shapes that differ without colour) and the same marks in the legend */
-.mk.question .mk-shape { fill: var(--q); }
-.mk.risk .mk-shape { fill: var(--risk); }
-.mk-glyph { font-size: 9px; font-weight: 800; fill: var(--on-color); text-anchor: middle; pointer-events: none; }
-.mk-n { font-size: 11px; font-weight: 700; fill: var(--text); }
+/* the marks: one outline icon each (viewer/badges.cjs), in the colour of its tone, the same on the chart and in the panels */
+.mark { flex: none; vertical-align: -2px; overflow: visible; color: var(--muted); }
+.mark .mk-o, .mark .mk-p { fill: none; stroke: currentColor; stroke-width: 1.4; stroke-linecap: round; stroke-linejoin: round; }
+.mark .mk-o.dashed { stroke-dasharray: 2.4 2.1; }
+.mark .mk-d { fill: currentColor; }
+.mark.tone-q { color: var(--q); } .mark.tone-risk { color: var(--risk); } .mark.tone-warn { color: var(--warn); } .mark.tone-ok { color: var(--ok); } .mark.tone-muted { color: var(--muted); }
+.mk-n { font-size: 11px; font-weight: 700; fill: var(--muted); }
+.flag.question .mk-n { fill: var(--q); } .flag.risk .mk-n { fill: var(--risk); }
+.tag > .mark, .chiprow .mark, .glance .mark { margin-right: 4px; }
 .sz circle { fill: none; stroke: var(--muted); stroke-width: 1; }
 .sz circle.on { fill: var(--muted); }
-.tick { fill: var(--ok); font-size: 13px; font-weight: 700; }
-span.tick { color: var(--ok); fill: none; font-size: 13px; }
-.notest { fill: none; stroke: var(--warn); stroke-width: 1.5; }
-.dm circle { fill: var(--panel); stroke-width: 1.5; }
-.dm-g { font-size: 11px; font-weight: 700; text-anchor: middle; }
-.dm.q circle { stroke: var(--q); } .dm.q .dm-g { fill: var(--q); }
-.dm.warn circle { stroke: var(--warn); } .dm.warn .dm-g { fill: var(--warn); }
-.dm.risk circle { stroke: var(--risk); } .dm.risk .dm-g { fill: var(--risk); }
 .tag.status { font-weight: 600; }
 .tag.size .dots { letter-spacing: 1px; font-size: 10px; }
 #detail h2 .kglyph { color: var(--muted); font-weight: 400; margin-right: 8px; }

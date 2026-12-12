@@ -7,7 +7,7 @@
 (() => {
 "use strict";
 const A = window.MapoApp;
-const { M, BG, $, h, s, fill, S, setState, store, comp, reqs, qs, rks, decs, flows, stepComp, compsOf, edgesFor, UNBUILT, isBuilt, testState, openQ, openR, dimLabel, kindGlyph, STATUS_LABEL, statusVar, dimCss } = A;
+const { M, BG, $, h, s, markIcon, fill, S, setState, store, comp, reqs, qs, rks, decs, flows, stepComp, compsOf, edgesFor, UNBUILT, isBuilt, testState, openQ, openR, dimLabel, kindGlyph, STATUS_LABEL, statusVar, dimCss } = A;
 // the page moves through these; they are set by viewer.js after this file has run
 /** @type {Actions["select"]} */
 const select = (...a) => A.actions.select(...a);
@@ -35,10 +35,12 @@ let flowG; // made by the first render
 
 /** The text a box shows under the name. */
 const subOf = (/** @type {ModelComponent} */ c) => `${c.kind || "component"} · ${STATUS_LABEL[c.derived.actual] || c.derived.actual}`;
+/** How wide an open-question or open-risk mark is on the top right of a box: the icon, and the count when there is more than one. */
+const flagWidth = (/** @type {number} */ n) => (n > 1 ? 15 + String(n).length * 7 : 12);
 /** The room the open-question and open-risk marks take on the top right of a box (the same arithmetic the drawing below uses). */
 function marksWidth(/** @type {ModelComponent} */ c) {
   let w = 0;
-  for (const n of [openQ(c.id).length, openR(c.id).length]) if (n) w += 18 + String(n).length * 7 + 6;
+  for (const n of [openQ(c.id).length, openR(c.id).length]) if (n) w += flagWidth(n) + 6;
   return w;
 }
 /** @type {CanvasRenderingContext2D | null} */
@@ -120,17 +122,15 @@ function renderGraph() {
     g.append(s("text", { class: "sub", x: SC.NAME_X, y: 41, ...fitted(subOf(c), SUB, room) }, subOf(c)));
     g.append(s("title", {}, `${c.name}\n${c.path || "(no code yet)"}`));
 
-    // top right: what is open on it, as shapes that differ without colour (a bubble for questions, a triangle for risks)
+    // top right: what is open on it, as icons that differ without colour (a circle with ? for questions, a triangle for risks), with the count when there is more than one
     let bx = W - 8;
     /** @param {string} kind @param {number} n @param {string} label */
     const flag = (kind, n, label) => {
       if (!n) return;
-      const w = 18 + String(n).length * 7;
-      bx -= w;
-      const m = s("g", { class: `mk ${kind}`, transform: `translate(${bx},7)` });
-      m.append(s("path", { class: "mk-shape", d: BG.SHAPES[kind].d }));
-      m.append(s("text", { class: "mk-glyph", x: BG.SHAPES[kind].gx, y: BG.SHAPES[kind].gy }, BG.SHAPES[kind].glyph));
-      m.append(s("text", { class: "mk-n", x: 17, y: 11 }, String(n)));
+      bx -= flagWidth(n);
+      const m = s("g", { class: `flag ${kind}` });
+      m.append(markIcon(kind, 12, { x: bx, y: 6 }));
+      if (n > 1) m.append(s("text", { class: "mk-n", x: bx + 15, y: 16 }, String(n)));
       m.append(s("title", {}, `${n} open ${label}${n === 1 ? "" : "s"}`));
       g.append(m);
       bx -= 6;
@@ -149,17 +149,16 @@ function renderGraph() {
       }
       const t = testState.get(c.id);
       if (t) {
-        const tg = s("g", { class: `tm ${t.state}`, transform: "translate(66,56)" });
-        tg.append(t.state === "covered" ? s("text", { class: "tick", x: 0, y: 4 }, "✓") : s("circle", { class: "notest", cx: 3, cy: 0, r: 3.2 }));
+        const tg = s("g", { class: `tm ${t.state}` });
+        tg.append(markIcon(t.state === "covered" ? "tested" : "untested", 12, { x: 60, y: 50 }));
         tg.append(s("title", {}, t.state === "covered" ? `Linked test for ${t.covered.join(", ")}` : `No linked test for ${t.uncovered.join(", ")}`));
         g.append(tg);
       }
     }
     const dm = BG.driftMark(c.drift);
     if (dm) {
-      const dg = s("g", { class: `dm ${dm.tone}`, transform: `translate(${W - 16},54)` });
-      dg.append(s("circle", { r: 7.5 }));
-      dg.append(s("text", { class: "dm-g", x: 0, y: 4 }, dm.glyph));
+      const dg = s("g", { class: "dm" });
+      dg.append(markIcon(c.drift || "", 15, { x: W - 24, y: 46 }));
       dg.append(s("title", {}, `${dm.label}: planned ${c.planned || "?"}, git shows ${STATUS_LABEL[actual] || actual}`));
       g.append(dg);
     }

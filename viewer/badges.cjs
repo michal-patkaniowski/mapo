@@ -1,29 +1,53 @@
 /**
  * What the marks on a component mean, as pure rules (no DOM), so they can be unit tested. The viewer draws them; this file decides
- * which mark, what it says, and how big a change counts as small, medium or large.
+ * which mark, what it says, and how big a change counts as small, medium or large. It is the one place that names a mark: the chart,
+ * the lists, the details and "How to read this" all draw a mark from here, so a mark looks the same wherever it is.
  *
- *   shape of a mark          question = a speech bubble, risk = a warning triangle (so they differ without colour)
- *   drift mark               + not in the design, ≠ differs from the plan, ✕ path not found
+ *   marks                    one outline icon each (ICONS) in one tone (MARKS): open question, open risk, resolved, linked test, no linked test
+ *   drift mark               + not in the design, ≠ differs from the plan, ✕ path not found, a pause for postponed on purpose
  *   size                     three dots from the number of lines the feature wrote in the component
  *   status line              one sentence for "what git shows" and "what the design said" together
- *   test mark                ✓ a requirement it serves has a linked test, ○ one has not
  *
  * Works in the browser (window.MapoBadges) and in node (require).
  */
 "use strict";
 
-/** @typedef {{ d: string, glyph: string, gx: number, gy: number }} Shape */
-/** @typedef {{ glyph: string, tone: string, label: string }} DriftMark */
+/** @typedef {{ outline: string, dashed?: boolean, paths: string[], dots: number[][] }} Icon a mark's drawing on a 16 x 16 box: the silhouette, strokes inside it, and dots (cx, cy) */
+/** @typedef {{ icon: string, tone: string, label: string }} Mark */
+/** @typedef {{ glyph: string, icon: string, tone: string, label: string }} DriftMark */
 /** @typedef {{ text: string, tone: string, detail: string }} StatusLine */
 /** @typedef {{ state: "covered" | "uncovered", covered: string[], uncovered: string[] }} TestMark */
 
+const CIRCLE = "M8 1.8a6.2 6.2 0 1 0 0 12.4a6.2 6.2 0 1 0 0-12.4z";
+const TRIANGLE = "M8 2.2L14.4 13.4H1.6z";
 /**
- * Outlines on a 14 x 14 box; `gx`/`gy` is where the glyph inside is centred.
- * @type {Record<string, Shape>}
+ * The icons: thin outlines, drawn as paths (never as text, so no font can spoil them), the same size and weight.
+ * A circle is a status of the thing, a triangle is a danger, so a question and a risk differ without colour.
+ * @type {Record<string, Icon>}
  */
-const SHAPES = {
-  question: { d: "M2 0.5h10a1.8 1.8 0 0 1 1.8 1.8v6.2a1.8 1.8 0 0 1-1.8 1.8H8l-3 3v-3H2A1.8 1.8 0 0 1 0.2 8.5V2.3A1.8 1.8 0 0 1 2 0.5z", glyph: "?", gx: 7, gy: 7.4 },
-  risk: { d: "M7 0.8L13.6 12.6H0.4z", glyph: "!", gx: 7, gy: 11 },
+const ICONS = {
+  question: { outline: CIRCLE, paths: ["M6.3 6.3a1.8 1.8 0 1 1 2.6 1.6c-.6.4-.9.8-.9 1.4"], dots: [[8, 11.3]] },
+  risk: { outline: TRIANGLE, paths: ["M8 6.4v3.2"], dots: [[8, 11.7]] },
+  plus: { outline: CIRCLE, paths: ["M8 5.2v5.6", "M5.2 8h5.6"], dots: [] },
+  differs: { outline: CIRCLE, paths: ["M5.4 6.7h5.2", "M5.4 9.3h5.2", "M9.6 4.9L6.4 11.1"], dots: [] },
+  missing: { outline: CIRCLE, paths: ["M5.9 5.9l4.2 4.2", "M10.1 5.9l-4.2 4.2"], dots: [] },
+  deferred: { outline: CIRCLE, dashed: true, paths: ["M6.5 5.7v4.6", "M9.5 5.7v4.6"], dots: [] },
+  check: { outline: CIRCLE, paths: ["M5.2 8.2l2 2 3.6-4"], dots: [] },
+  hollow: { outline: CIRCLE, paths: [], dots: [] },
+};
+
+/**
+ * The marks that are not a difference from the design: what they are called, which icon and which tone (q, risk, ok, warn or muted;
+ * each is a colour of the theme).
+ * @type {Record<string, Mark>}
+ */
+const MARKS = {
+  question: { icon: "question", tone: "q", label: "Open question" },
+  risk: { icon: "risk", tone: "risk", label: "Open risk" },
+  resolved: { icon: "check", tone: "ok", label: "Resolved" },
+  deferred: { icon: "deferred", tone: "muted", label: "Postponed on purpose" },
+  tested: { icon: "check", tone: "ok", label: "Has a linked test" },
+  untested: { icon: "hollow", tone: "warn", label: "No linked test" },
 };
 
 /**
@@ -31,11 +55,12 @@ const SHAPES = {
  * @type {Record<string, DriftMark>}
  */
 const DRIFT_MARKS = {
-  unplanned: { glyph: "+", tone: "q", label: "Not in the design" },
-  "unplanned-change": { glyph: "+", tone: "q", label: "Changed, though the design left it alone" },
-  "status-mismatch": { glyph: "≠", tone: "warn", label: "Differs from the plan" },
-  "not-changed": { glyph: "≠", tone: "warn", label: "Planned to change, but unchanged" },
-  "path-missing": { glyph: "✕", tone: "risk", label: "Path not found" },
+  unplanned: { glyph: "+", icon: "plus", tone: "q", label: "Not in the design" },
+  "unplanned-change": { glyph: "+", icon: "plus", tone: "q", label: "Changed, though the design left it alone" },
+  "status-mismatch": { glyph: "≠", icon: "differs", tone: "warn", label: "Differs from the plan" },
+  "not-changed": { glyph: "≠", icon: "differs", tone: "warn", label: "Planned to change, but unchanged" },
+  "path-missing": { glyph: "✕", icon: "missing", tone: "risk", label: "Path not found" },
+  deferred: { glyph: "⏸", icon: "deferred", tone: "muted", label: "Postponed on purpose" },
 };
 /**
  * @param {string} drift
@@ -119,4 +144,11 @@ function testMarks(requirements, isBuilt) {
   return out;
 }
 
-module.exports = { SHAPES, DRIFT_MARKS, driftMark, changeLines, sizeOf, statusLine, testMarks };
+/** The mark (icon, tone, label) of a name in MARKS or of a drift; null for a name nothing marks. @param {string} name @returns {Mark | null} */
+function markOf(name) {
+  if (MARKS[name]) return MARKS[name];
+  const d = DRIFT_MARKS[name];
+  return d ? { icon: d.icon, tone: d.tone, label: d.label } : null;
+}
+
+module.exports = { ICONS, MARKS, markOf, DRIFT_MARKS, driftMark, changeLines, sizeOf, statusLine, testMarks };

@@ -6,7 +6,7 @@
 (() => {
 "use strict";
 const A = window.MapoApp;
-const { M, MDP, HL, BG, $, h, s, fill, fmtDate, S, setState, comp, reqs, qs, rks, decs, flows, commitsBySha, kindOf, edgesFor, isBuilt, testState, affecting, coverage, kindGlyph, links, headSha, STATUS_LABEL, statusVar, dimCss } = A;
+const { M, MDP, HL, BG, $, h, s, markIcon, markTag, fill, fmtDate, S, setState, comp, reqs, qs, rks, decs, flows, commitsBySha, kindOf, edgesFor, isBuilt, testState, affecting, coverage, kindGlyph, links, headSha, STATUS_LABEL, statusVar, dimCss } = A;
 // the page moves through these; they are set by viewer/events.js after this file has run
 /** @type {Actions["select"]} */
 const select = (...a) => A.actions.select(...a);
@@ -147,7 +147,7 @@ const TONE_COLOR = { q: "var(--q)", warn: "var(--warn)", risk: "var(--risk)", mu
 function statusChip(c) {
   const st = BG.statusLine({ planned: c.planned, actual: c.derived.actual, drift: c.drift, deferred: c.deferred });
   const color = st.tone === "plan" ? statusVar(c.derived.actual) : TONE_COLOR[st.tone];
-  return h("span", { class: "tag status", style: `color:${color};border-color:${color}`, title: st.detail, text: st.text });
+  return h("span", { class: "tag status", style: `color:${color};border-color:${color}`, title: st.detail }, BG.driftMark(c.drift || "") ? markIcon(c.drift || "", 12) : null, st.text);
 }
 /**
  * @param {ModelComponent} c
@@ -168,8 +168,8 @@ function testChip(c) {
   const t = testState.get(c.id);
   if (!t) return null;
   return t.state === "covered"
-    ? h("span", { class: "tag ok", title: `Linked tests for ${t.covered.join(", ")}`, text: "✓ has a linked test" })
-    : h("span", { class: "tag warn", title: `No linked test for ${t.uncovered.join(", ")}`, text: "○ no linked test" });
+    ? h("span", { class: "tag ok", title: `Linked tests for ${t.covered.join(", ")}` }, markIcon("tested", 12), "has a linked test")
+    : h("span", { class: "tag warn", title: `No linked test for ${t.uncovered.join(", ")}` }, markIcon("untested", 12), "no linked test");
 }
 
 /**
@@ -419,7 +419,7 @@ function entityHead(title, tags, text) { return [h("h2", { text: title }), h("di
 function detailQuestion(q) {
   const dec = q.resolvedBy && decs.get(q.resolvedBy);
   return [
-    ...entityHead(q.id, [h("span", { class: "tag question" }, "question"), h("span", { class: `tag ${q.status || "open"}`, text: q.status || "open" }), q.owner && h("span", { class: "tag", text: `owner: ${q.owner}` })], q.text),
+    ...entityHead(q.id, [markTag("question", "question", "question"), markTag(q.status === "resolved" ? "resolved" : q.status === "deferred" ? "deferred" : "question", q.status || "open", q.status || "open"), q.owner && h("span", { class: "tag", text: `owner: ${q.owner}` })], q.text),
     h("h3", { text: "Concerns" }), chips(q.affects),
     dec ? [h("h3", { text: "Resolved by" }), chips([dec.id]), h("p", { class: "note", text: dec.rationale || "" })] : null,
     h("h3", { text: "Spec" }), refBlocks(q.id, q.refs, true) || h("div", { class: "note", text: "No spec reference." }),
@@ -431,7 +431,7 @@ function detailQuestion(q) {
  */
 function detailRisk(r) {
   return [
-    ...entityHead(r.id, [h("span", { class: `tag ${r.severity || "low"}`, text: r.severity || "low" }), h("span", { class: `tag ${r.status || "open"}`, text: r.status || "open" })], r.text),
+    ...entityHead(r.id, [markTag("risk", r.severity || "low", r.severity || "low"), h("span", { class: `tag ${r.status || "open"}`, text: r.status || "open" })], r.text),
     r.mitigation ? [h("h3", { text: "Mitigation" }), h("p", { text: r.mitigation })] : null,
     h("h3", { text: "Concerns" }), chips(r.affects),
     (r.mitigatedBy || []).length ? [h("h3", { text: "Mitigated by" }), chips(r.mitigatedBy)] : null,
@@ -514,10 +514,6 @@ function intro() {
   const dot = (color) => h("span", { class: "dot", style: `background:${color}` });
   /** @param {number} w @param {number} h2 @param {...Kid} kids */
   const svgIn = (w, h2, ...kids) => { const el = s("svg", { width: w, height: h2, viewBox: `0 0 ${w} ${h2}`, "aria-hidden": "true" }); el.append(.../** @type {Node[]} */ (kids)); return el; };
-  /** @param {string} kind */
-  const shapeIcon = (kind) => svgIn(14, 14, s("g", { class: `mk ${kind}` }, s("path", { class: "mk-shape", d: BG.SHAPES[kind].d }), s("text", { class: "mk-glyph", x: BG.SHAPES[kind].gx, y: BG.SHAPES[kind].gy }, BG.SHAPES[kind].glyph)));
-  /** @param {string} drift */
-  const driftIcon = (drift) => { const m = /** @type {import("../badges.cjs").DriftMark} */ (BG.driftMark(drift)); return svgIn(16, 16, s("g", { class: `dm ${m.tone}`, transform: "translate(8,8)" }, s("circle", { r: 7.2 }), s("text", { class: "dm-g", x: 0, y: 4 }, m.glyph))); };
   const dots = svgIn(30, 10, ...[0, 1, 2].map((i) => s("g", { class: "sz" }, s("circle", { class: i < 2 ? "on" : "", cx: 4 + i * 9, cy: 5, r: 2.8 }))));
   const mismatched = (M.counts.byDrift["status-mismatch"] || 0) + (M.counts.byDrift["not-changed"] || 0);
   return h("div", { class: "hint" },
@@ -529,14 +525,17 @@ function intro() {
       row(dot(statusVar("modified")), by.modified || 0, "modified: it existed and the feature's commits changed it (amber)."),
       row(dot(statusVar("untouched")), by.untouched || 0, "unchanged: context (grey)."),
       row(dot(statusVar("unbuilt")), by.unbuilt || 0, "not built: planned, but no code in the feature's commits yet (dashed box)."),
-      row(driftIcon("unplanned"), unplanned, "not in the design: built, but the design did not plan it."),
-      row(driftIcon("status-mismatch"), mismatched, "differs from the plan: the design said one thing, git shows another."),
-      row(shapeIcon("question"), M.counts.questionsOpen, "open questions, with a count on the components they concern."),
-      row(shapeIcon("risk"), M.counts.risksOpen, "open risks, with a count on the components they concern.")),
+      row(markIcon("unplanned", 16), unplanned, "not in the design: built, but the design did not plan it."),
+      row(markIcon("status-mismatch", 16), mismatched, "differs from the plan: the design said one thing, git shows another."),
+      row(markIcon("path-missing", 16), M.counts.byDrift["path-missing"] || 0, "path not found: the component names a file that is not there."),
+      row(markIcon("deferred", 16), M.counts.byDrift.deferred || 0, "postponed on purpose: not built, and the map says so."),
+      row(markIcon("question", 16), M.counts.questionsOpen, "open questions, with a count on the components they concern."),
+      row(markIcon("risk", 16), M.counts.risksOpen, "open risks, with a count on the components they concern.")),
     h("p", { class: "note", text: "On each component:" }),
     h("ul", { class: "glance" },
       row(dots, null, "how much of it the feature wrote: small, medium or large (about 20 and 100 lines are the steps)."),
-      row(h("span", { class: "tick", text: "✓" }), null, "a requirement it serves has a linked test; a hollow circle means one has not.")),
+      row(markIcon("tested", 16), null, "a requirement it serves has a linked test."),
+      row(markIcon("untested", 16), null, "a requirement it serves has no linked test yet.")),
     // the order is the author's switch (layout.orderByFlow); when it is off the boxes are in the order the map was written and there is nothing to explain
     M.layout.orderByFlow ? h("p", { class: "note", text: "In each lane the callers stand above what they call (and what needs something above what it needs); a component with no such link comes last, in the order it was written. A line runs from the one that uses to the one that is used." }) : null,
     h("p", { text: "Click a component to see its spec text, questions, risks, relationships and commit history. Click a question or risk on the left to light up the classes it concerns. Open Flows to step through how data moves." }),
