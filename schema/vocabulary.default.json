@@ -3,7 +3,7 @@
   "version": "0.1",
   "dimensions": [
     { "id": "control_flow",   "label": "Control flow",   "color": "#4f8cff" },
-    { "id": "data_flow",      "label": "Data flow",      "color": "#f08c3a" },
+    { "id": "data_flow",      "label": "Passive data flow", "color": "#f08c3a" },
     { "id": "dependency",     "label": "Passive dependency", "color": "#9b6bff" },
     { "id": "structure",      "label": "Structure",      "color": "#3fb27f" },
     { "id": "error_handling", "label": "Error handling", "color": "#d9534f" },

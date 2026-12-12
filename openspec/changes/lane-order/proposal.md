@@ -13,7 +13,7 @@ in the map (the `calls` edges), but it is only visible by following the lines.
 - A setting turns it off: `layout.orderByFlow` (a boolean, **true** by default) in `config.json` for all maps of a folder, or in a `feature.json` for one map, which wins. Not in the page's Settings.
 - `mapo validate` warns about a `layout` it does not understand (an error under `--strict`); `mapo build` falls back to the default and says so.
 - The model carries the resolved `layout`, so the page and the tests see the same value.
-- The vocabulary's `dependency` dimension is labelled "Passive dependency". Control flow implies a dependency (a caller needs its callee), so what the dimension adds is what is needed without being run: a type, a config, a base class. The id stays `dependency`, so no map or vocabulary file changes.
+- The vocabulary's `dependency` dimension is labelled "Passive dependency" and `data_flow` "Passive data flow". Control flow implies both: a caller needs its callee, and passes it arguments and gets a result. So what these dimensions add is what is needed without being run (a type, a config, a base class) and the data that moves outside a call (state read or written, a message passed). The ids stay, so no map or vocabulary file changes.
 
 ## Impact
 

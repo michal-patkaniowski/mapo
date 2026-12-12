@@ -181,10 +181,10 @@ The resolved text is embedded, so reviewers read it next to the component withou
 
 ## Vocabulary (extensible)
 
-`schema/vocabulary.default.json` defines dimensions (control flow, data flow, passive dependency, traceability, risk/decision, history...), component kinds and edge types.
+`schema/vocabulary.default.json` defines dimensions (control flow, passive data flow, passive dependency, traceability, risk/decision, history...), component kinds and edge types.
 A repository extends it in `<dir>/vocabulary.json` (entries merge by id). Unknown edge types are accepted with a warning and shown as "Unclassified". Inverse edges are derived, not stored.
 
-Control flow implies a dependency (if A calls B, A needs B), but not the other way round, so the **passive dependency** dimension (`imports`, `depends_on`, `inherits`) holds what A needs from B without running it: a type, a config, a base class.
+Control flow implies a dependency (if A calls B, A needs B) and a data flow (the arguments and the result), but not the other way round. So the **passive dependency** dimension (`imports`, `depends_on`, `inherits`) holds what A needs from B without running it (a type, a config, a base class), and the **passive data flow** dimension (`reads`, `writes`, `passes_to`) holds the data that moves between A and B outside of a call (state read or written, a message passed). Their ids stay `dependency` and `data_flow`.
 
 ## Order within a lane
 

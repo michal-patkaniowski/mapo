@@ -14,14 +14,17 @@ The wish: a master function that calls three subordinates should stand out as hi
 
 ## Decisions
 
-### Control flow and dependency
-Control flow implies a dependency: if A calls B, A needs B, and a change to B can break A. The reverse does not hold: A can import a
-type, read a config or extend a base class without anything running at B. So the two dimensions stay apart (they answer "what runs,
-in what order" and "what breaks if I change this"), but they point the same way for ordering: the one that needs is above the one
-needed. The `dependency` dimension is relabelled **Passive dependency**, because what it shows beyond control flow is exactly the
-needing that is not running. Only the label changes; the id `dependency` stays, so maps and vocabulary files keep working.
-Rejected: merging the two dimensions (loses "what runs" as a filter and its colour), and renaming the id (breaks every vocabulary
-file that extends it).
+### Control flow, dependency and data flow
+Control flow implies a dependency: if A calls B, A needs B, and a change to B can break A. It also implies a data flow: A passes
+arguments and gets a result. The reverse does not hold: A can import a type, read a config or extend a base class without anything
+running at B, and can read or write state that B owns without calling it. So the dimensions stay apart (they answer "what runs, in
+what order", "what breaks if I change this" and "where does the data go"), but for ordering the dependency ones and control flow point
+the same way: the one that needs is above the one needed. The `dependency` dimension is relabelled **Passive dependency** and
+`data_flow` **Passive data flow**, because what each shows beyond control flow is exactly the needing, or the moving of data, that is
+not running. Only the labels change; the ids stay, so maps and vocabulary files keep working. Data flow edges (`reads`, `writes`,
+`passes_to`) do not order boxes: their direction says where the data goes, not who is above.
+Rejected: merging the dimensions (loses "what runs" as a filter and its colour), and renaming the ids (breaks every vocabulary
+file that extends them).
 
 ### Order, not size
 The box stays one size. Rejected: a larger box for a function that calls more.

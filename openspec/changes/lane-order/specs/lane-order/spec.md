@@ -58,9 +58,9 @@ The setting `layout.orderByFlow` (a boolean, true when absent) SHALL be read fro
 - **WHEN** `layout.orderByFlow` is not a boolean, or `layout` has another key, or is not an object
 - **THEN** `mapo validate` warns (an error with `--strict`), `mapo build` prints the warning, and the default (on) is used
 
-### Requirement: The passive dependency dimension is named for what it adds
-The shipped vocabulary SHALL label the `dependency` dimension "Passive dependency" and keep its id.
+### Requirement: The dimensions that control flow implies are named for what they add
+The shipped vocabulary SHALL label the `dependency` dimension "Passive dependency" and the `data_flow` dimension "Passive data flow", and keep their ids.
 
 #### Scenario: Existing maps
-- **WHEN** a map or a vocabulary file uses the dimension id `dependency`
-- **THEN** it works as before, and the legend and the tooltips say "Passive dependency"
+- **WHEN** a map or a vocabulary file uses the dimension id `dependency` or `data_flow`
+- **THEN** it works as before, and the legend and the tooltips say "Passive dependency" and "Passive data flow"
