@@ -54,7 +54,7 @@ function orbValue(name, v) {
   return (ORB_ALIASES[name] || {})[v];
 }
 
-const LIMITS = { motionComponents: 150, immersiveComponents: 120 };
+const LIMITS = { motionComponents: 150, immersiveComponents: 200 };
 
 /** @typedef {{ style?: string, motion?: string, effects?: Record<string, boolean>, orbs?: Record<string, string | boolean> }} GraphChoice */
 

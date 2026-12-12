@@ -61,7 +61,7 @@ Status: `[ ]` open, `[x]` done.
   - **Keys written down once**: a key table drives both the handler and the legend (Esc, Backspace, arrows for the trail as well as flow steps, `W`, `/`, `?`).
   - Delivered A (trail and keys), B (Settings), C (layout). Still open: an owner-set default layout in the theme; Details spanning the full width at the bottom; panel collapse.
 - [x] **Theming and branding: every Mapo can be styled as its owner wants, independent of its data** (OpenSpec changes `theming` and `graph-styles`): JSON tokens (every status colour included), `theme.css`, per-feature override, brand, the fixed "powered by Mapo" line with an optional help link, presets, validation with contrast; graph styles `modern` (the former `flat` and `spectacular`, merged) and `immersive` with every effect switchable and a reader's picker; data and display kept apart (scene and renderers).
-- [ ] Graph styles, next: a canvas renderer so `immersive` can serve maps above 120 components (or a cheaper drawing mode), a browser smoke test in CI for the style checks, the palette (light, dark, system) in the picker, embedded web fonts as an explicit option
+- [ ] Graph styles, next: a canvas renderer so `immersive` can serve maps above 200 components (or a cheaper drawing mode), a browser smoke test in CI for the style checks, the palette (light, dark, system) in the picker, embedded web fonts as an explicit option
 - [ ] Automated browser smoke test (without making the project depend on a browser library)
 - [ ] Show uncommitted working-tree changes as a pseudo-commit for work in progress
 - [ ] Cache the expensive git work per (path, head) so `refresh` stays fast on large repositories

@@ -144,7 +144,7 @@ Options (`orbs`, all also in the picker's Details; changing one redraws the orbs
 | `size` | `uniform` (default), `connections` | by connections gives more connected components larger orbs; uneven, so not the default |
 | `orbit` | `true` (default), `false` | a slow idle sway of the view; always off when nothing may move |
 
-The `immersive` style is not offered for a map with more than **120 components**: orbs are repositioned in the browser every frame, and a canvas renderer for big maps is a later step. `mapo validate` and `mapo build` warn, the page is drawn in the chart's own style, and the picker says why.
+The `immersive` style is not offered for a map with more than **200 components**: orbs are repositioned in the browser every frame, and a canvas renderer for big maps is a later step. `mapo validate` and `mapo build` warn, the page is drawn in the chart's own style, and the picker says why.
 
 **Motion** (`motion`): `auto` or `off`. Nothing animates or moves the camera when the reader's system asks for reduced motion, when printing, when `motion` is `off`, or, on `auto`, when the map has more than 150 components. Effects that are only motion are then off; the rest still draw.
 

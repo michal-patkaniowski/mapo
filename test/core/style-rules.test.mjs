@@ -207,8 +207,8 @@ test("project: the point at the centre looks at the middle of the stage; nearer 
 
 test("immersive is drawable and the limit is the rules' own number", () => {
   assert.ok(R.IMPLEMENTED.includes("immersive"));
-  assert.equal(R.resolveGraph({ style: "immersive" }, null, { components: 120 }).style, "immersive");
-  const big = R.resolveGraph({ style: "immersive" }, null, { components: 121 });
+  assert.equal(R.resolveGraph({ style: "immersive" }, null, { components: 200 }).style, "immersive");
+  const big = R.resolveGraph({ style: "immersive" }, null, { components: 201 });
   assert.equal(big.style, "modern");
   assert.equal(big.sizeLimited, true);
   assert.ok(!big.available.includes("immersive"));

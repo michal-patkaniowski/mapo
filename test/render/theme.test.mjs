@@ -306,9 +306,9 @@ test("settings that cannot apply to the chosen style are reported", () => {
 
 test("the immersive style is reported for a map that is too big", () => {
   const issues = [];
-  checkGraphSize({ graph: { style: "immersive" } }, 200, issues);
-  assert.match(issues[0].message, /limited to 120 components and this map has 200/);
-  checkGraphSize({ graph: { style: "immersive" } }, 120, issues); checkGraphSize({ graph: { style: "modern" } }, 500, issues);
+  checkGraphSize({ graph: { style: "immersive" } }, 300, issues);
+  assert.match(issues[0].message, /limited to 200 components and this map has 300/);
+  checkGraphSize({ graph: { style: "immersive" } }, 200, issues); checkGraphSize({ graph: { style: "modern" } }, 500, issues);
   assert.equal(issues.length, 1);
 });
 
