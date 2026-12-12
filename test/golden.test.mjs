@@ -105,7 +105,8 @@ function shellOf(html) {
   return out.replace(/Mapo \d+\.\d+\.\d+[-\w.]*/g, "Mapo «version»");
 }
 
-const normTime = (o) => JSON.parse(JSON.stringify(o, (k, v) => (k === "generatedAt" ? "«time»" : v)));
+// the time of the run is not compared, and a UTC date is written "Z" by some versions of git and "+00:00" by others
+const normTime = (o) => JSON.parse(JSON.stringify(o, (k, v) => (k === "generatedAt" ? "«time»" : typeof v === "string" ? v.replace(/^(\d{4}-\d\d-\d\dT[\d:]+)\+00:00$/, "$1Z") : v)));
 const pretty = (o) => JSON.stringify(o, null, 2) + "\n";
 
 function check(name, actual) {

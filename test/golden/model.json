@@ -415,7 +415,7 @@
           {
             "sha": "9cdaead732a9a438483291bd2ce9e617f2cf79a3",
             "short": "9cdaead",
-            "date": "2020-01-12T12:00:00+00:00",
+            "date": "2020-01-12T12:00:00Z",
             "author": "Golden",
             "subject": "feat: the api and a store",
             "inFeature": true,
@@ -426,7 +426,7 @@
           {
             "sha": "fdacfe103353ee908811681a58afed371dcb877f",
             "short": "fdacfe1",
-            "date": "2020-01-11T12:00:00+00:00",
+            "date": "2020-01-11T12:00:00Z",
             "author": "Golden",
             "subject": "baseline",
             "inFeature": false,
@@ -456,7 +456,7 @@
               "sha": "fdacfe103353ee908811681a58afed371dcb877f",
               "short": "fdacfe1",
               "subject": "baseline",
-              "date": "2020-01-11T12:00:00+00:00",
+              "date": "2020-01-11T12:00:00Z",
               "author": "Golden",
               "inFeature": false,
               "pushed": null
@@ -465,7 +465,7 @@
               "sha": "9cdaead732a9a438483291bd2ce9e617f2cf79a3",
               "short": "9cdaead",
               "subject": "feat: the api and a store",
-              "date": "2020-01-12T12:00:00+00:00",
+              "date": "2020-01-12T12:00:00Z",
               "author": "Golden",
               "inFeature": true,
               "pushed": null
@@ -501,7 +501,7 @@
           {
             "sha": "9cdaead732a9a438483291bd2ce9e617f2cf79a3",
             "short": "9cdaead",
-            "date": "2020-01-12T12:00:00+00:00",
+            "date": "2020-01-12T12:00:00Z",
             "author": "Golden",
             "subject": "feat: the api and a store",
             "inFeature": true,
@@ -512,7 +512,7 @@
           {
             "sha": "fdacfe103353ee908811681a58afed371dcb877f",
             "short": "fdacfe1",
-            "date": "2020-01-11T12:00:00+00:00",
+            "date": "2020-01-11T12:00:00Z",
             "author": "Golden",
             "subject": "baseline",
             "inFeature": false,
@@ -542,7 +542,7 @@
               "sha": "9cdaead732a9a438483291bd2ce9e617f2cf79a3",
               "short": "9cdaead",
               "subject": "feat: the api and a store",
-              "date": "2020-01-12T12:00:00+00:00",
+              "date": "2020-01-12T12:00:00Z",
               "author": "Golden",
               "inFeature": true,
               "pushed": null
@@ -551,7 +551,7 @@
               "sha": "fdacfe103353ee908811681a58afed371dcb877f",
               "short": "fdacfe1",
               "subject": "baseline",
-              "date": "2020-01-11T12:00:00+00:00",
+              "date": "2020-01-11T12:00:00Z",
               "author": "Golden",
               "inFeature": false,
               "pushed": null
@@ -586,7 +586,7 @@
           {
             "sha": "fdacfe103353ee908811681a58afed371dcb877f",
             "short": "fdacfe1",
-            "date": "2020-01-11T12:00:00+00:00",
+            "date": "2020-01-11T12:00:00Z",
             "author": "Golden",
             "subject": "baseline",
             "inFeature": false,
@@ -616,7 +616,7 @@
               "sha": "fdacfe103353ee908811681a58afed371dcb877f",
               "short": "fdacfe1",
               "subject": "baseline",
-              "date": "2020-01-11T12:00:00+00:00",
+              "date": "2020-01-11T12:00:00Z",
               "author": "Golden",
               "inFeature": false,
               "pushed": null
@@ -646,7 +646,7 @@
           {
             "sha": "9cdaead732a9a438483291bd2ce9e617f2cf79a3",
             "short": "9cdaead",
-            "date": "2020-01-12T12:00:00+00:00",
+            "date": "2020-01-12T12:00:00Z",
             "author": "Golden",
             "subject": "feat: the api and a store",
             "inFeature": true,
@@ -678,7 +678,7 @@
               "sha": "9cdaead732a9a438483291bd2ce9e617f2cf79a3",
               "short": "9cdaead",
               "subject": "feat: the api and a store",
-              "date": "2020-01-12T12:00:00+00:00",
+              "date": "2020-01-12T12:00:00Z",
               "author": "Golden",
               "inFeature": true,
               "pushed": null
@@ -741,7 +741,7 @@
           {
             "sha": "d01e6056e70ea991c093798f44abec2d0a1cbaff",
             "short": "d01e605",
-            "date": "2020-01-13T12:00:00+00:00",
+            "date": "2020-01-13T12:00:00Z",
             "author": "Golden",
             "subject": "test: the api, and a stray file",
             "inFeature": true,
@@ -769,7 +769,7 @@
               "sha": "d01e6056e70ea991c093798f44abec2d0a1cbaff",
               "short": "d01e605",
               "subject": "test: the api, and a stray file",
-              "date": "2020-01-13T12:00:00+00:00",
+              "date": "2020-01-13T12:00:00Z",
               "author": "Golden",
               "inFeature": true,
               "pushed": null
@@ -988,7 +988,7 @@
       {
         "sha": "9cdaead732a9a438483291bd2ce9e617f2cf79a3",
         "short": "9cdaead",
-        "date": "2020-01-12T12:00:00+00:00",
+        "date": "2020-01-12T12:00:00Z",
         "author": "Golden",
         "subject": "feat: the api and a store",
         "files": [
@@ -1029,7 +1029,7 @@
       {
         "sha": "d01e6056e70ea991c093798f44abec2d0a1cbaff",
         "short": "d01e605",
-        "date": "2020-01-13T12:00:00+00:00",
+        "date": "2020-01-13T12:00:00Z",
         "author": "Golden",
         "subject": "test: the api, and a stray file",
         "files": [
