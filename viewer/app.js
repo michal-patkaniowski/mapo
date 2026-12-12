@@ -47,6 +47,9 @@ const statusVar = (a) => ({ new: "var(--new)", modified: "var(--modified)", dele
 // Edge colours come from CSS custom properties (--dim-<id>), written at build time from the vocabulary and the theme; an id that cannot be a property name is drawn in the neutral colour.
 const dimCss = (id) => (/^[A-Za-z][A-Za-z0-9_-]*$/.test(id || "") ? `var(--dim-${id}, var(--untouched))` : "var(--untouched)");
 
+// where the reader has been (viewer/nav.cjs decides what a stop is); the events change it, the trail row draws it
+const trail = window.MapoNav.create();
+
 // localStorage that never throws: where the page keeps what the reader chose (wrap, layout, theme)
 const store = {
   get(k) { try { return localStorage.getItem(k); } catch (_) { return null; } },
@@ -55,10 +58,10 @@ const store = {
 };
 
 window.MapoApp = {
-  M, NS, MDP, HL, BG, $, h, s, trunc, fill, fmtDate, store,
+  M, NS, MDP, HL, BG, $, h, s, trunc, fill, fmtDate, store, trail,
   appState, S, setState, comp, reqs, qs, rks, decs, flows, commitsBySha, stepComp, kindOf, compsOf, edgesFor, UNBUILT, isBuilt, testState,
   affecting, openQ, openR, coverage, dimLabel, kindGlyph, links, headSha, STATUS_LABEL, statusVar, dimCss,
   views: {},    // each file in views/ registers what it draws: views.detail = { render, ... }
-  actions: {},  // what the views may ask the page to do, set by viewer.js: select, jump, record, detailHead, wrapNote
+  actions: {},  // what the views may ask the page to do, set by viewer/events.js: select, jump, record, goTrail, detailHead, closeMenu, wrapNote
 };
 })();

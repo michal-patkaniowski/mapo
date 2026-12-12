@@ -6,7 +6,7 @@
 "use strict";
 const A = window.MapoApp;
 const { $, h, S, flows } = A;
-// the page moves through these; they are set by viewer.js after this file has run
+// the page moves through these; they are set by viewer/events.js after this file has run
 const select = (...a) => A.actions.select(...a);
 
 function stepFlow(d) {

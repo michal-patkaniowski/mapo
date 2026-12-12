@@ -25,6 +25,8 @@
     "viewer/views/header.js",
     "viewer/views/settings.js",
     "viewer/views/layout.js",
-    "viewer/viewer.js"
+    "viewer/views/trail.js",
+    "viewer/events.js",
+    "viewer/boot.js"
   ]
 }

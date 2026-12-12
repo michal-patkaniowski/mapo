@@ -191,7 +191,7 @@ A `theme` in `config.json` (for every map in the folder) or in a `feature.json` 
 ## Layout
 
 ```
-bin/ lib/ viewer/       CLI, logic, HTML viewer sources (viewer.js, viewer.css, scene.cjs, highlight.cjs)
+bin/ lib/ viewer/       CLI, logic, HTML viewer sources (app.js, views/, events.js, viewer.css, scene.cjs, highlight.cjs)
 themes/                 shipped presets (light, dark)
 schema/                 feature.schema.json, theme.schema.json, vocabulary.default.json
 skill/SKILL.md          instructions for an assistant: how to author and update feature.json

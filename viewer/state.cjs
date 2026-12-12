@@ -2,7 +2,7 @@
  * What the page knows and what it has been told to show, with no DOM: the model's indexes (a component by id, what kind of thing an id
  * is, the edges of one id, which questions and risks are open on a component, whether a requirement has a linked test), the selectors
  * built on them, and the one small store that holds the reader's choices (selection, open flow, tabs, filters, zoom) and tells whoever
- * subscribed when one changes. Pure, so it is unit tested; the views (viewer.js and the graph styles) only read from it and ask it to change.
+ * subscribed when one changes. Pure, so it is unit tested; the views and the events (and the graph styles) only read from it and ask it to change.
  *
  * Works in the browser (window.MapoState) and in node (require).
  */
