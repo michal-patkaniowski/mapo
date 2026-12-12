@@ -18,7 +18,10 @@
     <div class="brand">
       <span class="logo" aria-hidden="true">◈</span>
       <div class="titles">
-        <h1 id="title"></h1>
+        <div class="titleline">
+          <h1 id="title" title="How to read this"></h1>
+          <button id="help-btn" class="icon-btn" title="How to read this" aria-label="How to read this" aria-haspopup="dialog">?</button>
+        </div>
         <div id="meta" class="meta"></div>
       </div>
     </div>
@@ -28,12 +31,10 @@
   </header>
   <div id="settings-panel" role="dialog" aria-label="Settings" tabindex="-1" hidden></div>
 
-  <aside id="side">
-    <nav id="tabs" role="tablist"></nav>
-    <div id="tabpanel" role="tabpanel"></div>
-  </aside>
-
-  <div id="split-side" role="separator" aria-orientation="vertical" aria-label="Resize the left panel" tabindex="0" title="Drag to resize · double-click to fit the tabs · arrow keys when focused"></div>
+  <nav id="rail" aria-label="Browse the map">
+    <div id="tabs" role="tablist" aria-orientation="vertical"></div>
+    <button id="rail-toggle" class="rail-toggle" aria-label="Show the names" aria-pressed="false" title="Show or hide the names"><span aria-hidden="true">»</span></button>
+  </nav>
 
   <main id="stage">
     <div id="toolbar">
@@ -48,12 +49,17 @@
       </div>
     </div>
     <div id="legend"></div>
-    <div id="canvas"><svg id="graph" role="img" aria-label="Component graph"></svg></div>
+    <div id="chart">
+      <div id="canvas"><svg id="graph" role="img" aria-label="Component graph"></svg></div>
+      <aside id="flyout" aria-label="Browse" hidden>
+        <div class="fhead"><span id="flyout-title"></span><button id="flyout-close" class="icon-btn" aria-label="Close the list" title="Close the list (Esc)">✕</button></div>
+        <div id="tabpanel" role="tabpanel"></div>
+      </aside>
+      <aside id="detail" aria-live="polite"></aside>
+    </div>
     <div id="flowbar" hidden></div>
   </main>
-
-  <div id="split-detail" role="separator" aria-orientation="vertical" aria-label="Resize the details panel" aria-valuemin="300" tabindex="0" title="Drag to resize · double-click to reset · arrow keys when focused"></div>
-  <aside id="detail" aria-live="polite"></aside>
+  <dialog id="help" role="dialog" aria-label="How to read this"></dialog>
 </div>
 <script>
 const MODEL = «model»;
@@ -68,12 +74,6 @@ window.MapoHighlight = module.exports;
 (function (module) {
 «viewer/markdown.cjs»
 window.MapoMarkdown = module.exports;
-})({ exports: {} });
-</script>
-<script>
-(function (module) {
-«viewer/layout.cjs»
-window.MapoLayout = module.exports;
 })({ exports: {} });
 </script>
 <script>
@@ -149,7 +149,10 @@ window.MapoLaneOrder = module.exports;
 «viewer/views/settings.js»
 </script>
 <script>
-«viewer/views/layout.js»
+«viewer/views/reading.js»
+</script>
+<script>
+«viewer/views/help.js»
 </script>
 <script>
 «viewer/views/trail.js»

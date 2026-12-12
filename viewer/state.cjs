@@ -11,7 +11,7 @@
 /** @typedef {{ type: string, id: string, comp?: string }} Selection what is open: a thing and, for a commit, the component it was opened from */
 /**
  * @typedef {{
- *   sel: Selection | null, flow: string | null, step: number, dtab: string, mdSource: boolean, wrap: boolean, tab: string,
+ *   sel: Selection | null, flow: string | null, step: number, dtab: string, mdSource: boolean, wrap: boolean, tab: string, flyout: boolean,
  *   dimsOff: Set<string | undefined>, statusOff: Set<string>, onlyOpen: boolean, q: string, zoom: number, menu: boolean, settings: boolean,
  * }} PageState what the reader has chosen
  */
@@ -21,7 +21,7 @@
  * @returns {PageState}
  */
 const INITIAL = () => ({
-  sel: null, flow: null, step: 0, dtab: "overview", mdSource: false, wrap: false, tab: "questions",
+  sel: null, flow: null, step: 0, dtab: "overview", mdSource: false, wrap: false, tab: "questions", flyout: false,
   dimsOff: new Set(), statusOff: new Set(), onlyOpen: false, q: "", zoom: 1, menu: false, settings: false,
 });
 

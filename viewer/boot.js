@@ -31,7 +31,8 @@ function boot() {
   G.renderToolbar();
   G.render();
   G.applyState();
-  V.layout.initLayout(); // after the tabs exist: their width decides the sidebar's default
+  V.tabs.initRail();
+  V.help.init();
   V.detail.render();
   G.initView();
   if (!G.restoreView()) G.fit();

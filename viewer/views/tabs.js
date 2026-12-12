@@ -1,11 +1,12 @@
 /**
- * The left panel: the tabs (questions, risks, spec, flows, commits, drift) and what each lists. A card selects what it is about.
+ * The rail on the left (one button for each of questions, risks, spec, flows, commits, drift, with its count) and the flyout it opens over the
+ * chart: the list of that tab. A card in the list selects what it is about.
  * Reads the page's context (viewer/app.js) and draws; selecting goes through the page's actions.
  */
 (() => {
 "use strict";
 const A = window.MapoApp;
-const { M, BG, $, h, markIcon, markTag, trunc, S, setState, flows, kindOf, coverage, STATUS_LABEL } = A;
+const { M, BG, $, h, s, store, markIcon, markTag, trunc, S, setState, flows, kindOf, coverage, STATUS_LABEL } = A;
 const { localTag } = A.views.detail;
 // the page moves through these; they are set by viewer.js after this file has run
 /** @type {Actions["select"]} */
@@ -37,16 +38,62 @@ const TABS = [
   ["drift", "Drift", () => { const b = driftBuckets(); return b.notBuilt.length + b.unplanned.length + b.mismatch.length + b.unmapped.length + b.stale.length + b.broken.length; }],
 ];
 
+/** The rail's icons, in the marks' drawing style: thin outlines on a 16 x 16 box. A question, a risk and a difference are the marks themselves. */
+/** @type {Record<string, string[]>} */
+const NAV_PATHS = {
+  spec: ["M4 1.8h5.4L12.4 4.8v9.4H4z", "M9.2 1.9v3.1h3.1", "M6 8h4.4", "M6 10.6h4.4"],
+  flows: ["M2.6 4.2h4.2v7.6h6.6", "M11.4 9.6l2 2.2-2 2.2", "M5 2.4L7 4.2 5 6"],
+  commits: ["M1.8 8h3.9", "M10.3 8h3.9"],
+};
+/** @param {string} id */
+function navIcon(id) {
+  if (id === "questions") return markIcon("question", 18);
+  if (id === "risks") return markIcon("risk", 18);
+  if (id === "drift") return markIcon("status-mismatch", 18);
+  const el = s("svg", { class: "mark tone-muted", width: 18, height: 18, viewBox: "0 0 16 16", "aria-hidden": "true", focusable: "false" }, ...NAV_PATHS[id].map((d) => s("path", { class: "mk-p", d })));
+  if (id === "commits") el.append(s("circle", { class: "mk-o", cx: 8, cy: 8, r: 2.3 }));
+  return el;
+}
+
+/** Opens the list of a tab in the flyout, or closes the flyout when that list is already the one shown. @param {string} id */
+function toggleFlyout(id) {
+  if (S.flyout && S.tab === id) setState({ flyout: false });
+  else setState({ tab: id, flyout: true });
+  renderTabs();
+}
+function closeFlyout() { if (S.flyout) { setState({ flyout: false }); renderTabs(); } }
+
 function renderTabs() {
   $("#tabs").replaceChildren(...TABS.map(([id, label, n]) => h("button", {
-    role: "tab", "aria-selected": String(S.tab === id), onclick: () => { setState({ tab: id }); renderTabs(); },
-  }, label, h("span", { class: "n", text: `(${n()})` }))));
+    role: "tab", id: `tab-${id}`, title: label, "aria-selected": String(S.flyout && S.tab === id), "aria-controls": "flyout", onclick: () => toggleFlyout(id),
+  }, navIcon(id), h("span", { class: "lbl", text: label }), h("span", { class: "n", "data-n": String(n()), text: `(${n()})` }))));
+  const fly = $("#flyout");
+  fly.hidden = !S.flyout;
+  if (!S.flyout) return;
+  const label = TABS.find(([id]) => id === S.tab);
+  $("#flyout-title").textContent = label ? label[1] : "";
   const panel = $("#tabpanel");
   const keepScroll = panel.scrollTop;
   /** @type {Record<string, () => HTMLElement[]>} */
   const tabs = { questions: tabQuestions, risks: tabRisks, spec: tabSpec, flows: tabFlows, commits: tabCommits, drift: tabDrift };
   panel.replaceChildren(...tabs[S.tab]());
   panel.scrollTop = keepScroll;
+}
+
+/** The rail's expanded state (names shown) is remembered in the browser; the flyout's close button is wired here. */
+function initRail() {
+  const app = $("#app"), toggle = $("#rail-toggle");
+  /** @param {boolean} on @param {boolean} [save] */
+  const expand = (on, save) => {
+    app.classList.toggle("rail-open", on);
+    toggle.setAttribute("aria-pressed", String(on));
+    toggle.setAttribute("aria-label", on ? "Hide the names" : "Show the names");
+    toggle.firstElementChild && (toggle.firstElementChild.textContent = on ? "«" : "»");
+    if (save) store.set("mapo-rail", on ? "1" : "0");
+  };
+  expand(store.get("mapo-rail") === "1");
+  toggle.addEventListener("click", () => expand(!app.classList.contains("rail-open"), true));
+  $("#flyout-close").addEventListener("click", closeFlyout);
 }
 
 /** @param {string} type @param {string} id */
@@ -138,5 +185,5 @@ function tabCommits() {
       k.note ? h("div", { class: "note", text: k.note }) : null, k.short))];
 }
 
-A.views.tabs = { render: renderTabs };
+A.views.tabs = { render: renderTabs, initRail, closeFlyout };
 })();

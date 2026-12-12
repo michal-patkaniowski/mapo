@@ -56,13 +56,6 @@ test("typing in a box or a dialog: nothing is taken, except Esc closing the over
   assert.equal(K.resolve(press("Escape"), { typing: true, overlay: true }), "closeOverlay");
 });
 
-test("a focused splitter keeps its arrows (they no longer step the flow), but other keys still work", () => {
-  assert.equal(K.resolve(press("ArrowRight"), { splitter: true, flow: true }), null);
-  assert.equal(K.resolve(press("ArrowLeft"), { splitter: true }), null);
-  assert.equal(K.resolve(press("w"), { splitter: true }), "wrap");
-  assert.equal(K.resolve(press("Backspace"), { splitter: true }), "back");
-});
-
 test("letters: W in either case, / and ? ; not with Ctrl, Meta or Alt, and not when already handled", () => {
   assert.equal(K.resolve(press("w"), {}), "wrap");
   assert.equal(K.resolve(press("W", { shiftKey: true }), {}), "wrap");

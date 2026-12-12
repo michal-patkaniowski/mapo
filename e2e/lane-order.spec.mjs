@@ -33,13 +33,13 @@ test("a lane shows callers above what they call, and the unconnected ones last",
   await page.goto(build());
   await expect(page.locator("g.node")).toHaveCount(5);
   expect(await firstLane(page)).toEqual(["entry", "middle", "leaf", "lone"]);
-  await expect(page.locator("#detail")).toContainText("the callers stand above what they call");
+  await expect(page.locator("#help")).toContainText("the callers stand above what they call");     // the first visit opens How to read this
 });
 
 test("layout.orderByFlow false in config.json keeps the order the map was written in", async ({ page }) => {
   await page.goto(build({ orderByFlow: false }));
   await expect(page.locator("g.node")).toHaveCount(5);
   expect(await firstLane(page)).toEqual(["leaf", "lone", "middle", "entry"]);
-  await expect(page.locator("#detail")).toContainText("How to read this");
-  await expect(page.locator("#detail")).not.toContainText("stand above what they call");
+  await expect(page.locator("#help")).toContainText("How to read this");
+  await expect(page.locator("#help")).not.toContainText("stand above what they call");
 });

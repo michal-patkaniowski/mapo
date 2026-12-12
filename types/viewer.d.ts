@@ -18,7 +18,6 @@ type StateIndex = ReturnType<typeof import("../viewer/state.cjs").create>;
 type PageState = import("../viewer/state.cjs").PageState;
 type Picked = import("../viewer/state.cjs").Selection; // (the DOM already has a Selection)
 type Entry = import("../viewer/nav.cjs").Entry;
-type Layout = import("../viewer/layout.cjs").Layout;
 type Scene = ReturnType<typeof import("../viewer/scene.cjs").buildScene>;
 type GraphState = ReturnType<typeof import("../core/style-rules.cjs").resolveGraph>;
 type ModelComponent = import("./data.js").ModelComponent;
@@ -42,14 +41,13 @@ interface Actions {
 interface Lit { sel: Set<string>; ring: Set<string>; any: boolean; edgeIds?: Set<string> }
 
 interface Section { id: string; order: number; box: HTMLElement; refresh(): boolean }
-interface Workspace { layout(): Layout; narrow(): boolean; setLayout(next: Layout): void; reset(): void }
 
 /** The views: each views/*.js registers what it draws here, and the others look it up when they need it. */
 interface Views {
   header: { render(): void };
   flowbar: { render(): void; stepFlow(d: number): void };
-  tabs: { render(): void };
-  detail: { render(): void; chip(id: string, cls?: string): HTMLElement; statusChip(c: ModelComponent): HTMLElement; localTag(pushed: boolean | null | undefined): HTMLElement | null };
+  tabs: { render(): void; initRail(): void; closeFlyout(): void };
+  detail: { render(): void; chip(id: string, cls?: string): HTMLElement; statusChip(c: ModelComponent): HTMLElement; localTag(pushed: boolean | null | undefined): HTMLElement | null; intro(): HTMLElement };
   trail: { detailHead(): HTMLElement; openMenu(): void; closeMenu(): void; labelOf(e: Entry): string };
   settings: {
     sections: Section[];
@@ -57,7 +55,8 @@ interface Views {
     open(sectionId?: string): void; close(refocus?: boolean): void; fill(): void;
     readingSection(): HTMLElement; keysSection(box: HTMLElement): HTMLElement;
   };
-  layout: { initLayout(): void; setWrap(on: boolean): void; wrapNote(): void; readonly workspace: Workspace | null };
+  reading: { setWrap(on: boolean): void; wrapNote(): void };
+  help: { open(from?: HTMLElement): void; init(): void };
   graph: {
     render(): void; renderToolbar(): void; setZoom(z: number): void; fit(): void; restoreView(): boolean; initView(): void; applyState(): void; scrollToNode(id: string): void;
     highlightSets(): Lit;
@@ -141,7 +140,6 @@ interface Window {
   MapoHighlight: typeof import("../viewer/highlight.cjs");
   MapoKeys: typeof import("../viewer/keys.cjs");
   MapoLaneOrder: typeof import("../core/lane-order.cjs");
-  MapoLayout: typeof import("../viewer/layout.cjs");
   MapoMarkdown: typeof import("../viewer/markdown.cjs");
   MapoNav: typeof import("../viewer/nav.cjs");
   MapoScene: typeof import("../viewer/scene.cjs");

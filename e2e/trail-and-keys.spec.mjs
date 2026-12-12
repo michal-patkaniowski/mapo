@@ -42,7 +42,7 @@ test("keys: Backspace goes back, Shift+Backspace forward, Escape clears the sele
   await page.keyboard.press("Shift+Backspace");
   await expect(page.locator("#detail h2")).toContainText("store");
   await page.keyboard.press("Escape");
-  await expect(page.locator("#detail")).toContainText("How to read this");
+  await expect(page.locator("#detail")).toBeHidden();
   expect(await hash(page)).toBe("");
   await page.keyboard.press("Backspace");
   await expect(page.locator("#detail h2")).toContainText("store");
@@ -123,7 +123,7 @@ test("an address typed in (the hash changed from outside) becomes a stop of its 
 
 test("an address the page cannot make sense of shows nothing selected instead of an error", async ({ page }) => {
   await page.evaluate(() => { location.hash = "#component:no-such-thing"; });
-  await expect(page.locator("#detail")).toContainText("How to read this");
+  await expect(page.locator("#detail")).toBeHidden();
 });
 
 test("Escape closes the recent list first and leaves the selection alone", async ({ page }) => {
@@ -136,18 +136,20 @@ test("Escape closes the recent list first and leaves the selection alone", async
   await expect(page.locator("#detail h2")).toContainText("store");
 });
 
-test("the Back and Forward buttons are disabled where there is nowhere to go", async ({ page }) => {
+test("the card's Back and Forward buttons are disabled where there is nowhere to go; Back to nothing closes the card, the key brings it back", async ({ page }) => {
   await node(page, "alpha").click();
   await expect(back(page)).toBeEnabled();      // back to nothing selected
   await expect(forward(page)).toBeDisabled();
   await back(page).click();
-  await expect(back(page)).toBeDisabled();
-  await expect(forward(page)).toBeEnabled();
+  await expect(page.locator("#detail")).toBeHidden();    // nothing selected, so no card and no buttons
+  await page.keyboard.press("Shift+Backspace");
+  await expect(page.locator("#detail h2")).toContainText("alpha");
+  await expect(forward(page)).toBeDisabled();
 });
 
 test("selecting the same thing twice does not add a stop", async ({ page }) => {
   await node(page, "alpha").click();
   await node(page, "alpha").click();
   await back(page).click();
-  await expect(page.locator("#detail")).toContainText("How to read this");
+  await expect(page.locator("#detail")).toBeHidden();
 });

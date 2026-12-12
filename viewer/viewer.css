@@ -6,10 +6,7 @@
   --q: #7a4cd8; --risk: #d64545; --ok: #1f9d55; --warn: #c98a00;
   --missing: var(--deleted); --on-color: #ffffff; /* --missing follows --deleted unless a theme sets it; --on-color is text on a coloured chip */
   --shadow: 0 1px 2px rgba(20, 30, 50, .08), 0 4px 14px rgba(20, 30, 50, .06);
-  --detail-w: 380px;
-  --side-w: 360px;
-  --side-h: 200px;
-  --detail-h: 260px;
+  --float: 0 14px 38px rgba(0, 0, 0, .26), 0 2px 8px rgba(0, 0, 0, .12);   /* a card floating over the chart */
   --tk-k: #cf222e; --tk-s: #0a3069; --tk-c: #5b6572; --tk-n: #0550ae; --tk-f: #8250df; --tk-t: #953800; --tk-v: #0550ae; --tk-a: #116329;
   color-scheme: light;
   --font: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
@@ -52,34 +49,48 @@ button, input { font: inherit; color: inherit; }
 button { cursor: pointer; }
 code, .mono { font-family: var(--mono); font-size: 12px; }
 
-/* The columns, rows and areas come from the reader's layout (viewer/layout.cjs, written into --grid-* by viewer.js); the defaults are the three columns. The narrow layouts below set their own. */
+/* The page: the header, the rail down the left, and the stage. The list (flyout) and the card (details) float over the chart inside the stage. */
 #app {
   display: grid; height: 100vh;
-  grid-template-columns: var(--grid-cols, var(--side-w) 7px minmax(0, 1fr) 7px var(--detail-w));
-  grid-template-rows: var(--grid-rows, auto minmax(0, 1fr));
-  grid-template-areas: var(--grid-areas, "top top top top top" "side splits stage splitd detail");
+  grid-template-columns: auto minmax(0, 1fr);
+  grid-template-rows: auto minmax(0, 1fr);
+  grid-template-areas: "top top" "rail stage";
 }
 
-#top { grid-area: top; display: flex; align-items: center; gap: 16px; padding: 10px 16px; background: var(--panel); border-bottom: 1px solid var(--line); }
+#top { grid-area: top; position: relative; z-index: 8; display: flex; align-items: center; gap: 16px; padding: 10px 16px; background: var(--panel); border-bottom: 1px solid var(--line); }
 .brand { display: flex; align-items: center; gap: 12px; min-width: 0; flex: 1 1 auto; }
 .logo { font-size: 22px; color: var(--accent); }
 .logo-img { height: 30px; max-width: 140px; object-fit: contain; flex: none; }
 .brandname { font-size: 11px; color: var(--muted); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .titles { min-width: 0; }
-h1 { margin: 0; font-size: 16px; font-weight: 650; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.titleline { display: flex; align-items: center; gap: 8px; min-width: 0; }
+h1 { margin: 0; font-size: 16px; font-weight: 650; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; min-width: 0; cursor: pointer; }
+#help-btn { flex: none; width: 22px; height: 22px; border-radius: 50%; padding: 0; font-size: 12px; font-weight: 650; color: var(--muted); }
+#help-btn:hover, #help-btn:focus-visible { color: var(--accent); border-color: var(--accent); }
 .meta { color: var(--muted); font-size: 12px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .dot { width: 8px; height: 8px; border-radius: 50%; display: inline-block; flex: none; }
 .icon-btn { width: 30px; height: 28px; border: 1px solid var(--line); border-radius: 6px; background: var(--panel); }
 .icon-btn:hover { background: var(--panel2); }
 
-#side { grid-area: side; background: var(--panel); border-right: 1px solid var(--line); display: flex; flex-direction: column; min-height: 0; }
-/* The tabs wrap onto more rows when the panel is narrow; they never scroll sideways. */
-#tabs { display: flex; flex-wrap: wrap; border-bottom: 1px solid var(--line); }
-/* measuring mode (see fitSide in viewer.js): one row, natural width */
-#tabs.measure { flex-wrap: nowrap; width: max-content; }
-#tabs button { flex: 1 1 auto; padding: 9px 9px; border: 0; border-bottom: 2px solid transparent; background: none; color: var(--muted); font-size: 12px; }
-#tabs button[aria-selected="true"] { color: var(--text); border-bottom-color: var(--accent); font-weight: 600; }
-#tabs .n { margin-left: 3px; color: var(--muted); font-weight: 400; }
+/* The rail: one button for each list, an icon and a count; the names show when it is expanded. */
+#rail { grid-area: rail; display: flex; flex-direction: column; justify-content: space-between; gap: 8px; min-height: 0; padding: 8px 7px; background: var(--panel); border-right: 1px solid var(--line); }
+#tabs { display: flex; flex-direction: column; gap: 4px; }
+#tabs button { position: relative; display: flex; align-items: center; gap: 11px; height: 40px; padding: 0 11px; border: 1px solid transparent; border-radius: 10px; background: none; color: var(--muted); font-size: 13px; text-align: left; white-space: nowrap; transition: background .15s, color .15s, border-color .15s; }
+#tabs button:hover { background: var(--panel2); color: var(--text); }
+#tabs button[aria-selected="true"] { background: var(--accent-soft); color: var(--text); border-color: color-mix(in srgb, var(--accent) 35%, transparent); font-weight: 600; }
+#tabs .mark { margin: 0; vertical-align: 0; }
+#tabs button[aria-selected="true"] .mark.tone-muted { color: var(--text); }
+/* the names are always in the page (screen readers, the tooltip) but seen only when the rail is expanded */
+#tabs .lbl { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
+#app.rail-open #tabs .lbl { position: static; width: auto; height: auto; clip: auto; flex: 1; }
+#app.rail-open #rail { min-width: 190px; }
+/* the count: the text "(n)" stays for assistive technology; what is drawn is a small badge from data-n */
+#tabs .n { font-size: 0; }
+#tabs .n::after { content: attr(data-n); font-size: 10px; font-weight: 700; line-height: 14px; text-align: center; min-width: 16px; padding: 0 3px; border-radius: 8px; color: var(--text); background: var(--panel2); border: 1px solid var(--line); box-sizing: border-box; }
+#app:not(.rail-open) #tabs .n::after { position: absolute; top: 1px; right: 0; }
+#app.rail-open #tabs .n::after { display: inline-block; margin-left: auto; }
+.rail-toggle { height: 32px; border: 0; border-radius: 8px; background: none; color: var(--muted); font-size: 16px; }
+.rail-toggle:hover, .rail-toggle:focus-visible { background: var(--panel2); color: var(--text); }
 #tabpanel { overflow: auto; padding: 10px; min-height: 0; flex: 1; }
 /* The fixed credit line, and the owner's link to their own instructions, in the top bar so no panel gives up room for it. Its wording is not a theme option. */
 #powered { flex: none; display: flex; flex-direction: column; align-items: flex-end; gap: 1px; font-size: 11px; line-height: 1.3; color: var(--muted); white-space: nowrap; }
@@ -152,7 +163,15 @@ h1 { margin: 0; font-size: 16px; font-weight: 650; white-space: nowrap; overflow
 #flowbar button { border: 1px solid var(--line); background: var(--panel); border-radius: 6px; padding: 4px 10px; }
 #flowbar button:disabled { opacity: .4; cursor: default; }
 
-#detail { grid-area: detail; background: var(--panel); border-left: 1px solid var(--line); overflow: auto; padding: 14px; min-height: 0; }
+/* The two cards over the chart: the list a rail button opens (left), and the details of what is selected (right) */
+#chart { position: relative; flex: 1; min-height: 0; display: flex; }
+#flyout, #detail { position: absolute; top: 10px; bottom: 10px; z-index: 4; border: 1px solid var(--line); border-radius: 14px; box-shadow: var(--float); background: color-mix(in srgb, var(--panel) 97%, transparent); backdrop-filter: blur(10px); }
+#flyout { left: 10px; width: min(360px, calc(100% - 20px)); display: flex; flex-direction: column; overflow: hidden; }
+#flyout[hidden] { display: none; }
+.fhead { display: flex; align-items: center; justify-content: space-between; padding: 7px 8px 7px 14px; border-bottom: 1px solid var(--line); font-weight: 650; }
+.fhead .icon-btn { width: 28px; border: 0; background: none; }
+#detail { right: 10px; z-index: 5; width: min(460px, calc(100% - 20px)); overflow: auto; padding: 14px; display: none; }
+#app.has-sel #detail { display: block; }
 #detail h2 { margin: 0 0 4px; font-size: 15px; }
 #detail h3 { margin: 16px 0 6px; font-size: 11px; letter-spacing: .06em; text-transform: uppercase; color: var(--muted); font-weight: 600; }
 #detail .lede { color: var(--text); font-size: 14.5px; line-height: 1.55; margin: 8px 0 10px; }
@@ -210,22 +229,19 @@ details > summary { cursor: pointer; padding: 2px 0; }
 .glance svg { flex: none; }
 .glance b { flex: none; min-width: 2ch; text-align: right; color: var(--text); font-weight: 650; font-variant-numeric: tabular-nums; }
 
-@media (max-width: 1100px) {
-  #app { grid-template-columns: var(--side-w) 7px minmax(0, 1fr); grid-template-rows: auto minmax(0, 1fr); grid-template-areas: "top top top" "side splits stage"; }
-  #app #detail { position: fixed; right: 0; top: 0; bottom: 0; width: min(var(--detail-w), 96vw); z-index: 5; box-shadow: var(--shadow); }
-  #app #detail, #app #split-detail { display: none; }
-  #app.has-sel #detail { display: block; }
-  #app.has-sel #split-detail { display: block; position: fixed; top: 0; bottom: 0; right: min(var(--detail-w), 96vw); margin-right: -3px; z-index: 6; }
+@media (max-width: 900px) {
+  #app.has-sel #flyout { display: none; }       /* two cards do not fit side by side: the one just chosen wins, and closing it brings the list back */
 }
 @media (max-width: 720px) {
-  #app { grid-template-columns: minmax(0, 1fr); grid-template-rows: auto auto minmax(0, 1fr); grid-template-areas: "top" "side" "stage"; height: auto; min-height: 100vh; }
-  #split-side { display: none; }
-  #side { max-height: 40vh; border-right: 0; border-bottom: 1px solid var(--line); }
+  #app { grid-template-columns: minmax(0, 1fr); grid-template-rows: auto minmax(0, 1fr) auto; grid-template-areas: "top" "stage" "rail"; height: auto; min-height: 100vh; }
+  #rail { flex-direction: row; border-right: 0; border-top: 1px solid var(--line); padding: 4px 6px; position: sticky; bottom: 0; z-index: 7; }
+  #tabs { flex-direction: row; flex: 1; overflow-x: auto; }
+  #tabs button { flex: none; padding: 0 9px; }
+  .rail-toggle { display: none; }
   #stage { min-height: 70vh; }
   #top { flex-wrap: wrap; row-gap: 4px; }
   #powered { order: 9; width: 100%; flex-direction: row; justify-content: flex-start; gap: 14px; }
-  #app.has-sel #split-detail { display: none; }
-  #app #detail { width: 100vw; }
+  #flyout, #detail { left: 0; right: 0; top: 0; bottom: 0; width: auto; border-radius: 0; border-width: 0; }
 }
 /* the row at the top of the details panel: it stays in view while the panel scrolls */
 .dhead { position: sticky; top: -14px; z-index: 3; display: flex; align-items: center; gap: 6px; margin: -14px -14px 10px; padding: 8px 14px; background: var(--panel); border-bottom: 1px solid var(--line); }
@@ -263,49 +279,12 @@ details > summary { cursor: pointer; padding: 2px 0; }
 .wrap-note { margin: 4px 0; }
 kbd { font: 11px/1 var(--mono); padding: 2px 6px; border: 1px solid var(--line); border-bottom-width: 2px; border-radius: 4px; background: var(--panel2); }
 
-#split-side, #split-detail { cursor: col-resize; background: var(--line); width: 7px; position: relative; touch-action: none; outline: none; }
-#split-side { grid-area: splits; }
-#split-detail { grid-area: splitd; }
-#split-side::after, #split-detail::after { content: ""; position: absolute; left: 2px; top: 50%; height: 36px; width: 3px; margin-top: -18px; border-radius: 2px; background: var(--muted); opacity: .5; }
-#split-side:hover, #split-side:focus-visible, #split-detail:hover, #split-detail:focus-visible, body.dragging .dragging-this { background: var(--accent); }
-#split-side:hover::after, #split-side:focus-visible::after, #split-detail:hover::after, #split-detail:focus-visible::after, body.dragging .dragging-this::after { background: var(--on-color); opacity: .9; }
-body.dragging { cursor: col-resize; user-select: none; }
-body.dragging-y { cursor: row-resize; }
-
-/* Wide windows only (the narrow layouts have their own placement): borders follow the edge a panel is docked to, handles of a panel docked top or bottom lie flat, and a wide panel uses its width. */
-@media (min-width: 1101px) {
-  #side[data-edge="right"] { border-right: 0; border-left: 1px solid var(--line); }
-  #side[data-edge="top"] { border-right: 0; border-bottom: 1px solid var(--line); }
-  #side[data-edge="bottom"] { border-right: 0; border-top: 1px solid var(--line); }
-  #detail[data-edge="left"] { border-left: 0; border-right: 1px solid var(--line); }
-  #detail[data-edge="top"] { border-left: 0; border-bottom: 1px solid var(--line); }
-  #detail[data-edge="bottom"] { border-left: 0; border-top: 1px solid var(--line); }
-  #split-side[data-axis="y"], #split-detail[data-axis="y"] { width: auto; height: 7px; cursor: row-resize; }
-  #split-side[data-axis="y"]::after, #split-detail[data-axis="y"]::after { left: 50%; top: 2px; width: 36px; height: 3px; margin: 0 0 0 -18px; }
-}
-
-/* A panel wider than about 640 px (docked top or bottom, or dragged wide) puts its cards in columns instead of stretching them across. */
-#side, #detail { container-type: inline-size; }
-@container (min-width: 640px) {
-  #tabpanel { display: grid; grid-template-columns: repeat(auto-fill, minmax(260px, 1fr)); gap: 0 10px; align-content: start; }
-  #tabpanel > :not(.card) { grid-column: 1 / -1; }
-}
-@container (min-width: 760px) {
-  #detail > :not(.dhead):not(.dtabs) { max-width: 110ch; }
-}
-
-/* the Layout section of Settings: small diagrams drawn from the same grid the page uses */
-.lay-opts { display: grid; grid-template-columns: repeat(3, 1fr); gap: 6px; margin: 4px 0 8px; }
-.lay-opt { display: flex; flex-direction: column; align-items: center; gap: 4px; padding: 6px 4px 5px; border: 1px solid var(--line); border-radius: 8px; background: var(--panel2); font-size: 11px; color: var(--muted); }
-.lay-opt:hover { border-color: var(--accent); }
-.lay-opt[aria-pressed="true"] { border-color: var(--accent); color: var(--text); background: var(--accent-soft); }
-.lay-mini { display: grid; gap: 0; width: 46px; height: 32px; border: 1px solid var(--line); border-radius: 3px; overflow: hidden; background: var(--bg); }
-.lay-mini > i { display: block; }
-.lay-mini .m-side { background: var(--muted); opacity: .55; }
-.lay-mini .m-detail { background: var(--accent); opacity: .7; }
-.lay-mini .m-stage { background: var(--panel); }
-.lay-mini .m-h { background: var(--line); }
-body.dragging iframe { pointer-events: none; }
+/* How to read this: the page's one dialog */
+#help { position: fixed; padding: 22px 26px 20px; width: min(640px, calc(100vw - 32px)); max-height: min(86vh, 780px); border: 1px solid var(--line); border-radius: 16px; background: var(--panel); color: var(--text); box-shadow: var(--float); }
+#help::backdrop { background: color-mix(in srgb, black 52%, transparent); backdrop-filter: blur(3px); }
+#help .help-close { position: absolute; top: 12px; right: 12px; width: 28px; border: 0; background: none; }
+#help .hint { padding: 0; }
+#help .hint h2 { margin-top: 0; padding-right: 30px; }
 
 #detail.wrap .dl, #detail.wrap .cl .tx { white-space: pre-wrap; overflow-wrap: anywhere; min-width: 0; }
 #detail.wrap .cl { min-width: 0; }

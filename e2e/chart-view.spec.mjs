@@ -1,6 +1,6 @@
 // What a reader sees of the chart itself: whole names, the others staying readable, dragging and the wheel instead of scrollbars,
 // the view kept across a reload, and the tab kept from one component to the next.
-import { test, expect, node, detailTab } from "./helpers.mjs";
+import { test, expect, node, detailTab, skipHelp } from "./helpers.mjs";
 import { test as plain, expect as expectPlain } from "@playwright/test";
 import fs from "node:fs";
 import os from "node:os";
@@ -9,6 +9,8 @@ import { execFileSync } from "node:child_process";
 import { fileURLToPath, pathToFileURL } from "node:url";
 
 const bin = path.join(path.dirname(fileURLToPath(import.meta.url)), "..", "bin", "mapo.mjs");
+plain.beforeEach(async ({ page }) => { await skipHelp(page); });
+
 /** @param {import("@playwright/test").Locator} loc the box of an element on the page; a test fails if it is not drawn */
 async function bounds(loc) {
   const b = await loc.boundingBox();
