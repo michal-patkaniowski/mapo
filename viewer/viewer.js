@@ -29,65 +29,17 @@ const trunc = (t, n) => (t.length > n ? t.slice(0, n - 1) + "…" : t);
 const fill = (tpl, vars) => (tpl ? tpl.replace(/\{(\w+)\}/g, (_, k) => encodeURI(String(vars[k] ?? "")).replace(/#/g, "%23")) : null);
 const fmtDate = (iso) => (iso || "").slice(0, 10);
 
-// ───────────────────────── indexes ─────────────────────────
-const comp = new Map(M.components.map((c) => [c.id, c]));
-const reqs = new Map(M.requirements.map((x) => [x.id, x]));
-const qs = new Map(M.questions.map((x) => [x.id, x]));
-const rks = new Map(M.risks.map((x) => [x.id, x]));
-const decs = new Map(M.decisions.map((x) => [x.id, x]));
-const flows = new Map(M.flows.map((x) => [x.id, x]));
-const commitsBySha = new Map((M.derived.commits || []).map((k) => [k.sha, k]));
-const stepComp = new Map();
-for (const f of M.flows) for (const st of f.steps || []) stepComp.set(`${f.id}.${st.id}`, st.component);
-
-function kindOf(id) {
-  if (comp.has(id)) return "component";
-  if (commitsBySha.has(id)) return "commit";
-  if (reqs.has(id)) return "requirement";
-  if (qs.has(id)) return "question";
-  if (rks.has(id)) return "risk";
-  if (decs.has(id)) return "decision";
-  if (flows.has(id)) return "flow";
-  if (stepComp.has(id)) return "step";
-  return null;
-}
-const compsOf = (id) => (comp.has(id) ? [id] : stepComp.has(id) ? [stepComp.get(id)] : []);
-
-const edgesOf = new Map();
-for (const e of M.edges) {
-  for (const [k, id] of [["out", e.from], ["in", e.to]]) {
-    if (!edgesOf.has(id)) edgesOf.set(id, { out: [], in: [] });
-    edgesOf.get(id)[k].push(e);
-  }
-}
-const edgesFor = (id) => edgesOf.get(id) || { out: [], in: [] };
-
-const UNBUILT = new Set(["unbuilt", "missing"]);
-const isBuilt = (c) => !UNBUILT.has(c.derived.actual);
-const testState = window.MapoBadges.testMarks(M.requirements, (id) => !!comp.get(id) && isBuilt(comp.get(id))); // which components have a linked test
-const affecting = (list, compId) => list.filter((x) => (x.affects || []).some((t) => compsOf(t).includes(compId)));
-const openQ = (compId) => affecting(M.questions, compId).filter((q) => q.status !== "resolved");
-const openR = (compId) => affecting(M.risks, compId).filter((r) => r.status === "open");
-
-function coverage(r) {
-  const sat = (r.satisfiedBy || []).map((i) => comp.get(i)).filter(Boolean);
-  const ver = (r.verifiedBy || []).map((i) => comp.get(i)).filter(Boolean);
-  if (!sat.some(isBuilt)) return { label: "not built", cls: "bad" };
-  if (!ver.some(isBuilt)) return { label: "no linked test", cls: "warn" };
-  return { label: "has linked test", cls: "ok" };
-}
+// ───────────────────────── indexes and state ─────────────────────────
+// What the page knows (indexes and selectors over the model) and what the reader has chosen (the store) are in viewer/state.cjs.
+const { store: appState, comp, reqs, qs, rks, decs, flows, commitsBySha, stepComp, kindOf, compsOf, edgesFor, UNBUILT, isBuilt, testState, affecting, openQ, openR, coverage, dimLabel, kindGlyph, links, headSha } =
+  window.MapoState.create(M, { testMarks: window.MapoBadges.testMarks });
+const S = appState.state;       // read: S.sel, S.tab ...
+const setState = appState.set;  // write: setState({ sel: ... }); subscribers are told which keys changed
 
 const STATUS_LABEL = { new: "new", modified: "modified", deleted: "deleted", untouched: "unchanged", unbuilt: "not built", missing: "path missing", unknown: "unknown" };
 const statusVar = (a) => ({ new: "var(--new)", modified: "var(--modified)", deleted: "var(--deleted)", missing: "var(--missing)", untouched: "var(--untouched)" }[a] || "var(--unbuilt)");
 // Edge colours come from CSS custom properties (--dim-<id>), written at build time from the vocabulary and the theme; an id that cannot be a property name is drawn in the neutral colour.
 const dimCss = (id) => (/^[A-Za-z][A-Za-z0-9_-]*$/.test(id || "") ? `var(--dim-${id}, var(--untouched))` : "var(--untouched)");
-const dimLabel = new Map(M.vocabulary.dimensions.map((d) => [d.id, d.label]));
-const kindGlyph = new Map(M.vocabulary.componentKinds.map((k) => [k.id, k.glyph]));
-const links = (M.derived.repo && M.derived.repo.links) || {};
-const headSha = M.derived.repo && M.derived.repo.head;
-
-// ───────────────────────── state ─────────────────────────
-const S = { sel: null, flow: null, step: 0, dtab: "overview", mdSource: false, wrap: false, tab: "questions", dimsOff: new Set(), statusOff: new Set(), onlyOpen: false, q: "", zoom: 1, menu: false, settings: false };
 
 // ───────────────────────── header ─────────────────────────
 function renderHeader() {
@@ -223,7 +175,7 @@ function renderGraph() {
 }
 
 function setZoom(z) {
-  S.zoom = Math.max(0.35, Math.min(2, z));
+  setState({ zoom: Math.max(0.35, Math.min(2, z)) });
   const svg = $("#graph");
   svg.setAttribute("width", Math.round(SVG_W * S.zoom));
   svg.setAttribute("height", Math.round(SVG_H * S.zoom));
@@ -249,8 +201,8 @@ function renderToolbar() {
     });
     return b;
   }));
-  $("#search").addEventListener("input", (e) => { S.q = e.target.value.trim().toLowerCase(); applyState(); });
-  $("#onlyOpen").addEventListener("change", (e) => { S.onlyOpen = e.target.checked; applyState(); });
+  $("#search").addEventListener("input", (e) => { setState({ q: e.target.value.trim().toLowerCase() }); applyState(); });
+  $("#onlyOpen").addEventListener("change", (e) => { setState({ onlyOpen: e.target.checked }); applyState(); });
   $("#zoomIn").addEventListener("click", () => setZoom(S.zoom + 0.15));
   $("#zoomOut").addEventListener("click", () => setZoom(S.zoom - 0.15));
   $("#zoomFit").addEventListener("click", fit);
@@ -353,14 +305,14 @@ function applyState() {
 }
 
 function select(type, id, opts = {}) {
-  if (!type) { S.sel = null; S.flow = null; }
+  if (!type) { setState({ sel: null }); setState({ flow: null }); }
   else {
-    if (type === "flow") { S.flow = id; S.step = -1; }
-    if (type === "step") { S.flow = id.split(".")[0]; S.step = flows.get(S.flow).steps.findIndex((st) => `${S.flow}.${st.id}` === id); }
-    if (type !== "flow" && type !== "step") S.flow = opts.keepFlow ? S.flow : null;
-    if (type === "component" && !(S.sel && S.sel.type === "component" && S.sel.id === id)) S.dtab = "overview";
-    if (opts.dtab) S.dtab = opts.dtab;
-    S.sel = { type, id, comp: opts.comp };
+    if (type === "flow") { setState({ flow: id }); setState({ step: -1 }); }
+    if (type === "step") { setState({ flow: id.split(".")[0] }); setState({ step: flows.get(S.flow).steps.findIndex((st) => `${S.flow}.${st.id}` === id) }); }
+    if (type !== "flow" && type !== "step") setState({ flow: opts.keepFlow ? S.flow : null });
+    if (type === "component" && !(S.sel && S.sel.type === "component" && S.sel.id === id)) setState({ dtab: "overview" });
+    if (opts.dtab) setState({ dtab: opts.dtab });
+    setState({ sel: { type, id, comp: opts.comp } });
   }
   if (!opts.restore) record(); // going back or forward restores a stop; it is not a new one
   applyState();
@@ -401,7 +353,7 @@ const TABS = [
 
 function renderTabs() {
   $("#tabs").replaceChildren(...TABS.map(([id, label, n]) => h("button", {
-    role: "tab", "aria-selected": String(S.tab === id), onclick: () => { S.tab = id; renderTabs(); },
+    role: "tab", "aria-selected": String(S.tab === id), onclick: () => { setState({ tab: id }); renderTabs(); },
   }, label, h("span", { class: "n", text: `(${n()})` }))));
   const panel = $("#tabpanel");
   const keepScroll = panel.scrollTop;
@@ -640,7 +592,7 @@ function detailComponent(c) {
   if (!c.path) return [...head, ...body];
   const d = c.derived;
   const bar = h("div", { class: "dtabs", role: "tablist" }, [["overview", "Overview"], ["code", "Code"], ["history", `History (${d.historyTotal ?? 0})`]].map(([id, label]) =>
-    h("button", { role: "tab", "aria-selected": String(S.dtab === id), onclick: () => { S.dtab = id; record(); renderDetail(); } }, label)));
+    h("button", { role: "tab", "aria-selected": String(S.dtab === id), onclick: () => { setState({ dtab: id }); record(); renderDetail(); } }, label)));
   return [...head, bar, ...(S.dtab === "code" ? codeView(c) : S.dtab === "history" ? historyView(c) : body)];
 }
 
@@ -700,7 +652,7 @@ function codeView(c) {
   if (!src) return [h("div", { class: "note", text: c.path ? "No source embedded — run \"mapo refresh\"." : "No code yet — this is a planned component." })];
   const canFormat = !!MDP && isMarkdownPath(c.path);
   if (canFormat && !S.mdSource) {
-    const toggle = h("button", { class: "link md-toggle", title: "Switch between the formatted document and the line-by-line source", onclick: () => { S.mdSource = true; renderDetail(); } }, "source");
+    const toggle = h("button", { class: "link md-toggle", title: "Switch between the formatted document and the line-by-line source", onclick: () => { setState({ mdSource: true }); renderDetail(); } }, "source");
     return [
       h("div", { class: "note", text: `${c.path} · lines ${src.start}–${src.shown}${src.truncated ? ` of ${src.start + src.total - 1} (cut: maxSourceLines)` : ""} · at ${(headSha || "").slice(0, 8)}` }),
       (src.blame || []).length ? h("div", { class: "note" }, h("span", { class: "legend-mark" }), " blocks changed by this feature's commits (click to open the commit)") : null,
@@ -732,7 +684,7 @@ function codeView(c) {
   return [
     h("div", { class: "note", text: `${c.path} · lines ${src.start}–${src.shown}${src.truncated ? ` of ${src.start + src.total - 1} (cut: maxSourceLines)` : ""} · at ${(headSha || "").slice(0, 8)}` }),
     blame.length ? h("div", { class: "note" }, h("span", { class: "legend-mark" }), " lines last changed by this feature's commits (click to open the commit)") : null,
-    canFormat ? h("div", { class: "md-bar" }, h("button", { class: "link md-toggle", title: "Switch between the formatted document and the line-by-line source", onclick: () => { S.mdSource = false; renderDetail(); } }, "formatted")) : null,
+    canFormat ? h("div", { class: "md-bar" }, h("button", { class: "link md-toggle", title: "Switch between the formatted document and the line-by-line source", onclick: () => { setState({ mdSource: false }); renderDetail(); } }, "formatted")) : null,
     wrap,
     rows.length ? [h("h3", { text: "Who last changed these lines" }), ...rows] : null,
   ];
@@ -849,7 +801,7 @@ function renderDetail() {
     kids = [h("div", { class: "note", text: `${f.title} — step ${S.step + 1}/${f.steps.length}` }), h("p", { class: "lede", text: st.label }), st.data ? h("div", { class: "chiprow" }, h("span", { class: "tag", text: `data: ${st.data}` })) : null,
       ...(st.refs && st.refs.length ? [h("h3", { text: "Spec" }), refBlocks(`${f.id}.${st.id}`, st.refs, true)] : []), h("hr"), ...detailComponent(comp.get(st.component))];
   }
-  S.menu = false;
+  setState({ menu: false });
   kids.unshift(detailHead());
   el.classList.toggle("wrap", S.wrap);
   el.replaceChildren(...kids.flat(2).filter(Boolean));
@@ -896,7 +848,7 @@ const store = {
 };
 
 function setWrap(on) {
-  S.wrap = on;
+  setState({ wrap: on });
   store.set("mapo-wrap", on ? "1" : "0");
   $("#detail").classList.toggle("wrap", on);
   wrapNote();
@@ -1140,13 +1092,13 @@ function labelOf(e) {
 }
 const typeLabel = (e) => (e.type === "step" ? "flow" : e.type || "none");
 
-function closeMenu() { const m = $("#recent"); if (m) m.remove(); S.menu = false; const t = $("#recent-btn"); if (t) t.setAttribute("aria-expanded", "false"); }
+function closeMenu() { const m = $("#recent"); if (m) m.remove(); setState({ menu: false }); const t = $("#recent-btn"); if (t) t.setAttribute("aria-expanded", "false"); }
 function openMenu() {
   closeMenu();
   const items = trail.recent(10).map((st) => h("button", { role: "menuitem", class: "recent-item", "aria-current": String(st.current), disabled: st.current,
     onclick: () => { closeMenu(); goTrail(st.delta); } }, h("span", { class: "tag", text: typeLabel(st.entry) }), " ", labelOf(st.entry)));
   $("#detail .dhead").append(h("div", { id: "recent", role: "menu", "aria-label": "Recent items" }, items));
-  S.menu = true;
+  setState({ menu: true });
   $("#recent-btn").setAttribute("aria-expanded", "true");
 }
 
@@ -1192,7 +1144,7 @@ function openSettings(sectionId) {
   closeMenu();
   const panel = $("#settings-panel");
   panel.style.top = ($("#top").getBoundingClientRect().bottom + 4) + "px";
-  S.settings = true;
+  setState({ settings: true });
   panel.hidden = false;
   $("#settings-btn").setAttribute("aria-expanded", "true");
   fillSettings();
@@ -1202,7 +1154,7 @@ function openSettings(sectionId) {
 }
 function closeSettings(refocus) {
   if (!S.settings) return;
-  S.settings = false;
+  setState({ settings: false });
   $("#settings-panel").hidden = true;
   const btn = $("#settings-btn");
   btn.setAttribute("aria-expanded", "false");
@@ -1255,7 +1207,7 @@ function applyTheme(t) {
 }
 function boot() {
   { const t = store.get("mapo-theme"); if (t) applyTheme(t); }
-  S.wrap = store.get("mapo-wrap") === "1";
+  setState({ wrap: store.get("mapo-wrap") === "1" });
   $("#theme").addEventListener("click", () => {
     const cur = document.documentElement.getAttribute("data-theme") || (matchMedia("(prefers-color-scheme: dark)").matches ? "dark" : "light");
     const next = cur === "dark" ? "light" : "dark";

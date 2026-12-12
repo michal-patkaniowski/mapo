@@ -68,7 +68,7 @@ Seven small files by job: constants and schema, colour maths, the CSS scanner, n
 `viewer/manifest.json` lists the page's script files in order, each with the slot it fills (or none: the build generates one `<script>` block per entry). The build reads it; the tests that count script blocks and list slots read it too. Adding a viewer script is one line. A test fails if a file in `viewer/` that is a script is not in the manifest, or the reverse.
 
 ### Splitting the viewer
-- **state.js**: one store (`S`, the selection, the flow, the filters, the settings flags) with `get`, `set`, `subscribe`, and the selectors (`openQ`, `coverage`, `highlightSets`, the drift buckets), which are pure functions of the model and the store.
+- **state.cjs** (pure, so it is unit tested; the others are DOM code): one store (`S`, the selection, the flow, the filters, the settings flags) with `get`, `set`, `subscribe`, and the selectors (`openQ`, `coverage`, `highlightSets`, the drift buckets), which are pure functions of the model and the store.
 - **views/**: `graph`, `detail` (component, question, risk, requirement, decision, flow, commit), `tabs`, `settings`, `intro`, `header`. A view is a function from state to DOM; it does not read globals and does not call another view's internals. A view's user actions are events.
 - **events.js**: one dispatcher. Keys (the existing key table), the history trail, panel resizing, the URL hash and clicks all end in the same few events (`select`, `setTab`, `setZoom`, `goTrail`, `toggleFilter`); the dispatcher updates state and asks the affected views to redraw. This replaces the web of direct calls (`select` → `applyState` → `scrollToNode` → `record`).
 - **boot.js**: reads the model, builds the store, registers sections and keys, starts.

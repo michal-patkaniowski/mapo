@@ -12,6 +12,7 @@
     "viewer/keys.cjs",
     "viewer/badges.cjs",
     "viewer/scene.cjs",
+    "viewer/state.cjs",
     "core/style-rules.cjs",
     "viewer/styles.js",
     "viewer/spectacular.js",

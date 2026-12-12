@@ -1673,6 +1673,35 @@
       "symbol": "fixture",
       "planned": "new",
       "role": "One small repository with fixed names and dates and a map of it, shared by the golden test and the browser tests."
+    },
+    {
+      "id": "state-create",
+      "name": "state.create",
+      "kind": "function",
+      "group": "viewer",
+      "path": "viewer/state.cjs",
+      "symbol": "create",
+      "planned": "new",
+      "role": "The page's indexes and selectors over the model: what an id names, the edges of an id, the open questions and risks of a component, whether a requirement has a built test. No DOM, so it is tested."
+    },
+    {
+      "id": "state-store",
+      "name": "createStore",
+      "kind": "function",
+      "group": "viewer",
+      "path": "viewer/state.cjs",
+      "symbol": "createStore",
+      "planned": "new",
+      "role": "The one small store of what the reader has chosen (selection, open flow, tabs, filters, zoom): set changes what differs and tells the subscribers once which keys changed."
+    },
+    {
+      "id": "t-state",
+      "name": "state tests",
+      "kind": "test",
+      "group": "tests",
+      "path": "test/state.test.mjs",
+      "planned": "new",
+      "role": "The selectors on a small model and the store's change notices, without a page."
     }
   ],
   "edges": [
@@ -2329,6 +2358,66 @@
     {
       "from": "t-browser",
       "to": "v-select",
+      "type": "tests"
+    },
+    {
+      "from": "v-select",
+      "to": "state-create",
+      "type": "calls"
+    },
+    {
+      "from": "v-render-graph",
+      "to": "state-create",
+      "type": "calls"
+    },
+    {
+      "from": "v-apply-state",
+      "to": "state-create",
+      "type": "calls"
+    },
+    {
+      "from": "v-render-detail",
+      "to": "state-create",
+      "type": "calls"
+    },
+    {
+      "from": "v-component",
+      "to": "state-create",
+      "type": "calls"
+    },
+    {
+      "from": "v-drift",
+      "to": "state-create",
+      "type": "calls"
+    },
+    {
+      "from": "v-intro",
+      "to": "state-create",
+      "type": "calls"
+    },
+    {
+      "from": "v-select",
+      "to": "state-store",
+      "type": "calls"
+    },
+    {
+      "from": "v-record",
+      "to": "state-store",
+      "type": "calls"
+    },
+    {
+      "from": "v-settings",
+      "to": "state-store",
+      "type": "calls"
+    },
+    {
+      "from": "t-state",
+      "to": "state-create",
+      "type": "tests"
+    },
+    {
+      "from": "t-state",
+      "to": "state-store",
       "type": "tests"
     }
   ],
