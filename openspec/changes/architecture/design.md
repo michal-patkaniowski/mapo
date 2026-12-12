@@ -43,7 +43,7 @@ Allowed dependencies:
 Rejected: one `src/` tree with `src/node` and `src/browser` (moves every file for no gain), and keeping `lib/` flat with naming conventions (that is today).
 
 ### One test enforces the rule
-`test/architecture.test.mjs` finds every `import ... from`, `import()`, and `require()` with a literal path in the layered folders, maps each file to a layer by its path, and fails on a dependency the table forbids. Files that are not covered by a layer fail too (a new file must be placed). Today's violations are listed in `test/architecture.known.json` with a reason each; the test also fails when a listed violation no longer exists, so the list can only shrink and is deleted when empty.
+`test/architecture.test.mjs` finds every `import ... from`, `import()`, and `require()` with a literal path in the layered folders, maps each file to a layer by its path, and fails on a dependency the table forbids. Files that are not covered by a layer fail too (a new file must be placed). Today's violations are listed in `known` in `test/architecture.json`, with a reason each; the test also fails when a listed violation no longer exists, so the list can only shrink and is deleted when empty.
 Rejected: a lint rule (adds a dependency), a document only (nothing enforces it), and a check against the map (the map is judgment and may be out of date; the test reads the code).
 
 ### A golden test freezes behaviour first
@@ -72,11 +72,15 @@ Seven small files by job: constants and schema, colour maths, the CSS scanner, n
 Styles (`immersive.js`, `spectacular.js`, `styles.js`) keep their own files and the existing scene contract.
 Rejected: a framework (breaks the no-dependency, one-file rule), a virtual DOM or reactive library (the page is small and redraws are cheap), and splitting by file size alone (that moves the knot without untying it).
 
+### Types: JSDoc checked by `tsc`, not `.ts` files
+Much of the code is untyped (an `env`, a `feature`, a `derived`, a model are plain objects whose shape is only in the schemas and the reader's head), and a typed `Ports` is what makes a fake trustworthy. Types are added as JSDoc and `.d.ts` files and checked with `tsc --noEmit --checkJs`, with TypeScript as a **devDependency** and a CI step. Rejected for now: `.ts` sources, because Node 18 cannot run them (so the package would ship compiled output and `bin/` would point at a build), and because the viewer's scripts are inlined as text and the `core/` files are loaded by both Node and the page as `.cjs` (decided above), which a compile step would have to reproduce. JSDoc types convert to `.ts` almost mechanically if that is chosen later. Strictness grows: strict for `core/`, services and adapters first (the new code), looser for the viewer until its slices land. The data-model types are written once in `types/` and a test checks them against `schema/*.json`, so the schema stays the source of truth for the file format.
+
 ### Order
 A guard first (golden, architecture test, map groups), no code moves. B core extraction. C adapters. D services and commands. E render (theme, manifest). Then the browser suite, then the viewer in three slices (state, views, events). Last, tests regrouped. The Node side before the viewer, because it is smaller, the golden test covers it fully, and it settles where core lives, which the viewer then uses.
 
 ### The map shows it
-The groups of `.mapo/features/mapo/feature.json` become the layers (core, adapters, services, commands, render, viewer-state, viewer-views, viewer-events, tests), each component placed in its target layer from the start. In the first slice most components sit in the wrong place; their drift is the plan. As slices land the map is regenerated and the drift closes. The architecture test and the map say the same thing from two sides: one from the code, one from judgment.
+The groups of `.mapo/features/mapo/feature.json` become the layers (commands, services, adapters, core, render, viewer, tests), each component in the layer of its file, decided by the same table the architecture test reads (`test/architecture.json`), so the map and the test cannot disagree. A map grouped by layer shows the mixture at once: the viewer lane holds 24 components that will become state, views and events, and the services lane holds components that import adapters.
+What Mapo's drift does not show: drift compares a component's planned status (new, modified, untouched) with git's, not where it lives, so "in the wrong layer" is not drift. That gap is the test's list of known violations, and it is the thing that shrinks. Each slice also updates the map (moved and split components, new ones, `mapo refresh`), so the lanes follow the code.
 
 ## Risks / Trade-offs
 

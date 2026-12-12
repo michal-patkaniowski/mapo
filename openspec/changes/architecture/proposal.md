@@ -22,7 +22,7 @@ The next features (notes, review, findings, a CI check) each need a service, a c
 - `theme.mjs` splits into constants/schema, colour maths, scanning, normalising, resolving and rendering.
 - The viewer is built from an ordered **manifest** of script files; adding a script is one line.
 - `viewer.js` splits into `state` (one store and its selectors), `views` (functions from state to DOM), `events` (one dispatcher fed by keys, history, panels and the hash) and `boot`.
-- The layers become the `groups` of Mapo's own map, so Mapo's drift view shows its own architecture.
+- The layers become the `groups` of Mapo's own map, so the map shows the structure of the code (a component sits in the lane of its file's layer); the architecture test's list of known violations is what shrinks.
 - **No behaviour changes.** A golden test (a deterministic fixture repository; `derived.json` and the built page, with times and versions normalised) is added first and must stay identical through every slice.
 
 ## Impact

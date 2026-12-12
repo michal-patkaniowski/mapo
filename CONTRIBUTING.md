@@ -17,7 +17,7 @@ Needs a strong reason: new runtime dependencies. The viewer is a single self-con
 
 ## Ground rules
 
-1. **Tests.** `node --test` must pass (Node 18+). New behaviour needs a test; a bug fix needs a test that fails without the fix.
+1. **Tests.** `node --test` must pass (Node 18+). New behaviour needs a test; a bug fix needs a test that fails without the fix. Also update the project's own map in `.mapo/features/mapo` when you add, move or remove a component, and run `npm run example`.
 2. **No dependencies** in `package.json` without agreement in an issue.
 3. **Safety invariants of the viewer** (these have tests; keep them):
    - Text from specs, commits or code is only ever inserted into the page with `textContent` / text nodes, never as HTML.
@@ -26,6 +26,23 @@ Needs a strong reason: new runtime dependencies. The viewer is a single self-con
    - Nothing inlined into a `<script>` may contain the HTML comment opener.
 4. **No private data.** Do not commit output built from a non-public repository. The built HTML and `derived.json` contain source code and commit messages.
 5. **Docs.** If behaviour changes, update `README.md` (and `ROADMAP.md` if it is on it).
+
+## Where code goes
+
+The code is in layers, and a dependency may only point down (`openspec/changes/architecture` has the design; `test/architecture.json` is the rule, and `test/architecture.test.mjs` enforces it):
+
+| Layer | What it is | May use |
+|---|---|---|
+| core | pure functions: no files, no git, no `process`, no `document`; Node and the page share them | core |
+| adapters | the only code that touches git, files and the environment | core |
+| services | the use cases (refresh, init, validate...); receive their adapters instead of importing them | core |
+| render | the build side: theme, the page | core, adapters |
+| commands | read the arguments, call a service, print; no logic of their own | everything but the viewer |
+| viewer | what runs in the page | core |
+
+A new source file has to be placed in a layer in `test/architecture.json`, or the test fails. A few files do not follow the rule yet; they are listed there as known, each with the step that fixes it, and that list only gets shorter.
+
+If a change is meant to change what `mapo` writes, `test/golden/` changes too: run `UPDATE_GOLDEN=1 npm test`, read the diff, and say in the pull request why it changed.
 
 ## Development
 

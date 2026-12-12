@@ -1,8 +1,8 @@
 ## 1. A: the guard (no code moves)
-- [ ] 1.1 Golden test: a deterministic fixture repository and feature; `derived.json` and the page compared with checked-in files after normalising times and version
-- [ ] 1.2 Architecture test: layer by path, the dependency table, files in no layer; `architecture.known.json` with today's violations and a reason each
-- [ ] 1.3 The map's groups become the layers; each component placed in its target layer; refresh; the drift shows the work
-- [ ] 1.4 CONTRIBUTING: the layers and the rule, where a new feature's parts go
+- [x] 1.1 Golden test: a deterministic fixture repository and feature; `derived.json` and the page compared with checked-in files after normalising times and version
+- [x] 1.2 Architecture test: layer by path, the dependency table, files in no layer; `test/architecture.json` holds the layers, the rule and today's violations with a reason each
+- [x] 1.3 The map's groups become the layers; each component placed in its target layer; refresh
+- [x] 1.4 CONTRIBUTING: the layers and the rule, where a new feature's parts go
 
 ## 2. B: core
 - [ ] 2.1 `core/` (UMD `.cjs`): glob matching, drift rules, diff and blame parsing, region finding, vocabulary merge, ref walking; `git mv` in one commit, edits in the next
@@ -19,6 +19,12 @@
 - [ ] 4.3 `bin/mapo.mjs` is a dispatcher; one file per command in `lib/commands/`
 - [ ] 4.4 Tests of the steps with fakes; the real-git tests stay as contract tests
 
+## 4b. T: types
+- [ ] 4b.1 `types/` with the data model (`Feature`, `Derived`, `Model`, `Theme`, `Component`...) and `Ports` as `.d.ts`, checked against the JSON schemas by a test
+- [ ] 4b.2 `tsconfig.json` (`checkJs`, `noEmit`, `strict` for `core/`, `lib/services`, `lib/adapters`; looser elsewhere) and `npm run typecheck`; TypeScript as a devDependency; a CI step
+- [ ] 4b.3 JSDoc on the exported functions of core, services, adapters; the fakes typed as `Ports`; the viewer's `.cjs` modules last
+- [ ] 4b.4 The strict set grows slice by slice until it is every layer; no `any` without a comment saying why
+
 ## 5. E: render
 - [ ] 5.1 `theme.mjs` split by job with an index that keeps the callers working; `theme.test.mjs` unchanged
 - [ ] 5.2 `viewer/manifest.json`; the build and the two script tests read it; a test for files not in it
@@ -33,8 +39,12 @@
 - [ ] 7.3 I: `events.js` (one dispatcher for keys, history, panels, hash, clicks) and `boot.js`; `viewer.js` is gone
 - [ ] 7.4 Each slice: golden and browser suites pass unchanged
 
+## 7b. The map follows the code
+- [ ] 7b.1 Every slice's PR also updates Mapo's own map (`.mapo/features/mapo`): components moved or split in the layers they now live in, new components added, `mapo refresh` run, `derived.json` committed; each component is in the lane of its file's layer
+- [ ] 7b.2 After the last slice the map is regenerated once more and checked against the code (every file in a layer, every component's path exists)
+
 ## 8. Closing
-- [ ] 8.1 Tests regrouped to mirror the layers; `architecture.known.json` deleted (empty)
+- [ ] 8.1 Tests regrouped to mirror the layers; the known list in `test/architecture.json` deleted (empty)
 - [ ] 8.2 README, CONTRIBUTING and the map brought up to date; ROADMAP
 
 ## 9. Later (not in this change)

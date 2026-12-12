@@ -1,0 +1,98 @@
+<!doctype html>
+<html lang="en" data-graph="spectacular" data-motion="auto" data-depth="0" data-picker="true" data-graph-config="{&quot;style&quot;:&quot;spectacular&quot;}">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Fixture feature</title>
+<style>
+«viewer/viewer.css+styles.css»
+</style>
+<link rel="icon" href="data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHZpZXdCb3g9IjAgMCAzMiAzMiI+PHBhdGggZD0iTTE2IDMgMjkgMTYgMTYgMjkgMyAxNloiIGZpbGw9Im5vbmUiIHN0cm9rZT0iIzJmNmZlZCIgc3Ryb2tlLXdpZHRoPSIzIi8+PHBhdGggZD0iTTE2IDEwIDIyIDE2IDE2IDIyIDEwIDE2WiIgZmlsbD0iIzJmNmZlZCIvPjwvc3ZnPg==">
+<style id="mapo-theme">
+:root{--dim-control_flow:#4f8cff;--dim-data_flow:#f08c3a;--dim-dependency:#9b6bff;--dim-structure:#3fb27f;--dim-error_handling:#d9534f;--dim-cross_layer:#17a2b8;--dim-traceability:#c2a000;--dim-risk_decision:#e0457b;--dim-history:#8b949e;--dim-dynamic:#a0a0a0}
+</style>
+</head>
+<body>
+<div id="app">
+  <header id="top">
+    <div class="brand">
+      <span class="logo" aria-hidden="true">◈</span>
+      <div class="titles">
+        <h1 id="title"></h1>
+        <div id="meta" class="meta"></div>
+      </div>
+    </div>
+    <div id="powered"><a href="https://github.com/michal-patkaniowski/mapo" target="_blank" rel="noopener">Powered by Mapo «version»</a></div>
+    <button id="theme" class="icon-btn" title="Toggle light/dark" aria-label="Toggle light/dark">◐</button>
+    <button id="settings-btn" class="icon-btn" title="Settings and keyboard shortcuts (?)" aria-label="Settings" aria-haspopup="dialog" aria-expanded="false" aria-controls="settings-panel"><span class="gear" aria-hidden="true">⚙</span></button>
+  </header>
+  <div id="settings-panel" role="dialog" aria-label="Settings" tabindex="-1" hidden></div>
+
+  <aside id="side">
+    <nav id="tabs" role="tablist"></nav>
+    <div id="tabpanel" role="tabpanel"></div>
+  </aside>
+
+  <div id="split-side" role="separator" aria-orientation="vertical" aria-label="Resize the left panel" tabindex="0" title="Drag to resize · double-click to fit the tabs · arrow keys when focused"></div>
+
+  <main id="stage">
+    <div id="toolbar">
+      <input id="search" type="search" placeholder="Find component, path, symbol…" aria-label="Find component">
+      <div id="statusChips" class="chips"></div>
+      <label class="toggle"><input id="onlyOpen" type="checkbox"> open questions only</label>
+      <span class="spacer"></span>
+      <div class="zoom">
+        <button id="zoomOut" class="icon-btn" aria-label="Zoom out">−</button>
+        <button id="zoomFit" class="icon-btn" aria-label="Fit to screen">⤢</button>
+        <button id="zoomIn" class="icon-btn" aria-label="Zoom in">+</button>
+      </div>
+    </div>
+    <div id="legend"></div>
+    <div id="canvas"><svg id="graph" role="img" aria-label="Component graph"></svg></div>
+    <div id="flowbar" hidden></div>
+  </main>
+
+  <div id="split-detail" role="separator" aria-orientation="vertical" aria-label="Resize the details panel" aria-valuemin="300" tabindex="0" title="Drag to resize · double-click to reset · arrow keys when focused"></div>
+  <aside id="detail" aria-live="polite"></aside>
+</div>
+<script>
+const MODEL = «model»;
+</script>
+<script>
+«viewer/highlight.cjs»
+</script>
+<script>
+«viewer/markdown.cjs»
+</script>
+<script>
+«viewer/layout.cjs»
+</script>
+<script>
+«viewer/nav.cjs»
+</script>
+<script>
+«viewer/keys.cjs»
+</script>
+<script>
+«viewer/badges.cjs»
+</script>
+<script>
+«viewer/scene.cjs»
+</script>
+<script>
+«viewer/style-rules.cjs»
+</script>
+<script>
+«viewer/styles.js»
+</script>
+<script>
+«viewer/spectacular.js»
+</script>
+<script>
+«viewer/immersive.js»
+</script>
+<script>
+«viewer/viewer.js»
+</script>
+</body>
+</html>

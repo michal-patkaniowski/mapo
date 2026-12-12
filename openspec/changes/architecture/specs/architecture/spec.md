@@ -54,9 +54,27 @@ The page's script files SHALL be listed in one manifest that the build and the t
 - **WHEN** a script file exists in `viewer/` but is not in the manifest
 - **THEN** a test fails and names it
 
-### Requirement: The map shows the layers
-Mapo's own map SHALL group its components by these layers, so that the drift view shows the distance between the architecture and the code.
+### Requirement: The exported surface is typed
+The exported functions of core, services and adapters, and the data model (feature, derived, model, theme, ports), SHALL have types that `tsc --noEmit` checks in CI, without a compile step for the shipped code.
 
-#### Scenario: Before and after a slice
-- **WHEN** a slice moves a component into its layer and the map is refreshed
-- **THEN** that component's drift against the plan is closed
+#### Scenario: A wrong shape
+- **WHEN** a service is called with a `ports` object missing a function it uses
+- **THEN** the type check fails
+
+#### Scenario: Types and schema
+- **WHEN** the data-model types and `schema/feature.schema.json` disagree
+- **THEN** a test fails
+
+### Requirement: The map follows the code
+Each slice SHALL update Mapo's own map, so that its components, groups and derived facts match the code after the slice.
+
+#### Scenario: A component moved
+- **WHEN** a slice moves a function to another file
+- **THEN** the same pull request changes that component's path in the map and refreshes `derived.json`
+
+### Requirement: The map shows the layers
+Mapo's own map SHALL group its components by these layers, so that the map shows the mixture of the code, each component in the layer of its file as the architecture test decides it.
+
+#### Scenario: A component's lane
+- **WHEN** a component's file is in a layer according to `test/architecture.json`
+- **THEN** the component is in that layer's group in the map
