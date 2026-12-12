@@ -115,10 +115,10 @@ function resolveGraph(theme, choice, env = {}) {
     effects[name] = on;
   }
   const depth = style === "spectacular" ? (c.depth ?? (typeof t.depth === "number" ? t.depth : LIMITS.depthDefault)) : 0;
-  /** @type {Record<string, string | boolean>} */
+  /** @type {{ caption: string, look: string, size: string, orbit: boolean }} */
   const orbs = { caption: ORB_OPTIONS.caption.default, look: ORB_OPTIONS.look.default, size: ORB_OPTIONS.size.default, orbit: true };
   for (const source of /** @type {Record<string, unknown>[]} */ ([isObject(t.orbs) ? t.orbs : {}, c.orbs || {}])) {
-    for (const [name, spec] of Object.entries(ORB_OPTIONS)) { const v = oneOf(source[name], spec.values); if (v) orbs[name] = v; }
+    for (const [name, spec] of Object.entries(ORB_OPTIONS)) { const v = oneOf(source[name], spec.values); if (v) /** @type {Record<string, unknown>} */ (orbs)[name] = v; }
     if (typeof source.orbit === "boolean") orbs.orbit = source.orbit;
   }
   if (!moving) orbs.orbit = false;

@@ -16,31 +16,87 @@
   "use strict";
   const Rules = window.MapoStyleRules;
   const NS = "http://www.w3.org/2000/svg";
+  /** @typedef {{ x: number, y: number, z: number }} Point3 */
+  /** @typedef {ReturnType<typeof Rules.orbLayout>["boxes"][number]} Slab */
+  /** @typedef {ReturnType<typeof Rules.project>} Projected */
+  /** @typedef {{ id: string, c: ModelComponent, lane: number, base: Point3, pos: Point3, scale: number, tScale: number, alpha: number, tAlpha: number, r: number, status: string, questions: number, risks: number, g?: SVGGElement, lastTransform?: string, lastOpacity?: string, lastFade?: string, lastMark?: number }} Orb an orb: the component, where it rests, where it is drawn, and what was last written to its element */
+  /** @typedef {{ e: ModelEdge, i: number, path: SVGPathElement, label: SVGTextElement, a: Orb, b: Orb, wasLit?: boolean, planned?: boolean }} EdgeEl */
   const PERSPECTIVE = 1100;
   const MAX_LIGHTS = 14;
+  /** @param {number} v @param {number} a @param {number} b */
   const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
-  const make = (tag, attrs = {}, ...kids) => { const e = document.createElementNS(NS, tag); for (const [k, v] of Object.entries(attrs)) if (v != null) e.setAttribute(k, v); e.append(...kids); return e; };
+  /**
+   * @template {keyof SVGElementTagNameMap} K
+   * @param {K} tag
+   * @param {Record<string, string | number | null | undefined>} [attrs]
+   * @param {...(Node | string)} kids
+   * @returns {SVGElementTagNameMap[K]}
+   */
+  const make = (tag, attrs = {}, ...kids) => { const e = document.createElementNS(NS, tag); for (const [k, v] of Object.entries(attrs)) if (v != null) e.setAttribute(k, String(v)); e.append(...kids); return e; };
 
+  /** @type {Record<string, string>} */
   const STATUS_VAR = { new: "--new", modified: "--modified", deleted: "--deleted", missing: "--missing", untouched: "--untouched", unbuilt: "--unbuilt" };
+  /** @type {Record<string, string>} */
   const STATUS_LABEL = { new: "new", modified: "modified", deleted: "deleted", untouched: "unchanged", unbuilt: "not built", missing: "path missing" };
+  /** @param {string} actual */
   const statusOf = (actual) => (STATUS_VAR[actual] ? actual : "unbuilt");
+  /** @param {string} s @param {number} n */
   const shorten = (s, n) => (s.length > n ? s.slice(0, n - 1) + "…" : s);
 
+  /** @type {StyleFactory} */
   function create(ctx) {
     const api = ctx.api, canvas = api.canvas;
     const abort = new AbortController();
+    /** @template {keyof SVGElementEventMap} T @param {SVGElement} target @param {T} type @param {(e: SVGElementEventMap[T]) => void} fn @param {AddEventListenerOptions} [opts] */
     const on = (target, type, fn, opts) => target.addEventListener(type, fn, { signal: abort.signal, ...opts });
     let st = ctx.state, alive = true;
-    let orbs = [], byId = new Map(), slabs = [], extent = { w: 0, h: 0 };
-    let builtKey = "", svg = null, gSlabs = null, gEdges = null, gLights = null, gOrbs = null, hint = null, stars = null, starCtx = null, raf = 0;
-    const edgeEls = [], lightEls = [], slabEls = [];
+    /** @type {Orb[]} */
+    let orbs = [];
+    /** @type {Map<string, Orb>} */
+    let byId = new Map();
+    /** @type {Slab[]} */
+    let slabs = [];
+    let extent = { w: 0, h: 0 };
+    let builtKey = "", raf = 0;
+    /** @type {SVGSVGElement | null} */
+    let svg = null;
+    // made by build()
+    /** @type {SVGGElement} */
+    let gSlabs;
+    /** @type {SVGGElement} */
+    let gEdges;
+    /** @type {SVGGElement} */
+    let gLights;
+    /** @type {SVGGElement} */
+    let gOrbs;
+    /** @type {HTMLDivElement | null} */
+    let hint = null;
+    /** @type {HTMLCanvasElement | null} */
+    let stars = null;
+    /** @type {CanvasRenderingContext2D | null} */
+    let starCtx = null;
+    /** @type {EdgeEl[]} */
+    const edgeEls = [];
+    /** @type {SVGCircleElement[]} */
+    const lightEls = [];
+    /** @type {{ b: Slab, path: SVGPathElement, title: SVGTextElement }[]} */
+    const slabEls = [];
     const cam = { lx: 0, ly: 0, tx: 0, ty: 0, k: 1, uz: 1, fit: 1, yaw: 0, pitch: 0.2, goalYaw: 0, goalPitch: 0.2, mx: 0, my: 0 };
     let lastDraw = 0, lastPointer = 0;
-    let view = { w: 0, h: 0 }, hovered = null, focused = null, drag = null, t0 = 0, lastOrder = "", baseZoom = 1;
+    let view = { w: 0, h: 0 }, t0 = 0, lastOrder = "", baseZoom = 1;
+    /** @type {string | null} */
+    let hovered = null;
+    /** @type {string | null} */
+    let focused = null;
+    /** @type {{ x: number, y: number, tx: number, ty: number } | null} */
+    let drag = null;
+    /** @type {{ selected: Picked | null, sel: Set<string>, ring: Set<string>, filtered: Set<string> | null }} */
     let selection = { selected: null, sel: new Set(), ring: new Set(), filtered: null };
     const starField = Array.from({ length: 110 }, () => ({ x: Math.random(), y: Math.random(), d: Math.random(), tw: Math.random() * 6 }));
 
+    /** @param {GraphState} s */
     const optionsKey = (s) => `${s.orbs.caption}|${s.orbs.look}|${s.orbs.size}`;
+    /** @param {number} X @param {number} Y @param {number} Z */
     const project = (X, Y, Z) => Rules.project(cam, view, X, Y, Z, PERSPECTIVE);
     const fitZoom = () => clamp(Math.min((view.w - 150) / extent.w, (view.h - 120) / extent.h), 0.35, 1.2);
 
@@ -49,11 +105,12 @@
       const lanes = api.scene.lanes.map((l) => ({ label: l.label, items: l.items }));
       const { centres, boxes, extent: ext } = Rules.orbLayout(lanes, st.orbs.caption);
       extent = ext; slabs = boxes;
+      /** @type {Map<string, number>} */
       const connections = new Map();
       for (const e of api.edges) { connections.set(e.from, (connections.get(e.from) || 0) + 1); connections.set(e.to, (connections.get(e.to) || 0) + 1); }
       const radius = Rules.ORB_GRID[st.orbs.caption].radius;
       orbs = api.components.map((c) => {
-        const home = centres.get(c.id), counts = api.openCounts(c.id), base = { x: home.x, y: home.y, z: home.z };
+        const home = /** @type {{ x: number, y: number, z: number, lane: number }} */ (centres.get(c.id)), counts = api.openCounts(c.id), base = { x: home.x, y: home.y, z: home.z };
         return {
           id: c.id, c, lane: home.lane, base, pos: { ...base, z: -1100 }, scale: 0.2, tScale: 1, alpha: 0, tAlpha: 1,
           r: radius + (st.orbs.size === "connections" ? Math.min(8, (connections.get(c.id) || 0) * 1.1) : 0), status: statusOf(c.derived && c.derived.actual),
@@ -64,7 +121,9 @@
     }
 
     // ── the drawing ─────────────────────────────────────────────────────
+    /** @type {Map<string | undefined, string | undefined>} */
     const glyphOf = new Map(api.vocabulary.componentKinds.map((k) => [k.id, k.glyph]));
+    /** @param {Orb} o */
     function drawOrb(o) {
       const g = make("g", { class: "o-orb", tabindex: 0, role: "button", "aria-label": `${o.c.name}, ${STATUS_LABEL[o.status]}`, style: `--c: var(${STATUS_VAR[o.status]})` });
       g.append(make("title", {}, `${o.c.name}\n${o.c.kind || "component"} · ${STATUS_LABEL[o.status]}\n${o.c.path || "(no code yet)"}`));
@@ -72,6 +131,7 @@
       g.append(make("circle", { class: "o-body" + (o.status === "unbuilt" ? " o-unbuilt" : ""), r: o.r, fill: `url(#rg-${o.status})` }));
       g.append(make("circle", { class: "o-grey-body", r: o.r, fill: "url(#rg-unbuilt)" }));
       g.append(make("ellipse", { class: "o-spec", cx: -o.r * 0.3, cy: -o.r * 0.42, rx: o.r * 0.42, ry: o.r * 0.22 }));
+      /** @param {string} cls @param {Record<string, string | number>} attrs @param {string} content */
       const text = (cls, attrs, content) => { const t = make("text", { class: cls, ...attrs }); t.textContent = content; g.append(t); };
       const glyph = glyphOf.get(o.c.kind) || "•";
       if (st.orbs.caption === "inside") {
@@ -85,7 +145,7 @@
         } else text("o-label", { y: o.r + 15 }, shorten(o.c.name, 22));
       }
       let bx = o.r * 0.78;
-      for (const [n, cls, mark] of [[o.questions, "o-bq", "?"], [o.risks, "o-br", "!"]]) if (n) {
+      for (const [n, cls, mark] of /** @type {[number, string, string][]} */ ([[o.questions, "o-bq", "?"], [o.risks, "o-br", "!"]])) if (n) {
         g.append(make("circle", { class: "o-badge " + cls, cx: bx, cy: -o.r * 0.78, r: 8.5 }));
         const t = make("text", { class: "o-bt", x: bx, y: -o.r * 0.78 + 3.4 }); t.textContent = `${mark}${n}`; g.append(t);
         bx -= 19;
@@ -123,7 +183,7 @@
         const path = make("path", { class: "o-edge", style: `stroke: var(--dim-${e.dimension}, var(--untouched))` });
         const label = make("text", { class: "o-etype" }); label.textContent = e.type;
         gEdges.append(path, label);
-        edgeEls.push({ e, i, path, label, a: byId.get(e.from), b: byId.get(e.to) });
+        edgeEls.push({ e, i, path, label, a: /** @type {Orb} */ (byId.get(e.from)), b: /** @type {Orb} */ (byId.get(e.to)) });
       });
       orbs.forEach(drawOrb);
       lightEls.length = 0;
@@ -131,16 +191,17 @@
       canvas.append(svg);
       hint = document.createElement("div"); hint.className = "o-hint"; hint.textContent = "Hover an orb to see what it connects to · click to open it · Esc to clear"; canvas.append(hint);
       stars = document.createElement("canvas"); stars.className = "o-stars"; stars.width = view.w; stars.height = view.h; starCtx = stars.getContext("2d"); canvas.prepend(stars);
-      on(svg, "pointerdown", (e) => { if (e.target.closest(".o-orb") || e.button !== 0) return; drag = { x: e.clientX, y: e.clientY, tx: cam.tx, ty: cam.ty }; svg.setPointerCapture(e.pointerId); canvas.classList.add("panning"); });
-      on(svg, "pointermove", (e) => {
+      const board = svg; // (the const keeps the svg that was just made for the handlers below)
+      on(board, "pointerdown", (e) => { if (/** @type {Element} */ (e.target).closest(".o-orb") || e.button !== 0) return; drag = { x: e.clientX, y: e.clientY, tx: cam.tx, ty: cam.ty }; board.setPointerCapture(e.pointerId); canvas.classList.add("panning"); });
+      on(board, "pointermove", (e) => {
         const r = canvas.getBoundingClientRect();
         if (drag) { cam.tx = drag.tx + e.clientX - drag.x; cam.ty = drag.ty + e.clientY - drag.y; return; }
         cam.mx = ((e.clientX - r.left) / r.width - 0.5) * 2; cam.my = ((e.clientY - r.top) / r.height - 0.5) * 2; lastPointer = performance.now();
       });
       const release = () => { drag = null; canvas.classList.remove("panning"); };
-      on(svg, "pointerup", release); on(svg, "pointercancel", release);
-      on(svg, "wheel", (e) => { e.preventDefault(); cam.uz = clamp(cam.uz * Math.exp(-e.deltaY * 0.0012), 0.3, 3); }, { passive: false });
-      on(svg, "dblclick", (e) => { if (!e.target.closest(".o-orb")) { cam.tx = 0; cam.ty = 0; cam.uz = 1; } });
+      on(board, "pointerup", release); on(board, "pointercancel", release);
+      on(board, "wheel", (e) => { e.preventDefault(); cam.uz = clamp(cam.uz * Math.exp(-e.deltaY * 0.0012), 0.3, 3); }, { passive: false });
+      on(board, "dblclick", (e) => { if (!(/** @type {Element} */ (e.target)).closest(".o-orb")) { cam.tx = 0; cam.ty = 0; cam.uz = 1; } });
     }
     function teardown() { for (const e of [svg, stars, hint]) if (e) e.remove(); svg = stars = hint = null; }
 
@@ -154,6 +215,7 @@
     api.onZoom(() => { if (alive) cam.uz = clamp(api.zoom() / baseZoom, 0.3, 3); });
 
     // ── one frame ────────────────────────────────────────────────────────
+    /** @param {number} now */
     function frame(now) {
       raf = 0;
       if (!alive || !svg) return;
@@ -175,11 +237,14 @@
         o.tAlpha = !emph || inSet ? 1 : 0.62;
         const live = !entering || now - t0 > o.lane * 160 + (o.base.y + 800) * 0.1;      // at the start the orbs arrive from the back, lane by lane; after that they never move
         const arrive = st.effects.entrance && moving ? (live ? 0.1 : 0) : 1;
-        for (const k of ["x", "y", "z"]) o.pos[k] += (o.base[k] - o.pos[k]) * arrive;
+        for (const k of /** @type {("x" | "y" | "z")[]} */ (["x", "y", "z"])) o.pos[k] += (o.base[k] - o.pos[k]) * arrive;
         const rate = moving ? (live ? 0.16 : 0) : 1;
         o.scale += (o.tScale - o.scale) * rate; o.alpha += (o.tAlpha - o.alpha) * (moving ? (live ? 0.12 : 0) : 1);
       }
-      const at = new Map(orbs.map((o) => [o.id, project(o.pos.x, o.pos.y, o.pos.z)]));
+      /** @type {Map<string, Projected>} */
+      const at = new Map(orbs.map((o) => /** @type {[string, Projected]} */ ([o.id, project(o.pos.x, o.pos.y, o.pos.z)])));
+      /** @param {string} id */
+      const P = (id) => /** @type {Projected} */ (at.get(id)); // every orb has a point
 
       for (const s of slabEls) {
         const q = [[s.b.x0, s.b.y0], [s.b.x1, s.b.y0], [s.b.x1, s.b.y1], [s.b.x0, s.b.y1]].map(([x, y]) => project(x, y, s.b.z));
@@ -188,20 +253,22 @@
         s.title.setAttribute("transform", `translate(${t.x.toFixed(1)},${t.y.toFixed(1)}) scale(${(t.f * cam.k * cam.uz).toFixed(3)})`);
       }
 
+      /** @param {Orb} o */
       const lift = (o) => (emph && o.id === emph.focus ? 6000 : emph && emph.set.has(o.id) ? 3000 : 0);       // the emphasised orbs are painted on top
-      const order = [...orbs].sort((a, b) => at.get(a.id).z + lift(a) - (at.get(b.id).z + lift(b))), key = order.map((o) => o.id).join("|");
+      const order = [...orbs].sort((a, b) => P(a.id).z + lift(a) - (P(b.id).z + lift(b))), key = order.map((o) => o.id).join("|");
       // Re-ordering moves elements, and moving a focused element drops its keyboard focus: so while an orb has focus the order is left alone,
       // and otherwise only the elements whose place changed are moved.
-      if (key !== lastOrder && !focused) { order.forEach((o, i) => { const here = gOrbs.children[i]; if (here !== o.g) gOrbs.insertBefore(o.g, here || null); }); lastOrder = key; }
+      if (key !== lastOrder && !focused) { order.forEach((o, i) => { const here = gOrbs.children[i]; if (here !== o.g) gOrbs.insertBefore(/** @type {SVGGElement} */ (o.g), here || null); }); lastOrder = key; }
       for (const o of orbs) {
-        const p = at.get(o.id), sc = p.f * cam.k * cam.uz * o.scale, fog = clamp(1 - Math.max(0, -p.z) / 1500, 0.35, 1), a = p.behind ? 0 : clamp(o.alpha * fog, 0, 1);
+        const g = /** @type {SVGGElement} */ (o.g); // drawn by build()
+        const p = P(o.id), sc = p.f * cam.k * cam.uz * o.scale, fog = clamp(1 - Math.max(0, -p.z) / 1500, 0.35, 1), a = p.behind ? 0 : clamp(o.alpha * fog, 0, 1);
         const transform = `translate(${p.x.toFixed(1)},${p.y.toFixed(1)}) scale(${sc.toFixed(3)})`, opacity = a.toFixed(2), fade = clamp((sc - 0.4) * 2.4, 0, 1).toFixed(2);
-        if (transform !== o.lastTransform) { o.g.setAttribute("transform", transform); o.lastTransform = transform; }
-        if (opacity !== o.lastOpacity) { o.g.style.opacity = opacity; o.g.style.pointerEvents = a < 0.08 ? "none" : ""; o.lastOpacity = opacity; }
-        if (fade !== o.lastFade) { o.g.style.setProperty("--text-fade", fade); o.lastFade = fade; }
+        if (transform !== o.lastTransform) { g.setAttribute("transform", transform); o.lastTransform = transform; }
+        if (opacity !== o.lastOpacity) { g.style.opacity = opacity; g.style.pointerEvents = a < 0.08 ? "none" : ""; o.lastOpacity = opacity; }
+        if (fade !== o.lastFade) { g.style.setProperty("--text-fade", fade); o.lastFade = fade; }
         const mark = !emph ? 0 : o.id === emph.focus ? 1 : emph.set.has(o.id) ? 2 : 3;      // none, the focus, a neighbour, greyed
         if (mark !== o.lastMark) {
-          o.g.classList.toggle("o-sel", mark === 1); o.g.classList.toggle("o-rel", mark === 2); o.g.classList.toggle("o-grey", mark === 3);
+          g.classList.toggle("o-sel", mark === 1); g.classList.toggle("o-rel", mark === 2); g.classList.toggle("o-grey", mark === 3);
           o.lastMark = mark;
         }
       }
@@ -211,7 +278,9 @@
         if (!api.edgeVisible(ed.i)) { ed.path.style.display = "none"; ed.label.style.display = "none"; continue; }       // switched off in the legend
         ed.path.style.display = "";
         const lit = !!emph && (emph.focus ? ed.e.from === emph.focus || ed.e.to === emph.focus : emph.set.has(ed.e.from) && emph.set.has(ed.e.to));
-        const A = ed.a.pos, B = ed.b.pos, lift2 = 60 + Math.hypot(A.x - B.x, A.y - B.y) * 0.18, pts = [];
+        const A = ed.a.pos, B = ed.b.pos, lift2 = 60 + Math.hypot(A.x - B.x, A.y - B.y) * 0.18;
+        /** @type {Projected[]} */
+        const pts = [];
         const steps = lit ? 18 : 10;      // the lit ones are looked at (and carry a label and a light); the quiet ones need less
         for (let i = 0; i <= steps; i++) {
           const t = i / steps, u = 1 - t;
@@ -230,22 +299,24 @@
         }
       }
       for (; used < lightEls.length; used++) lightEls[used].style.display = "none";
-      hint.style.opacity = emph || now - t0 < 4000 ? "0" : "0.75";
+      /** @type {HTMLDivElement} */ (hint).style.opacity = emph || now - t0 < 4000 ? "0" : "0.75";
       drawStars(now, moving);
     }
     let starColour = "gray", frames = 0;
+    /** @param {number} now @param {boolean} moving */
     function drawStars(now, moving) {
+      const sky = /** @type {CanvasRenderingContext2D} */ (starCtx); // made with the canvas
       if (frames++ % 90 === 0) starColour = getComputedStyle(document.documentElement).getPropertyValue("--muted").trim() || "gray";      // (a theme toggle changes it)
-      starCtx.clearRect(0, 0, view.w, view.h);
-      starCtx.fillStyle = starColour;
+      sky.clearRect(0, 0, view.w, view.h);
+      sky.fillStyle = starColour;
       for (const s of starField) {
         const par = 0.3 + s.d * 1.6;
         const x = (((s.x * view.w - cam.yaw * 520 * par + cam.tx * 0.1 * par) % view.w) + view.w) % view.w;
         const y = (((s.y * view.h + cam.pitch * 320 * par + cam.ty * 0.1 * par) % view.h) + view.h) % view.h;
-        starCtx.globalAlpha = (0.12 + 0.26 * s.d) * (moving ? 0.75 + 0.25 * Math.sin(now / 900 + s.tw) : 0.9);
-        starCtx.fillRect(x, y, 0.8 + s.d * 1.4, 0.8 + s.d * 1.4);
+        sky.globalAlpha = (0.12 + 0.26 * s.d) * (moving ? 0.75 + 0.25 * Math.sin(now / 900 + s.tw) : 0.9);
+        sky.fillRect(x, y, 0.8 + s.d * 1.4, 0.8 + s.d * 1.4);
       }
-      starCtx.globalAlpha = 1;
+      sky.globalAlpha = 1;
     }
 
     // ── starting, changing options, stopping ─────────────────────────────
@@ -258,12 +329,13 @@
       readSelection();
       raf = requestAnimationFrame(frame);
     }
+    /** @param {GraphState} next */
     function update(next) {
       st = next;
       if (!svg) start();
       else if (optionsKey(st) !== builtKey) { cancelAnimationFrame(raf); teardown(); start(); }      // an orb option changed: start again with it
     }
-    const resizing = new ResizeObserver(() => { if (!alive || !svg) return; view = { w: canvas.clientWidth, h: canvas.clientHeight }; cam.fit = fitZoom(); svg.setAttribute("width", view.w); svg.setAttribute("height", view.h); stars.width = view.w; stars.height = view.h; });
+    const resizing = new ResizeObserver(() => { if (!alive || !svg) return; view = { w: canvas.clientWidth, h: canvas.clientHeight }; cam.fit = fitZoom(); svg.setAttribute("width", String(view.w)); svg.setAttribute("height", String(view.h)); if (stars) { stars.width = view.w; stars.height = view.h; } });
     resizing.observe(canvas);
     function stop() {
       alive = false; abort.abort(); resizing.disconnect(); if (raf) cancelAnimationFrame(raf);

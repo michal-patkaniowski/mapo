@@ -145,5 +145,5 @@ interface Window {
   MapoState: typeof import("../viewer/state.cjs");
   MapoStyleRules: typeof import("../core/style-rules.cjs");
   MapoApp: MapoApp;
-  MapoStyles?: StyleRegistry;
+  MapoStyles: StyleRegistry; // (set by viewer/styles.js, which is loaded before the styles and the boot)
 }
