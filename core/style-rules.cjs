@@ -9,21 +9,26 @@
  */
 "use strict";
 
-const STYLES = ["flat", "modern", "spectacular", "immersive"];
-/** The styles this version can draw. A theme may name the others; they are reported and the flat style is used. */
-const IMPLEMENTED = ["flat", "modern", "spectacular", "immersive"];
+const STYLES = ["modern", "immersive"];
+/** The styles this version can draw. A theme may name others (a newer theme file does not break); they are reported and the modern style is used. */
+const IMPLEMENTED = ["modern", "immersive"];
+/**
+ * Names that older versions drew, still accepted in a theme and in a reader's stored choice. "spectacular" was modern with a 3D camera
+ * (the camera is gone; its effects are modern's); "flat" was the same chart with nothing switched on, so it is modern with every effect off.
+ * @type {Record<string, string>}
+ */
+const LEGACY_STYLES = { flat: "modern", spectacular: "modern" };
+const STYLE_NAMES = [...STYLES, ...Object.keys(LEGACY_STYLES)];
 
-/** Effects that a style switches on by itself. A theme or the reader can switch each one on or off. */
-const EFFECTS = ["cards", "parallax", "entrance", "flow", "lights", "glow", "floor", "fade", "fly", "panels"];
+/** Effects that a style switches on by itself. A theme or the reader can switch each one on or off. (`floor` is the orbs' only.) */
+const EFFECTS = ["cards", "entrance", "flow", "lights", "glow", "floor", "panels"];
 /** @type {Record<string, string[]>} */
 const STYLE_EFFECTS = {
-  flat: [],
-  modern: ["cards", "panels"],
-  spectacular: EFFECTS.slice(),
+  modern: ["cards", "entrance", "flow", "lights", "glow", "panels"],
   immersive: ["panels", "glow", "floor", "entrance"],
 };
-/** Effects that are a camera or an animation, and so are off whenever motion is not allowed. */
-const MOTION_EFFECTS = ["parallax", "entrance", "flow", "lights", "fly"];
+/** Effects that are an animation, and so are off whenever motion is not allowed. */
+const MOTION_EFFECTS = ["entrance", "flow", "lights"];
 
 /** @type {Record<string, { values: string[], default: string }>} */
 const ORB_OPTIONS = {
@@ -33,9 +38,9 @@ const ORB_OPTIONS = {
 };
 const MOTIONS = ["auto", "off"];
 
-const LIMITS = { motionComponents: 150, immersiveComponents: 120, depthDefault: 90 };
+const LIMITS = { motionComponents: 150, immersiveComponents: 120 };
 
-/** @typedef {{ style?: string, motion?: string, depth?: number, effects?: Record<string, boolean>, orbs?: Record<string, string | boolean> }} GraphChoice */
+/** @typedef {{ style?: string, motion?: string, effects?: Record<string, boolean>, orbs?: Record<string, string | boolean> }} GraphChoice */
 
 /** @param {unknown} v @returns {v is Record<string, unknown>} */
 const isObject = (v) => v !== null && typeof v === "object" && !Array.isArray(v);
@@ -51,9 +56,8 @@ function normalizeChoice(raw) {
   /** @type {GraphChoice} */
   const out = {};
   if (!isObject(raw)) return out;
-  const style = oneOf(raw.style, STYLES); if (style) out.style = style;
+  const style = oneOf(raw.style, STYLE_NAMES); if (style) out.style = style;
   const motion = oneOf(raw.motion, MOTIONS); if (motion) out.motion = motion;
-  if (typeof raw.depth === "number" && raw.depth >= 0 && raw.depth <= 100) out.depth = raw.depth;
   if (isObject(raw.effects)) {
     /** @type {Record<string, boolean>} */
     const effects = {};
@@ -97,8 +101,9 @@ function resolveGraph(theme, choice, env = {}) {
 
   const immersiveOk = components <= LIMITS.immersiveComponents;
   const available = STYLES.filter((s) => IMPLEMENTED.includes(s) && (s !== "immersive" || immersiveOk));
-  let style = oneOf(c.style, available) || oneOf(t.style, available);
-  if (!style) style = "flat";
+  const named = oneOf(c.style, [...available, ...Object.keys(LEGACY_STYLES)]) || oneOf(t.style, [...available, ...Object.keys(LEGACY_STYLES)]) || "modern";
+  const style = LEGACY_STYLES[named] || named;
+  const plain = named === "flat";                 // modern with nothing on, unless the theme or the reader switches something on
   const sizeLimited = !immersiveOk && (c.style === "immersive" || t.style === "immersive");
 
   const motion = c.motion || oneOf(t.motion, MOTIONS) || "auto";
@@ -108,13 +113,11 @@ function resolveGraph(theme, choice, env = {}) {
   /** @type {Record<string, boolean>} */
   const effects = {};
   for (const name of EFFECTS) {
-    let on = STYLE_EFFECTS[style].includes(name);
-    if (style !== "flat" && typeof requested[name] === "boolean") on = requested[name];
-    if (style === "flat") on = false;
+    let on = !plain && STYLE_EFFECTS[style].includes(name);
+    if (typeof requested[name] === "boolean") on = requested[name];
     if (!moving && MOTION_EFFECTS.includes(name)) on = false;
     effects[name] = on;
   }
-  const depth = style === "spectacular" ? (c.depth ?? (typeof t.depth === "number" ? t.depth : LIMITS.depthDefault)) : 0;
   /** @type {{ caption: string, look: string, size: string, orbit: boolean }} */
   const orbs = { caption: ORB_OPTIONS.caption.default, look: ORB_OPTIONS.look.default, size: ORB_OPTIONS.size.default, orbit: true };
   for (const source of /** @type {Record<string, unknown>[]} */ ([isObject(t.orbs) ? t.orbs : {}, c.orbs || {}])) {
@@ -123,7 +126,7 @@ function resolveGraph(theme, choice, env = {}) {
   }
   if (!moving) orbs.orbit = false;
 
-  return { style, motion, moving, effects, depth, orbs, picker, available, sizeLimited, chosen: c };
+  return { style, motion, moving, effects, orbs, picker, available, sizeLimited, chosen: c };
 }
 
 // ── the immersive style: pure parts ──────────────────────────────────
@@ -231,4 +234,4 @@ function project(cam, view, X, Y, Z, perspective) {
   return { x: view.w / 2 + (cam.tx || 0) + x1 * f * cam.k * cam.uz, y: view.h / 2 + (cam.ty || 0) + y2 * f * cam.k * cam.uz, f, z: z2, behind: z2 > P - 90 };
 }
 
-module.exports = { ORB_GRID, orbLayout, nameLines, neighbours, emphasisOf, project, STYLES, IMPLEMENTED, EFFECTS, STYLE_EFFECTS, MOTION_EFFECTS, ORB_OPTIONS, MOTIONS, LIMITS, normalizeChoice, motionAllowed, resolveGraph };
+module.exports = { ORB_GRID, orbLayout, nameLines, neighbours, emphasisOf, project, STYLES, IMPLEMENTED, LEGACY_STYLES, STYLE_NAMES, EFFECTS, STYLE_EFFECTS, MOTION_EFFECTS, ORB_OPTIONS, MOTIONS, LIMITS, normalizeChoice, motionAllowed, resolveGraph };

@@ -261,17 +261,18 @@ test("brand name, logo, favicon and tab title", () => {
   assert.match(plain, /<span class="logo" aria-hidden="true">◈<\/span>/);
 });
 
-test("html attributes carry the pinned palette, the style and the graph settings; a style this version cannot draw falls back to flat", () => {
+test("html attributes carry the pinned palette, the style and the graph settings; an older style name means modern; a style this version cannot draw falls back to modern", () => {
   const attrs = (theme) => renderTheme(resolveTheme(setup({ theme })), vocab).attrs;
-  assert.equal(attrs({}), 'data-graph="flat" data-motion="auto" data-depth="0" data-picker="true" data-graph-config="{}"');
+  assert.equal(attrs({}), 'data-graph="modern" data-motion="auto" data-picker="true" data-graph-config="{}"');
   assert.match(attrs({ preset: "dark" }), /^data-theme="dark" /);
-  assert.match(attrs({ graph: { style: "modern", motion: "off", picker: false } }), /data-graph="modern" data-motion="off" data-depth="0" data-picker="false"/);
+  assert.match(attrs({ graph: { style: "modern", motion: "off", picker: false } }), /data-graph="modern" data-motion="off" data-picker="false"/);
+  for (const old of ["flat", "spectacular"]) assert.match(attrs({ graph: { style: old } }), /data-graph="modern"/, old);
   // the settings are written as escaped JSON in one attribute, so a hostile value cannot leave it
   const cfg = /data-graph-config="([^"]*)"/.exec(attrs({ graph: { style: "modern", effects: { glow: true } } }))?.[1];
   assert.deepEqual(JSON.parse(String(cfg?.replace(/&quot;/g, '"'))), { style: "modern", effects: { glow: true } });
   const notYet = Rules.STYLES.find((s) => !Rules.IMPLEMENTED.includes(s));
   if (notYet) {
-    assert.match(attrs({ graph: { style: notYet, depth: 40 } }), /data-graph="flat"/);
+    assert.match(attrs({ graph: { style: notYet, depth: 40 } }), /data-graph="modern"/);
     assert.ok(resolveTheme(setup({ theme: { graph: { style: notYet } } })).issues.some((i) => /not available in this version/.test(i.message)));
   }
 });
@@ -287,9 +288,11 @@ test("graph effects and orb options are validated like every other setting", () 
 
 test("settings that cannot apply to the chosen style are reported", () => {
   const warns = (graph) => resolveTheme(setup({ theme: { graph } })).issues.filter((i) => i.level === "warn").map((i) => i.path);
-  assert.ok(warns({ style: "flat", effects: { glow: true } }).includes("theme.graph.effects"));
   assert.ok(warns({ style: "modern", orbs: { caption: "below" } }).includes("theme.graph.orbs"));
-  assert.ok(warns({ style: "modern", depth: 30 }).includes("theme.graph.depth"));
+  assert.ok(warns({ style: "modern", depth: 30 }).includes("theme.graph.depth"), "depth belonged to the removed camera");
+  assert.ok(warns({ style: "modern", effects: { parallax: true } }).includes("theme.graph.effects.parallax"), "so did parallax, fade and fly");
+  assert.ok(warns({ style: "flat" }).includes("theme.graph.style"), "an older name says what it means now");
+  assert.ok(warns({ style: "spectacular" }).includes("theme.graph.style"));
   assert.deepEqual(warns({ style: "modern", effects: { glow: true } }), []);
 });
 

@@ -17,12 +17,12 @@ async function bounds(loc) {
 }
 const LONG = "a_component_named_in_a_way_that_needs_much_more_room_than_a_box_of_the_old_size_had";
 
-/** Builds a map with one component whose name is long, and returns the page's address. */
-function buildLong() {
+/** Builds a map with one component whose name is long, and returns the page's address. `theme` is the config's theme: {} for the defaults. */
+function buildLong(/** @type {object} */ theme = { graph: { style: "flat" } }) {
   const dir = fs.mkdtempSync(path.join(os.tmpdir(), "mapo-e2e-long-"));
   const data = path.join(dir, ".mapo");
   fs.mkdirSync(path.join(data, "features", "l"), { recursive: true });
-  fs.writeFileSync(path.join(data, "config.json"), JSON.stringify({ repo: "..", theme: { graph: { style: "flat" } } }));
+  fs.writeFileSync(path.join(data, "config.json"), JSON.stringify({ repo: "..", theme }));
   const c = (id, name, group) => ({ id, name, kind: "function", group, planned: "new", role: name });
   fs.writeFileSync(path.join(data, "features", "l", "feature.json"), JSON.stringify({
     id: "l", title: "Long", groups: [{ id: "g", label: "G" }, { id: "h", label: "H" }],
@@ -94,4 +94,18 @@ test("the tab stays across components: on one component's code, the next opens o
   await expect(page.locator("#detail h2")).toContainText("store");
   await expect(page.locator("#detail .code, #detail .nocode").first()).toBeVisible();
   expect(await page.evaluate(() => location.hash)).toContain("tab=code");
+});
+
+plain("with no theme the map is modern with its effects on: cards, entrance, flow, lights, glow and animated panels, and no camera", async ({ page }) => {
+  await page.goto(buildLong({}));
+  await expectPlain(page.locator("html")).toHaveAttribute("data-graph", "modern");
+  for (const fx of ["cards", "entrance", "flow", "lights", "glow", "panels"]) await expectPlain(page.locator("body")).toHaveClass(new RegExp(`fx-${fx}(\\s|$)`));
+  for (const gone of ["parallax", "floor", "fade", "fly"]) await expectPlain(page.locator("body")).not.toHaveClass(new RegExp(`fx-${gone}(\\s|$)`));
+  await expectPlain(page.locator("svg#graph > #lights")).toBeAttached();       // (this map has nothing built, so no light has a connection to travel on)
+  await expectPlain(page.locator("#cam")).toHaveCount(0);
+  // switching the effects off in Settings takes the lights away
+  await page.locator("#settings-btn").click();
+  await page.locator("#settings-panel summary", { hasText: "Details" }).click();
+  await page.getByLabel("Lights travelling on the connections").uncheck();
+  await expectPlain(page.locator("#lights")).toHaveCount(0);
 });

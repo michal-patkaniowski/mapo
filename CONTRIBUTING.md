@@ -69,7 +69,7 @@ npx playwright install chromium     # once; or use a browser you already have: M
 npm run test:browser
 ```
 
-The tests build a page from the fixture repository in `test/fixture.mjs` and use the flat graph style, which stands still, so a click lands where it was aimed.
+The tests build a page from the fixture repository in `test/fixture.mjs` and use the `flat` graph setting (the modern style with every effect off), which stands still, so a click lands where it was aimed.
 
 ## Development
 

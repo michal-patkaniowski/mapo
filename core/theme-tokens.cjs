@@ -14,12 +14,13 @@ const COLOR_TOKENS = {
 const SYNTAX_TOKENS = {
   keyword: "--tk-k", string: "--tk-s", comment: "--tk-c", number: "--tk-n", function: "--tk-f", type: "--tk-t", variable: "--tk-v", attribute: "--tk-a",
 };
-const GRAPH_STYLES = Rules.STYLES;
-/** Styles this version can draw. Others are accepted in a theme (so a newer theme file does not break) but fall back to flat. */
+/** Every name a theme may use: the styles, and the two older names (flat, spectacular) that now mean modern (see style-rules.cjs). */
+const GRAPH_STYLES = Rules.STYLE_NAMES;
+/** Styles this version can draw. Others are accepted in a theme (so a newer theme file does not break) but fall back to modern. */
 const AVAILABLE_STYLES = Rules.IMPLEMENTED;
-/** @type {Record<string, boolean>} */
-const STYLE_HAS_DEPTH = { spectacular: true };
 const GRAPH_EFFECTS = Rules.EFFECTS;
+/** Effects of the removed 3D camera: still accepted in a theme, and ignored with a warning. */
+const REMOVED_EFFECTS = ["parallax", "fade", "fly"];
 const MODES = ["auto", "light", "dark"];
 const MOTIONS = Rules.MOTIONS;
 
@@ -47,4 +48,4 @@ const SYNTAX_DEFAULTS = {
 
 const LIMITS = { imageBytes: 128 * 1024, cssBytes: 256 * 1024, glyph: 4, name: 80, helpLabel: 60, url: 500 };
 
-module.exports = { COLOR_TOKENS, SYNTAX_TOKENS, GRAPH_STYLES, AVAILABLE_STYLES, STYLE_HAS_DEPTH, GRAPH_EFFECTS, MODES, MOTIONS, DEFAULTS, SYNTAX_DEFAULTS, LIMITS };
+module.exports = { COLOR_TOKENS, SYNTAX_TOKENS, GRAPH_STYLES, AVAILABLE_STYLES, LEGACY_STYLES: Rules.LEGACY_STYLES, GRAPH_EFFECTS, REMOVED_EFFECTS, MODES, MOTIONS, DEFAULTS, SYNTAX_DEFAULTS, LIMITS };
