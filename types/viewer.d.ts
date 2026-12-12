@@ -75,8 +75,8 @@ interface Views {
 interface MapoApp extends Omit<StateIndex, "store"> {
   M: import("./data.js").Model;
   NS: string;
-  MDP: Window["MapoMarkdown"] | null;
-  HL: Window["MapoHighlight"] | null;
+  MDP: Window["MapoMarkdown"]; // (these two are in the manifest, so always loaded)
+  HL: Window["MapoHighlight"];
   BG: Window["MapoBadges"];
   /** The element the page's template has for this selector (every id the scripts ask for is in the template, so it is never null). */
   $<E extends HTMLElement = HTMLElement>(selector: string): E;

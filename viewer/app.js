@@ -8,8 +8,8 @@
 "use strict";
 const M = MODEL;
 const NS = "http://www.w3.org/2000/svg";
-const MDP = window.MapoMarkdown || null; // markdown parser (viewer/markdown.cjs)
-const HL = window.MapoHighlight || null; // syntax highlighter (viewer/highlight.cjs); the page works without it
+const MDP = window.MapoMarkdown; // markdown parser (viewer/markdown.cjs)
+const HL = window.MapoHighlight; // syntax highlighter (viewer/highlight.cjs); both are in the manifest, so they are always loaded
 const BG = window.MapoBadges; // what the marks mean (viewer/badges.cjs)
 
 // ───────────────────────── helpers ─────────────────────────
