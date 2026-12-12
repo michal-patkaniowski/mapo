@@ -1,8 +1,8 @@
 #!/usr/bin/env node
 import fs from "node:fs";
 import path from "node:path";
-import { resolveEnv, listFeatures, featurePaths } from "../lib/env.mjs";
-import { readJson, writeJson } from "../lib/util.mjs";
+import { resolveEnv, listFeatures, featurePaths } from "../lib/adapters/env.mjs";
+import { readJson, writeJson } from "../lib/adapters/fs.mjs";
 import { validateFeature } from "../core/validate.cjs";
 import { refreshFeature, pinRefs } from "../lib/refresh.mjs";
 import { resolveCommitRule } from "../lib/commits.mjs";

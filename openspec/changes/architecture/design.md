@@ -36,7 +36,7 @@ Allowed dependencies:
 | viewer/state | yes | no | no | no | no |
 | viewer/events | yes | no | no | no | state, views |
 
-"By argument" means a service never imports an adapter; the command (or a test) passes in one `ports` object (`{ git, fs, env, log }`), and every service has the signature `service(ports, input)`. That is what makes a fake possible. `render` may read the viewer's files because it assembles the page, but only as text, through the manifest.
+"By argument" means a service never imports an adapter; the command (or a test) passes in one `ports` object (`{ git, fs, hash, env, log }`), and every service has the signature `service(ports, input)`. That is what makes a fake possible. `render` may read the viewer's files because it assembles the page, but only as text, through the manifest.
 
 ### Where the folders go
 `core/` holds `.cjs` files: plain CommonJS (`module.exports = { ... }`, so Node's ESM `import { x } from "../core/x.cjs"` works) for the modules only Node uses, and the UMD form the viewer's pure modules already use (`window.MapoX` in the page, `require` in Node) for a module the page also loads (today only `style-rules.cjs`), so both sides share one copy. A test loads every core file in an empty sandbox (no `process`, no `require` of anything but its neighbours), so purity is checked by running it. Today's `viewer/*.cjs` that are not about the page (`style-rules`, `layout` rules, and so on) move or stay according to who uses them; a module used by Node and the page is core, a module only the page uses stays in `viewer/`. `lib/` is split into `lib/adapters`, `lib/services`, `lib/commands`, `lib/render`. The viewer keeps its folder and gains `state.js`, `events.js`, `boot.js` and `views/`.
@@ -96,4 +96,4 @@ None open. Settled in review:
 
 - `core/` stays `.cjs` (loadable from the page and from Node with no build). ESM with a bundling step is not pursued.
 - The browser driver is Playwright (`@playwright/test` or `playwright` as a devDependency), not puppeteer-core: the maintainer knows it, and it installs its own browser in CI.
-- Services receive one `ports` object (`{ git, fs, env, log }`) everywhere, not separate adapter arguments, so every service has the same signature `service(ports, input)` and one fake `ports` serves every test.
+- Services receive one `ports` object (`{ git, fs, hash, env, log }`) everywhere, not separate adapter arguments, so every service has the same signature `service(ports, input)` and one fake `ports` serves every test.

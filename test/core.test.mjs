@@ -13,7 +13,7 @@ import { refreshFeature } from "../lib/refresh.mjs";
 import { globToRegex } from "../core/glob.cjs";
 import { scriptSafeJson, toPosix } from "../core/text.cjs";
 import { renderHtml, buildModel, loadVocabulary } from "../lib/build.mjs";
-import { resolveEnv } from "../lib/env.mjs";
+import { resolveEnv } from "../lib/adapters/env.mjs";
 
 const tmp = () => fs.mkdtempSync(path.join(os.tmpdir(), "cmx-"));
 const vocab = JSON.parse(fs.readFileSync(new URL("../schema/vocabulary.default.json", import.meta.url), "utf8"));
