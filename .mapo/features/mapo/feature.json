@@ -262,11 +262,11 @@
       "id": "cli-apply-rule",
       "name": "applyCommitRule",
       "kind": "function",
-      "group": "commands",
-      "path": "bin/mapo.mjs",
+      "group": "services",
+      "path": "lib/services/commit-rule.mjs",
       "symbol": "applyCommitRule",
       "planned": "new",
-      "role": "Adds the commits a commit rule found to commits.items in feature.json, with a targeted edit that keeps the file's formatting, and checks the result before writing.",
+      "role": "Runs the feature's commit rule and writes the commits it found into commits.items of feature.json as a targeted text edit; hands the commits back when the edit cannot be made safely.",
       "refs": [
         {
           "doc": "README.md",
@@ -282,7 +282,7 @@
       "path": "bin/mapo.mjs",
       "symbol": "doRefresh",
       "planned": "new",
-      "role": "Runs the commit rule, then reads git and the spec files and writes derived.json.",
+      "role": "Runs the refresh service and prints what happened: the rule's warnings and additions, the number of commits, the derived layer's warnings, where it wrote.",
       "refs": [
         {
           "doc": "README.md",
@@ -429,7 +429,7 @@
       "name": "resolveRef",
       "kind": "function",
       "group": "services",
-      "path": "lib/refs.mjs",
+      "path": "lib/services/refs.mjs",
       "symbol": "resolveRef",
       "planned": "unplanned",
       "role": "Turns a spec locator (heading, quote or lines) into its current text, a content hash and a status: matched, fallback, stale or broken.",
@@ -445,10 +445,10 @@
       "name": "refreshFeature",
       "kind": "function",
       "group": "services",
-      "path": "lib/refresh.mjs",
+      "path": "lib/services/refresh.mjs",
       "symbol": "refreshFeature",
       "planned": "new",
-      "role": "The derivation: the feature's commits, each component's actual status, source with blame and scoped history, files no component claims, and resolved spec references. Pure given a repository.",
+      "role": "Puts the steps together: the commits, each component, the files nobody claims, the spec references, the repository's facts. Takes ports, so it runs on a fake git as well as a real one.",
       "refs": [
         {
           "doc": "README.md",
@@ -461,7 +461,7 @@
       "name": "pinRefs",
       "kind": "function",
       "group": "services",
-      "path": "lib/refresh.mjs",
+      "path": "lib/services/refs.mjs",
       "symbol": "pinRefs",
       "planned": "new",
       "role": "Writes the current hash into every spec reference, so a later edit shows as \"changed since pinned\".",
@@ -488,7 +488,7 @@
       "name": "resolveCommitRule",
       "kind": "function",
       "group": "services",
-      "path": "lib/commits.mjs",
+      "path": "lib/services/commit-rule.mjs",
       "symbol": "resolveCommitRule",
       "planned": "new",
       "role": "Finds the feature's commits from a range or a message pattern: no merges, none that touch only ignored files, none excluded, none already listed, and none at all if it would add more than the limit.",
@@ -1447,6 +1447,64 @@
       "planned": "new",
       "role": "The fakes have exactly the functions of the real adapters, the fake file system behaves like the real one on one story, and the real git works through the ports object.",
       "group": "tests"
+    },
+    {
+      "id": "refresh-use",
+      "name": "refresh",
+      "kind": "function",
+      "path": "lib/services/refresh.mjs",
+      "symbol": "refresh",
+      "planned": "new",
+      "role": "The refresh use case: read feature.json, let the commit rule add commits, compute the derived layer, write derived.json. Returns what happened; printing is the command's business.",
+      "group": "services"
+    },
+    {
+      "id": "commit-set",
+      "name": "readFeatureCommits",
+      "kind": "function",
+      "path": "lib/services/commit-set.mjs",
+      "symbol": "readFeatureCommits",
+      "planned": "new",
+      "role": "Reads the feature's listed commits from git: info, message, pushed, capped per-file diffs; a commit git cannot find is a warning.",
+      "group": "services"
+    },
+    {
+      "id": "derive-components",
+      "name": "deriveComponents",
+      "kind": "function",
+      "path": "lib/services/components.mjs",
+      "symbol": "deriveComponents",
+      "planned": "new",
+      "role": "What git says about each component at head: region, history, code with the commit that last changed each line, and its actual status.",
+      "group": "services"
+    },
+    {
+      "id": "derive-rules",
+      "name": "derive rules",
+      "kind": "function",
+      "path": "core/derive.cjs",
+      "symbol": "settingsOf",
+      "planned": "new",
+      "role": "What refresh embeds and leaves out, which changed files no component claims, and how a status follows from what git said: pure, so tested without git.",
+      "group": "core"
+    },
+    {
+      "id": "t-services",
+      "name": "services tests",
+      "kind": "test",
+      "path": "test/services.test.mjs",
+      "planned": "new",
+      "role": "The refresh steps, the commit rule, references and pinning run on a fake git and a fake disk.",
+      "group": "tests"
+    },
+    {
+      "id": "t-derive",
+      "name": "derive tests",
+      "kind": "test",
+      "path": "test/derive.test.mjs",
+      "planned": "new",
+      "role": "The pure rules of the derived layer.",
+      "group": "tests"
     }
   ],
   "edges": [
@@ -1477,22 +1535,7 @@
     },
     {
       "from": "cli-refresh",
-      "to": "cli-apply-rule",
-      "type": "calls"
-    },
-    {
-      "from": "cli-refresh",
       "to": "refresh-feature",
-      "type": "calls"
-    },
-    {
-      "from": "cli-apply-rule",
-      "to": "commit-rule",
-      "type": "calls"
-    },
-    {
-      "from": "cli-apply-rule",
-      "to": "json-append",
       "type": "calls"
     },
     {
@@ -1924,6 +1967,71 @@
       "from": "t-ports",
       "to": "fakes",
       "type": "tests"
+    },
+    {
+      "from": "cli-refresh",
+      "to": "refresh-use",
+      "type": "calls"
+    },
+    {
+      "from": "refresh-use",
+      "to": "cli-apply-rule",
+      "type": "calls"
+    },
+    {
+      "from": "refresh-use",
+      "to": "refresh-feature",
+      "type": "calls"
+    },
+    {
+      "from": "cli-apply-rule",
+      "to": "commit-rule",
+      "type": "calls"
+    },
+    {
+      "from": "refresh-feature",
+      "to": "commit-set",
+      "type": "calls"
+    },
+    {
+      "from": "refresh-feature",
+      "to": "derive-components",
+      "type": "calls"
+    },
+    {
+      "from": "refresh-feature",
+      "to": "derive-rules",
+      "type": "calls"
+    },
+    {
+      "from": "derive-components",
+      "to": "derive-rules",
+      "type": "calls"
+    },
+    {
+      "from": "commit-set",
+      "to": "derive-rules",
+      "type": "calls"
+    },
+    {
+      "from": "t-services",
+      "to": "refresh-use",
+      "type": "tests"
+    },
+    {
+      "from": "t-services",
+      "to": "commit-set",
+      "type": "tests"
+    },
+    {
+      "from": "t-services",
+      "to": "derive-components",
+      "type": "tests"
+    },
+    {
+      "from": "t-derive",
+      "to": "derive-rules",
+      "type": "tests"
     }
   ],
   "requirements": [
@@ -2305,10 +2413,14 @@
       ],
       "satisfiedBy": [
         "ports",
-        "fakes"
+        "fakes",
+        "refresh-use",
+        "commit-set",
+        "derive-components"
       ],
       "verifiedBy": [
-        "t-ports"
+        "t-ports",
+        "t-services"
       ]
     }
   ],

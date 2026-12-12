@@ -4,10 +4,10 @@ import path from "node:path";
 import { resolveEnv, listFeatures, featurePaths } from "../lib/adapters/env.mjs";
 import { readJson, writeJson } from "../lib/adapters/fs.mjs";
 import { validateFeature } from "../core/validate.cjs";
-import { refreshFeature, pinRefs } from "../lib/refresh.mjs";
-import { resolveCommitRule } from "../lib/commits.mjs";
+import { createPorts } from "../lib/adapters/ports.mjs";
+import { refresh } from "../lib/services/refresh.mjs";
+import { pinRefs } from "../lib/services/refs.mjs";
 import { planInit, applyInit } from "../lib/init.mjs";
-import { appendToArray } from "../core/jsonedit.cjs";
 import { loadVocabulary, renderHtml, buildModel } from "../lib/build.mjs";
 import { resolveTheme, checkGraphSize } from "../lib/theme.mjs";
 
@@ -76,22 +76,6 @@ function doValidate(env, id, strict) {
   return errors.length === 0;
 }
 
-/** The feature's commit rule: add the commits it finds to `commits.items` in feature.json (a targeted edit, so the file keeps its formatting) and to the feature in memory. */
-function applyCommitRule(env, p, feature) {
-  const found = resolveCommitRule({ feature, env });
-  for (const w of found.warnings) console.warn(`  warn  ${w}`);
-  if (!found.added.length) return;
-  const text = fs.readFileSync(p.feature, "utf8");
-  const edited = appendToArray(text, ["commits", "items"], found.added.map((c) => ({ sha: c.short })));
-  let ok = false;
-  try { const back = JSON.parse(edited ?? ""); ok = back.commits.items.length === (feature.commits.items?.length ?? 0) + found.added.length; } catch (_) { /* not valid: leave the file alone */ }
-  if (!ok) { console.warn("  warn  commits.rule: found commits but could not add them to feature.json safely; add them by hand: " + found.added.map((c) => c.short).join(", ")); return; }
-  fs.writeFileSync(p.feature, edited, "utf8");
-  (feature.commits.items ||= []).push(...found.added.map((c) => ({ sha: c.short })));
-  console.log(`  commit rule added ${found.added.length} commit(s) to feature.json:`);
-  for (const c of found.added) console.log(`    ${c.short} ${c.subject}`);
-}
-
 function doInit(env, flags, featureId) {
   const plan = planInit({ env, featureId, mode: flags.private ? "private" : "shared" });
   const dry = !!flags["dry-run"];
@@ -117,20 +101,23 @@ function doInit(env, flags, featureId) {
 }
 
 function doRefresh(env, id) {
-  const p = featurePaths(env, id);
-  const feature = readJson(p.feature);
   console.log(`${id}: refreshing from ${env.repo}`);
-  applyCommitRule(env, p, feature);
-  const derived = refreshFeature({ feature, env, featureDir: p.dir, log: console.log });
-  writeJson(p.derived, derived);
+  const { derived, rule, paths } = refresh(createPorts({ env }), { id });
+  for (const w of rule.warnings) console.warn(`  warn  ${w}`);
+  if (rule.couldNotWrite) console.warn("  warn  commits.rule: found commits but could not add them to feature.json safely; add them by hand: " + rule.pending.map((c) => c.short).join(", "));
+  if (rule.added.length) {
+    console.log(`  commit rule added ${rule.added.length} commit(s) to feature.json:`);
+    for (const c of rule.added) console.log(`    ${c.short} ${c.subject}`);
+  }
+  console.log(`  ${derived.commits.length} feature commits`);
   for (const w of derived.warnings) console.warn(`  warn  ${w}`);
-  console.log(`  wrote ${path.relative(process.cwd(), p.derived)}`);
+  console.log(`  wrote ${path.relative(process.cwd(), paths.derived)}`);
 }
 
 function doPin(env, id) {
   const p = featurePaths(env, id);
   const feature = readJson(p.feature);
-  const n = pinRefs(feature, env, p.dir);
+  const n = pinRefs(createPorts({ env }), { feature, featureDir: p.dir });
   writeJson(p.feature, feature);
   console.log(`${id}: pinned ${n} spec reference(s)`);
 }
