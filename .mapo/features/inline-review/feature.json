@@ -400,7 +400,7 @@
       "name": "core.test.mjs",
       "kind": "test",
       "group": "quality",
-      "path": "test/core.test.mjs",
+      "path": "test/core/core.test.mjs",
       "planned": "modified",
       "role": "Covers patch splitting and capping, blame and log parsing, embedding against a throwaway repo, local-only detection against a bare remote, and the viewer's placeholders and script blocks. Viewer rendering and the splitter are verified by hand in a headless browser, not automatically.",
       "refs": [
@@ -415,7 +415,7 @@
       "name": "highlight.test.mjs",
       "kind": "test",
       "group": "quality",
-      "path": "test/highlight.test.mjs",
+      "path": "test/viewer/highlight.test.mjs",
       "planned": "new",
       "role": "Token kinds per language, multi-line comment and string state, and a round-trip check over every source file in the repository: the tokens always rebuild the original line.",
       "refs": [
@@ -430,7 +430,7 @@
       "name": "markdown.test.mjs",
       "kind": "test",
       "group": "quality",
-      "path": "test/markdown.test.mjs",
+      "path": "test/viewer/markdown.test.mjs",
       "planned": "new",
       "role": "Block and inline cases, link policy (javascript:, data:, relative), raw HTML and images degrading to text, and a parse of every markdown file in the repository.",
       "refs": [

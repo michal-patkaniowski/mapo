@@ -211,8 +211,12 @@ openspec/               this project's own design documents (OpenSpec layout)
 ## Tests
 
 ```bash
-node --test
+npm test                  # node --test: the code, its layers, the golden outputs (no browser)
+npm run typecheck         # the whole code, with tsc (a dev dependency; nothing is compiled)
+npm run test:browser      # Playwright: a built page in a browser
 ```
+
+The tests mirror the code's layers (`test/core`, `adapters`, `services`, `render`, `viewer`); CONTRIBUTING.md says where code and tests go. CI runs all three and requires them.
 
 ## Contributing
 

@@ -1,27 +1,27 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { partial } from "./fakes.mjs";
+import { partial } from "../fakes.mjs";
 import fs from "node:fs";
 import os from "node:os";
 import path from "node:path";
 import { execFileSync } from "node:child_process";
 
-import { findRegion } from "../core/region.cjs";
-import { resolveRef as resolve } from "../lib/services/refs.mjs";
-import { createPorts } from "../lib/adapters/ports.mjs";
+import { findRegion } from "../../core/region.cjs";
+import { resolveRef as resolve } from "../../lib/services/refs.mjs";
+import { createPorts } from "../../lib/adapters/ports.mjs";
 // these tests run the services on real files and repositories, through the real ports
 const resolveRef = (ref, ctx) => resolve(createPorts({ env: { repo: ctx.repo, config: {} } }), ref, ctx);
-import { validateFeature } from "../core/validate.cjs";
-import { driftOf, expandEdges, mergeVocabulary } from "../core/model.cjs";
-import { refreshFeature as refresh } from "../lib/services/refresh.mjs";
+import { validateFeature } from "../../core/validate.cjs";
+import { driftOf, expandEdges, mergeVocabulary } from "../../core/model.cjs";
+import { refreshFeature as refresh } from "../../lib/services/refresh.mjs";
 const refreshFeature = ({ feature, env, featureDir }) => refresh(createPorts({ env }), { feature, featureDir });
-import { globToRegex } from "../core/glob.cjs";
-import { scriptSafeJson, toPosix } from "../core/text.cjs";
-import { renderHtml, buildModel, loadVocabulary } from "../lib/render/build.mjs";
-import { resolveEnv } from "../lib/adapters/env.mjs";
+import { globToRegex } from "../../core/glob.cjs";
+import { scriptSafeJson, toPosix } from "../../core/text.cjs";
+import { renderHtml, buildModel, loadVocabulary } from "../../lib/render/build.mjs";
+import { resolveEnv } from "../../lib/adapters/env.mjs";
 
 const tmp = () => fs.mkdtempSync(path.join(os.tmpdir(), "cmx-"));
-const vocab = JSON.parse(fs.readFileSync(new URL("../schema/vocabulary.default.json", import.meta.url), "utf8"));
+const vocab = JSON.parse(fs.readFileSync(new URL("../../schema/vocabulary.default.json", import.meta.url), "utf8"));
 
 // ── region finder ────────────────────────────────────────────────────
 test("findRegion: multi-line signature does not end at the parameter list", () => {
@@ -104,7 +104,7 @@ test("resolveRef: ./ paths are relative to the feature folder and flagged extern
 });
 
 // ── validation ───────────────────────────────────────────────────────
-/** @returns {import("../types/index.js").Feature} */
+/** @returns {import("../../types/index.js").Feature} */
 const base = () => ({
   id: "f", title: "F",
   components: [{ id: "a", name: "A", planned: "new" }, { id: "b", name: "B", planned: "modified", path: "x.ts" }],
@@ -134,7 +134,7 @@ test("validate: a whole file is a module, not a class or a function", () => {
 });
 
 test("the repository's own maps validate strictly", () => {
-  const features = new URL("../.mapo/features/", import.meta.url);
+  const features = new URL("../../.mapo/features/", import.meta.url);
   for (const id of fs.readdirSync(features)) {
     const feature = JSON.parse(fs.readFileSync(new URL(`${id}/feature.json`, features), "utf8"));
     const r = validateFeature(feature, vocab, { strict: true });
@@ -204,7 +204,7 @@ test("renderHtml: inlines the model and survives '$&' in the data", () => {
   const model = buildModel({ feature: { id: "f", title: "T $& </script> x" }, vocabulary: vocab, derived: null });
   const html = renderHtml(model);
   assert.ok(html.includes("const MODEL = {"));
-  const scriptCount = JSON.parse(fs.readFileSync(new URL("../viewer/manifest.json", import.meta.url), "utf8")).scripts.length;
+  const scriptCount = JSON.parse(fs.readFileSync(new URL("../../viewer/manifest.json", import.meta.url), "utf8")).scripts.length;
   assert.equal((html.match(/<\/script>/g) || []).length, 1 + scriptCount); // the model, then exactly the scripts the manifest lists
   assert.ok(!html.includes("<" + "!--"), "no HTML comment opener may reach an inlined script");
   assert.ok(!html.includes("/*__MODEL__*/"));
@@ -276,7 +276,7 @@ test("loadVocabulary: repo vocabulary.json extends the default", () => {
 });
 
 // ── embedded diffs, source and blame ─────────────────────────────────
-import { capLines, splitPatchByFile, parseBlame, parseLogPatches } from "../core/diff.cjs";
+import { capLines, splitPatchByFile, parseBlame, parseLogPatches } from "../../core/diff.cjs";
 
 test("splitPatchByFile: per-file diffs without headers, with counts", () => {
   const patch = [
@@ -373,9 +373,9 @@ test("refreshFeature caps embedded diffs and says how much was cut", () => {
 
 test("every script of the page is syntactically valid and references no removed helpers", async () => {
   const vm = await import("node:vm");
-  const manifest = JSON.parse(fs.readFileSync(new URL("../viewer/manifest.json", import.meta.url), "utf8"));
+  const manifest = JSON.parse(fs.readFileSync(new URL("../../viewer/manifest.json", import.meta.url), "utf8"));
   for (const f of manifest.scripts) {
-    const js = fs.readFileSync(new URL("../" + f, import.meta.url), "utf8");
+    const js = fs.readFileSync(new URL("../../" + f, import.meta.url), "utf8");
     assert.doesNotThrow(() => new vm.Script(js), f);
     assert.ok(!js.includes("commitRows("), f);
     assert.ok(!js.includes("isAbs("), f);

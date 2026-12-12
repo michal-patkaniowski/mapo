@@ -6,8 +6,8 @@ import { createRequire } from "node:module";
 import { fileURLToPath } from "node:url";
 
 const require = createRequire(import.meta.url);
-const R = require("../core/style-rules.cjs");
-const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
+const R = require("../../core/style-rules.cjs");
+const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..", "..");
 
 const effectsOn = (r) => Object.entries(r.effects).filter(([, on]) => on).map(([k]) => k).sort();
 

@@ -1,10 +1,10 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { partial } from "./fakes.mjs";
+import { partial } from "../fakes.mjs";
 import { createRequire } from "node:module";
 
 const require = createRequire(import.meta.url);
-const L = require("../viewer/layout.cjs");
+const L = require("../../viewer/layout.cjs");
 
 const ALL = L.EDGES.flatMap((side) => L.EDGES.map((detail) => ({ side, detail })));
 

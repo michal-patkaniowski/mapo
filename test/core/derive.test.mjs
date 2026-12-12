@@ -1,8 +1,8 @@
 // The rules of the derived layer that need no git and no files (core/derive.cjs).
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { partial } from "./fakes.mjs";
-import { settingsOf, linkTemplates, embedPatch, unmappedFiles, opsOn, actualWhenAbsent, actualOfFile, sourceWindow, blameIndex } from "../core/derive.cjs";
+import { partial } from "../fakes.mjs";
+import { settingsOf, linkTemplates, embedPatch, unmappedFiles, opsOn, actualWhenAbsent, actualOfFile, sourceWindow, blameIndex } from "../../core/derive.cjs";
 
 test("settingsOf: the defaults, and the config's own values, with ignore as patterns", () => {
   const d = settingsOf();

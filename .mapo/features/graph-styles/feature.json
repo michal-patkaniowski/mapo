@@ -221,25 +221,25 @@
 
     {
       "id": "rules-tests", "name": "style-rules.test.mjs", "kind": "test", "group": "quality",
-      "path": "test/style-rules.test.mjs", "planned": "new",
+      "path": "test/core/style-rules.test.mjs", "planned": "new",
       "role": "The resolution order, bad stored values, motion, effect sets, the orb layout invariants, caption breaking, emphasis for hover, selection, groups and filters, the projection, the size limit, and that the rules file knows nothing about the page.",
       "refs": [{ "doc": "openspec/changes/graph-styles/tasks.md", "quote": "Rules (pure, unit tested)" }]
     },
     {
       "id": "theme-tests", "name": "theme.test.mjs", "kind": "test", "group": "quality",
-      "path": "test/theme.test.mjs", "planned": "modified",
+      "path": "test/render/theme.test.mjs", "planned": "modified",
       "role": "Effects and orbs validation, settings that cannot apply, the size warning, the embedded settings attribute, and the no-colour-literal guard extended to the new scripts and styles.css.",
       "refs": [{ "doc": "openspec/changes/graph-styles/tasks.md", "quote": "validation" }]
     },
     {
       "id": "core-tests", "name": "core.test.mjs", "kind": "test", "group": "quality",
-      "path": "test/core.test.mjs", "planned": "untouched",
+      "path": "test/core/core.test.mjs", "planned": "untouched",
       "role": "Counts the script blocks and now checks that no template placeholder survives a build.",
       "refs": []
     },
     {
       "id": "highlight-tests", "name": "highlight.test.mjs", "kind": "test", "group": "quality",
-      "path": "test/highlight.test.mjs", "planned": "untouched",
+      "path": "test/viewer/highlight.test.mjs", "planned": "untouched",
       "role": "Lists the template's placeholders; needed the four new slots.",
       "refs": []
     },

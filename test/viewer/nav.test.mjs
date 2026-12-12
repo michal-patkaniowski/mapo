@@ -6,8 +6,8 @@ import { createRequire } from "node:module";
 import { fileURLToPath } from "node:url";
 
 const require = createRequire(import.meta.url);
-const N = require("../viewer/nav.cjs");
-const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
+const N = require("../../viewer/nav.cjs");
+const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..", "..");
 
 const comp = (id, dtab = "overview") => ({ type: "component", id, dtab });
 const none = { type: null, id: null };

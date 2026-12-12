@@ -5,15 +5,15 @@ import os from "node:os";
 import path from "node:path";
 import { execFileSync } from "node:child_process";
 import { fileURLToPath } from "node:url";
-import { appendToArray, locate } from "../core/jsonedit.cjs";
-import { resolveCommitRule as rule } from "../lib/services/commit-rule.mjs";
-import { createPorts } from "../lib/adapters/ports.mjs";
+import { appendToArray, locate } from "../../core/jsonedit.cjs";
+import { resolveCommitRule as rule } from "../../lib/services/commit-rule.mjs";
+import { createPorts } from "../../lib/adapters/ports.mjs";
 // these tests run the service on real repositories, through the real ports
 const resolveCommitRule = ({ feature, env }) => rule(createPorts({ env }), { feature });
-import { validateFeature } from "../core/validate.cjs";
-import { loadVocabulary } from "../lib/render/build.mjs";
+import { validateFeature } from "../../core/validate.cjs";
+import { loadVocabulary } from "../../lib/render/build.mjs";
 
-const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
+const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..", "..");
 const bin = path.join(root, "bin", "mapo.mjs");
 
 // ── the text edit ─────────────────────────────────────────────────────

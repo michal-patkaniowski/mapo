@@ -54,13 +54,13 @@
 
     {
       "id": "md-tests", "name": "markdown.test.mjs", "kind": "test", "group": "quality",
-      "path": "test/markdown.test.mjs", "planned": "modified",
+      "path": "test/viewer/markdown.test.mjs", "planned": "modified",
       "role": "Block line ranges, an unclosed fence, trailing blank lines, nested blocks without ranges.",
       "refs": [{ "doc": "openspec/changes/code-markdown/tasks.md", "quote": "Top-level blocks carry" }]
     },
     {
       "id": "core-tests", "name": "core.test.mjs", "kind": "test", "group": "quality",
-      "path": "test/core.test.mjs", "planned": "untouched",
+      "path": "test/core/core.test.mjs", "planned": "untouched",
       "role": "Gained a regression test for whole-file blame. Not planned, because the bug was not known when the design was written.",
       "refs": []
     },

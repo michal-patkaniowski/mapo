@@ -78,19 +78,19 @@
 
     {
       "id": "layout-tests", "name": "layout.test.mjs", "kind": "test", "group": "quality",
-      "path": "test/layout.test.mjs", "planned": "new",
+      "path": "test/viewer/layout.test.mjs", "planned": "new",
       "role": "Limits, clamping, fitting to the window (including a 500-case property test that the graph keeps its minimum width), fitting the tabs, start-up widths.",
       "refs": [{ "doc": "openspec/changes/sidebar-fit/tasks.md", "quote": "pure functions" }]
     },
     {
       "id": "core-tests", "name": "core.test.mjs", "kind": "test", "group": "quality",
-      "path": "test/core.test.mjs", "planned": "untouched",
+      "path": "test/core/core.test.mjs", "planned": "untouched",
       "role": "Counts the inlined script blocks in the built page, so adding a script slot meant updating it. The design did not anticipate that.",
       "refs": []
     },
     {
       "id": "highlight-tests", "name": "highlight.test.mjs", "kind": "test", "group": "quality",
-      "path": "test/highlight.test.mjs", "planned": "untouched",
+      "path": "test/viewer/highlight.test.mjs", "planned": "untouched",
       "role": "Checks the template's placeholders; needed the new layout slot added.",
       "refs": []
     },

@@ -5,20 +5,20 @@ import os from "node:os";
 import path from "node:path";
 import { execFileSync } from "node:child_process";
 import { fileURLToPath } from "node:url";
-import { applyInit as apply, defaultBranch as branch, planInit as plan, realish as real } from "../lib/services/init.mjs";
-import { detectIgnore } from "../core/ignore.cjs";
-import { createPorts } from "../lib/adapters/ports.mjs";
+import { applyInit as apply, defaultBranch as branch, planInit as plan, realish as real } from "../../lib/services/init.mjs";
+import { detectIgnore } from "../../core/ignore.cjs";
+import { createPorts } from "../../lib/adapters/ports.mjs";
 // these tests run the service on real repositories and folders, through the real ports
 const portsOf = (env) => createPorts({ env: { cwd: process.cwd(), ...env } });
 const planInit = ({ env, ...input }) => plan(portsOf(env), input);
 const applyInit = (p, opts) => apply(portsOf({}), p, opts);
 const defaultBranch = (repo) => branch(portsOf({ repo }), repo);
 const realish = (p) => real(portsOf({}), p);
-import { resolveEnv } from "../lib/adapters/env.mjs";
-import { validateFeature } from "../core/validate.cjs";
-import { loadVocabulary } from "../lib/render/build.mjs";
+import { resolveEnv } from "../../lib/adapters/env.mjs";
+import { validateFeature } from "../../core/validate.cjs";
+import { loadVocabulary } from "../../lib/render/build.mjs";
 
-const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
+const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..", "..");
 const bin = path.join(root, "bin", "mapo.mjs");
 const vocab = loadVocabulary({ dir: path.join(root, "nonexistent") });
 
@@ -51,7 +51,7 @@ test("detectIgnore: a specs folder is a Spec Kit folder only if it looks like on
 });
 
 test("detectIgnore: the patterns it writes really match the files they were found from", async () => {
-  const { globToRegex } = await import("../core/glob.cjs");
+  const { globToRegex } = await import("../../core/glob.cjs");
   const files = ["package-lock.json", "web/package-lock.json", "a/b/c.snap", "a/__snapshots__/x.txt", "build/out.js", "vendor/lib/x.php", "keys/id_rsa", "keys/id_rsa.pub"];
   for (const d of detectIgnore(files, {})) assert.ok(files.some((f) => globToRegex(d.pattern).test(f)), d.pattern);
   assert.ok(patterns(files, {}).includes("**/package-lock.json"));
