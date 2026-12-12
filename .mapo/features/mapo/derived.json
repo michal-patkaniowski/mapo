@@ -1,9 +1,9 @@
 {
   "schemaVersion": "0.1",
-  "generatedAt": "2026-12-12T16:57:14.223Z",
+  "generatedAt": "2026-12-12T17:06:46.340Z",
   "repo": {
-    "head": "f0b0677a68cf429c8e4ddc0455a081c1fe6a623b",
-    "headShort": "f0b0677a",
+    "head": "6dbc81c10f5cf0d59eee74bc74e48f7361e2bf92",
+    "headShort": "6dbc81c1",
     "remote": "git@github.com:michal-patkaniowski/mapo.git",
     "hasRemoteRefs": true,
     "name": "mapo",
@@ -7210,7 +7210,7 @@
         }
       ],
       "body": "",
-      "pushed": false,
+      "pushed": true,
       "patch": [
         {
           "path": ".github/workflows/ci.yml",
@@ -7350,6 +7350,154 @@
           "add": 1,
           "del": 68,
           "diff": "@@ -14,80 +14,13 @@ import os from \"node:os\";\n import path from \"node:path\";\n import { execFileSync } from \"node:child_process\";\n import { fileURLToPath } from \"node:url\";\n+import { fixture } from \"./fixture.mjs\";\n \n const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), \"..\");\n const bin = path.join(root, \"bin\", \"mapo.mjs\");\n const goldenDir = path.join(root, \"test\", \"golden\");\n const update = !!process.env.UPDATE_GOLDEN;\n \n-let tick = 0;\n-function git(cwd, ...args) {\n-  const when = `2020-01-${String(10 + tick).padStart(2, \"0\")}T12:00:00Z`;\n-  return execFileSync(\"git\", [\"-c\", \"user.name=Golden\", \"-c\", \"user.email=golden@example.com\", \"-c\", \"commit.gpgsign=false\", ...args], {\n-    cwd, encoding: \"utf8\", env: { ...process.env, GIT_AUTHOR_DATE: when, GIT_COMMITTER_DATE: when },\n-  }).trim();\n-}\n-const commit = (cwd, msg) => { tick++; git(cwd, \"add\", \"-A\"); git(cwd, \"commit\", \"-qm\", msg); };\n-const put = (repo, file, text) => { fs.mkdirSync(path.dirname(path.join(repo, file)), { recursive: true }); fs.writeFileSync(path.join(repo, file), text); };\n-\n-const FEATURE = {\n-  schemaVersion: \"0.1\",\n-  id: \"fx\",\n-  title: \"Fixture feature\",\n-  summary: \"A small feature used to freeze what the Node side produces.\",\n-  status: \"implemented\",\n-  commits: { rule: { range: \"main..HEAD\" }, items: [] },\n-  groups: [{ id: \"api\", label: \"Api\" }, { id: \"store\", label: \"Store\" }],\n-  components: [\n-    { id: \"alpha\", name: \"alpha\", kind: \"function\", group: \"api\", path: \"src/api.js\", symbol: \"alpha\", planned: \"modified\", role: \"Answers a request.\", refs: [{ doc: \"docs/spec.md\", heading: \"Why\" }] },\n-    { id: \"beta\", name: \"beta\", kind: \"function\", group: \"api\", path: \"src/api.js\", symbol: \"beta\", planned: \"new\", role: \"A second route.\" },\n-    { id: \"gamma\", name: \"gamma\", kind: \"function\", group: \"api\", path: \"src/api.js\", symbol: \"gamma\", planned: \"untouched\" },\n-    { id: \"store\", name: \"store\", kind: \"module\", group: \"store\", path: \"src/store.js\", planned: \"new\", role: \"Keeps the data.\" },\n-    { id: \"cache\", name: \"cache\", kind: \"module\", group: \"store\", planned: \"new\", role: \"Not built yet.\", deferred: true },\n-    { id: \"lost\", name: \"lost\", kind: \"module\", group: \"store\", path: \"src/lost.js\", planned: \"modified\", role: \"A path that does not exist.\" },\n-    { id: \"t-api\", name: \"api tests\", kind: \"test\", group: \"api\", path: \"test/api.test.js\", planned: \"new\" },\n-  ],\n-  edges: [\n-    { from: \"alpha\", to: \"store\", type: \"calls\" },\n-    { from: \"beta\", to: \"store\", type: \"calls\" },\n-    { from: \"store\", to: \"cache\", type: \"reads\" },\n-  ],\n-  requirements: [\n-    { id: \"R1\", text: \"A request is answered from the store\", refs: [{ doc: \"docs/spec.md\", heading: \"Why\" }], satisfiedBy: [\"alpha\", \"store\"], verifiedBy: [\"t-api\"] },\n-    { id: \"R2\", text: \"Answers are cached\", satisfiedBy: [\"cache\"] },\n-  ],\n-  questions: [{ id: \"Q1\", text: \"Should the cache expire?\", status: \"open\", affects: [\"cache\"] }, { id: \"Q2\", text: \"Which store?\", status: \"resolved\", resolvedBy: \"D1\", affects: [\"store\"] }],\n-  risks: [{ id: \"K1\", text: \"The store may grow without limit\", status: \"open\", severity: \"medium\", affects: [\"store\"] }],\n-  decisions: [{ id: \"D1\", title: \"A plain object store\", text: \"Simple first.\", rationale: \"A plain object is enough until the size says otherwise.\", affects: [\"store\"] }],\n-  flows: [{ id: \"F1\", title: \"A request\", steps: [{ id: \"s1\", component: \"alpha\", label: \"arrives\" }, { id: \"s2\", component: \"store\", label: \"is answered\" }] }],\n-};\n-\n-function fixture() {\n-  const parent = fs.mkdtempSync(path.join(os.tmpdir(), \"mapo-golden-\"));\n-  const repo = path.join(parent, \"fixture\"); // the folder's name is part of derived.json, so it is fixed\n-  fs.mkdirSync(repo);\n-  git(repo, \"init\", \"-q\", \"-b\", \"main\");\n-  git(repo, \"config\", \"core.autocrlf\", \"false\"); // the same bytes, so the same commit ids, on every system\n-  put(repo, \"src/api.js\", \"export function alpha() {\\n  return 1;\\n}\\n\\nexport function gamma() {\\n  return 3;\\n}\\n\");\n-  put(repo, \"docs/spec.md\", \"## Why\\nBecause requests need answers.\\n\\n## How\\nFrom a store.\\n\");\n-  put(repo, \"docs/ignored/notes.md\", \"not the feature's\\n\");\n-  put(repo, \"package-lock.json\", \"{}\\n\");\n-  commit(repo, \"baseline\");\n-  git(repo, \"checkout\", \"-q\", \"-b\", \"work\");\n-  // the added block starts and ends with lines that exist nowhere else, so every version of git shows the same diff for it\n-  put(repo, \"src/api.js\", \"export function alpha() {\\n  return 2;\\n}\\n\\n// ---- beta\\nexport function beta() {\\n  return 4;\\n}\\n// ---- end of beta\\nexport function gamma() {\\n  return 3;\\n}\\n\");\n-  put(repo, \"src/store.js\", \"export const data = {};\\nexport function put(k, v) {\\n  data[k] = v;\\n}\\n\");\n-  commit(repo, \"feat: the api and a store\");\n-  put(repo, \"test/api.test.js\", \"import { alpha } from \\\"../src/api.js\\\";\\nalpha();\\n\");\n-  put(repo, \"src/stray.js\", \"export const stray = 1;\\n\");\n-  put(repo, \"docs/ignored/notes.md\", \"still not the feature's\\n\");\n-  commit(repo, \"test: the api, and a stray file\");\n-  fs.mkdirSync(path.join(repo, \".mapo\", \"features\", \"fx\"), { recursive: true });\n-  fs.writeFileSync(path.join(repo, \".mapo\", \"config.json\"), JSON.stringify({ repo: \"..\", ignore: [\".mapo/**\", \"docs/ignored/**\", \"**/package-lock.json\"], theme: { preset: \"spectacular\" } }, null, 2) + \"\\n\");\n-  fs.writeFileSync(path.join(repo, \".mapo\", \"features\", \"fx\", \"feature.json\"), JSON.stringify(FEATURE, null, 2) + \"\\n\");\n-  return repo;\n-}\n-\n /** The embedded model, taken out of the page. */\n function modelOf(html) {\n   const m = html.match(/const MODEL = (.*);\\r?\\n/);",
+          "omitted": 0
+        }
+      ]
+    },
+    {
+      "sha": "3e68f21fae2407b3ad2139c2a8892232cf5b70a7",
+      "short": "3e68f21",
+      "date": "2026-12-12T17:58:49+01:00",
+      "author": "Michał Patkaniowski",
+      "subject": "ci(browser): run the browser tests on ubuntu-24.04, the newest Ubuntu Playwright installs its browser for",
+      "files": [
+        {
+          "status": "M",
+          "path": ".github/workflows/ci.yml",
+          "add": 2,
+          "del": 1
+        }
+      ],
+      "body": "",
+      "pushed": true,
+      "patch": [
+        {
+          "path": ".github/workflows/ci.yml",
+          "status": "M",
+          "add": 2,
+          "del": 1,
+          "diff": "@@ -37,7 +37,8 @@ jobs:\n   # the required `ci` check until it has run stable for a while (openspec/changes/architecture).\n   browser:\n     name: browser tests\n-    runs-on: ubuntu-latest\n+    # pinned: Playwright installs its browser's system libraries only for the Ubuntu versions it knows (not yet for ubuntu-latest)\n+    runs-on: ubuntu-24.04\n     steps:\n       - uses: actions/checkout@v4\n         with:",
+          "omitted": 0
+        }
+      ]
+    },
+    {
+      "sha": "6dbc81c10f5cf0d59eee74bc74e48f7361e2bf92",
+      "short": "6dbc81c",
+      "date": "2026-12-12T18:06:05+01:00",
+      "author": "Michał Patkaniowski",
+      "subject": "refactor(viewer): the page's indexes, selectors and the store of the reader's choices are in viewer/state.cjs (pure, tested) and viewer.js reads from it and writes through setState; the browser suite and the golden output pass unchanged but for the one added script",
+      "files": [
+        {
+          "status": "M",
+          "path": ".mapo/features/mapo/feature.json",
+          "add": 89,
+          "del": 0
+        },
+        {
+          "status": "M",
+          "path": "openspec/changes/architecture/design.md",
+          "add": 1,
+          "del": 1
+        },
+        {
+          "status": "M",
+          "path": "openspec/changes/architecture/tasks.md",
+          "add": 1,
+          "del": 1
+        },
+        {
+          "status": "M",
+          "path": "test/golden/shell.html",
+          "add": 3,
+          "del": 0
+        },
+        {
+          "status": "A",
+          "path": "test/state.test.mjs",
+          "add": 112,
+          "del": 0
+        },
+        {
+          "status": "M",
+          "path": "viewer/manifest.json",
+          "add": 1,
+          "del": 0
+        },
+        {
+          "status": "A",
+          "path": "viewer/state.cjs",
+          "add": 112,
+          "del": 0
+        },
+        {
+          "status": "M",
+          "path": "viewer/viewer.js",
+          "add": 27,
+          "del": 75
+        }
+      ],
+      "body": "",
+      "pushed": false,
+      "patch": [
+        {
+          "path": ".mapo/features/mapo/feature.json",
+          "status": "M",
+          "add": 89,
+          "del": 0,
+          "ignored": true
+        },
+        {
+          "path": "openspec/changes/architecture/design.md",
+          "status": "M",
+          "add": 1,
+          "del": 1,
+          "ignored": true
+        },
+        {
+          "path": "openspec/changes/architecture/tasks.md",
+          "status": "M",
+          "add": 1,
+          "del": 1,
+          "ignored": true
+        },
+        {
+          "path": "test/golden/shell.html",
+          "status": "M",
+          "add": 3,
+          "del": 0,
+          "ignored": true
+        },
+        {
+          "path": "test/state.test.mjs",
+          "status": "A",
+          "add": 112,
+          "del": 0,
+          "diff": "@@ -0,0 +1,112 @@\n+// What the page knows about a model and what the reader has chosen, without a page (viewer/state.cjs).\n+import { test } from \"node:test\";\n+import assert from \"node:assert/strict\";\n+import { createRequire } from \"node:module\";\n+import { buildModel } from \"../core/model.cjs\";\n+\n+const require = createRequire(import.meta.url);\n+const State = require(\"../viewer/state.cjs\");\n+const Badges = require(\"../viewer/badges.cjs\");\n+\n+const vocabulary = { dimensions: [{ id: \"dynamic\", label: \"Dynamic\", color: \"#aaa\" }], edgeTypes: [{ id: \"calls\", dimension: \"dynamic\" }], componentKinds: [{ id: \"function\", glyph: \"ƒ\" }] };\n+const feature = {\n+  id: \"f\", title: \"T\",\n+  components: [\n+    { id: \"a\", name: \"a\", kind: \"function\", path: \"a.js\", planned: \"new\" },\n+    { id: \"b\", name: \"b\", kind: \"function\", path: \"b.js\", planned: \"new\" },\n+    { id: \"t\", name: \"t\", kind: \"function\", path: \"t.js\", planned: \"new\" },\n+    { id: \"later\", name: \"later\", planned: \"new\" },\n+  ],\n+  edges: [{ from: \"a\", to: \"b\", type: \"calls\" }, { from: \"a\", to: \"later\", type: \"calls\" }],\n+  requirements: [{ id: \"R1\", text: \"r\", satisfiedBy: [\"a\"], verifiedBy: [\"t\"] }, { id: \"R2\", text: \"r2\", satisfiedBy: [\"a\"] }, { id: \"R3\", text: \"r3\", satisfiedBy: [\"later\"] }],\n+  questions: [{ id: \"Q1\", text: \"q\", status: \"open\", affects: [\"a\"] }, { id: \"Q2\", text: \"q\", status: \"resolved\", affects: [\"a\"] }, { id: \"Q3\", text: \"q\", status: \"open\", affects: [\"F1.s1\"] }],\n+  risks: [{ id: \"K1\", text: \"k\", status: \"open\", affects: [\"b\"] }, { id: \"K2\", text: \"k\", status: \"closed\", affects: [\"b\"] }],\n+  decisions: [{ id: \"D1\", title: \"d\" }],\n+  flows: [{ id: \"F1\", title: \"flow\", steps: [{ id: \"s1\", component: \"b\", label: \"x\" }] }],\n+};\n+const derived = {\n+  commits: [{ sha: \"c0ffee\" }], components: { a: { actual: \"new\" }, b: { actual: \"modified\" }, t: { actual: \"new\" }, later: { actual: \"unbuilt\" } },\n+  unmapped: [], refs: {}, warnings: [], repo: { head: \"abc123\", links: { commit: \"https://x/{sha}\" } },\n+};\n+const model = buildModel({ feature, vocabulary, derived });\n+const S = State.create(model, { testMarks: Badges.testMarks });\n+\n+test(\"kindOf: what an id names, in a fixed order, and null for nothing\", () => {\n+  assert.deepEqual([\"a\", \"c0ffee\", \"R1\", \"Q1\", \"K1\", \"D1\", \"F1\", \"F1.s1\", \"zzz\"].map(S.kindOf), [\"component\", \"commit\", \"requirement\", \"question\", \"risk\", \"decision\", \"flow\", \"step\", null]);\n+});\n+\n+test(\"compsOf: a component is itself, a flow step is its component, anything else is none\", () => {\n+  assert.deepEqual(S.compsOf(\"a\"), [\"a\"]);\n+  assert.deepEqual(S.compsOf(\"F1.s1\"), [\"b\"]);\n+  assert.deepEqual(S.compsOf(\"R1\"), []);\n+});\n+\n+test(\"edgesFor: the edges that leave and enter an id, and empty lists for an id with none\", () => {\n+  const calls = (list) => list.filter((e) => e.type === \"calls\");\n+  assert.deepEqual(calls(S.edgesFor(\"a\").out).map((e) => e.to), [\"b\", \"later\"]);\n+  assert.deepEqual(calls(S.edgesFor(\"b\").in).map((e) => e.from), [\"a\"]);\n+  assert.ok(S.edgesFor(\"a\").out.some((e) => e.to === \"R1\"), \"the model's own links to requirements are edges too\");\n+  assert.deepEqual(S.edgesFor(\"D1\"), { out: [], in: [] });\n+});\n+\n+test(\"openQ and openR: the open ones that concern a component, also through a flow step\", () => {\n+  assert.deepEqual(S.openQ(\"a\").map((q) => q.id), [\"Q1\"], \"resolved Q2 is not open\");\n+  assert.deepEqual(S.openQ(\"b\").map((q) => q.id), [\"Q3\"], \"Q3 concerns the step whose component is b\");\n+  assert.deepEqual(S.openR(\"b\").map((r) => r.id), [\"K1\"]);\n+  assert.deepEqual(S.openR(\"a\"), []);\n+});\n+\n+test(\"isBuilt and coverage: a requirement is not built, built without a test, or built with one\", () => {\n+  assert.equal(S.isBuilt(S.comp.get(\"a\")), true);\n+  assert.equal(S.isBuilt(S.comp.get(\"later\")), false);\n+  assert.deepEqual(S.coverage(S.reqs.get(\"R1\")), { label: \"has linked test\", cls: \"ok\" });\n+  assert.deepEqual(S.coverage(S.reqs.get(\"R2\")), { label: \"no linked test\", cls: \"warn\" });\n+  assert.deepEqual(S.coverage(S.reqs.get(\"R3\")), { label: \"not built\", cls: \"bad\" });\n+});\n+\n+test(\"testState: the marks come from the badge rules, and nothing without them\", () => {\n+  assert.equal(S.testState.get(\"a\").state, \"uncovered\", \"a serves R1 (tested) and R2 (not)\");\n+  assert.ok(!S.testState.has(\"t\"), \"a test serves no requirement\");\n+  assert.equal(State.create(model).testState.size, 0, \"no rule given: no marks\");\n+});\n+\n+test(\"the model's labels and links are there for the views\", () => {\n+  assert.equal(S.dimLabel.get(\"dynamic\"), \"Dynamic\");\n+  assert.equal(S.kindGlyph.get(\"function\"), \"ƒ\");\n+  assert.equal(S.headSha, \"abc123\");\n+  assert.equal(S.links.commit, \"https://x/{sha}\");\n+  assert.deepEqual(State.create({ ...model, derived: {} }).links, {});\n+});\n+\n+test(\"the store starts where the page starts, and every store has its own sets\", () => {\n+  const a = State.createStore(State.INITIAL()), b = State.createStore(State.INITIAL());\n+  assert.deepEqual([a.state.sel, a.state.tab, a.state.dtab, a.state.zoom, a.state.onlyOpen, a.state.q], [null, \"questions\", \"overview\", 1, false, \"\"]);\n+  a.state.dimsOff.add(\"x\");\n+  assert.equal(b.state.dimsOff.size, 0);\n+});\n+\n+test(\"store.set: changes only what differs, says once which keys changed, and does not speak when nothing did\", () => {\n+  const store = State.createStore(State.INITIAL());\n+  const heard = [];\n+  const stop = store.subscribe((keys, state) => heard.push([keys, state.tab, state.zoom]));\n+  assert.deepEqual(store.set({ tab: \"risks\", zoom: 1 }), [\"tab\"], \"zoom was already 1\");\n+  assert.deepEqual(heard, [[[\"tab\"], \"risks\", 1]]);\n+  assert.deepEqual(store.set({ tab: \"risks\" }), []);\n+  assert.equal(heard.length, 1, \"no change, no call\");\n+  store.set({ tab: \"spec\", zoom: 2 });\n+  assert.deepEqual(heard[1], [[\"tab\", \"zoom\"], \"spec\", 2]);\n+  stop();\n+  store.set({ tab: \"flows\" });\n+  assert.equal(heard.length, 2, \"after unsubscribing nothing is heard\");\n+  assert.equal(store.get(\"tab\"), \"flows\");\n+});\n+\n+test(\"store.set: a state read after a set sees it at once, and a new object always counts as a change\", () => {\n+  const store = State.createStore(State.INITIAL());\n+  let calls = 0;\n+  store.subscribe(() => calls++);\n+  store.set({ sel: { type: \"component\", id: \"a\" } });\n+  assert.equal(store.state.sel.id, \"a\");\n+  store.set({ sel: { type: \"component\", id: \"a\" } });\n+  assert.equal(calls, 2);\n+});",
+          "omitted": 0
+        },
+        {
+          "path": "viewer/manifest.json",
+          "status": "M",
+          "add": 1,
+          "del": 0,
+          "diff": "@@ -12,6 +12,7 @@\n     \"viewer/keys.cjs\",\n     \"viewer/badges.cjs\",\n     \"viewer/scene.cjs\",\n+    \"viewer/state.cjs\",\n     \"core/style-rules.cjs\",\n     \"viewer/styles.js\",\n     \"viewer/spectacular.js\",",
+          "omitted": 0
+        },
+        {
+          "path": "viewer/state.cjs",
+          "status": "A",
+          "add": 112,
+          "del": 0,
+          "diff": "@@ -0,0 +1,112 @@\n+/**\n+ * What the page knows and what it has been told to show, with no DOM: the model's indexes (a component by id, what kind of thing an id\n+ * is, the edges of one id, which questions and risks are open on a component, whether a requirement has a linked test), the selectors\n+ * built on them, and the one small store that holds the reader's choices (selection, open flow, tabs, filters, zoom) and tells whoever\n+ * subscribed when one changes. Pure, so it is unit tested; the views (viewer.js and the graph styles) only read from it and ask it to change.\n+ *\n+ * Works in the browser (window.MapoState) and in node (require).\n+ */\n+(function (root, factory) {\n+  const api = factory();\n+  if (typeof module === \"object\" && module.exports) module.exports = api;\n+  else root.MapoState = api;\n+})(typeof self !== \"undefined\" ? self : this, function () {\n+  \"use strict\";\n+\n+  /** What the reader has chosen, before anything is chosen. */\n+  const INITIAL = () => ({\n+    sel: null, flow: null, step: 0, dtab: \"overview\", mdSource: false, wrap: false, tab: \"questions\",\n+    dimsOff: new Set(), statusOff: new Set(), onlyOpen: false, q: \"\", zoom: 1, menu: false, settings: false,\n+  });\n+\n+  /**\n+   * A store: `state` is the object to read (state.sel); `set({ sel: x })` changes it and tells the subscribers which keys changed, once, and\n+   * only when a value really changed (compared with ===, so a new object always counts); `subscribe(fn)` returns the way to stop.\n+   * A subscriber is called as fn(changedKeys, state).\n+   */\n+  function createStore(initial) {\n+    const state = initial;\n+    const listeners = new Set();\n+    return {\n+      state,\n+      get: (key) => state[key],\n+      set(patch) {\n+        const changed = [];\n+        for (const [k, v] of Object.entries(patch)) if (state[k] !== v) { state[k] = v; changed.push(k); }\n+        if (changed.length) for (const fn of [...listeners]) fn(changed, state);\n+        return changed;\n+      },\n+      subscribe(fn) { listeners.add(fn); return () => listeners.delete(fn); },\n+    };\n+  }\n+\n+  const UNBUILT = new Set([\"unbuilt\", \"missing\"]);\n+\n+  /**\n+   * The indexes and selectors over a model M. deps.testMarks(requirements, isBuiltId) says which components have a linked test (badges.cjs).\n+   * Everything is derived from M once; nothing here changes it.\n+   */\n+  function create(M, deps = {}) {\n+    const comp = new Map(M.components.map((c) => [c.id, c]));\n+    const reqs = new Map(M.requirements.map((x) => [x.id, x]));\n+    const qs = new Map(M.questions.map((x) => [x.id, x]));\n+    const rks = new Map(M.risks.map((x) => [x.id, x]));\n+    const decs = new Map(M.decisions.map((x) => [x.id, x]));\n+    const flows = new Map(M.flows.map((x) => [x.id, x]));\n+    const commitsBySha = new Map((M.derived.commits || []).map((k) => [k.sha, k]));\n+    const stepComp = new Map();\n+    for (const f of M.flows) for (const st of f.steps || []) stepComp.set(`${f.id}.${st.id}`, st.component);\n+\n+    /** What an id names: a component, commit, requirement, question, risk, decision, flow or flow step; null when none. */\n+    function kindOf(id) {\n+      if (comp.has(id)) return \"component\";\n+      if (commitsBySha.has(id)) return \"commit\";\n+      if (reqs.has(id)) return \"requirement\";\n+      if (qs.has(id)) return \"question\";\n+      if (rks.has(id)) return \"risk\";\n+      if (decs.has(id)) return \"decision\";\n+      if (flows.has(id)) return \"flow\";\n+      if (stepComp.has(id)) return \"step\";\n+      return null;\n+    }\n+    /** The components an id stands for: itself, or the component of a flow step. */\n+    const compsOf = (id) => (comp.has(id) ? [id] : stepComp.has(id) ? [stepComp.get(id)] : []);\n+\n+    const edgesOf = new Map();\n+    for (const e of M.edges) {\n+      for (const [k, id] of [[\"out\", e.from], [\"in\", e.to]]) {\n+        if (!edgesOf.has(id)) edgesOf.set(id, { out: [], in: [] });\n+        edgesOf.get(id)[k].push(e);\n+      }\n+    }\n+    const edgesFor = (id) => edgesOf.get(id) || { out: [], in: [] };\n+\n+    const isBuilt = (c) => !UNBUILT.has(c.derived.actual);\n+    const testState = deps.testMarks ? deps.testMarks(M.requirements, (id) => !!comp.get(id) && isBuilt(comp.get(id))) : new Map();\n+    const affecting = (list, compId) => list.filter((x) => (x.affects || []).some((t) => compsOf(t).includes(compId)));\n+    const openQ = (compId) => affecting(M.questions, compId).filter((q) => q.status !== \"resolved\");\n+    const openR = (compId) => affecting(M.risks, compId).filter((r) => r.status === \"open\");\n+\n+    /** Whether a requirement is built and has a built test: { label, cls }. */\n+    function coverage(r) {\n+      const sat = (r.satisfiedBy || []).map((i) => comp.get(i)).filter(Boolean);\n+      const ver = (r.verifiedBy || []).map((i) => comp.get(i)).filter(Boolean);\n+      if (!sat.some(isBuilt)) return { label: \"not built\", cls: \"bad\" };\n+      if (!ver.some(isBuilt)) return { label: \"no linked test\", cls: \"warn\" };\n+      return { label: \"has linked test\", cls: \"ok\" };\n+    }\n+\n+    const dimLabel = new Map(M.vocabulary.dimensions.map((d) => [d.id, d.label]));\n+    const kindGlyph = new Map(M.vocabulary.componentKinds.map((k) => [k.id, k.glyph]));\n+    const links = (M.derived.repo && M.derived.repo.links) || {};\n+    const headSha = M.derived.repo && M.derived.repo.head;\n+\n+    return {\n+      store: createStore(INITIAL()),\n+      comp, reqs, qs, rks, decs, flows, commitsBySha, stepComp,\n+      kindOf, compsOf, edgesFor, UNBUILT, isBuilt, testState, affecting, openQ, openR, coverage, dimLabel, kindGlyph, links, headSha,\n+    };\n+  }\n+\n+  return { create, createStore, INITIAL, UNBUILT };\n+});",
+          "omitted": 0
+        },
+        {
+          "path": "viewer/viewer.js",
+          "status": "M",
+          "add": 27,
+          "del": 75,
+          "diff": "@@ -29,65 +29,17 @@ const trunc = (t, n) => (t.length > n ? t.slice(0, n - 1) + \"…\" : t);\n const fill = (tpl, vars) => (tpl ? tpl.replace(/\\{(\\w+)\\}/g, (_, k) => encodeURI(String(vars[k] ?? \"\")).replace(/#/g, \"%23\")) : null);\n const fmtDate = (iso) => (iso || \"\").slice(0, 10);\n \n-// ───────────────────────── indexes ─────────────────────────\n-const comp = new Map(M.components.map((c) => [c.id, c]));\n-const reqs = new Map(M.requirements.map((x) => [x.id, x]));\n-const qs = new Map(M.questions.map((x) => [x.id, x]));\n-const rks = new Map(M.risks.map((x) => [x.id, x]));\n-const decs = new Map(M.decisions.map((x) => [x.id, x]));\n-const flows = new Map(M.flows.map((x) => [x.id, x]));\n-const commitsBySha = new Map((M.derived.commits || []).map((k) => [k.sha, k]));\n-const stepComp = new Map();\n-for (const f of M.flows) for (const st of f.steps || []) stepComp.set(`${f.id}.${st.id}`, st.component);\n-\n-function kindOf(id) {\n-  if (comp.has(id)) return \"component\";\n-  if (commitsBySha.has(id)) return \"commit\";\n-  if (reqs.has(id)) return \"requirement\";\n-  if (qs.has(id)) return \"question\";\n-  if (rks.has(id)) return \"risk\";\n-  if (decs.has(id)) return \"decision\";\n-  if (flows.has(id)) return \"flow\";\n-  if (stepComp.has(id)) return \"step\";\n-  return null;\n-}\n-const compsOf = (id) => (comp.has(id) ? [id] : stepComp.has(id) ? [stepComp.get(id)] : []);\n-\n-const edgesOf = new Map();\n-for (const e of M.edges) {\n-  for (const [k, id] of [[\"out\", e.from], [\"in\", e.to]]) {\n-    if (!edgesOf.has(id)) edgesOf.set(id, { out: [], in: [] });\n-    edgesOf.get(id)[k].push(e);\n-  }\n-}\n-const edgesFor = (id) => edgesOf.get(id) || { out: [], in: [] };\n-\n-const UNBUILT = new Set([\"unbuilt\", \"missing\"]);\n-const isBuilt = (c) => !UNBUILT.has(c.derived.actual);\n-const testState = window.MapoBadges.testMarks(M.requirements, (id) => !!comp.get(id) && isBuilt(comp.get(id))); // which components have a linked test\n-const affecting = (list, compId) => list.filter((x) => (x.affects || []).some((t) => compsOf(t).includes(compId)));\n-const openQ = (compId) => affecting(M.questions, compId).filter((q) => q.status !== \"resolved\");\n-const openR = (compId) => affecting(M.risks, compId).filter((r) => r.status === \"open\");\n-\n-function coverage(r) {\n-  const sat = (r.satisfiedBy || []).map((i) => comp.get(i)).filter(Boolean);\n-  const ver = (r.verifiedBy || []).map((i) => comp.get(i)).filter(Boolean);\n-  if (!sat.some(isBuilt)) return { label: \"not built\", cls: \"bad\" };\n-  if (!ver.some(isBuilt)) return { label: \"no linked test\", cls: \"warn\" };\n-  return { label: \"has linked test\", cls: \"ok\" };\n-}\n+// ───────────────────────── indexes and state ─────────────────────────\n+// What the page knows (indexes and selectors over the model) and what the reader has chosen (the store) are in viewer/state.cjs.\n+const { store: appState, comp, reqs, qs, rks, decs, flows, commitsBySha, stepComp, kindOf, compsOf, edgesFor, UNBUILT, isBuilt, testState, affecting, openQ, openR, coverage, dimLabel, kindGlyph, links, headSha } =\n+  window.MapoState.create(M, { testMarks: window.MapoBadges.testMarks });\n+const S = appState.state;       // read: S.sel, S.tab ...\n+const setState = appState.set;  // write: setState({ sel: ... }); subscribers are told which keys changed\n \n const STATUS_LABEL = { new: \"new\", modified: \"modified\", deleted: \"deleted\", untouched: \"unchanged\", unbuilt: \"not built\", missing: \"path missing\", unknown: \"unknown\" };\n const statusVar = (a) => ({ new: \"var(--new)\", modified: \"var(--modified)\", deleted: \"var(--deleted)\", missing: \"var(--missing)\", untouched: \"var(--untouched)\" }[a] || \"var(--unbuilt)\");\n // Edge colours come from CSS custom properties (--dim-<id>), written at build time from the vocabulary and the theme; an id that cannot be a property name is drawn in the neutral colour.\n const dimCss = (id) => (/^[A-Za-z][A-Za-z0-9_-]*$/.test(id || \"\") ? `var(--dim-${id}, var(--untouched))` : \"var(--untouched)\");\n-const dimLabel = new Map(M.vocabulary.dimensions.map((d) => [d.id, d.label]));\n-const kindGlyph = new Map(M.vocabulary.componentKinds.map((k) => [k.id, k.glyph]));\n-const links = (M.derived.repo && M.derived.repo.links) || {};\n-const headSha = M.derived.repo && M.derived.repo.head;\n-\n-// ───────────────────────── state ─────────────────────────\n-const S = { sel: null, flow: null, step: 0, dtab: \"overview\", mdSource: false, wrap: false, tab: \"questions\", dimsOff: new Set(), statusOff: new Set(), onlyOpen: false, q: \"\", zoom: 1, menu: false, settings: false };\n \n // ───────────────────────── header ─────────────────────────\n function renderHeader() {\n@@ -223,7 +175,7 @@ function renderGraph() {\n }\n \n function setZoom(z) {\n-  S.zoom = Math.max(0.35, Math.min(2, z));\n+  setState({ zoom: Math.max(0.35, Math.min(2, z)) });\n   const svg = $(\"#graph\");\n   svg.setAttribute(\"width\", Math.round(SVG_W * S.zoom));\n   svg.setAttribute(\"height\", Math.round(SVG_H * S.zoom));\n@@ -249,8 +201,8 @@ function renderToolbar() {\n     });\n     return b;\n   }));\n-  $(\"#search\").addEventListener(\"input\", (e) => { S.q = e.target.value.trim().toLowerCase(); applyState(); });\n-  $(\"#onlyOpen\").addEventListener(\"change\", (e) => { S.onlyOpen = e.target.checked; applyState(); });\n+  $(\"#search\").addEventListener(\"input\", (e) => { setState({ q: e.target.value.trim().toLowerCase() }); applyState(); });\n+  $(\"#onlyOpen\").addEventListener(\"change\", (e) => { setState({ onlyOpen: e.target.checked }); applyState(); });\n   $(\"#zoomIn\").addEventListener(\"click\", () => setZoom(S.zoom + 0.15));\n   $(\"#zoomOut\").addEventListener(\"click\", () => setZoom(S.zoom - 0.15));\n   $(\"#zoomFit\").addEventListener(\"click\", fit);\n@@ -353,14 +305,14 @@ function applyState() {\n }\n \n function select(type, id, opts = {}) {\n-  if (!type) { S.sel = null; S.flow = null; }\n+  if (!type) { setState({ sel: null }); setState({ flow: null }); }\n   else {\n-    if (type === \"flow\") { S.flow = id; S.step = -1; }\n-    if (type === \"step\") { S.flow = id.split(\".\")[0]; S.step = flows.get(S.flow).steps.findIndex((st) => `${S.flow}.${st.id}` === id); }\n-    if (type !== \"flow\" && type !== \"step\") S.flow = opts.keepFlow ? S.flow : null;\n-    if (type === \"component\" && !(S.sel && S.sel.type === \"component\" && S.sel.id === id)) S.dtab = \"overview\";\n-    if (opts.dtab) S.dtab = opts.dtab;\n-    S.sel = { type, id, comp: opts.comp };\n+    if (type === \"flow\") { setState({ flow: id }); setState({ step: -1 }); }\n+    if (type === \"step\") { setState({ flow: id.split(\".\")[0] }); setState({ step: flows.get(S.flow).steps.findIndex((st) => `${S.flow}.${st.id}` === id) }); }\n+    if (type !== \"flow\" && type !== \"step\") setState({ flow: opts.keepFlow ? S.flow : null });\n+    if (type === \"component\" && !(S.sel && S.sel.type === \"component\" && S.sel.id === id)) setState({ dtab: \"overview\" });\n+    if (opts.dtab) setState({ dtab: opts.dtab });\n+    setState({ sel: { type, id, comp: opts.comp } });\n   }\n   if (!opts.restore) record(); // going back or forward restores a stop; it is not a new one\n   applyState();\n@@ -401,7 +353,7 @@ const TABS = [\n \n function renderTabs() {\n   $(\"#tabs\").replaceChildren(...TABS.map(([id, label, n]) => h(\"button\", {\n-    role: \"tab\", \"aria-selected\": String(S.tab === id), onclick: () => { S.tab = id; renderTabs(); },\n+    role: \"tab\", \"aria-selected\": String(S.tab === id), onclick: () => { setState({ tab: id }); renderTabs(); },\n   }, label, h(\"span\", { class: \"n\", text: `(${n()})` }))));\n   const panel = $(\"#tabpanel\");\n   const keepScroll = panel.scrollTop;\n@@ -640,7 +592,7 @@ function detailComponent(c) {\n   if (!c.path) return [...head, ...body];\n   const d = c.derived;\n   const bar = h(\"div\", { class: \"dtabs\", role: \"tablist\" }, [[\"overview\", \"Overview\"], [\"code\", \"Code\"], [\"history\", `History (${d.historyTotal ?? 0})`]].map(([id, label]) =>\n-    h(\"button\", { role: \"tab\", \"aria-selected\": String(S.dtab === id), onclick: () => { S.dtab = id; record(); renderDetail(); } }, label)));\n+    h(\"button\", { role: \"tab\", \"aria-selected\": String(S.dtab === id), onclick: () => { setState({ dtab: id }); record(); renderDetail(); } }, label)));\n   return [...head, bar, ...(S.dtab === \"code\" ? codeView(c) : S.dtab === \"history\" ? historyView(c) : body)];\n }\n \n@@ -700,7 +652,7 @@ function codeView(c) {\n   if (!src) return [h(\"div\", { class: \"note\", text: c.path ? \"No source embedded — run \\\"mapo refresh\\\".\" : \"No code yet — this is a planned component.\" })];\n   const canFormat = !!MDP && isMarkdownPath(c.path);\n   if (canFormat && !S.mdSource) {\n-    const toggle = h(\"button\", { class: \"link md-toggle\", title: \"Switch between the formatted document and the line-by-line source\", onclick: () => { S.mdSource = true; renderDetail(); } }, \"source\");\n+    const toggle = h(\"button\", { class: \"link md-toggle\", title: \"Switch between the formatted document and the line-by-line source\", onclick: () => { setState({ mdSource: true }); renderDetail(); } }, \"source\");\n     return [\n       h(\"div\", { class: \"note\", text: `${c.path} · lines ${src.start}–${src.shown}${src.truncated ? ` of ${src.start + src.total - 1} (cut: maxSourceLines)` : \"\"} · at ${(headSha || \"\").slice(0, 8)}` }),\n       (src.blame || []).length ? h(\"div\", { class: \"note\" }, h(\"span\", { class: \"legend-mark\" }), \" blocks changed by this feature's commits (click to open the commit)\") : null,\n@@ -732,7 +684,7 @@ function codeView(c) {\n   return [\n     h(\"div\", { class: \"note\", text: `${c.path} · lines ${src.start}–${src.shown}${src.truncated ? ` of ${src.start + src.total - 1} (cut: maxSourceLines)` : \"\"} · at ${(headSha || \"\").slice(0, 8)}` }),\n     blame.length ? h(\"div\", { class: \"note\" }, h(\"span\", { class: \"legend-mark\" }), \" lines last changed by this feature's commits (click to open the commit)\") : null,\n-    canFormat ? h(\"div\", { class: \"md-bar\" }, h(\"button\", { class: \"link md-toggle\", title: \"Switch between the formatted document and the line-by-line source\", onclick: () => { S.mdSource = false; renderDetail(); } }, \"formatted\")) : null,\n+    canFormat ? h(\"div\", { class: \"md-bar\" }, h(\"button\", { class: \"link md-toggle\", title: \"Switch between the formatted document and the line-by-line source\", onclick: () => { setState({ mdSource: false }); renderDetail(); } }, \"formatted\")) : null,\n     wrap,\n     rows.length ? [h(\"h3\", { text: \"Who last changed these lines\" }), ...rows] : null,\n   ];\n@@ -849,7 +801,7 @@ function renderDetail() {\n     kids = [h(\"div\", { class: \"note\", text: `${f.title} — step ${S.step + 1}/${f.steps.length}` }), h(\"p\", { class: \"lede\", text: st.label }), st.data ? h(\"div\", { class: \"chiprow\" }, h(\"span\", { class: \"tag\", text: `data: ${st.data}` })) : null,\n       ...(st.refs && st.refs.length ? [h(\"h3\", { text: \"Spec\" }), refBlocks(`${f.id}.${st.id}`, st.refs, true)] : []), h(\"hr\"), ...detailComponent(comp.get(st.component))];\n   }\n-  S.menu = false;\n+  setState({ menu: false });\n   kids.unshift(detailHead());\n   el.classList.toggle(\"wrap\", S.wrap);\n   el.replaceChildren(...kids.flat(2).filter(Boolean));\n@@ -896,7 +848,7 @@ const store = {\n };\n \n function setWrap(on) {\n-  S.wrap = on;\n+  setState({ wrap: on });\n   store.set(\"mapo-wrap\", on ? \"1\" : \"0\");\n   $(\"#detail\").classList.toggle(\"wrap\", on);\n   wrapNote();\n@@ -1140,13 +1092,13 @@ function labelOf(e) {\n }\n const typeLabel = (e) => (e.type === \"step\" ? \"flow\" : e.type || \"none\");\n \n-function closeMenu() { const m = $(\"#recent\"); if (m) m.remove(); S.menu = false; const t = $(\"#recent-btn\"); if (t) t.setAttribute(\"aria-expanded\", \"false\"); }\n+function closeMenu() { const m = $(\"#recent\"); if (m) m.remove(); setState({ menu: false }); const t = $(\"#recent-btn\"); if (t) t.setAttribute(\"aria-expanded\", \"false\"); }\n function openMenu() {\n   closeMenu();\n   const items = trail.recent(10).map((st) => h(\"button\", { role: \"menuitem\", class: \"recent-item\", \"aria-current\": String(st.current), disabled: st.current,\n     onclick: () => { closeMenu(); goTrail(st.delta); } }, h(\"span\", { class: \"tag\", text: typeLabel(st.entry) }), \" \", labelOf(st.entry)));\n   $(\"#detail .dhead\").append(h(\"div\", { id: \"recent\", role: \"menu\", \"aria-label\": \"Recent items\" }, items));\n-  S.menu = true;\n+  setState({ menu: true });\n   $(\"#recent-btn\").setAttribute(\"aria-expanded\", \"true\");\n }\n \n@@ -1192,7 +1144,7 @@ function openSettings(sectionId) {\n   closeMenu();\n   const panel = $(\"#settings-panel\");\n   panel.style.top = ($(\"#top\").getBoundingClientRect().bottom + 4) + \"px\";\n-  S.settings = true;\n+  setState({ settings: true });\n   panel.hidden = false;\n   $(\"#settings-btn\").setAttribute(\"aria-expanded\", \"true\");\n   fillSettings();\n@@ -1202,7 +1154,7 @@ function openSettings(sectionId) {\n }\n function closeSettings(refocus) {\n   if (!S.settings) return;\n-  S.settings = false;\n+  setState({ settings: false });\n   $(\"#settings-panel\").hidden = true;\n   const btn = $(\"#settings-btn\");\n   btn.setAttribute(\"aria-expanded\", \"false\");\n@@ -1255,7 +1207,7 @@ function applyTheme(t) {\n }\n function boot() {\n   { const t = store.get(\"mapo-theme\"); if (t) applyTheme(t); }\n-  S.wrap = store.get(\"mapo-wrap\") === \"1\";\n+  setState({ wrap: store.get(\"mapo-wrap\") === \"1\" });\n   $(\"#theme\").addEventListener(\"click\", () => {\n     const cur = document.documentElement.getAttribute(\"data-theme\") || (matchMedia(\"(prefers-color-scheme: dark)\").matches ? \"dark\" : \"light\");\n     const next = cur === \"dark\" ? \"light\" : \"dark\";",
           "omitted": 0
         }
       ]
@@ -12210,12 +12358,23 @@
     "v-select": {
       "exists": true,
       "region": {
-        "start": 355,
-        "end": 369
+        "start": 307,
+        "end": 321
       },
       "symbolFound": true,
-      "lines": 1318,
+      "lines": 1270,
       "history": [
+        {
+          "sha": "6dbc81c10f5cf0d59eee74bc74e48f7361e2bf92",
+          "short": "6dbc81c",
+          "date": "2026-12-12T18:06:05+01:00",
+          "author": "Michał Patkaniowski",
+          "subject": "refactor(viewer): the page's indexes, selectors and the store of the reader's choices are in viewer/state.cjs (pure, tested) and viewer.js reads from it and writes through setState; the browser suite and the golden output pass unchanged but for the one added script",
+          "inFeature": true,
+          "pushed": false,
+          "diff": "@@ -355,15 +307,15 @@\n function select(type, id, opts = {}) {\n-  if (!type) { S.sel = null; S.flow = null; }\n+  if (!type) { setState({ sel: null }); setState({ flow: null }); }\n   else {\n-    if (type === \"flow\") { S.flow = id; S.step = -1; }\n-    if (type === \"step\") { S.flow = id.split(\".\")[0]; S.step = flows.get(S.flow).steps.findIndex((st) => `${S.flow}.${st.id}` === id); }\n-    if (type !== \"flow\" && type !== \"step\") S.flow = opts.keepFlow ? S.flow : null;\n-    if (type === \"component\" && !(S.sel && S.sel.type === \"component\" && S.sel.id === id)) S.dtab = \"overview\";\n-    if (opts.dtab) S.dtab = opts.dtab;\n-    S.sel = { type, id, comp: opts.comp };\n+    if (type === \"flow\") { setState({ flow: id }); setState({ step: -1 }); }\n+    if (type === \"step\") { setState({ flow: id.split(\".\")[0] }); setState({ step: flows.get(S.flow).steps.findIndex((st) => `${S.flow}.${st.id}` === id) }); }\n+    if (type !== \"flow\" && type !== \"step\") setState({ flow: opts.keepFlow ? S.flow : null });\n+    if (type === \"component\" && !(S.sel && S.sel.type === \"component\" && S.sel.id === id)) setState({ dtab: \"overview\" });\n+    if (opts.dtab) setState({ dtab: opts.dtab });\n+    setState({ sel: { type, id, comp: opts.comp } });\n   }\n   if (!opts.restore) record(); // going back or forward restores a stop; it is not a new one\n   applyState();\n   renderDetail();\n   if (type === \"component\" || type === \"step\") scrollToNode(type === \"step\" ? stepComp.get(id) : id);\n }",
+          "diffOmitted": 0
+        },
         {
           "sha": "f6ce322a5b43a776fba795e95eb0cbb023c4c5cb",
           "short": "f6ce322",
@@ -12251,21 +12410,21 @@
         }
       ],
       "source": {
-        "start": 355,
-        "end": 369,
-        "shown": 369,
+        "start": 307,
+        "end": 321,
+        "shown": 321,
         "total": 15,
         "truncated": false,
         "lines": [
           "function select(type, id, opts = {}) {",
-          "  if (!type) { S.sel = null; S.flow = null; }",
+          "  if (!type) { setState({ sel: null }); setState({ flow: null }); }",
           "  else {",
-          "    if (type === \"flow\") { S.flow = id; S.step = -1; }",
-          "    if (type === \"step\") { S.flow = id.split(\".\")[0]; S.step = flows.get(S.flow).steps.findIndex((st) => `${S.flow}.${st.id}` === id); }",
-          "    if (type !== \"flow\" && type !== \"step\") S.flow = opts.keepFlow ? S.flow : null;",
-          "    if (type === \"component\" && !(S.sel && S.sel.type === \"component\" && S.sel.id === id)) S.dtab = \"overview\";",
-          "    if (opts.dtab) S.dtab = opts.dtab;",
-          "    S.sel = { type, id, comp: opts.comp };",
+          "    if (type === \"flow\") { setState({ flow: id }); setState({ step: -1 }); }",
+          "    if (type === \"step\") { setState({ flow: id.split(\".\")[0] }); setState({ step: flows.get(S.flow).steps.findIndex((st) => `${S.flow}.${st.id}` === id) }); }",
+          "    if (type !== \"flow\" && type !== \"step\") setState({ flow: opts.keepFlow ? S.flow : null });",
+          "    if (type === \"component\" && !(S.sel && S.sel.type === \"component\" && S.sel.id === id)) setState({ dtab: \"overview\" });",
+          "    if (opts.dtab) setState({ dtab: opts.dtab });",
+          "    setState({ sel: { type, id, comp: opts.comp } });",
           "  }",
           "  if (!opts.restore) record(); // going back or forward restores a stop; it is not a new one",
           "  applyState();",
@@ -12275,14 +12434,14 @@
         ],
         "blame": [
           0,
-          0,
-          0,
-          0,
-          0,
+          1,
           0,
           1,
-          2,
-          2,
+          1,
+          1,
+          1,
+          1,
+          1,
           0,
           2,
           0,
@@ -12301,13 +12460,13 @@
             "pushed": true
           },
           {
-            "sha": "dd69f500de5f12dff108fa87913d2a5245b3105f",
-            "short": "dd69f50",
-            "subject": "feat(viewer): code view with feature-line attribution, scoped history diffs, commit view, Commits tab, local-only label, wide panel",
-            "date": "2026-12-10T15:29:22+01:00",
+            "sha": "6dbc81c10f5cf0d59eee74bc74e48f7361e2bf92",
+            "short": "6dbc81c",
+            "subject": "refactor(viewer): the page's indexes, selectors and the store of the reader's choices are in viewer/state.cjs (pure, tested) and viewer.js reads from it and writes through setState; the browser suite and the golden output pass unchanged but for the one added script",
+            "date": "2026-12-12T18:06:05+01:00",
             "author": "Michał Patkaniowski",
             "inFeature": true,
-            "pushed": true
+            "pushed": false
           },
           {
             "sha": "f6ce322a5b43a776fba795e95eb0cbb023c4c5cb",
@@ -12320,8 +12479,9 @@
           }
         ]
       },
-      "historyTotal": 3,
+      "historyTotal": 4,
       "featureCommits": [
+        "6dbc81c10f5cf0d59eee74bc74e48f7361e2bf92",
         "f6ce322a5b43a776fba795e95eb0cbb023c4c5cb",
         "dd69f500de5f12dff108fa87913d2a5245b3105f",
         "6187bf3eb00d4e3c1b8769d371ca11fb7dd0a42b"
@@ -12331,11 +12491,11 @@
     "v-render-graph": {
       "exists": true,
       "region": {
-        "start": 115,
-        "end": 223
+        "start": 67,
+        "end": 175
       },
       "symbolFound": true,
-      "lines": 1318,
+      "lines": 1270,
       "history": [
         {
           "sha": "ed57b9bce813385dd9afffb50e46b340ad2f99e4",
@@ -12394,9 +12554,9 @@
         }
       ],
       "source": {
-        "start": 115,
-        "end": 223,
-        "shown": 223,
+        "start": 67,
+        "end": 175,
+        "shown": 175,
         "total": 109,
         "truncated": false,
         "lines": [
@@ -12682,11 +12842,11 @@
     "v-apply-state": {
       "exists": true,
       "region": {
-        "start": 309,
-        "end": 353
+        "start": 261,
+        "end": 305
       },
       "symbolFound": true,
-      "lines": 1318,
+      "lines": 1270,
       "history": [
         {
           "sha": "a5b97e831a05d52c52e71bdeedde3dff799edef7",
@@ -12712,9 +12872,9 @@
         }
       ],
       "source": {
-        "start": 309,
-        "end": 353,
-        "shown": 353,
+        "start": 261,
+        "end": 305,
+        "shown": 305,
         "total": 45,
         "truncated": false,
         "lines": [
@@ -12842,12 +13002,23 @@
     "v-render-detail": {
       "exists": true,
       "region": {
-        "start": 835,
-        "end": 858
+        "start": 787,
+        "end": 810
       },
       "symbolFound": true,
-      "lines": 1318,
+      "lines": 1270,
       "history": [
+        {
+          "sha": "6dbc81c10f5cf0d59eee74bc74e48f7361e2bf92",
+          "short": "6dbc81c",
+          "date": "2026-12-12T18:06:05+01:00",
+          "author": "Michał Patkaniowski",
+          "subject": "refactor(viewer): the page's indexes, selectors and the store of the reader's choices are in viewer/state.cjs (pure, tested) and viewer.js reads from it and writes through setState; the browser suite and the golden output pass unchanged but for the one added script",
+          "inFeature": true,
+          "pushed": false,
+          "diff": "@@ -835,24 +787,24 @@\n function renderDetail() {\n   const el = $(\"#detail\");\n   const cur = S.sel;\n   let kids;\n   if (!cur) kids = [intro()];\n   else if (cur.type === \"component\") kids = detailComponent(comp.get(cur.id));\n   else if (cur.type === \"question\") kids = detailQuestion(qs.get(cur.id));\n   else if (cur.type === \"risk\") kids = detailRisk(rks.get(cur.id));\n   else if (cur.type === \"requirement\") kids = detailRequirement(reqs.get(cur.id));\n   else if (cur.type === \"decision\") kids = detailDecision(decs.get(cur.id));\n   else if (cur.type === \"flow\") kids = detailFlow(flows.get(cur.id), -1);\n   else if (cur.type === \"commit\") kids = detailCommit(cur.id);\n   else if (cur.type === \"step\") {\n     const f = flows.get(S.flow), st = f.steps[S.step];\n     kids = [h(\"div\", { class: \"note\", text: `${f.title} — step ${S.step + 1}/${f.steps.length}` }), h(\"p\", { class: \"lede\", text: st.label }), st.data ? h(\"div\", { class: \"chiprow\" }, h(\"span\", { class: \"tag\", text: `data: ${st.data}` })) : null,\n       ...(st.refs && st.refs.length ? [h(\"h3\", { text: \"Spec\" }), refBlocks(`${f.id}.${st.id}`, st.refs, true)] : []), h(\"hr\"), ...detailComponent(comp.get(st.component))];\n   }\n-  S.menu = false;\n+  setState({ menu: false });\n   kids.unshift(detailHead());\n   el.classList.toggle(\"wrap\", S.wrap);\n   el.replaceChildren(...kids.flat(2).filter(Boolean));\n   el.scrollTop = 0;\n   wrapNote();\n }",
+          "diffOmitted": 0
+        },
         {
           "sha": "5e3864e1beb549139c703cfd24977ee9abaaad07",
           "short": "5e3864e",
@@ -12905,9 +13076,9 @@
         }
       ],
       "source": {
-        "start": 835,
-        "end": 858,
-        "shown": 858,
+        "start": 787,
+        "end": 810,
+        "shown": 810,
         "total": 24,
         "truncated": false,
         "lines": [
@@ -12928,7 +13099,7 @@
           "    kids = [h(\"div\", { class: \"note\", text: `${f.title} — step ${S.step + 1}/${f.steps.length}` }), h(\"p\", { class: \"lede\", text: st.label }), st.data ? h(\"div\", { class: \"chiprow\" }, h(\"span\", { class: \"tag\", text: `data: ${st.data}` })) : null,",
           "      ...(st.refs && st.refs.length ? [h(\"h3\", { text: \"Spec\" }), refBlocks(`${f.id}.${st.id}`, st.refs, true)] : []), h(\"hr\"), ...detailComponent(comp.get(st.component))];",
           "  }",
-          "  S.menu = false;",
+          "  setState({ menu: false });",
           "  kids.unshift(detailHead());",
           "  el.classList.toggle(\"wrap\", S.wrap);",
           "  el.replaceChildren(...kids.flat(2).filter(Boolean));",
@@ -12955,11 +13126,11 @@
           0,
           0,
           2,
-          2,
           3,
-          0,
-          0,
           4,
+          0,
+          0,
+          5,
           0
         ],
         "shas": [
@@ -12980,6 +13151,15 @@
             "author": "Michał Patkaniowski",
             "inFeature": true,
             "pushed": true
+          },
+          {
+            "sha": "6dbc81c10f5cf0d59eee74bc74e48f7361e2bf92",
+            "short": "6dbc81c",
+            "subject": "refactor(viewer): the page's indexes, selectors and the store of the reader's choices are in viewer/state.cjs (pure, tested) and viewer.js reads from it and writes through setState; the browser suite and the golden output pass unchanged but for the one added script",
+            "date": "2026-12-12T18:06:05+01:00",
+            "author": "Michał Patkaniowski",
+            "inFeature": true,
+            "pushed": false
           },
           {
             "sha": "f6ce322a5b43a776fba795e95eb0cbb023c4c5cb",
@@ -13010,8 +13190,9 @@
           }
         ]
       },
-      "historyTotal": 5,
+      "historyTotal": 6,
       "featureCommits": [
+        "6dbc81c10f5cf0d59eee74bc74e48f7361e2bf92",
         "5e3864e1beb549139c703cfd24977ee9abaaad07",
         "f6ce322a5b43a776fba795e95eb0cbb023c4c5cb",
         "5ab5b90f678132a27368fcc3b1d9c891498922d8",
@@ -13023,11 +13204,11 @@
     "v-component": {
       "exists": true,
       "region": {
-        "start": 599,
-        "end": 636
+        "start": 551,
+        "end": 588
       },
       "symbolFound": true,
-      "lines": 1318,
+      "lines": 1270,
       "history": [
         {
           "sha": "ed57b9bce813385dd9afffb50e46b340ad2f99e4",
@@ -13075,9 +13256,9 @@
         }
       ],
       "source": {
-        "start": 599,
-        "end": 636,
-        "shown": 636,
+        "start": 551,
+        "end": 588,
+        "shown": 588,
         "total": 38,
         "truncated": false,
         "lines": [
@@ -13211,12 +13392,23 @@
     "v-code": {
       "exists": true,
       "region": {
-        "start": 698,
-        "end": 739
+        "start": 650,
+        "end": 691
       },
       "symbolFound": true,
-      "lines": 1318,
+      "lines": 1270,
       "history": [
+        {
+          "sha": "6dbc81c10f5cf0d59eee74bc74e48f7361e2bf92",
+          "short": "6dbc81c",
+          "date": "2026-12-12T18:06:05+01:00",
+          "author": "Michał Patkaniowski",
+          "subject": "refactor(viewer): the page's indexes, selectors and the store of the reader's choices are in viewer/state.cjs (pure, tested) and viewer.js reads from it and writes through setState; the browser suite and the golden output pass unchanged but for the one added script",
+          "inFeature": true,
+          "pushed": false,
+          "diff": "@@ -698,42 +650,42 @@\n function codeView(c) {\n   const src = c.derived.source;\n   if (!src) return [h(\"div\", { class: \"note\", text: c.path ? \"No source embedded — run \\\"mapo refresh\\\".\" : \"No code yet — this is a planned component.\" })];\n   const canFormat = !!MDP && isMarkdownPath(c.path);\n   if (canFormat && !S.mdSource) {\n-    const toggle = h(\"button\", { class: \"link md-toggle\", title: \"Switch between the formatted document and the line-by-line source\", onclick: () => { S.mdSource = true; renderDetail(); } }, \"source\");\n+    const toggle = h(\"button\", { class: \"link md-toggle\", title: \"Switch between the formatted document and the line-by-line source\", onclick: () => { setState({ mdSource: true }); renderDetail(); } }, \"source\");\n     return [\n       h(\"div\", { class: \"note\", text: `${c.path} · lines ${src.start}–${src.shown}${src.truncated ? ` of ${src.start + src.total - 1} (cut: maxSourceLines)` : \"\"} · at ${(headSha || \"\").slice(0, 8)}` }),\n       (src.blame || []).length ? h(\"div\", { class: \"note\" }, h(\"span\", { class: \"legend-mark\" }), \" blocks changed by this feature's commits (click to open the commit)\") : null,\n       h(\"div\", { class: \"md-bar\" }, toggle),\n       markdownCode(c, src),\n     ];\n   }\n   const blame = src.blame || [];\n   const wrap = h(\"div\", { class: \"code\", role: \"region\", \"aria-label\": \"source\" });\n   const lang = HL ? HL.langOf(c.path) : null;\n   const toks = lang ? HL.highlight(src.lines, lang) : null;\n   src.lines.forEach((text, i) => {\n     const sh = blame.length ? src.shas[blame[i]] : null;\n     const feat = !!(sh && sh.inFeature);\n     const mark = feat\n       ? h(\"button\", { class: \"mark feat\", title: `${sh.short} ${sh.subject}\\n${fmtDate(sh.date)} · ${sh.author}`, \"aria-label\": `Changed by ${sh.short}: ${sh.subject}`, onclick: () => select(\"commit\", sh.sha, { comp: c.id }) })\n       : h(\"span\", { class: \"mark\", title: sh ? `${sh.short} ${sh.subject}\\n${fmtDate(sh.date)} · ${sh.author}` : \"\" });\n     wrap.append(h(\"div\", { class: `cl${feat ? \" feat\" : \"\"}` }, h(\"span\", { class: \"ln\", text: String(src.start + i) }), mark, h(\"span\", { class: \"tx\" }, ...(toks && toks[i].length ? spans(toks[i]) : [text || \" \"]))));\n   });\n \n   const counts = new Map();\n   blame.forEach((i) => counts.set(i, (counts.get(i) || 0) + 1));\n   const rows = [...counts.entries()].sort((a, b) => (src.shas[b[0]].inFeature - src.shas[a[0]].inFeature) || b[1] - a[1]).slice(0, 8).map(([i, n]) => {\n     const sh = src.shas[i];\n     return h(\"div\", { class: \"edgeline\" },\n       h(\"button\", { class: \"link\", onclick: () => (commitsBySha.has(sh.sha) ? select(\"commit\", sh.sha, { comp: c.id }) : null), disabled: !commitsBySha.has(sh.sha) }, sh.short),\n       h(\"span\", { text: `${n} line(s) · ${sh.subject}` }), sh.inFeature ? h(\"span\", { class: \"tag ok\", text: \"this feature\" }) : null, localTag(sh.pushed));\n   });\n   return [\n     h(\"div\", { class: \"note\", text: `${c.path} · lines ${src.start}–${src.shown}${src.truncated ? ` of ${src.start + src.total - 1} (cut: maxSourceLines)` : \"\"} · at ${(headSha || \"\").slice(0, 8)}` }),\n     blame.length ? h(\"div\", { class: \"note\" }, h(\"span\", { class: \"legend-mark\" }), \" lines last changed by this feature's commits (click to open the commit)\") : null,\n-    canFormat ? h(\"div\", { class: \"md-bar\" }, h(\"button\", { class: \"link md-toggle\", title: \"Switch between the formatted document and the line-by-line source\", onclick: () => { S.mdSource = false; renderDetail(); } }, \"formatted\")) : null,\n+    canFormat ? h(\"div\", { class: \"md-bar\" }, h(\"button\", { class: \"link md-toggle\", title: \"Switch between the formatted document and the line-by-line source\", onclick: () => { setState({ mdSource: false }); renderDetail(); } }, \"formatted\")) : null,\n     wrap,\n     rows.length ? [h(\"h3\", { text: \"Who last changed these lines\" }), ...rows] : null,\n   ];\n }",
+          "diffOmitted": 0
+        },
         {
           "sha": "b585e8c42cdf815dda9c33d81e8868b19fc7b781",
           "short": "b585e8c",
@@ -13263,9 +13455,9 @@
         }
       ],
       "source": {
-        "start": 698,
-        "end": 739,
-        "shown": 739,
+        "start": 650,
+        "end": 691,
+        "shown": 691,
         "total": 42,
         "truncated": false,
         "lines": [
@@ -13274,7 +13466,7 @@
           "  if (!src) return [h(\"div\", { class: \"note\", text: c.path ? \"No source embedded — run \\\"mapo refresh\\\".\" : \"No code yet — this is a planned component.\" })];",
           "  const canFormat = !!MDP && isMarkdownPath(c.path);",
           "  if (canFormat && !S.mdSource) {",
-          "    const toggle = h(\"button\", { class: \"link md-toggle\", title: \"Switch between the formatted document and the line-by-line source\", onclick: () => { S.mdSource = true; renderDetail(); } }, \"source\");",
+          "    const toggle = h(\"button\", { class: \"link md-toggle\", title: \"Switch between the formatted document and the line-by-line source\", onclick: () => { setState({ mdSource: true }); renderDetail(); } }, \"source\");",
           "    return [",
           "      h(\"div\", { class: \"note\", text: `${c.path} · lines ${src.start}–${src.shown}${src.truncated ? ` of ${src.start + src.total - 1} (cut: maxSourceLines)` : \"\"} · at ${(headSha || \"\").slice(0, 8)}` }),",
           "      (src.blame || []).length ? h(\"div\", { class: \"note\" }, h(\"span\", { class: \"legend-mark\" }), \" blocks changed by this feature's commits (click to open the commit)\") : null,",
@@ -13306,7 +13498,7 @@
           "  return [",
           "    h(\"div\", { class: \"note\", text: `${c.path} · lines ${src.start}–${src.shown}${src.truncated ? ` of ${src.start + src.total - 1} (cut: maxSourceLines)` : \"\"} · at ${(headSha || \"\").slice(0, 8)}` }),",
           "    blame.length ? h(\"div\", { class: \"note\" }, h(\"span\", { class: \"legend-mark\" }), \" lines last changed by this feature's commits (click to open the commit)\") : null,",
-          "    canFormat ? h(\"div\", { class: \"md-bar\" }, h(\"button\", { class: \"link md-toggle\", title: \"Switch between the formatted document and the line-by-line source\", onclick: () => { S.mdSource = false; renderDetail(); } }, \"formatted\")) : null,",
+          "    canFormat ? h(\"div\", { class: \"md-bar\" }, h(\"button\", { class: \"link md-toggle\", title: \"Switch between the formatted document and the line-by-line source\", onclick: () => { setState({ mdSource: false }); renderDetail(); } }, \"formatted\")) : null,",
           "    wrap,",
           "    rows.length ? [h(\"h3\", { text: \"Who last changed these lines\" }), ...rows] : null,",
           "  ];",
@@ -13318,6 +13510,7 @@
           1,
           2,
           2,
+          3,
           2,
           2,
           2,
@@ -13325,32 +13518,31 @@
           2,
           2,
           2,
-          2,
+          0,
+          0,
+          4,
+          4,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          4,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
           0,
           0,
           3,
-          3,
-          0,
-          0,
-          0,
-          0,
-          0,
-          0,
-          3,
-          0,
-          0,
-          0,
-          0,
-          0,
-          0,
-          0,
-          0,
-          0,
-          0,
-          0,
-          0,
-          0,
-          2,
           0,
           0,
           0,
@@ -13385,6 +13577,15 @@
             "pushed": true
           },
           {
+            "sha": "6dbc81c10f5cf0d59eee74bc74e48f7361e2bf92",
+            "short": "6dbc81c",
+            "subject": "refactor(viewer): the page's indexes, selectors and the store of the reader's choices are in viewer/state.cjs (pure, tested) and viewer.js reads from it and writes through setState; the browser suite and the golden output pass unchanged but for the one added script",
+            "date": "2026-12-12T18:06:05+01:00",
+            "author": "Michał Patkaniowski",
+            "inFeature": true,
+            "pushed": false
+          },
+          {
             "sha": "562787a681e7c11ebe888916a632399acbf116f0",
             "short": "562787a",
             "subject": "feat(viewer): dependency-free syntax highlighting for source and diffs (js/ts, php, python, c-like, json, css, html/twig, yaml/sh)",
@@ -13395,8 +13596,9 @@
           }
         ]
       },
-      "historyTotal": 4,
+      "historyTotal": 5,
       "featureCommits": [
+        "6dbc81c10f5cf0d59eee74bc74e48f7361e2bf92",
         "b585e8c42cdf815dda9c33d81e8868b19fc7b781",
         "3275a2d0a38efc026057ffc846e8f247317f6310",
         "562787a681e7c11ebe888916a632399acbf116f0",
@@ -13407,11 +13609,11 @@
     "v-drift": {
       "exists": true,
       "region": {
-        "start": 448,
-        "end": 471
+        "start": 400,
+        "end": 423
       },
       "symbolFound": true,
-      "lines": 1318,
+      "lines": 1270,
       "history": [
         {
           "sha": "6187bf3eb00d4e3c1b8769d371ca11fb7dd0a42b",
@@ -13426,9 +13628,9 @@
         }
       ],
       "source": {
-        "start": 448,
-        "end": 471,
-        "shown": 471,
+        "start": 400,
+        "end": 423,
+        "shown": 423,
         "total": 24,
         "truncated": false,
         "lines": [
@@ -13504,11 +13706,11 @@
     "v-layout": {
       "exists": true,
       "region": {
-        "start": 962,
-        "end": 1050
+        "start": 914,
+        "end": 1002
       },
       "symbolFound": true,
-      "lines": 1318,
+      "lines": 1270,
       "history": [
         {
           "sha": "6e036b889b209675b26772cdf08d6607de564a0e",
@@ -13545,9 +13747,9 @@
         }
       ],
       "source": {
-        "start": 962,
-        "end": 1050,
-        "shown": 1050,
+        "start": 914,
+        "end": 1002,
+        "shown": 1002,
         "total": 89,
         "truncated": false,
         "lines": [
@@ -13764,11 +13966,11 @@
     "v-record": {
       "exists": true,
       "region": {
-        "start": 1107,
-        "end": 1114
+        "start": 1059,
+        "end": 1066
       },
       "symbolFound": true,
-      "lines": 1318,
+      "lines": 1270,
       "history": [
         {
           "sha": "f6ce322a5b43a776fba795e95eb0cbb023c4c5cb",
@@ -13783,9 +13985,9 @@
         }
       ],
       "source": {
-        "start": 1107,
-        "end": 1114,
-        "shown": 1114,
+        "start": 1059,
+        "end": 1066,
+        "shown": 1066,
         "total": 8,
         "truncated": false,
         "lines": [
@@ -13829,11 +14031,11 @@
     "v-settings": {
       "exists": true,
       "region": {
-        "start": 1169,
-        "end": 1184
+        "start": 1121,
+        "end": 1136
       },
       "symbolFound": true,
-      "lines": 1318,
+      "lines": 1270,
       "history": [
         {
           "sha": "5e3864e1beb549139c703cfd24977ee9abaaad07",
@@ -13859,9 +14061,9 @@
         }
       ],
       "source": {
-        "start": 1169,
-        "end": 1184,
-        "shown": 1184,
+        "start": 1121,
+        "end": 1136,
+        "shown": 1136,
         "total": 16,
         "truncated": false,
         "lines": [
@@ -13922,11 +14124,11 @@
     "v-intro": {
       "exists": true,
       "region": {
-        "start": 860,
-        "end": 889
+        "start": 812,
+        "end": 841
       },
       "symbolFound": true,
-      "lines": 1318,
+      "lines": 1270,
       "history": [
         {
           "sha": "ed57b9bce813385dd9afffb50e46b340ad2f99e4",
@@ -13963,9 +14165,9 @@
         }
       ],
       "source": {
-        "start": 860,
-        "end": 889,
-        "shown": 889,
+        "start": 812,
+        "end": 841,
+        "shown": 841,
         "total": 30,
         "truncated": false,
         "lines": [
@@ -23159,8 +23361,19 @@
       "exists": true,
       "region": null,
       "symbolFound": null,
-      "lines": 72,
+      "lines": 73,
       "history": [
+        {
+          "sha": "3e68f21fae2407b3ad2139c2a8892232cf5b70a7",
+          "short": "3e68f21",
+          "date": "2026-12-12T17:58:49+01:00",
+          "author": "Michał Patkaniowski",
+          "subject": "ci(browser): run the browser tests on ubuntu-24.04, the newest Ubuntu Playwright installs its browser for",
+          "inFeature": true,
+          "pushed": true,
+          "diff": "@@ -37,7 +37,8 @@ jobs:\n   # the required `ci` check until it has run stable for a while (openspec/changes/architecture).\n   browser:\n     name: browser tests\n-    runs-on: ubuntu-latest\n+    # pinned: Playwright installs its browser's system libraries only for the Ubuntu versions it knows (not yet for ubuntu-latest)\n+    runs-on: ubuntu-24.04\n     steps:\n       - uses: actions/checkout@v4\n         with:",
+          "diffOmitted": 0
+        },
         {
           "sha": "f0b0677a68cf429c8e4ddc0455a081c1fe6a623b",
           "short": "f0b0677",
@@ -23168,7 +23381,7 @@
           "author": "Michał Patkaniowski",
           "subject": "test(browser): what a reader does in a built page, in a real browser - 24 tests (open and select, tabs and flows, trail and keys, settings and graph styles) with Playwright as a dev-only dependency, in a CI job of its own; the fixture repository is shared with the golden test; written against the current viewer, before it is restructured",
           "inFeature": true,
-          "pushed": false,
+          "pushed": true,
           "diff": "@@ -33,6 +33,32 @@ jobs:\n       - name: This project's own feature map is valid\n         run: node bin/mapo.mjs validate --strict\n \n+  # What a reader does in a built page, in a real browser (e2e/). Its own job so the tests above stay free of dependencies; not part of\n+  # the required `ci` check until it has run stable for a while (openspec/changes/architecture).\n+  browser:\n+    name: browser tests\n+    runs-on: ubuntu-latest\n+    steps:\n+      - uses: actions/checkout@v4\n+        with:\n+          fetch-depth: 0\n+      - uses: actions/setup-node@v4\n+        with:\n+          node-version: 22\n+      - run: npm ci\n+      - run: npx playwright install --with-deps chromium\n+      - name: The page in a browser\n+        run: npx playwright test\n+      - name: Keep the report when it fails\n+        if: failure()\n+        uses: actions/upload-artifact@v4\n+        with:\n+          name: playwright-report\n+          path: |\n+            test-results/\n+            playwright-report/\n+          retention-days: 7\n+\n   # One stable name for branch protection to require, whatever the matrix looks like.\n   ci:\n     name: ci",
           "diffOmitted": 0
         },
@@ -23208,9 +23421,9 @@
       ],
       "source": {
         "start": 1,
-        "end": 71,
-        "shown": 71,
-        "total": 71,
+        "end": 72,
+        "shown": 72,
+        "total": 72,
         "truncated": false,
         "lines": [
           "name: CI",
@@ -23252,7 +23465,8 @@
           "  # the required `ci` check until it has run stable for a while (openspec/changes/architecture).",
           "  browser:",
           "    name: browser tests",
-          "    runs-on: ubuntu-latest",
+          "    # pinned: Playwright installs its browser's system libraries only for the Ubuntu versions it knows (not yet for ubuntu-latest)",
+          "    runs-on: ubuntu-24.04",
           "    steps:",
           "      - uses: actions/checkout@v4",
           "        with:",
@@ -23325,7 +23539,8 @@
           3,
           3,
           3,
-          3,
+          4,
+          4,
           3,
           3,
           3,
@@ -23393,20 +23608,30 @@
             "date": "2026-12-12T17:56:28+01:00",
             "author": "Michał Patkaniowski",
             "inFeature": true,
-            "pushed": false
+            "pushed": true
+          },
+          {
+            "sha": "3e68f21fae2407b3ad2139c2a8892232cf5b70a7",
+            "short": "3e68f21",
+            "subject": "ci(browser): run the browser tests on ubuntu-24.04, the newest Ubuntu Playwright installs its browser for",
+            "date": "2026-12-12T17:58:49+01:00",
+            "author": "Michał Patkaniowski",
+            "inFeature": true,
+            "pushed": true
           }
         ]
       },
-      "historyTotal": 4,
+      "historyTotal": 5,
       "featureCommits": [
+        "3e68f21fae2407b3ad2139c2a8892232cf5b70a7",
         "f0b0677a68cf429c8e4ddc0455a081c1fe6a623b",
         "3275a2d0a38efc026057ffc846e8f247317f6310",
         "b11a7f5928a750dab7b016055c7e9ca61f64ce69",
         "8dcfb73b00f3a47558aad2980817bcdc148512ef"
       ],
       "actual": "new",
-      "add": 73,
-      "del": 2
+      "add": 75,
+      "del": 3
     },
     "readme": {
       "exists": true,
@@ -24744,7 +24969,7 @@
           "author": "Michał Patkaniowski",
           "subject": "test(browser): what a reader does in a built page, in a real browser - 24 tests (open and select, tabs and flows, trail and keys, settings and graph styles) with Playwright as a dev-only dependency, in a CI job of its own; the fixture repository is shared with the golden test; written against the current viewer, before it is restructured",
           "inFeature": true,
-          "pushed": false,
+          "pushed": true,
           "diff": "@@ -14,80 +14,13 @@ import os from \"node:os\";\n import path from \"node:path\";\n import { execFileSync } from \"node:child_process\";\n import { fileURLToPath } from \"node:url\";\n+import { fixture } from \"./fixture.mjs\";\n \n const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), \"..\");\n const bin = path.join(root, \"bin\", \"mapo.mjs\");\n const goldenDir = path.join(root, \"test\", \"golden\");\n const update = !!process.env.UPDATE_GOLDEN;\n \n-let tick = 0;\n-function git(cwd, ...args) {\n-  const when = `2020-01-${String(10 + tick).padStart(2, \"0\")}T12:00:00Z`;\n-  return execFileSync(\"git\", [\"-c\", \"user.name=Golden\", \"-c\", \"user.email=golden@example.com\", \"-c\", \"commit.gpgsign=false\", ...args], {\n-    cwd, encoding: \"utf8\", env: { ...process.env, GIT_AUTHOR_DATE: when, GIT_COMMITTER_DATE: when },\n-  }).trim();\n-}\n-const commit = (cwd, msg) => { tick++; git(cwd, \"add\", \"-A\"); git(cwd, \"commit\", \"-qm\", msg); };\n-const put = (repo, file, text) => { fs.mkdirSync(path.dirname(path.join(repo, file)), { recursive: true }); fs.writeFileSync(path.join(repo, file), text); };\n-\n-const FEATURE = {\n-  schemaVersion: \"0.1\",\n-  id: \"fx\",\n-  title: \"Fixture feature\",\n-  summary: \"A small feature used to freeze what the Node side produces.\",\n-  status: \"implemented\",\n-  commits: { rule: { range: \"main..HEAD\" }, items: [] },\n-  groups: [{ id: \"api\", label: \"Api\" }, { id: \"store\", label: \"Store\" }],\n-  components: [\n-    { id: \"alpha\", name: \"alpha\", kind: \"function\", group: \"api\", path: \"src/api.js\", symbol: \"alpha\", planned: \"modified\", role: \"Answers a request.\", refs: [{ doc: \"docs/spec.md\", heading: \"Why\" }] },\n-    { id: \"beta\", name: \"beta\", kind: \"function\", group: \"api\", path: \"src/api.js\", symbol: \"beta\", planned: \"new\", role: \"A second route.\" },\n-    { id: \"gamma\", name: \"gamma\", kind: \"function\", group: \"api\", path: \"src/api.js\", symbol: \"gamma\", planned: \"untouched\" },\n-    { id: \"store\", name: \"store\", kind: \"module\", group: \"store\", path: \"src/store.js\", planned: \"new\", role: \"Keeps the data.\" },\n-    { id: \"cache\", name: \"cache\", kind: \"module\", group: \"store\", planned: \"new\", role: \"Not built yet.\", deferred: true },\n-    { id: \"lost\", name: \"lost\", kind: \"module\", group: \"store\", path: \"src/lost.js\", planned: \"modified\", role: \"A path that does not exist.\" },\n-    { id: \"t-api\", name: \"api tests\", kind: \"test\", group: \"api\", path: \"test/api.test.js\", planned: \"new\" },\n-  ],\n-  edges: [\n-    { from: \"alpha\", to: \"store\", type: \"calls\" },\n-    { from: \"beta\", to: \"store\", type: \"calls\" },\n-    { from: \"store\", to: \"cache\", type: \"reads\" },\n-  ],\n-  requirements: [\n-    { id: \"R1\", text: \"A request is answered from the store\", refs: [{ doc: \"docs/spec.md\", heading: \"Why\" }], satisfiedBy: [\"alpha\", \"store\"], verifiedBy: [\"t-api\"] },\n-    { id: \"R2\", text: \"Answers are cached\", satisfiedBy: [\"cache\"] },\n-  ],\n-  questions: [{ id: \"Q1\", text: \"Should the cache expire?\", status: \"open\", affects: [\"cache\"] }, { id: \"Q2\", text: \"Which store?\", status: \"resolved\", resolvedBy: \"D1\", affects: [\"store\"] }],\n-  risks: [{ id: \"K1\", text: \"The store may grow without limit\", status: \"open\", severity: \"medium\", affects: [\"store\"] }],\n-  decisions: [{ id: \"D1\", title: \"A plain object store\", text: \"Simple first.\", rationale: \"A plain object is enough until the size says otherwise.\", affects: [\"store\"] }],\n-  flows: [{ id: \"F1\", title: \"A request\", steps: [{ id: \"s1\", component: \"alpha\", label: \"arrives\" }, { id: \"s2\", component: \"store\", label: \"is answered\" }] }],\n-};\n-\n-function fixture() {\n-  const parent = fs.mkdtempSync(path.join(os.tmpdir(), \"mapo-golden-\"));\n-  const repo = path.join(parent, \"fixture\"); // the folder's name is part of derived.json, so it is fixed\n-  fs.mkdirSync(repo);\n-  git(repo, \"init\", \"-q\", \"-b\", \"main\");\n-  git(repo, \"config\", \"core.autocrlf\", \"false\"); // the same bytes, so the same commit ids, on every system\n-  put(repo, \"src/api.js\", \"export function alpha() {\\n  return 1;\\n}\\n\\nexport function gamma() {\\n  return 3;\\n}\\n\");\n-  put(repo, \"docs/spec.md\", \"## Why\\nBecause requests need answers.\\n\\n## How\\nFrom a store.\\n\");\n-  put(repo, \"docs/ignored/notes.md\", \"not the feature's\\n\");\n-  put(repo, \"package-lock.json\", \"{}\\n\");\n-  commit(repo, \"baseline\");\n-  git(repo, \"checkout\", \"-q\", \"-b\", \"work\");\n-  // the added block starts and ends with lines that exist nowhere else, so every version of git shows the same diff for it\n-  put(repo, \"src/api.js\", \"export function alpha() {\\n  return 2;\\n}\\n\\n// ---- beta\\nexport function beta() {\\n  return 4;\\n}\\n// ---- end of beta\\nexport function gamma() {\\n  return 3;\\n}\\n\");\n-  put(repo, \"src/store.js\", \"export const data = {};\\nexport function put(k, v) {\\n  data[k] = v;\\n}\\n\");\n-  commit(repo, \"feat: the api and a store\");\n-  put(repo, \"test/api.test.js\", \"import { alpha } from \\\"../src/api.js\\\";\\nalpha();\\n\");\n-  put(repo, \"src/stray.js\", \"export const stray = 1;\\n\");\n-  put(repo, \"docs/ignored/notes.md\", \"still not the feature's\\n\");\n-  commit(repo, \"test: the api, and a stray file\");\n-  fs.mkdirSync(path.join(repo, \".mapo\", \"features\", \"fx\"), { recursive: true });\n-  fs.writeFileSync(path.join(repo, \".mapo\", \"config.json\"), JSON.stringify({ repo: \"..\", ignore: [\".mapo/**\", \"docs/ignored/**\", \"**/package-lock.json\"], theme: { preset: \"spectacular\" } }, null, 2) + \"\\n\");\n-  fs.writeFileSync(path.join(repo, \".mapo\", \"features\", \"fx\", \"feature.json\"), JSON.stringify(FEATURE, null, 2) + \"\\n\");\n-  return repo;\n-}\n-\n /** The embedded model, taken out of the page. */\n function modelOf(html) {\n   const m = html.match(/const MODEL = (.*);\\r?\\n/);",
           "diffOmitted": 0
         },
@@ -24974,7 +25199,7 @@
             "date": "2026-12-12T17:56:28+01:00",
             "author": "Michał Patkaniowski",
             "inFeature": true,
-            "pushed": false
+            "pushed": true
           },
           {
             "sha": "7a525eaa582cb00f8bf16c77860cdc2c21358f7c",
@@ -25118,7 +25343,7 @@
           "author": "Michał Patkaniowski",
           "subject": "test(browser): what a reader does in a built page, in a real browser - 24 tests (open and select, tabs and flows, trail and keys, settings and graph styles) with Playwright as a dev-only dependency, in a CI job of its own; the fixture repository is shared with the golden test; written against the current viewer, before it is restructured",
           "inFeature": true,
-          "pushed": false,
+          "pushed": true,
           "diff": "@@ -1,6 +1,6 @@\n {\n   \"about\": \"The layers of Mapo's code and who may depend on whom (openspec/changes/architecture). Read by test/architecture.test.mjs. A file belongs to exactly one layer (a pattern that starts with ! takes files out of its layer); a new source file in a folder below must be placed here or the test fails. There are no known violations. If one has to be accepted for a while, add \\\"known\\\": [{ \\\"from\\\", \\\"to\\\", \\\"why\\\" }] with the step that removes it; the test then fails when the listed violation is gone, so the list can only shrink.\",\n-  \"scan\": [\"bin\", \"lib\", \"viewer\", \"core\", \"test\"],\n+  \"scan\": [\"bin\", \"lib\", \"viewer\", \"core\", \"test\", \"e2e\"],\n   \"layers\": {\n     \"core\": [\"core/**\"],\n     \"adapters\": [\"lib/adapters/**\"],\n@@ -8,7 +8,7 @@\n     \"render\": [\"lib/render/**\"],\n     \"commands\": [\"bin/**\", \"lib/commands/**\"],\n     \"viewer\": [\"viewer/**\"],\n-    \"tests\": [\"test/**\"]\n+    \"tests\": [\"test/**\", \"e2e/**\"]\n   },\n   \"allowed\": {\n     \"core\": [\"core\"],",
           "diffOmitted": 0
         },
@@ -25277,7 +25502,7 @@
             "date": "2026-12-12T17:56:28+01:00",
             "author": "Michał Patkaniowski",
             "inFeature": true,
-            "pushed": false
+            "pushed": true
           },
           {
             "sha": "7a525eaa582cb00f8bf16c77860cdc2c21358f7c",
@@ -27802,8 +28027,19 @@
       "exists": true,
       "region": null,
       "symbolFound": null,
-      "lines": 22,
+      "lines": 23,
       "history": [
+        {
+          "sha": "6dbc81c10f5cf0d59eee74bc74e48f7361e2bf92",
+          "short": "6dbc81c",
+          "date": "2026-12-12T18:06:05+01:00",
+          "author": "Michał Patkaniowski",
+          "subject": "refactor(viewer): the page's indexes, selectors and the store of the reader's choices are in viewer/state.cjs (pure, tested) and viewer.js reads from it and writes through setState; the browser suite and the golden output pass unchanged but for the one added script",
+          "inFeature": true,
+          "pushed": false,
+          "diff": "@@ -12,6 +12,7 @@\n     \"viewer/keys.cjs\",\n     \"viewer/badges.cjs\",\n     \"viewer/scene.cjs\",\n+    \"viewer/state.cjs\",\n     \"core/style-rules.cjs\",\n     \"viewer/styles.js\",\n     \"viewer/spectacular.js\",",
+          "diffOmitted": 0
+        },
         {
           "sha": "d16f86fc57f4fe447c1b8dd8277f6bac525de174",
           "short": "d16f86f",
@@ -27818,9 +28054,9 @@
       ],
       "source": {
         "start": 1,
-        "end": 21,
-        "shown": 21,
-        "total": 21,
+        "end": 22,
+        "shown": 22,
+        "total": 22,
         "truncated": false,
         "lines": [
           "{",
@@ -27837,6 +28073,7 @@
           "    \"viewer/keys.cjs\",",
           "    \"viewer/badges.cjs\",",
           "    \"viewer/scene.cjs\",",
+          "    \"viewer/state.cjs\",",
           "    \"core/style-rules.cjs\",",
           "    \"viewer/styles.js\",",
           "    \"viewer/spectacular.js\",",
@@ -27860,6 +28097,7 @@
           0,
           0,
           0,
+          1,
           0,
           0,
           0,
@@ -27877,15 +28115,25 @@
             "author": "Michał Patkaniowski",
             "inFeature": true,
             "pushed": true
+          },
+          {
+            "sha": "6dbc81c10f5cf0d59eee74bc74e48f7361e2bf92",
+            "short": "6dbc81c",
+            "subject": "refactor(viewer): the page's indexes, selectors and the store of the reader's choices are in viewer/state.cjs (pure, tested) and viewer.js reads from it and writes through setState; the browser suite and the golden output pass unchanged but for the one added script",
+            "date": "2026-12-12T18:06:05+01:00",
+            "author": "Michał Patkaniowski",
+            "inFeature": true,
+            "pushed": false
           }
         ]
       },
-      "historyTotal": 1,
+      "historyTotal": 2,
       "featureCommits": [
+        "6dbc81c10f5cf0d59eee74bc74e48f7361e2bf92",
         "d16f86fc57f4fe447c1b8dd8277f6bac525de174"
       ],
       "actual": "new",
-      "add": 21,
+      "add": 22,
       "del": 0
     },
     "t-manifest": {
@@ -28039,7 +28287,7 @@
           "author": "Michał Patkaniowski",
           "subject": "test(browser): what a reader does in a built page, in a real browser - 24 tests (open and select, tabs and flows, trail and keys, settings and graph styles) with Playwright as a dev-only dependency, in a CI job of its own; the fixture repository is shared with the golden test; written against the current viewer, before it is restructured",
           "inFeature": true,
-          "pushed": false,
+          "pushed": true,
           "diff": "@@ -0,0 +1,61 @@\n+// A reader opens a map and looks at one piece.\n+import { test, expect, node, hash, detailTab } from \"./helpers.mjs\";\n+\n+test(\"the map opens: title, one node per component, the tabs with their counts, no errors\", async ({ page }) => {\n+  await expect(page.locator(\"#title\")).toHaveText(\"Fixture feature\");\n+  await expect(page.locator(\"g.node\")).toHaveCount(7);\n+  await expect(page.locator(\"#tabs button\")).toHaveText([\"Questions(1)\", \"Risks(1)\", \"Spec(2)\", \"Flows(1)\", \"Commits(2)\", \"Drift(2)\"]);\n+  await expect(page.locator(\"#detail\")).toContainText(\"How to read this\");\n+});\n+\n+test(\"selecting a component shows what it is, puts it in the address, and marks it\", async ({ page }) => {\n+  await node(page, \"alpha\").click();\n+  await expect(page.locator(\"#detail h2\")).toContainText(\"alpha\");\n+  await expect(page.locator(\"#detail .chiprow\").first()).toContainText(\"Modified\");\n+  await expect(page.locator(\"#detail\")).toContainText(\"Answers a request.\");\n+  expect(await hash(page)).toBe(\"#component:alpha\");\n+  await expect(node(page, \"alpha\")).toHaveClass(/sel/);\n+});\n+\n+test(\"a component's Code tab shows its source with the commit marks, and History its commits\", async ({ page }) => {\n+  await node(page, \"alpha\").click();\n+  await detailTab(page, \"Code\").click();\n+  await expect(page.locator(\"#detail .code\")).toContainText(\"export function alpha()\");\n+  await expect(page.locator(\"#detail .code button.mark.feat\").first()).toBeVisible();\n+  await detailTab(page, \"History\").click();\n+  await expect(page.locator(\"#detail\")).toContainText(\"feat: the api and a store\");\n+});\n+\n+test(\"a component with no code yet and one whose path is gone say so\", async ({ page }) => {\n+  await node(page, \"cache\").click();\n+  await expect(page.locator(\"#detail\")).toContainText(/no code yet/i);\n+  await node(page, \"lost\").click();\n+  await expect(page.locator(\"#detail\")).toContainText(/not found|missing/i);\n+});\n+\n+test(\"the search box narrows the graph to what matches, and clearing it brings everything back\", async ({ page }) => {\n+  await page.locator(\"#search\").fill(\"stor\");\n+  await expect(page.locator(\"g.node.dim\")).not.toHaveCount(0);\n+  await expect(node(page, \"store\")).not.toHaveClass(/dim/);\n+  await expect(node(page, \"gamma\")).toHaveClass(/dim/);\n+  await page.locator(\"#search\").fill(\"\");\n+  await expect(page.locator(\"g.node.dim\")).toHaveCount(0);\n+});\n+\n+test(\"the open-questions switch dims the components with none\", async ({ page }) => {\n+  await page.locator(\"#onlyOpen\").check();\n+  await expect(node(page, \"cache\")).not.toHaveClass(/dim/);\n+  await expect(node(page, \"gamma\")).toHaveClass(/dim/);\n+});\n+\n+test(\"zoom in, out and fit change the size of the drawing\", async ({ page }) => {\n+  const width = () => page.locator(\"#graph\").evaluate((s) => s.getBoundingClientRect().width);\n+  const w0 = await width();\n+  await page.locator(\"#zoomIn\").click();\n+  expect(await width()).toBeGreaterThan(w0);\n+  await page.locator(\"#zoomOut\").click();\n+  await page.locator(\"#zoomOut\").click();\n+  expect(await width()).toBeLessThan(w0);\n+  await page.locator(\"#zoomFit\").click();\n+  expect(await width()).toBeGreaterThan(0);\n+});",
           "diffOmitted": 0
         }
@@ -28184,7 +28432,7 @@
             "date": "2026-12-12T17:56:28+01:00",
             "author": "Michał Patkaniowski",
             "inFeature": true,
-            "pushed": false
+            "pushed": true
           }
         ]
       },
@@ -28212,7 +28460,7 @@
           "author": "Michał Patkaniowski",
           "subject": "test(browser): what a reader does in a built page, in a real browser - 24 tests (open and select, tabs and flows, trail and keys, settings and graph styles) with Playwright as a dev-only dependency, in a CI job of its own; the fixture repository is shared with the golden test; written against the current viewer, before it is restructured",
           "inFeature": true,
-          "pushed": false,
+          "pushed": true,
           "diff": "@@ -0,0 +10,9 @@\n+export default function globalSetup() {\n+  const repo = fixture();\n+  // The default style moves nodes under the pointer (depth), which makes a click land beside its target. The tests that are not about\n+  // styles use the flat style, which stands still; the style tests switch in Settings, as a reader does.\n+  const config = path.join(repo, \".mapo\", \"config.json\");\n+  fs.writeFileSync(config, JSON.stringify({ ...JSON.parse(fs.readFileSync(config, \"utf8\")), theme: { graph: { style: \"flat\" } } }, null, 2) + \"\\n\");\n+  execFileSync(\"node\", [path.join(root, \"bin\", \"mapo.mjs\"), \"--dir\", path.join(repo, \".mapo\"), \"--repo\", repo, \"all\", \"fx\"], { cwd: repo, stdio: \"pipe\" });\n+  process.env.MAPO_E2E_PAGE = pathToFileURL(path.join(repo, \".mapo\", \"dist\", \"fx.html\")).href;\n+}",
           "diffOmitted": 0
         }
@@ -28253,7 +28501,7 @@
             "date": "2026-12-12T17:56:28+01:00",
             "author": "Michał Patkaniowski",
             "inFeature": true,
-            "pushed": false
+            "pushed": true
           }
         ]
       },
@@ -28279,7 +28527,7 @@
           "author": "Michał Patkaniowski",
           "subject": "test(browser): what a reader does in a built page, in a real browser - 24 tests (open and select, tabs and flows, trail and keys, settings and graph styles) with Playwright as a dev-only dependency, in a CI job of its own; the fixture repository is shared with the golden test; written against the current viewer, before it is restructured",
           "inFeature": true,
-          "pushed": false,
+          "pushed": true,
           "diff": "@@ -0,0 +51,25 @@\n+export function fixture() {\n+  const parent = fs.mkdtempSync(path.join(os.tmpdir(), \"mapo-golden-\"));\n+  const repo = path.join(parent, \"fixture\"); // the folder's name is part of derived.json, so it is fixed\n+  fs.mkdirSync(repo);\n+  git(repo, \"init\", \"-q\", \"-b\", \"main\");\n+  git(repo, \"config\", \"core.autocrlf\", \"false\"); // the same bytes, so the same commit ids, on every system\n+  put(repo, \"src/api.js\", \"export function alpha() {\\n  return 1;\\n}\\n\\nexport function gamma() {\\n  return 3;\\n}\\n\");\n+  put(repo, \"docs/spec.md\", \"## Why\\nBecause requests need answers.\\n\\n## How\\nFrom a store.\\n\");\n+  put(repo, \"docs/ignored/notes.md\", \"not the feature's\\n\");\n+  put(repo, \"package-lock.json\", \"{}\\n\");\n+  commit(repo, \"baseline\");\n+  git(repo, \"checkout\", \"-q\", \"-b\", \"work\");\n+  // the added block starts and ends with lines that exist nowhere else, so every version of git shows the same diff for it\n+  put(repo, \"src/api.js\", \"export function alpha() {\\n  return 2;\\n}\\n\\n// ---- beta\\nexport function beta() {\\n  return 4;\\n}\\n// ---- end of beta\\nexport function gamma() {\\n  return 3;\\n}\\n\");\n+  put(repo, \"src/store.js\", \"export const data = {};\\nexport function put(k, v) {\\n  data[k] = v;\\n}\\n\");\n+  commit(repo, \"feat: the api and a store\");\n+  put(repo, \"test/api.test.js\", \"import { alpha } from \\\"../src/api.js\\\";\\nalpha();\\n\");\n+  put(repo, \"src/stray.js\", \"export const stray = 1;\\n\");\n+  put(repo, \"docs/ignored/notes.md\", \"still not the feature's\\n\");\n+  commit(repo, \"test: the api, and a stray file\");\n+  fs.mkdirSync(path.join(repo, \".mapo\", \"features\", \"fx\"), { recursive: true });\n+  fs.writeFileSync(path.join(repo, \".mapo\", \"config.json\"), JSON.stringify({ repo: \"..\", ignore: [\".mapo/**\", \"docs/ignored/**\", \"**/package-lock.json\"], theme: { preset: \"spectacular\" } }, null, 2) + \"\\n\");\n+  fs.writeFileSync(path.join(repo, \".mapo\", \"features\", \"fx\", \"feature.json\"), JSON.stringify(FEATURE, null, 2) + \"\\n\");\n+  return repo;\n+}",
           "diffOmitted": 0
         }
@@ -28352,7 +28600,7 @@
             "date": "2026-12-12T17:56:28+01:00",
             "author": "Michał Patkaniowski",
             "inFeature": true,
-            "pushed": false
+            "pushed": true
           }
         ]
       },
@@ -28361,6 +28609,528 @@
         "f0b0677a68cf429c8e4ddc0455a081c1fe6a623b"
       ],
       "actual": "new"
+    },
+    "state-create": {
+      "exists": true,
+      "region": {
+        "start": 49,
+        "end": 109
+      },
+      "symbolFound": true,
+      "lines": 113,
+      "history": [
+        {
+          "sha": "6dbc81c10f5cf0d59eee74bc74e48f7361e2bf92",
+          "short": "6dbc81c",
+          "date": "2026-12-12T18:06:05+01:00",
+          "author": "Michał Patkaniowski",
+          "subject": "refactor(viewer): the page's indexes, selectors and the store of the reader's choices are in viewer/state.cjs (pure, tested) and viewer.js reads from it and writes through setState; the browser suite and the golden output pass unchanged but for the one added script",
+          "inFeature": true,
+          "pushed": false,
+          "diff": "@@ -0,0 +49,61 @@\n+  function create(M, deps = {}) {\n+    const comp = new Map(M.components.map((c) => [c.id, c]));\n+    const reqs = new Map(M.requirements.map((x) => [x.id, x]));\n+    const qs = new Map(M.questions.map((x) => [x.id, x]));\n+    const rks = new Map(M.risks.map((x) => [x.id, x]));\n+    const decs = new Map(M.decisions.map((x) => [x.id, x]));\n+    const flows = new Map(M.flows.map((x) => [x.id, x]));\n+    const commitsBySha = new Map((M.derived.commits || []).map((k) => [k.sha, k]));\n+    const stepComp = new Map();\n+    for (const f of M.flows) for (const st of f.steps || []) stepComp.set(`${f.id}.${st.id}`, st.component);\n+\n+    /** What an id names: a component, commit, requirement, question, risk, decision, flow or flow step; null when none. */\n+    function kindOf(id) {\n+      if (comp.has(id)) return \"component\";\n+      if (commitsBySha.has(id)) return \"commit\";\n+      if (reqs.has(id)) return \"requirement\";\n+      if (qs.has(id)) return \"question\";\n+      if (rks.has(id)) return \"risk\";\n+      if (decs.has(id)) return \"decision\";\n+      if (flows.has(id)) return \"flow\";\n+      if (stepComp.has(id)) return \"step\";\n+      return null;\n+    }\n+    /** The components an id stands for: itself, or the component of a flow step. */\n+    const compsOf = (id) => (comp.has(id) ? [id] : stepComp.has(id) ? [stepComp.get(id)] : []);\n+\n+    const edgesOf = new Map();\n+    for (const e of M.edges) {\n+      for (const [k, id] of [[\"out\", e.from], [\"in\", e.to]]) {\n+        if (!edgesOf.has(id)) edgesOf.set(id, { out: [], in: [] });\n+        edgesOf.get(id)[k].push(e);\n+      }\n+    }\n+    const edgesFor = (id) => edgesOf.get(id) || { out: [], in: [] };\n+\n+    const isBuilt = (c) => !UNBUILT.has(c.derived.actual);\n+    const testState = deps.testMarks ? deps.testMarks(M.requirements, (id) => !!comp.get(id) && isBuilt(comp.get(id))) : new Map();\n+    const affecting = (list, compId) => list.filter((x) => (x.affects || []).some((t) => compsOf(t).includes(compId)));\n+    const openQ = (compId) => affecting(M.questions, compId).filter((q) => q.status !== \"resolved\");\n+    const openR = (compId) => affecting(M.risks, compId).filter((r) => r.status === \"open\");\n+\n+    /** Whether a requirement is built and has a built test: { label, cls }. */\n+    function coverage(r) {\n+      const sat = (r.satisfiedBy || []).map((i) => comp.get(i)).filter(Boolean);\n+      const ver = (r.verifiedBy || []).map((i) => comp.get(i)).filter(Boolean);\n+      if (!sat.some(isBuilt)) return { label: \"not built\", cls: \"bad\" };\n+      if (!ver.some(isBuilt)) return { label: \"no linked test\", cls: \"warn\" };\n+      return { label: \"has linked test\", cls: \"ok\" };\n+    }\n+\n+    const dimLabel = new Map(M.vocabulary.dimensions.map((d) => [d.id, d.label]));\n+    const kindGlyph = new Map(M.vocabulary.componentKinds.map((k) => [k.id, k.glyph]));\n+    const links = (M.derived.repo && M.derived.repo.links) || {};\n+    const headSha = M.derived.repo && M.derived.repo.head;\n+\n+    return {\n+      store: createStore(INITIAL()),\n+      comp, reqs, qs, rks, decs, flows, commitsBySha, stepComp,\n+      kindOf, compsOf, edgesFor, UNBUILT, isBuilt, testState, affecting, openQ, openR, coverage, dimLabel, kindGlyph, links, headSha,\n+    };\n+  }",
+          "diffOmitted": 0
+        }
+      ],
+      "source": {
+        "start": 49,
+        "end": 109,
+        "shown": 109,
+        "total": 61,
+        "truncated": false,
+        "lines": [
+          "  function create(M, deps = {}) {",
+          "    const comp = new Map(M.components.map((c) => [c.id, c]));",
+          "    const reqs = new Map(M.requirements.map((x) => [x.id, x]));",
+          "    const qs = new Map(M.questions.map((x) => [x.id, x]));",
+          "    const rks = new Map(M.risks.map((x) => [x.id, x]));",
+          "    const decs = new Map(M.decisions.map((x) => [x.id, x]));",
+          "    const flows = new Map(M.flows.map((x) => [x.id, x]));",
+          "    const commitsBySha = new Map((M.derived.commits || []).map((k) => [k.sha, k]));",
+          "    const stepComp = new Map();",
+          "    for (const f of M.flows) for (const st of f.steps || []) stepComp.set(`${f.id}.${st.id}`, st.component);",
+          "",
+          "    /** What an id names: a component, commit, requirement, question, risk, decision, flow or flow step; null when none. */",
+          "    function kindOf(id) {",
+          "      if (comp.has(id)) return \"component\";",
+          "      if (commitsBySha.has(id)) return \"commit\";",
+          "      if (reqs.has(id)) return \"requirement\";",
+          "      if (qs.has(id)) return \"question\";",
+          "      if (rks.has(id)) return \"risk\";",
+          "      if (decs.has(id)) return \"decision\";",
+          "      if (flows.has(id)) return \"flow\";",
+          "      if (stepComp.has(id)) return \"step\";",
+          "      return null;",
+          "    }",
+          "    /** The components an id stands for: itself, or the component of a flow step. */",
+          "    const compsOf = (id) => (comp.has(id) ? [id] : stepComp.has(id) ? [stepComp.get(id)] : []);",
+          "",
+          "    const edgesOf = new Map();",
+          "    for (const e of M.edges) {",
+          "      for (const [k, id] of [[\"out\", e.from], [\"in\", e.to]]) {",
+          "        if (!edgesOf.has(id)) edgesOf.set(id, { out: [], in: [] });",
+          "        edgesOf.get(id)[k].push(e);",
+          "      }",
+          "    }",
+          "    const edgesFor = (id) => edgesOf.get(id) || { out: [], in: [] };",
+          "",
+          "    const isBuilt = (c) => !UNBUILT.has(c.derived.actual);",
+          "    const testState = deps.testMarks ? deps.testMarks(M.requirements, (id) => !!comp.get(id) && isBuilt(comp.get(id))) : new Map();",
+          "    const affecting = (list, compId) => list.filter((x) => (x.affects || []).some((t) => compsOf(t).includes(compId)));",
+          "    const openQ = (compId) => affecting(M.questions, compId).filter((q) => q.status !== \"resolved\");",
+          "    const openR = (compId) => affecting(M.risks, compId).filter((r) => r.status === \"open\");",
+          "",
+          "    /** Whether a requirement is built and has a built test: { label, cls }. */",
+          "    function coverage(r) {",
+          "      const sat = (r.satisfiedBy || []).map((i) => comp.get(i)).filter(Boolean);",
+          "      const ver = (r.verifiedBy || []).map((i) => comp.get(i)).filter(Boolean);",
+          "      if (!sat.some(isBuilt)) return { label: \"not built\", cls: \"bad\" };",
+          "      if (!ver.some(isBuilt)) return { label: \"no linked test\", cls: \"warn\" };",
+          "      return { label: \"has linked test\", cls: \"ok\" };",
+          "    }",
+          "",
+          "    const dimLabel = new Map(M.vocabulary.dimensions.map((d) => [d.id, d.label]));",
+          "    const kindGlyph = new Map(M.vocabulary.componentKinds.map((k) => [k.id, k.glyph]));",
+          "    const links = (M.derived.repo && M.derived.repo.links) || {};",
+          "    const headSha = M.derived.repo && M.derived.repo.head;",
+          "",
+          "    return {",
+          "      store: createStore(INITIAL()),",
+          "      comp, reqs, qs, rks, decs, flows, commitsBySha, stepComp,",
+          "      kindOf, compsOf, edgesFor, UNBUILT, isBuilt, testState, affecting, openQ, openR, coverage, dimLabel, kindGlyph, links, headSha,",
+          "    };",
+          "  }"
+        ],
+        "blame": [
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0
+        ],
+        "shas": [
+          {
+            "sha": "6dbc81c10f5cf0d59eee74bc74e48f7361e2bf92",
+            "short": "6dbc81c",
+            "subject": "refactor(viewer): the page's indexes, selectors and the store of the reader's choices are in viewer/state.cjs (pure, tested) and viewer.js reads from it and writes through setState; the browser suite and the golden output pass unchanged but for the one added script",
+            "date": "2026-12-12T18:06:05+01:00",
+            "author": "Michał Patkaniowski",
+            "inFeature": true,
+            "pushed": false
+          }
+        ]
+      },
+      "historyTotal": 1,
+      "featureCommits": [
+        "6dbc81c10f5cf0d59eee74bc74e48f7361e2bf92"
+      ],
+      "actual": "new"
+    },
+    "state-store": {
+      "exists": true,
+      "region": {
+        "start": 27,
+        "end": 41
+      },
+      "symbolFound": true,
+      "lines": 113,
+      "history": [
+        {
+          "sha": "6dbc81c10f5cf0d59eee74bc74e48f7361e2bf92",
+          "short": "6dbc81c",
+          "date": "2026-12-12T18:06:05+01:00",
+          "author": "Michał Patkaniowski",
+          "subject": "refactor(viewer): the page's indexes, selectors and the store of the reader's choices are in viewer/state.cjs (pure, tested) and viewer.js reads from it and writes through setState; the browser suite and the golden output pass unchanged but for the one added script",
+          "inFeature": true,
+          "pushed": false,
+          "diff": "@@ -0,0 +27,15 @@\n+  function createStore(initial) {\n+    const state = initial;\n+    const listeners = new Set();\n+    return {\n+      state,\n+      get: (key) => state[key],\n+      set(patch) {\n+        const changed = [];\n+        for (const [k, v] of Object.entries(patch)) if (state[k] !== v) { state[k] = v; changed.push(k); }\n+        if (changed.length) for (const fn of [...listeners]) fn(changed, state);\n+        return changed;\n+      },\n+      subscribe(fn) { listeners.add(fn); return () => listeners.delete(fn); },\n+    };\n+  }",
+          "diffOmitted": 0
+        }
+      ],
+      "source": {
+        "start": 27,
+        "end": 41,
+        "shown": 41,
+        "total": 15,
+        "truncated": false,
+        "lines": [
+          "  function createStore(initial) {",
+          "    const state = initial;",
+          "    const listeners = new Set();",
+          "    return {",
+          "      state,",
+          "      get: (key) => state[key],",
+          "      set(patch) {",
+          "        const changed = [];",
+          "        for (const [k, v] of Object.entries(patch)) if (state[k] !== v) { state[k] = v; changed.push(k); }",
+          "        if (changed.length) for (const fn of [...listeners]) fn(changed, state);",
+          "        return changed;",
+          "      },",
+          "      subscribe(fn) { listeners.add(fn); return () => listeners.delete(fn); },",
+          "    };",
+          "  }"
+        ],
+        "blame": [
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0
+        ],
+        "shas": [
+          {
+            "sha": "6dbc81c10f5cf0d59eee74bc74e48f7361e2bf92",
+            "short": "6dbc81c",
+            "subject": "refactor(viewer): the page's indexes, selectors and the store of the reader's choices are in viewer/state.cjs (pure, tested) and viewer.js reads from it and writes through setState; the browser suite and the golden output pass unchanged but for the one added script",
+            "date": "2026-12-12T18:06:05+01:00",
+            "author": "Michał Patkaniowski",
+            "inFeature": true,
+            "pushed": false
+          }
+        ]
+      },
+      "historyTotal": 1,
+      "featureCommits": [
+        "6dbc81c10f5cf0d59eee74bc74e48f7361e2bf92"
+      ],
+      "actual": "new"
+    },
+    "t-state": {
+      "exists": true,
+      "region": null,
+      "symbolFound": null,
+      "lines": 113,
+      "history": [
+        {
+          "sha": "6dbc81c10f5cf0d59eee74bc74e48f7361e2bf92",
+          "short": "6dbc81c",
+          "date": "2026-12-12T18:06:05+01:00",
+          "author": "Michał Patkaniowski",
+          "subject": "refactor(viewer): the page's indexes, selectors and the store of the reader's choices are in viewer/state.cjs (pure, tested) and viewer.js reads from it and writes through setState; the browser suite and the golden output pass unchanged but for the one added script",
+          "inFeature": true,
+          "pushed": false,
+          "diff": "@@ -0,0 +1,112 @@\n+// What the page knows about a model and what the reader has chosen, without a page (viewer/state.cjs).\n+import { test } from \"node:test\";\n+import assert from \"node:assert/strict\";\n+import { createRequire } from \"node:module\";\n+import { buildModel } from \"../core/model.cjs\";\n+\n+const require = createRequire(import.meta.url);\n+const State = require(\"../viewer/state.cjs\");\n+const Badges = require(\"../viewer/badges.cjs\");\n+\n+const vocabulary = { dimensions: [{ id: \"dynamic\", label: \"Dynamic\", color: \"#aaa\" }], edgeTypes: [{ id: \"calls\", dimension: \"dynamic\" }], componentKinds: [{ id: \"function\", glyph: \"ƒ\" }] };\n+const feature = {\n+  id: \"f\", title: \"T\",\n+  components: [\n+    { id: \"a\", name: \"a\", kind: \"function\", path: \"a.js\", planned: \"new\" },\n+    { id: \"b\", name: \"b\", kind: \"function\", path: \"b.js\", planned: \"new\" },\n+    { id: \"t\", name: \"t\", kind: \"function\", path: \"t.js\", planned: \"new\" },\n+    { id: \"later\", name: \"later\", planned: \"new\" },\n+  ],\n+  edges: [{ from: \"a\", to: \"b\", type: \"calls\" }, { from: \"a\", to: \"later\", type: \"calls\" }],\n+  requirements: [{ id: \"R1\", text: \"r\", satisfiedBy: [\"a\"], verifiedBy: [\"t\"] }, { id: \"R2\", text: \"r2\", satisfiedBy: [\"a\"] }, { id: \"R3\", text: \"r3\", satisfiedBy: [\"later\"] }],\n+  questions: [{ id: \"Q1\", text: \"q\", status: \"open\", affects: [\"a\"] }, { id: \"Q2\", text: \"q\", status: \"resolved\", affects: [\"a\"] }, { id: \"Q3\", text: \"q\", status: \"open\", affects: [\"F1.s1\"] }],\n+  risks: [{ id: \"K1\", text: \"k\", status: \"open\", affects: [\"b\"] }, { id: \"K2\", text: \"k\", status: \"closed\", affects: [\"b\"] }],\n+  decisions: [{ id: \"D1\", title: \"d\" }],\n+  flows: [{ id: \"F1\", title: \"flow\", steps: [{ id: \"s1\", component: \"b\", label: \"x\" }] }],\n+};\n+const derived = {\n+  commits: [{ sha: \"c0ffee\" }], components: { a: { actual: \"new\" }, b: { actual: \"modified\" }, t: { actual: \"new\" }, later: { actual: \"unbuilt\" } },\n+  unmapped: [], refs: {}, warnings: [], repo: { head: \"abc123\", links: { commit: \"https://x/{sha}\" } },\n+};\n+const model = buildModel({ feature, vocabulary, derived });\n+const S = State.create(model, { testMarks: Badges.testMarks });\n+\n+test(\"kindOf: what an id names, in a fixed order, and null for nothing\", () => {\n+  assert.deepEqual([\"a\", \"c0ffee\", \"R1\", \"Q1\", \"K1\", \"D1\", \"F1\", \"F1.s1\", \"zzz\"].map(S.kindOf), [\"component\", \"commit\", \"requirement\", \"question\", \"risk\", \"decision\", \"flow\", \"step\", null]);\n+});\n+\n+test(\"compsOf: a component is itself, a flow step is its component, anything else is none\", () => {\n+  assert.deepEqual(S.compsOf(\"a\"), [\"a\"]);\n+  assert.deepEqual(S.compsOf(\"F1.s1\"), [\"b\"]);\n+  assert.deepEqual(S.compsOf(\"R1\"), []);\n+});\n+\n+test(\"edgesFor: the edges that leave and enter an id, and empty lists for an id with none\", () => {\n+  const calls = (list) => list.filter((e) => e.type === \"calls\");\n+  assert.deepEqual(calls(S.edgesFor(\"a\").out).map((e) => e.to), [\"b\", \"later\"]);\n+  assert.deepEqual(calls(S.edgesFor(\"b\").in).map((e) => e.from), [\"a\"]);\n+  assert.ok(S.edgesFor(\"a\").out.some((e) => e.to === \"R1\"), \"the model's own links to requirements are edges too\");\n+  assert.deepEqual(S.edgesFor(\"D1\"), { out: [], in: [] });\n+});\n+\n+test(\"openQ and openR: the open ones that concern a component, also through a flow step\", () => {\n+  assert.deepEqual(S.openQ(\"a\").map((q) => q.id), [\"Q1\"], \"resolved Q2 is not open\");\n+  assert.deepEqual(S.openQ(\"b\").map((q) => q.id), [\"Q3\"], \"Q3 concerns the step whose component is b\");\n+  assert.deepEqual(S.openR(\"b\").map((r) => r.id), [\"K1\"]);\n+  assert.deepEqual(S.openR(\"a\"), []);\n+});\n+\n+test(\"isBuilt and coverage: a requirement is not built, built without a test, or built with one\", () => {\n+  assert.equal(S.isBuilt(S.comp.get(\"a\")), true);\n+  assert.equal(S.isBuilt(S.comp.get(\"later\")), false);\n+  assert.deepEqual(S.coverage(S.reqs.get(\"R1\")), { label: \"has linked test\", cls: \"ok\" });\n+  assert.deepEqual(S.coverage(S.reqs.get(\"R2\")), { label: \"no linked test\", cls: \"warn\" });\n+  assert.deepEqual(S.coverage(S.reqs.get(\"R3\")), { label: \"not built\", cls: \"bad\" });\n+});\n+\n+test(\"testState: the marks come from the badge rules, and nothing without them\", () => {\n+  assert.equal(S.testState.get(\"a\").state, \"uncovered\", \"a serves R1 (tested) and R2 (not)\");\n+  assert.ok(!S.testState.has(\"t\"), \"a test serves no requirement\");\n+  assert.equal(State.create(model).testState.size, 0, \"no rule given: no marks\");\n+});\n+\n+test(\"the model's labels and links are there for the views\", () => {\n+  assert.equal(S.dimLabel.get(\"dynamic\"), \"Dynamic\");\n+  assert.equal(S.kindGlyph.get(\"function\"), \"ƒ\");\n+  assert.equal(S.headSha, \"abc123\");\n+  assert.equal(S.links.commit, \"https://x/{sha}\");\n+  assert.deepEqual(State.create({ ...model, derived: {} }).links, {});\n+});\n+\n+test(\"the store starts where the page starts, and every store has its own sets\", () => {\n+  const a = State.createStore(State.INITIAL()), b = State.createStore(State.INITIAL());\n+  assert.deepEqual([a.state.sel, a.state.tab, a.state.dtab, a.state.zoom, a.state.onlyOpen, a.state.q], [null, \"questions\", \"overview\", 1, false, \"\"]);\n+  a.state.dimsOff.add(\"x\");\n+  assert.equal(b.state.dimsOff.size, 0);\n+});\n+\n+test(\"store.set: changes only what differs, says once which keys changed, and does not speak when nothing did\", () => {\n+  const store = State.createStore(State.INITIAL());\n+  const heard = [];\n+  const stop = store.subscribe((keys, state) => heard.push([keys, state.tab, state.zoom]));\n+  assert.deepEqual(store.set({ tab: \"risks\", zoom: 1 }), [\"tab\"], \"zoom was already 1\");\n+  assert.deepEqual(heard, [[[\"tab\"], \"risks\", 1]]);\n+  assert.deepEqual(store.set({ tab: \"risks\" }), []);\n+  assert.equal(heard.length, 1, \"no change, no call\");\n+  store.set({ tab: \"spec\", zoom: 2 });\n+  assert.deepEqual(heard[1], [[\"tab\", \"zoom\"], \"spec\", 2]);\n+  stop();\n+  store.set({ tab: \"flows\" });\n+  assert.equal(heard.length, 2, \"after unsubscribing nothing is heard\");\n+  assert.equal(store.get(\"tab\"), \"flows\");\n+});\n+\n+test(\"store.set: a state read after a set sees it at once, and a new object always counts as a change\", () => {\n+  const store = State.createStore(State.INITIAL());\n+  let calls = 0;\n+  store.subscribe(() => calls++);\n+  store.set({ sel: { type: \"component\", id: \"a\" } });\n+  assert.equal(store.state.sel.id, \"a\");\n+  store.set({ sel: { type: \"component\", id: \"a\" } });\n+  assert.equal(calls, 2);\n+});",
+          "diffOmitted": 0
+        }
+      ],
+      "source": {
+        "start": 1,
+        "end": 112,
+        "shown": 112,
+        "total": 112,
+        "truncated": false,
+        "lines": [
+          "// What the page knows about a model and what the reader has chosen, without a page (viewer/state.cjs).",
+          "import { test } from \"node:test\";",
+          "import assert from \"node:assert/strict\";",
+          "import { createRequire } from \"node:module\";",
+          "import { buildModel } from \"../core/model.cjs\";",
+          "",
+          "const require = createRequire(import.meta.url);",
+          "const State = require(\"../viewer/state.cjs\");",
+          "const Badges = require(\"../viewer/badges.cjs\");",
+          "",
+          "const vocabulary = { dimensions: [{ id: \"dynamic\", label: \"Dynamic\", color: \"#aaa\" }], edgeTypes: [{ id: \"calls\", dimension: \"dynamic\" }], componentKinds: [{ id: \"function\", glyph: \"ƒ\" }] };",
+          "const feature = {",
+          "  id: \"f\", title: \"T\",",
+          "  components: [",
+          "    { id: \"a\", name: \"a\", kind: \"function\", path: \"a.js\", planned: \"new\" },",
+          "    { id: \"b\", name: \"b\", kind: \"function\", path: \"b.js\", planned: \"new\" },",
+          "    { id: \"t\", name: \"t\", kind: \"function\", path: \"t.js\", planned: \"new\" },",
+          "    { id: \"later\", name: \"later\", planned: \"new\" },",
+          "  ],",
+          "  edges: [{ from: \"a\", to: \"b\", type: \"calls\" }, { from: \"a\", to: \"later\", type: \"calls\" }],",
+          "  requirements: [{ id: \"R1\", text: \"r\", satisfiedBy: [\"a\"], verifiedBy: [\"t\"] }, { id: \"R2\", text: \"r2\", satisfiedBy: [\"a\"] }, { id: \"R3\", text: \"r3\", satisfiedBy: [\"later\"] }],",
+          "  questions: [{ id: \"Q1\", text: \"q\", status: \"open\", affects: [\"a\"] }, { id: \"Q2\", text: \"q\", status: \"resolved\", affects: [\"a\"] }, { id: \"Q3\", text: \"q\", status: \"open\", affects: [\"F1.s1\"] }],",
+          "  risks: [{ id: \"K1\", text: \"k\", status: \"open\", affects: [\"b\"] }, { id: \"K2\", text: \"k\", status: \"closed\", affects: [\"b\"] }],",
+          "  decisions: [{ id: \"D1\", title: \"d\" }],",
+          "  flows: [{ id: \"F1\", title: \"flow\", steps: [{ id: \"s1\", component: \"b\", label: \"x\" }] }],",
+          "};",
+          "const derived = {",
+          "  commits: [{ sha: \"c0ffee\" }], components: { a: { actual: \"new\" }, b: { actual: \"modified\" }, t: { actual: \"new\" }, later: { actual: \"unbuilt\" } },",
+          "  unmapped: [], refs: {}, warnings: [], repo: { head: \"abc123\", links: { commit: \"https://x/{sha}\" } },",
+          "};",
+          "const model = buildModel({ feature, vocabulary, derived });",
+          "const S = State.create(model, { testMarks: Badges.testMarks });",
+          "",
+          "test(\"kindOf: what an id names, in a fixed order, and null for nothing\", () => {",
+          "  assert.deepEqual([\"a\", \"c0ffee\", \"R1\", \"Q1\", \"K1\", \"D1\", \"F1\", \"F1.s1\", \"zzz\"].map(S.kindOf), [\"component\", \"commit\", \"requirement\", \"question\", \"risk\", \"decision\", \"flow\", \"step\", null]);",
+          "});",
+          "",
+          "test(\"compsOf: a component is itself, a flow step is its component, anything else is none\", () => {",
+          "  assert.deepEqual(S.compsOf(\"a\"), [\"a\"]);",
+          "  assert.deepEqual(S.compsOf(\"F1.s1\"), [\"b\"]);",
+          "  assert.deepEqual(S.compsOf(\"R1\"), []);",
+          "});",
+          "",
+          "test(\"edgesFor: the edges that leave and enter an id, and empty lists for an id with none\", () => {",
+          "  const calls = (list) => list.filter((e) => e.type === \"calls\");",
+          "  assert.deepEqual(calls(S.edgesFor(\"a\").out).map((e) => e.to), [\"b\", \"later\"]);",
+          "  assert.deepEqual(calls(S.edgesFor(\"b\").in).map((e) => e.from), [\"a\"]);",
+          "  assert.ok(S.edgesFor(\"a\").out.some((e) => e.to === \"R1\"), \"the model's own links to requirements are edges too\");",
+          "  assert.deepEqual(S.edgesFor(\"D1\"), { out: [], in: [] });",
+          "});",
+          "",
+          "test(\"openQ and openR: the open ones that concern a component, also through a flow step\", () => {",
+          "  assert.deepEqual(S.openQ(\"a\").map((q) => q.id), [\"Q1\"], \"resolved Q2 is not open\");",
+          "  assert.deepEqual(S.openQ(\"b\").map((q) => q.id), [\"Q3\"], \"Q3 concerns the step whose component is b\");",
+          "  assert.deepEqual(S.openR(\"b\").map((r) => r.id), [\"K1\"]);",
+          "  assert.deepEqual(S.openR(\"a\"), []);",
+          "});",
+          "",
+          "test(\"isBuilt and coverage: a requirement is not built, built without a test, or built with one\", () => {",
+          "  assert.equal(S.isBuilt(S.comp.get(\"a\")), true);",
+          "  assert.equal(S.isBuilt(S.comp.get(\"later\")), false);",
+          "  assert.deepEqual(S.coverage(S.reqs.get(\"R1\")), { label: \"has linked test\", cls: \"ok\" });",
+          "  assert.deepEqual(S.coverage(S.reqs.get(\"R2\")), { label: \"no linked test\", cls: \"warn\" });",
+          "  assert.deepEqual(S.coverage(S.reqs.get(\"R3\")), { label: \"not built\", cls: \"bad\" });",
+          "});",
+          "",
+          "test(\"testState: the marks come from the badge rules, and nothing without them\", () => {",
+          "  assert.equal(S.testState.get(\"a\").state, \"uncovered\", \"a serves R1 (tested) and R2 (not)\");",
+          "  assert.ok(!S.testState.has(\"t\"), \"a test serves no requirement\");",
+          "  assert.equal(State.create(model).testState.size, 0, \"no rule given: no marks\");",
+          "});",
+          "",
+          "test(\"the model's labels and links are there for the views\", () => {",
+          "  assert.equal(S.dimLabel.get(\"dynamic\"), \"Dynamic\");",
+          "  assert.equal(S.kindGlyph.get(\"function\"), \"ƒ\");",
+          "  assert.equal(S.headSha, \"abc123\");",
+          "  assert.equal(S.links.commit, \"https://x/{sha}\");",
+          "  assert.deepEqual(State.create({ ...model, derived: {} }).links, {});",
+          "});",
+          "",
+          "test(\"the store starts where the page starts, and every store has its own sets\", () => {",
+          "  const a = State.createStore(State.INITIAL()), b = State.createStore(State.INITIAL());",
+          "  assert.deepEqual([a.state.sel, a.state.tab, a.state.dtab, a.state.zoom, a.state.onlyOpen, a.state.q], [null, \"questions\", \"overview\", 1, false, \"\"]);",
+          "  a.state.dimsOff.add(\"x\");",
+          "  assert.equal(b.state.dimsOff.size, 0);",
+          "});",
+          "",
+          "test(\"store.set: changes only what differs, says once which keys changed, and does not speak when nothing did\", () => {",
+          "  const store = State.createStore(State.INITIAL());",
+          "  const heard = [];",
+          "  const stop = store.subscribe((keys, state) => heard.push([keys, state.tab, state.zoom]));",
+          "  assert.deepEqual(store.set({ tab: \"risks\", zoom: 1 }), [\"tab\"], \"zoom was already 1\");",
+          "  assert.deepEqual(heard, [[[\"tab\"], \"risks\", 1]]);",
+          "  assert.deepEqual(store.set({ tab: \"risks\" }), []);",
+          "  assert.equal(heard.length, 1, \"no change, no call\");",
+          "  store.set({ tab: \"spec\", zoom: 2 });",
+          "  assert.deepEqual(heard[1], [[\"tab\", \"zoom\"], \"spec\", 2]);",
+          "  stop();",
+          "  store.set({ tab: \"flows\" });",
+          "  assert.equal(heard.length, 2, \"after unsubscribing nothing is heard\");",
+          "  assert.equal(store.get(\"tab\"), \"flows\");",
+          "});",
+          "",
+          "test(\"store.set: a state read after a set sees it at once, and a new object always counts as a change\", () => {",
+          "  const store = State.createStore(State.INITIAL());",
+          "  let calls = 0;",
+          "  store.subscribe(() => calls++);",
+          "  store.set({ sel: { type: \"component\", id: \"a\" } });",
+          "  assert.equal(store.state.sel.id, \"a\");",
+          "  store.set({ sel: { type: \"component\", id: \"a\" } });",
+          "  assert.equal(calls, 2);",
+          "});"
+        ],
+        "blame": [
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0
+        ],
+        "shas": [
+          {
+            "sha": "6dbc81c10f5cf0d59eee74bc74e48f7361e2bf92",
+            "short": "6dbc81c",
+            "subject": "refactor(viewer): the page's indexes, selectors and the store of the reader's choices are in viewer/state.cjs (pure, tested) and viewer.js reads from it and writes through setState; the browser suite and the golden output pass unchanged but for the one added script",
+            "date": "2026-12-12T18:06:05+01:00",
+            "author": "Michał Patkaniowski",
+            "inFeature": true,
+            "pushed": false
+          }
+        ]
+      },
+      "historyTotal": 1,
+      "featureCommits": [
+        "6dbc81c10f5cf0d59eee74bc74e48f7361e2bf92"
+      ],
+      "actual": "new",
+      "add": 112,
+      "del": 0
     }
   },
   "unmapped": [
