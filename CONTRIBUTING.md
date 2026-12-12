@@ -40,7 +40,7 @@ The code is in layers, and a dependency may only point down (`openspec/changes/a
 | commands | read the arguments, call a service, print; no logic of their own | everything but the viewer |
 | viewer | what runs in the page | core |
 
-A new source file has to be placed in a layer in `test/architecture.json`, or the test fails. A few files do not follow the rule yet; they are listed there as known, each with the step that fixes it, and that list only gets shorter.
+A new source file has to be placed in a layer in `test/architecture.json`, or the test fails. A new script or stylesheet for the page is one more line in `viewer/manifest.json` (a test fails for a file in `viewer/` that is not listed). No file breaks the rule today; if one ever has to for a while, it is listed there as known, with the step that removes it, and that list only gets shorter.
 
 If a change is meant to change what `mapo` writes, `test/golden/` changes too: run `UPDATE_GOLDEN=1 npm test`, read the diff, and say in the pull request why it changed.
 

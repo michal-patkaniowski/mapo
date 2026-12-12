@@ -192,6 +192,12 @@
       },
       {
         "sha": "7ae8122"
+      },
+      {
+        "sha": "b71458c"
+      },
+      {
+        "sha": "d16f86f"
       }
     ]
   },
@@ -623,10 +629,10 @@
       "name": "renderHtml",
       "kind": "function",
       "group": "render",
-      "path": "lib/build.mjs",
+      "path": "lib/render/build.mjs",
       "symbol": "renderHtml",
       "planned": "new",
-      "role": "Inlines the viewer's css and scripts, the theme and the model into one file in a single pass, so text that was inserted is never scanned for placeholders again.",
+      "role": "Inlines the styles, the scripts the manifest lists, the model and the theme into the one page, in a single pass so inserted text is never scanned for placeholders again.",
       "refs": [
         {
           "doc": "README.md",
@@ -639,7 +645,7 @@
       "name": "loadVocabulary",
       "kind": "function",
       "group": "render",
-      "path": "lib/build.mjs",
+      "path": "lib/render/build.mjs",
       "symbol": "loadVocabulary",
       "planned": "new",
       "role": "The default vocabulary plus the data folder's own.",
@@ -655,7 +661,7 @@
       "name": "normalizeTheme",
       "kind": "function",
       "group": "render",
-      "path": "lib/theme.mjs",
+      "path": "lib/render/theme/normalize.mjs",
       "symbol": "normalizeTheme",
       "planned": "new",
       "role": "Validates a theme (colours, fonts, images, css, graph settings) and reports every problem with its path; unusable values are dropped, never passed on.",
@@ -671,7 +677,7 @@
       "name": "resolveTheme",
       "kind": "function",
       "group": "render",
-      "path": "lib/theme.mjs",
+      "path": "lib/render/theme/resolve.mjs",
       "symbol": "resolveTheme",
       "planned": "new",
       "role": "Merges a preset, the data folder's theme and the feature's theme, in that order.",
@@ -686,8 +692,8 @@
       "id": "theme-contrast",
       "name": "checkContrast",
       "kind": "function",
-      "group": "render",
-      "path": "lib/theme.mjs",
+      "group": "core",
+      "path": "core/theme-checks.cjs",
       "symbol": "checkContrast",
       "planned": "new",
       "role": "Warns when a theme's text and background colours would be hard to read.",
@@ -703,7 +709,7 @@
       "name": "renderTheme",
       "kind": "function",
       "group": "render",
-      "path": "lib/theme.mjs",
+      "path": "lib/render/theme/render.mjs",
       "symbol": "renderTheme",
       "planned": "new",
       "role": "Turns a resolved theme into css custom properties, the head, the logo and the fixed powered-by line.",
@@ -1587,6 +1593,54 @@
       "planned": "new",
       "role": "Builds the model and the theme and writes the page; returns where and how big.",
       "group": "render"
+    },
+    {
+      "id": "theme-tokens",
+      "name": "theme tokens",
+      "kind": "config",
+      "path": "core/theme-tokens.cjs",
+      "symbol": "DEFAULTS",
+      "planned": "new",
+      "role": "The theme's vocabulary: token names, the built-in palettes, limits and the styles a theme may name; pure data shared by the checks and the render side.",
+      "group": "core"
+    },
+    {
+      "id": "theme-checks",
+      "name": "theme checks",
+      "kind": "function",
+      "path": "core/theme-checks.cjs",
+      "symbol": "scanCss",
+      "planned": "new",
+      "role": "What makes a theme value acceptable: colours, fonts, text, URLs, a theme.css text, the merge of layers, the graph options against the styles available; pure.",
+      "group": "core"
+    },
+    {
+      "id": "theme-images",
+      "name": "readImage",
+      "kind": "function",
+      "path": "lib/render/theme/images.mjs",
+      "symbol": "readImage",
+      "planned": "new",
+      "role": "Reads a brand image and embeds it as a data: URI after checking size, type and script.",
+      "group": "render"
+    },
+    {
+      "id": "manifest",
+      "name": "viewer manifest",
+      "kind": "config",
+      "path": "viewer/manifest.json",
+      "planned": "new",
+      "role": "The one list of the files the page inlines, in order; adding a viewer script is one line.",
+      "group": "viewer"
+    },
+    {
+      "id": "t-manifest",
+      "name": "manifest tests",
+      "kind": "test",
+      "path": "test/manifest.test.mjs",
+      "planned": "new",
+      "role": "Every listed file exists, every script in viewer/ is listed, and the page holds each once in the listed order.",
+      "group": "tests"
     }
   ],
   "edges": [
@@ -2183,6 +2237,46 @@
     {
       "from": "t-services",
       "to": "init-apply",
+      "type": "tests"
+    },
+    {
+      "from": "theme-normalize",
+      "to": "theme-checks",
+      "type": "calls"
+    },
+    {
+      "from": "theme-normalize",
+      "to": "theme-tokens",
+      "type": "calls"
+    },
+    {
+      "from": "theme-normalize",
+      "to": "theme-images",
+      "type": "calls"
+    },
+    {
+      "from": "theme-resolve",
+      "to": "theme-checks",
+      "type": "calls"
+    },
+    {
+      "from": "theme-render",
+      "to": "theme-tokens",
+      "type": "calls"
+    },
+    {
+      "from": "render-html",
+      "to": "manifest",
+      "type": "reads"
+    },
+    {
+      "from": "t-manifest",
+      "to": "manifest",
+      "type": "tests"
+    },
+    {
+      "from": "t-manifest",
+      "to": "render-html",
       "type": "tests"
     }
   ],

@@ -26,8 +26,8 @@
 - [ ] 4b.4 The strict set grows slice by slice until it is every layer; no `any` without a comment saying why
 
 ## 5. E: render
-- [ ] 5.1 `theme.mjs` split by job with an index that keeps the callers working; `theme.test.mjs` unchanged
-- [ ] 5.2 `viewer/manifest.json`; the build and the two script tests read it; a test for files not in it
+- [x] 5.1 `theme.mjs` split by job into `core/theme-tokens.cjs` (vocabulary, palettes, limits), `core/theme-checks.cjs` (what is acceptable, contrast, graph options, merge; pure) and `lib/render/theme/` (`images`, `normalize`, `resolve`, `render`, and an `index.mjs` that keeps every old name); `theme.test.mjs` only changed its import
+- [x] 5.2 `viewer/manifest.json` (styles and scripts, in order); `build.mjs` reads it and the template has one `<!--__SCRIPTS__-->` marker; `test/manifest.test.mjs`: every listed file exists, every script in `viewer/` is listed, the page holds each once in order
 
 ## 6. F: the browser suite
 - [ ] 6.1 `test/browser/` with Playwright as a devDependency, its own CI job (not required at first)
