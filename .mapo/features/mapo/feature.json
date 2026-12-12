@@ -258,6 +258,9 @@
       },
       {
         "sha": "ee0fb37"
+      },
+      {
+        "sha": "2e540aa"
       }
     ]
   },
@@ -3748,7 +3751,7 @@
       "id": "D-order-not-size",
       "date": "2026-12-12",
       "text": "A master function is shown by its place in the lane (callers above callees), not by a larger box.",
-      "rationale": "The dots in a box already mean how much the feature wrote there, the box size is a constant that the scene, the edges and the 3D styles rely on, and an order needs no legend. Control flow implies a dependency, so one rule orders by both; the dependency dimension is labelled passive dependency for what it adds.",
+      "rationale": "The dots in a box already mean how much the feature wrote there, the box size is a constant that the scene, the edges and the 3D styles rely on, and an order needs no legend. Control flow implies a dependency and a data flow, so one rule orders by control flow and dependency; those two dimensions are labelled passive dependency and passive data flow for what they add beyond a call.",
       "refs": [
         {
           "doc": "openspec/changes/lane-order/design.md",

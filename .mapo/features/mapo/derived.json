@@ -1,9 +1,9 @@
 {
   "schemaVersion": "0.1",
-  "generatedAt": "2026-12-12T19:32:27.419Z",
+  "generatedAt": "2026-12-12T19:35:41.346Z",
   "repo": {
-    "head": "ee0fb3719eabeb91d8f056b2b99a9a5c54dd8b2b",
-    "headShort": "ee0fb371",
+    "head": "2e540aa82a7f834e9f662c9536dd6d2809f662c7",
+    "headShort": "2e540aa8",
     "remote": "git@github.com:michal-patkaniowski/mapo.git",
     "hasRemoteRefs": true,
     "name": "mapo",
@@ -11370,6 +11370,112 @@
           "omitted": 0
         }
       ]
+    },
+    {
+      "sha": "2e540aa82a7f834e9f662c9536dd6d2809f662c7",
+      "short": "2e540aa",
+      "date": "2026-12-12T20:34:49+01:00",
+      "author": "Michał Patkaniowski",
+      "subject": "feat: the data_flow dimension is labelled Passive data flow, like dependency - a call already carries its arguments and result, so the dimension is what moves outside a call; the ids stay",
+      "files": [
+        {
+          "status": "M",
+          "path": "README.md",
+          "add": 2,
+          "del": 2
+        },
+        {
+          "status": "M",
+          "path": "ROADMAP.md",
+          "add": 1,
+          "del": 1
+        },
+        {
+          "status": "M",
+          "path": "openspec/changes/lane-order/design.md",
+          "add": 11,
+          "del": 8
+        },
+        {
+          "status": "M",
+          "path": "openspec/changes/lane-order/proposal.md",
+          "add": 1,
+          "del": 1
+        },
+        {
+          "status": "M",
+          "path": "openspec/changes/lane-order/specs/lane-order/spec.md",
+          "add": 4,
+          "del": 4
+        },
+        {
+          "status": "M",
+          "path": "schema/vocabulary.default.json",
+          "add": 1,
+          "del": 1
+        },
+        {
+          "status": "M",
+          "path": "test/golden/model.json",
+          "add": 1,
+          "del": 1
+        }
+      ],
+      "body": "",
+      "pushed": false,
+      "patch": [
+        {
+          "path": "README.md",
+          "status": "M",
+          "add": 2,
+          "del": 2,
+          "diff": "@@ -181,10 +181,10 @@ The resolved text is embedded, so reviewers read it next to the component withou\n \n ## Vocabulary (extensible)\n \n-`schema/vocabulary.default.json` defines dimensions (control flow, data flow, passive dependency, traceability, risk/decision, history...), component kinds and edge types.\n+`schema/vocabulary.default.json` defines dimensions (control flow, passive data flow, passive dependency, traceability, risk/decision, history...), component kinds and edge types.\n A repository extends it in `<dir>/vocabulary.json` (entries merge by id). Unknown edge types are accepted with a warning and shown as \"Unclassified\". Inverse edges are derived, not stored.\n \n-Control flow implies a dependency (if A calls B, A needs B), but not the other way round, so the **passive dependency** dimension (`imports`, `depends_on`, `inherits`) holds what A needs from B without running it: a type, a config, a base class.\n+Control flow implies a dependency (if A calls B, A needs B) and a data flow (the arguments and the result), but not the other way round. So the **passive dependency** dimension (`imports`, `depends_on`, `inherits`) holds what A needs from B without running it (a type, a config, a base class), and the **passive data flow** dimension (`reads`, `writes`, `passes_to`) holds the data that moves between A and B outside of a call (state read or written, a message passed). Their ids stay `dependency` and `data_flow`.\n \n ## Order within a lane",
+          "omitted": 0
+        },
+        {
+          "path": "ROADMAP.md",
+          "status": "M",
+          "add": 1,
+          "del": 1,
+          "ignored": true
+        },
+        {
+          "path": "openspec/changes/lane-order/design.md",
+          "status": "M",
+          "add": 11,
+          "del": 8,
+          "ignored": true
+        },
+        {
+          "path": "openspec/changes/lane-order/proposal.md",
+          "status": "M",
+          "add": 1,
+          "del": 1,
+          "ignored": true
+        },
+        {
+          "path": "openspec/changes/lane-order/specs/lane-order/spec.md",
+          "status": "M",
+          "add": 4,
+          "del": 4,
+          "ignored": true
+        },
+        {
+          "path": "schema/vocabulary.default.json",
+          "status": "M",
+          "add": 1,
+          "del": 1,
+          "diff": "@@ -3,7 +3,7 @@\n   \"version\": \"0.1\",\n   \"dimensions\": [\n     { \"id\": \"control_flow\",   \"label\": \"Control flow\",   \"color\": \"#4f8cff\" },\n-    { \"id\": \"data_flow\",      \"label\": \"Data flow\",      \"color\": \"#f08c3a\" },\n+    { \"id\": \"data_flow\",      \"label\": \"Passive data flow\", \"color\": \"#f08c3a\" },\n     { \"id\": \"dependency\",     \"label\": \"Passive dependency\", \"color\": \"#9b6bff\" },\n     { \"id\": \"structure\",      \"label\": \"Structure\",      \"color\": \"#3fb27f\" },\n     { \"id\": \"error_handling\", \"label\": \"Error handling\", \"color\": \"#d9534f\" },",
+          "omitted": 0
+        },
+        {
+          "path": "test/golden/model.json",
+          "status": "M",
+          "add": 1,
+          "del": 1,
+          "ignored": true
+        }
+      ]
     }
   ],
   "components": {
@@ -21662,6 +21768,17 @@
       "lines": 66,
       "history": [
         {
+          "sha": "2e540aa82a7f834e9f662c9536dd6d2809f662c7",
+          "short": "2e540aa",
+          "date": "2026-12-12T20:34:49+01:00",
+          "author": "Michał Patkaniowski",
+          "subject": "feat: the data_flow dimension is labelled Passive data flow, like dependency - a call already carries its arguments and result, so the dimension is what moves outside a call; the ids stay",
+          "inFeature": true,
+          "pushed": false,
+          "diff": "@@ -3,7 +3,7 @@\n   \"version\": \"0.1\",\n   \"dimensions\": [\n     { \"id\": \"control_flow\",   \"label\": \"Control flow\",   \"color\": \"#4f8cff\" },\n-    { \"id\": \"data_flow\",      \"label\": \"Data flow\",      \"color\": \"#f08c3a\" },\n+    { \"id\": \"data_flow\",      \"label\": \"Passive data flow\", \"color\": \"#f08c3a\" },\n     { \"id\": \"dependency\",     \"label\": \"Passive dependency\", \"color\": \"#9b6bff\" },\n     { \"id\": \"structure\",      \"label\": \"Structure\",      \"color\": \"#3fb27f\" },\n     { \"id\": \"error_handling\", \"label\": \"Error handling\", \"color\": \"#d9534f\" },",
+          "diffOmitted": 0
+        },
+        {
           "sha": "ee0fb3719eabeb91d8f056b2b99a9a5c54dd8b2b",
           "short": "ee0fb37",
           "date": "2026-12-12T20:31:18+01:00",
@@ -21718,7 +21835,7 @@
           "  \"version\": \"0.1\",",
           "  \"dimensions\": [",
           "    { \"id\": \"control_flow\",   \"label\": \"Control flow\",   \"color\": \"#4f8cff\" },",
-          "    { \"id\": \"data_flow\",      \"label\": \"Data flow\",      \"color\": \"#f08c3a\" },",
+          "    { \"id\": \"data_flow\",      \"label\": \"Passive data flow\", \"color\": \"#f08c3a\" },",
           "    { \"id\": \"dependency\",     \"label\": \"Passive dependency\", \"color\": \"#9b6bff\" },",
           "    { \"id\": \"structure\",      \"label\": \"Structure\",      \"color\": \"#3fb27f\" },",
           "    { \"id\": \"error_handling\", \"label\": \"Error handling\", \"color\": \"#d9534f\" },",
@@ -21785,7 +21902,7 @@
           0,
           0,
           0,
-          0,
+          2,
           1,
           0,
           0,
@@ -21803,8 +21920,8 @@
           0,
           0,
           0,
-          2,
-          2,
+          3,
+          3,
           0,
           0,
           0,
@@ -21812,7 +21929,7 @@
           0,
           0,
           0,
-          2,
+          3,
           0,
           0,
           0,
@@ -21866,6 +21983,15 @@
             "pushed": false
           },
           {
+            "sha": "2e540aa82a7f834e9f662c9536dd6d2809f662c7",
+            "short": "2e540aa",
+            "subject": "feat: the data_flow dimension is labelled Passive data flow, like dependency - a call already carries its arguments and result, so the dimension is what moves outside a call; the ids stay",
+            "date": "2026-12-12T20:34:49+01:00",
+            "author": "Michał Patkaniowski",
+            "inFeature": true,
+            "pushed": false
+          },
+          {
             "sha": "26c52831ac33fc53aedac63ca1e04087df4a191f",
             "short": "26c5283",
             "subject": "fix(vocabulary): components that are whole files are modules or documents, not classes; validate flags a class or function with no symbol; maps corrected",
@@ -21876,16 +22002,17 @@
           }
         ]
       },
-      "historyTotal": 4,
+      "historyTotal": 5,
       "featureCommits": [
+        "2e540aa82a7f834e9f662c9536dd6d2809f662c7",
         "ee0fb3719eabeb91d8f056b2b99a9a5c54dd8b2b",
         "26c52831ac33fc53aedac63ca1e04087df4a191f",
         "3275a2d0a38efc026057ffc846e8f247317f6310",
         "a83982df855cf8dbe406e57ef45d06c2ad4dfa72"
       ],
       "actual": "new",
-      "add": 75,
-      "del": 10
+      "add": 76,
+      "del": 11
     },
     "skill": {
       "exists": true,
@@ -29016,6 +29143,17 @@
       "lines": 241,
       "history": [
         {
+          "sha": "2e540aa82a7f834e9f662c9536dd6d2809f662c7",
+          "short": "2e540aa",
+          "date": "2026-12-12T20:34:49+01:00",
+          "author": "Michał Patkaniowski",
+          "subject": "feat: the data_flow dimension is labelled Passive data flow, like dependency - a call already carries its arguments and result, so the dimension is what moves outside a call; the ids stay",
+          "inFeature": true,
+          "pushed": false,
+          "diff": "@@ -181,10 +181,10 @@ The resolved text is embedded, so reviewers read it next to the component withou\n \n ## Vocabulary (extensible)\n \n-`schema/vocabulary.default.json` defines dimensions (control flow, data flow, passive dependency, traceability, risk/decision, history...), component kinds and edge types.\n+`schema/vocabulary.default.json` defines dimensions (control flow, passive data flow, passive dependency, traceability, risk/decision, history...), component kinds and edge types.\n A repository extends it in `<dir>/vocabulary.json` (entries merge by id). Unknown edge types are accepted with a warning and shown as \"Unclassified\". Inverse edges are derived, not stored.\n \n-Control flow implies a dependency (if A calls B, A needs B), but not the other way round, so the **passive dependency** dimension (`imports`, `depends_on`, `inherits`) holds what A needs from B without running it: a type, a config, a base class.\n+Control flow implies a dependency (if A calls B, A needs B) and a data flow (the arguments and the result), but not the other way round. So the **passive dependency** dimension (`imports`, `depends_on`, `inherits`) holds what A needs from B without running it (a type, a config, a base class), and the **passive data flow** dimension (`reads`, `writes`, `passes_to`) holds the data that moves between A and B outside of a call (state read or written, a message passed). Their ids stay `dependency` and `data_flow`.\n \n ## Order within a lane",
+          "diffOmitted": 0
+        },
+        {
           "sha": "ee0fb3719eabeb91d8f056b2b99a9a5c54dd8b2b",
           "short": "ee0fb37",
           "date": "2026-12-12T20:31:18+01:00",
@@ -29134,17 +29272,6 @@
           "inFeature": true,
           "pushed": true,
           "diff": "@@ -130,7 +130,7 @@ A repository extends it in `<dir>/vocabulary.json` (entries merge by id). Unknow\n \n ## Theming and branding\n \n-A `theme` in `config.json` (for every map in the folder) or in a `feature.json` (for one map) changes how maps look: colour tokens for the light and dark palettes (including every status colour and the edge colours), fonts, a logo, favicon and tab title, and a link to your own instructions for using Mapo. Presets `light` and `dark` start the page in that palette; your own presets go in `<dir>/themes/<name>.json`. An optional `theme.css` covers the rest. A theme never changes what a map says, and a page never fetches anything: images are embedded, and values and CSS are checked by `mapo validate` (including contrast). Every page keeps a small \"Powered by Mapo\" line. Maps can also be drawn in other styles (`modern` cards and `spectacular` depth and motion now; `immersive` follows), and readers choose the style from a small gear in the graph's toolbar; the choice is remembered in their browser. See [docs/theming.md](docs/theming.md).\n+A `theme` in `config.json` (for every map in the folder) or in a `feature.json` (for one map) changes how maps look: colour tokens for the light and dark palettes (including every status colour and the edge colours), fonts, a logo, favicon and tab title, and a link to your own instructions for using Mapo. Presets `light` and `dark` start the page in that palette; your own presets go in `<dir>/themes/<name>.json`. An optional `theme.css` covers the rest. A theme never changes what a map says, and a page never fetches anything: images are embedded, and values and CSS are checked by `mapo validate` (including contrast). Every page keeps a small \"Powered by Mapo\" line. Maps can also be drawn in other styles (`modern` cards, `spectacular` depth and motion, `immersive` orbs), and readers choose the style from a small gear in the graph's toolbar; the choice is remembered in their browser. See [docs/theming.md](docs/theming.md).\n \n ## Layout",
-          "diffOmitted": 0
-        },
-        {
-          "sha": "d491f475429e34a3f36bcf978c311f7d6c3b0db5",
-          "short": "d491f47",
-          "date": "2026-12-10T23:08:45+01:00",
-          "author": "Michał Patkaniowski",
-          "subject": "feat(styles): step B - the spectacular style: layered chart with tilt, parallax, fly-to, entrance, flow on the selection, lights, glow, floor; preset; this repository's maps use it",
-          "inFeature": true,
-          "pushed": true,
-          "diff": "@@ -130,7 +130,7 @@ A repository extends it in `<dir>/vocabulary.json` (entries merge by id). Unknow\n \n ## Theming and branding\n \n-A `theme` in `config.json` (for every map in the folder) or in a `feature.json` (for one map) changes how maps look: colour tokens for the light and dark palettes (including every status colour and the edge colours), fonts, a logo, favicon and tab title, and a link to your own instructions for using Mapo. Presets `light` and `dark` start the page in that palette; your own presets go in `<dir>/themes/<name>.json`. An optional `theme.css` covers the rest. A theme never changes what a map says, and a page never fetches anything: images are embedded, and values and CSS are checked by `mapo validate` (including contrast). Every page keeps a small \"Powered by Mapo\" line. Maps can also be drawn in other styles (`modern` cards now; `spectacular` and `immersive` follow), and readers choose the style from a small gear in the graph's toolbar; the choice is remembered in their browser. See [docs/theming.md](docs/theming.md).\n+A `theme` in `config.json` (for every map in the folder) or in a `feature.json` (for one map) changes how maps look: colour tokens for the light and dark palettes (including every status colour and the edge colours), fonts, a logo, favicon and tab title, and a link to your own instructions for using Mapo. Presets `light` and `dark` start the page in that palette; your own presets go in `<dir>/themes/<name>.json`. An optional `theme.css` covers the rest. A theme never changes what a map says, and a page never fetches anything: images are embedded, and values and CSS are checked by `mapo validate` (including contrast). Every page keeps a small \"Powered by Mapo\" line. Maps can also be drawn in other styles (`modern` cards and `spectacular` depth and motion now; `immersive` follows), and readers choose the style from a small gear in the graph's toolbar; the choice is remembered in their browser. See [docs/theming.md](docs/theming.md).\n \n ## Layout",
           "diffOmitted": 0
         }
       ],
@@ -29338,10 +29465,10 @@
           "",
           "## Vocabulary (extensible)",
           "",
-          "`schema/vocabulary.default.json` defines dimensions (control flow, data flow, passive dependency, traceability, risk/decision, history...), component kinds and edge types.",
+          "`schema/vocabulary.default.json` defines dimensions (control flow, passive data flow, passive dependency, traceability, risk/decision, history...), component kinds and edge types.",
           "A repository extends it in `<dir>/vocabulary.json` (entries merge by id). Unknown edge types are accepted with a warning and shown as \"Unclassified\". Inverse edges are derived, not stored.",
           "",
-          "Control flow implies a dependency (if A calls B, A needs B), but not the other way round, so the **passive dependency** dimension (`imports`, `depends_on`, `inherits`) holds what A needs from B without running it: a type, a config, a base class.",
+          "Control flow implies a dependency (if A calls B, A needs B) and a data flow (the arguments and the result), but not the other way round. So the **passive dependency** dimension (`imports`, `depends_on`, `inherits`) holds what A needs from B without running it (a type, a config, a base class), and the **passive data flow** dimension (`reads`, `writes`, `passes_to`) holds the data that moves between A and B outside of a call (state read or written, a message passed). Their ids stay `dependency` and `data_flow`.",
           "",
           "## Order within a lane",
           "",
@@ -29584,27 +29711,27 @@
           2,
           2,
           12,
-          12,
-          12,
-          12,
-          12,
-          12,
-          12,
-          12,
-          12,
-          12,
-          12,
-          12,
+          13,
+          13,
+          13,
+          13,
+          13,
+          13,
+          13,
+          13,
+          13,
           13,
           13,
           14,
-          13,
-          2,
-          2,
-          2,
+          14,
           15,
-          13,
-          13,
+          14,
+          2,
+          2,
+          2,
+          16,
+          14,
+          14,
           2,
           2,
           0,
@@ -29622,21 +29749,21 @@
           2,
           2,
           2,
-          16,
-          16,
-          16,
+          17,
+          17,
+          17,
           2,
-          17,
-          16,
-          16,
+          18,
           17,
           17,
-          17,
-          17,
-          17,
-          17,
-          17,
-          17
+          18,
+          18,
+          18,
+          18,
+          18,
+          18,
+          18,
+          18
         ],
         "shas": [
           {
@@ -29748,6 +29875,15 @@
             "pushed": true
           },
           {
+            "sha": "2e540aa82a7f834e9f662c9536dd6d2809f662c7",
+            "short": "2e540aa",
+            "subject": "feat: the data_flow dimension is labelled Passive data flow, like dependency - a call already carries its arguments and result, so the dimension is what moves outside a call; the ids stay",
+            "date": "2026-12-12T20:34:49+01:00",
+            "author": "Michał Patkaniowski",
+            "inFeature": true,
+            "pushed": false
+          },
+          {
             "sha": "ee0fb3719eabeb91d8f056b2b99a9a5c54dd8b2b",
             "short": "ee0fb37",
             "subject": "feat: the boxes in a lane are ordered by who uses whom - callers above callees (depth over the edges the vocabulary says order, then edges out minus in, then the written order), switched off with layout.orderByFlow false in config.json or feature.json; the dependency dimension is labelled Passive dependency; the design is in openspec/changes/lane-order",
@@ -29803,8 +29939,9 @@
           }
         ]
       },
-      "historyTotal": 23,
+      "historyTotal": 24,
       "featureCommits": [
+        "2e540aa82a7f834e9f662c9536dd6d2809f662c7",
         "ee0fb3719eabeb91d8f056b2b99a9a5c54dd8b2b",
         "13382ca047ebad152be237a78a2ecefe832d64b4",
         "825796fe41dd982c853f4c13ae5318ac2a350b85",
@@ -29830,8 +29967,8 @@
         "a83982df855cf8dbe406e57ef45d06c2ad4dfa72"
       ],
       "actual": "new",
-      "add": 294,
-      "del": 54
+      "add": 296,
+      "del": 56
     },
     "theming-doc": {
       "exists": true,
@@ -40613,9 +40750,9 @@
       "how": "heading",
       "line": 182,
       "endLine": 188,
-      "excerpt": "## Vocabulary (extensible)\n\n`schema/vocabulary.default.json` defines dimensions (control flow, data flow, passive dependency, traceability, risk/decision, history...), component kinds and edge types.\nA repository extends it in `<dir>/vocabulary.json` (entries merge by id). Unknown edge types are accepted with a warning and shown as \"Unclassified\". Inverse edges are derived, not stored.\n\nControl flow implies a dependency (if A calls B, A needs B), but not the other way round, so the **passive dependency** dimension (`imports`, `depends_on`, `inherits`) holds what A needs from B without running it: a type, a config, a base class.",
+      "excerpt": "## Vocabulary (extensible)\n\n`schema/vocabulary.default.json` defines dimensions (control flow, passive data flow, passive dependency, traceability, risk/decision, history...), component kinds and edge types.\nA repository extends it in `<dir>/vocabulary.json` (entries merge by id). Unknown edge types are accepted with a warning and shown as \"Unclassified\". Inverse edges are derived, not stored.\n\nControl flow implies a dependency (if A calls B, A needs B) and a data flow (the arguments and the result), but not the other way round. So the **passive dependency** dimension (`imports`, `depends_on`, `inherits`) holds what A needs from B without running it (a type, a config, a base class), and the **passive data flow** dimension (`reads`, `writes`, `passes_to`) holds the data that moves between A and B outside of a call (state read or written, a message passed). Their ids stay `dependency` and `data_flow`.",
       "truncated": false,
-      "hash": "16a8ca6a9299",
+      "hash": "8c2017f8eeb7",
       "stale": false
     },
     "render-html#0": {
@@ -40641,9 +40778,9 @@
       "how": "heading",
       "line": 182,
       "endLine": 188,
-      "excerpt": "## Vocabulary (extensible)\n\n`schema/vocabulary.default.json` defines dimensions (control flow, data flow, passive dependency, traceability, risk/decision, history...), component kinds and edge types.\nA repository extends it in `<dir>/vocabulary.json` (entries merge by id). Unknown edge types are accepted with a warning and shown as \"Unclassified\". Inverse edges are derived, not stored.\n\nControl flow implies a dependency (if A calls B, A needs B), but not the other way round, so the **passive dependency** dimension (`imports`, `depends_on`, `inherits`) holds what A needs from B without running it: a type, a config, a base class.",
+      "excerpt": "## Vocabulary (extensible)\n\n`schema/vocabulary.default.json` defines dimensions (control flow, passive data flow, passive dependency, traceability, risk/decision, history...), component kinds and edge types.\nA repository extends it in `<dir>/vocabulary.json` (entries merge by id). Unknown edge types are accepted with a warning and shown as \"Unclassified\". Inverse edges are derived, not stored.\n\nControl flow implies a dependency (if A calls B, A needs B) and a data flow (the arguments and the result), but not the other way round. So the **passive dependency** dimension (`imports`, `depends_on`, `inherits`) holds what A needs from B without running it (a type, a config, a base class), and the **passive data flow** dimension (`reads`, `writes`, `passes_to`) holds the data that moves between A and B outside of a call (state read or written, a message passed). Their ids stay `dependency` and `data_flow`.",
       "truncated": false,
-      "hash": "16a8ca6a9299",
+      "hash": "8c2017f8eeb7",
       "stale": false
     },
     "theme-normalize#0": {
@@ -40949,9 +41086,9 @@
       "how": "heading",
       "line": 182,
       "endLine": 188,
-      "excerpt": "## Vocabulary (extensible)\n\n`schema/vocabulary.default.json` defines dimensions (control flow, data flow, passive dependency, traceability, risk/decision, history...), component kinds and edge types.\nA repository extends it in `<dir>/vocabulary.json` (entries merge by id). Unknown edge types are accepted with a warning and shown as \"Unclassified\". Inverse edges are derived, not stored.\n\nControl flow implies a dependency (if A calls B, A needs B), but not the other way round, so the **passive dependency** dimension (`imports`, `depends_on`, `inherits`) holds what A needs from B without running it: a type, a config, a base class.",
+      "excerpt": "## Vocabulary (extensible)\n\n`schema/vocabulary.default.json` defines dimensions (control flow, passive data flow, passive dependency, traceability, risk/decision, history...), component kinds and edge types.\nA repository extends it in `<dir>/vocabulary.json` (entries merge by id). Unknown edge types are accepted with a warning and shown as \"Unclassified\". Inverse edges are derived, not stored.\n\nControl flow implies a dependency (if A calls B, A needs B) and a data flow (the arguments and the result), but not the other way round. So the **passive dependency** dimension (`imports`, `depends_on`, `inherits`) holds what A needs from B without running it (a type, a config, a base class), and the **passive data flow** dimension (`reads`, `writes`, `passes_to`) holds the data that moves between A and B outside of a call (state read or written, a message passed). Their ids stay `dependency` and `data_flow`.",
       "truncated": false,
-      "hash": "16a8ca6a9299",
+      "hash": "8c2017f8eeb7",
       "stale": false
     },
     "lane-order#0": {
@@ -40961,8 +41098,8 @@
       "label": "The rule: depth, then surplus, then written order",
       "status": "ok",
       "how": "heading",
-      "line": 32,
-      "endLine": 40,
+      "line": 35,
+      "endLine": 43,
       "excerpt": "### The rule: depth, then surplus, then written order\nThe boxes are sorted by (1) connected before unconnected, (2) depth, (3) edges out minus edges in, larger first, (4) the written order.\n- **Depth** is the length of the longest chain of ordering edges above a box. It is computed on the whole map (including edges that cross lanes), so a box in a lane is placed by who uses it anywhere, then compared with the others of its lane.\n  Rejected: out-degree minus in-degree alone. It ties unrelated boxes, and a middle manager with two callees and one caller looks the same as a leaf that is used twice and uses nothing.\n- **Cycles** are collapsed into one step (strongly connected groups) before depth is computed, so mutual calls neither loop the computation nor push a box to infinity. Inside a cycle the surplus decides.\n- **Surplus** breaks ties of equal depth, which is the \"many more outgoing than incoming\" heuristic.\n- **Unconnected boxes** (no edge that orders, or only edges to things that are not components) keep their written order after the connected ones. They carry no structure, and putting them first would place a lone helper above the master.\n- The same pair counted twice (a call and an import) counts once. An edge to itself, or to a requirement, question or other non-component, says nothing.",
       "truncated": false,
       "hash": "da6b01542652",
@@ -40975,8 +41112,8 @@
       "label": "The setting: `layout.orderByFlow`, a boolean, true by default",
       "status": "ok",
       "how": "heading",
-      "line": 45,
-      "endLine": 48,
+      "line": 48,
+      "endLine": 51,
       "excerpt": "### The setting: `layout.orderByFlow`, a boolean, true by default\nIt lives in `config.json` (the folder) and in `feature.json` (one map), merged key by key, the map winning, like a theme. It is not in the theme: a theme changes how a scene is drawn, never what is in it or where it is (`viewer/scene.cjs`), and this changes where boxes are. It is not in the page's Settings by decision: the author of a map decides how it is laid out, so every reader sees the same map. `layout` is a new key of its own (not `theme.layout`) so more layout choices can join it later.\nA value that is not a boolean, an unknown key, or a `layout` that is not an object is a warning in `validate` (an error under `--strict`) and in `build`, and the default is used. A build never fails over it.",
       "truncated": false,
       "hash": "0b6b64a6fbad",
@@ -41089,9 +41226,9 @@
       "how": "heading",
       "line": 182,
       "endLine": 188,
-      "excerpt": "## Vocabulary (extensible)\n\n`schema/vocabulary.default.json` defines dimensions (control flow, data flow, passive dependency, traceability, risk/decision, history...), component kinds and edge types.\nA repository extends it in `<dir>/vocabulary.json` (entries merge by id). Unknown edge types are accepted with a warning and shown as \"Unclassified\". Inverse edges are derived, not stored.\n\nControl flow implies a dependency (if A calls B, A needs B), but not the other way round, so the **passive dependency** dimension (`imports`, `depends_on`, `inherits`) holds what A needs from B without running it: a type, a config, a base class.",
+      "excerpt": "## Vocabulary (extensible)\n\n`schema/vocabulary.default.json` defines dimensions (control flow, passive data flow, passive dependency, traceability, risk/decision, history...), component kinds and edge types.\nA repository extends it in `<dir>/vocabulary.json` (entries merge by id). Unknown edge types are accepted with a warning and shown as \"Unclassified\". Inverse edges are derived, not stored.\n\nControl flow implies a dependency (if A calls B, A needs B) and a data flow (the arguments and the result), but not the other way round. So the **passive dependency** dimension (`imports`, `depends_on`, `inherits`) holds what A needs from B without running it (a type, a config, a base class), and the **passive data flow** dimension (`reads`, `writes`, `passes_to`) holds the data that moves between A and B outside of a call (state read or written, a message passed). Their ids stay `dependency` and `data_flow`.",
       "truncated": false,
-      "hash": "16a8ca6a9299",
+      "hash": "8c2017f8eeb7",
       "stale": false
     },
     "R-one-file#0": {
@@ -41325,8 +41462,8 @@
       "label": "Open Questions",
       "status": "ok",
       "how": "heading",
-      "line": 60,
-      "endLine": 65,
+      "line": 63,
+      "endLine": 68,
       "excerpt": "## Open Questions\n\n- Should `contains` (structure) order too, a container above its members?\n- Should a small mark (such as \"calls 3\") appear on the box that is a master, for readers who do not know the order means anything? The legend in the \"How to read this\" panel could say it first.\n- Should a lane be able to opt out on its own (`groups[].orderByFlow`)?",
       "truncated": false,
       "hash": "22857ab8dbb5",
@@ -41451,8 +41588,8 @@
       "label": "Order, not size",
       "status": "ok",
       "how": "heading",
-      "line": 26,
-      "endLine": 31,
+      "line": 29,
+      "endLine": 34,
       "excerpt": "### Order, not size\nThe box stays one size. Rejected: a larger box for a function that calls more.\n- The three dots at the bottom of a box already mean how much the feature wrote there; a bigger box would read as a bigger change.\n- The box's size (`W`, `H`) is a constant that the lane width, the edge anchors, the 3D styles and the tests rely on.\n- Order costs nothing to read and adds no legend entry. As a side effect same-lane edges mostly run downwards, so fewer loop back.",
       "truncated": false,
       "hash": "a10f7161abb6",
