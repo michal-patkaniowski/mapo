@@ -4,7 +4,7 @@ import fs from "node:fs";
 import path from "node:path";
 import { createRequire } from "node:module";
 import { fileURLToPath } from "node:url";
-import { driftOf } from "../lib/model.mjs";
+import { driftOf } from "../core/model.cjs";
 
 const require = createRequire(import.meta.url);
 const B = require("../viewer/badges.cjs");

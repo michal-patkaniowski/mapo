@@ -5,7 +5,7 @@
  */
 const esc = (s) => s.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
 
-export function findRegion(text, symbol) {
+function findRegion(text, symbol) {
   const lines = text.split(/\r?\n/);
   const s = esc(symbol);
   const patterns = [
@@ -47,3 +47,5 @@ export function findRegion(text, symbol) {
   }
   return { start: start + 1, end: end + 1 };
 }
+
+module.exports = { findRegion };

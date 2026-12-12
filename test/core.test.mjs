@@ -5,12 +5,13 @@ import os from "node:os";
 import path from "node:path";
 import { execFileSync } from "node:child_process";
 
-import { findRegion } from "../lib/region.mjs";
+import { findRegion } from "../core/region.cjs";
 import { resolveRef } from "../lib/refs.mjs";
-import { validateFeature } from "../lib/validate.mjs";
-import { driftOf, expandEdges, mergeVocabulary } from "../lib/model.mjs";
-import { globToRegex, refreshFeature } from "../lib/refresh.mjs";
-import { scriptSafeJson, toPosix } from "../lib/util.mjs";
+import { validateFeature } from "../core/validate.cjs";
+import { driftOf, expandEdges, mergeVocabulary } from "../core/model.cjs";
+import { refreshFeature } from "../lib/refresh.mjs";
+import { globToRegex } from "../core/glob.cjs";
+import { scriptSafeJson, toPosix } from "../core/text.cjs";
 import { renderHtml, buildModel, loadVocabulary } from "../lib/build.mjs";
 import { resolveEnv } from "../lib/env.mjs";
 
@@ -268,7 +269,7 @@ test("loadVocabulary: repo vocabulary.json extends the default", () => {
 });
 
 // ── embedded diffs, source and blame ─────────────────────────────────
-import { capLines, splitPatchByFile, parseBlame, parseLogPatches } from "../lib/diff.mjs";
+import { capLines, splitPatchByFile, parseBlame, parseLogPatches } from "../core/diff.cjs";
 
 test("splitPatchByFile: per-file diffs without headers, with counts", () => {
   const patch = [

@@ -122,3 +122,23 @@ test("architecture: dependencies go down only, apart from the listed ones", () =
   assert.deepEqual(gone, [], "a listed violation no longer exists: remove it from 'known' in test/architecture.json");
   assert.deepEqual(r.impure, [], "core must stay pure");
 });
+
+test("architecture: every core file loads in a bare sandbox (no process, no files, no document)", async () => {
+  const { createContext, runInContext } = await import("node:vm");
+  const cache = new Map();
+  const load = (file) => {
+    if (cache.has(file)) return cache.get(file).exports;
+    const module = { exports: {} };
+    cache.set(file, module);
+    const require = (spec) => {
+      assert.ok(spec.startsWith("./") && spec.endsWith(".cjs"), `${file} may only require other core files, not "${spec}"`);
+      return load(path.posix.join(path.posix.dirname(file), spec));
+    };
+    const sandbox = createContext({ module, exports: module.exports, require });
+    runInContext(fs.readFileSync(path.join(root, file), "utf8"), sandbox, { filename: file });
+    return module.exports;
+  };
+  const files = walk("core").filter((f) => f.endsWith(".cjs"));
+  assert.ok(files.length >= 6);
+  for (const f of files) assert.ok(Object.keys(load(f)).length > 0, `${f} exports something`);
+});

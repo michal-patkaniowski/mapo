@@ -23,7 +23,7 @@
     risk: { d: "M7 0.8L13.6 12.6H0.4z", glyph: "!", gx: 7, gy: 11 },
   };
 
-  /** drift (see driftOf in lib/model.mjs) -> the small symbol on the component, or null where the box and the text already say it. */
+  /** drift (see driftOf in core/model.cjs) -> the small symbol on the component, or null where the box and the text already say it. */
   const DRIFT_MARKS = {
     unplanned: { glyph: "+", tone: "q", label: "Not in the design" },
     "unplanned-change": { glyph: "+", tone: "q", label: "Changed, though the design left it alone" },

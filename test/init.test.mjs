@@ -7,7 +7,7 @@ import { execFileSync } from "node:child_process";
 import { fileURLToPath } from "node:url";
 import { applyInit, defaultBranch, detectIgnore, planInit } from "../lib/init.mjs";
 import { resolveEnv } from "../lib/env.mjs";
-import { validateFeature } from "../lib/validate.mjs";
+import { validateFeature } from "../core/validate.cjs";
 import { loadVocabulary } from "../lib/build.mjs";
 
 const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
@@ -43,7 +43,7 @@ test("detectIgnore: a specs folder is a Spec Kit folder only if it looks like on
 });
 
 test("detectIgnore: the patterns it writes really match the files they were found from", async () => {
-  const { globToRegex } = await import("../lib/refresh.mjs");
+  const { globToRegex } = await import("../core/glob.cjs");
   const files = ["package-lock.json", "web/package-lock.json", "a/b/c.snap", "a/__snapshots__/x.txt", "build/out.js", "vendor/lib/x.php", "keys/id_rsa", "keys/id_rsa.pub"];
   for (const d of detectIgnore(files, {})) assert.ok(files.some((f) => globToRegex(d.pattern).test(f)), d.pattern);
   assert.ok(patterns(files, {}).includes("**/package-lock.json"));

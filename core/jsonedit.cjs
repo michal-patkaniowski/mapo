@@ -67,7 +67,7 @@ function elements(t, i) {
 }
 
 /** Span of the value at a path of object keys, or null. The document must be an object. */
-export function locate(text, keys) {
+function locate(text, keys) {
   let start = skipWs(text, 0), end = skipValue(text, start);
   if (text[start] !== "{") return null;
   for (const k of keys) {
@@ -89,7 +89,7 @@ const compact = (o) => "{ " + Object.entries(o).map(([k, v]) => `${JSON.stringif
  * exists but the array does not). The new elements copy the spacing and the line or compact style of the last element.
  * Returns the new text, or null when the path's parent object does not exist.
  */
-export function appendToArray(text, keys, items) {
+function appendToArray(text, keys, items) {
   if (!items.length) return text;
   const arr = locate(text, keys);
   if (arr && text[arr.start] === "[") {
@@ -121,3 +121,5 @@ export function appendToArray(text, keys, items) {
   const list = "[\n" + items.map((o) => indent + "  " + compact(o)).join(",\n") + "\n" + indent + "]";
   return text.slice(0, lastM.end) + "," + gap + key + ": " + list + text.slice(lastM.end);
 }
+
+module.exports = { locate, appendToArray };

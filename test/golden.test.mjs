@@ -98,11 +98,12 @@ function modelOf(html) {
 /** The page with every file of the viewer and the model replaced by a marker: what is left is what the Node side adds. */
 function shellOf(html) {
   const dir = path.join(root, "viewer");
-  const parts = fs.readdirSync(dir).filter((f) => /\.(js|cjs|css)$/.test(f)).map((f) => [f, fs.readFileSync(path.join(dir, f), "utf8")]);
-  parts.push(["viewer.css+styles.css", [fs.readFileSync(path.join(dir, "viewer.css"), "utf8"), fs.readFileSync(path.join(dir, "styles.css"), "utf8")].join("\n")]);
+  const own = (d) => fs.readdirSync(path.join(root, d)).filter((f) => /\.(js|cjs|css)$/.test(f)).map((f) => [`${d}/${f}`, fs.readFileSync(path.join(root, d, f), "utf8")]);
+  const parts = [...own("viewer"), ...own("core")];
+  parts.push(["viewer/viewer.css+styles.css", [fs.readFileSync(path.join(dir, "viewer.css"), "utf8"), fs.readFileSync(path.join(dir, "styles.css"), "utf8")].join("\n")]);
   parts.sort((a, b) => b[1].length - a[1].length); // the longest first, so a file inside a joined one is not cut twice
   let out = html.replace(/const MODEL = .*;\r?\n/, "const MODEL = «model»;\n");
-  for (const [name, text] of parts) if (text && out.includes(text)) out = out.split(text).join(`«viewer/${name}»`);
+  for (const [name, text] of parts) if (text && out.includes(text)) out = out.split(text).join(`«${name}»`);
   return out.replace(/Mapo \d+\.\d+\.\d+[-\w.]*/g, "Mapo «version»");
 }
 

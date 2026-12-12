@@ -11,7 +11,7 @@ import {
 import { renderHtml, buildModel, loadVocabulary } from "../lib/build.mjs";
 
 import { createRequire } from "node:module";
-const Rules = createRequire(import.meta.url)("../viewer/style-rules.cjs");
+const Rules = createRequire(import.meta.url)("../core/style-rules.cjs");
 const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
 const PNG = Buffer.from("iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mP8z8BQDwAEhQGAhKmMIQAAAABJRU5ErkJggg==", "base64");
 const tmp = () => fs.mkdtempSync(path.join(os.tmpdir(), "mapo-theme-"));
@@ -324,8 +324,8 @@ test("DEFAULTS in theme.mjs equal the palettes in viewer.css", () => {
 
 test("no colour is written in the viewer's scripts, and none in the css outside its palettes", () => {
   const strip = (s) => s.replace(/\/\*[\s\S]*?\*\//g, "").replace(/^\s*\/\/.*$/gm, "");
-  for (const file of ["viewer.js", "styles.js", "style-rules.cjs"]) {
-    const js = strip(fs.readFileSync(path.join(root, "viewer", file), "utf8"));
+  for (const file of ["viewer/viewer.js", "viewer/styles.js", "core/style-rules.cjs"]) {
+    const js = strip(fs.readFileSync(path.join(root, file), "utf8"));
     assert.deepEqual(js.match(/#[0-9a-fA-F]{3,8}\b|\brgba?\(|\bhsla?\(/g) || [], [], `${file}: move colours to tokens (css custom properties)`);
   }
   const css = strip(fs.readFileSync(path.join(root, "viewer", "viewer.css"), "utf8"));

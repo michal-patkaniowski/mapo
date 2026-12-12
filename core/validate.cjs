@@ -1,4 +1,4 @@
-import { expandEdges } from "./model.mjs";
+const { expandEdges } = require("./model.cjs");
 
 const PLANNED = ["new", "modified", "deleted", "untouched", "unplanned"];
 const FEATURE_STATUS = ["design", "in-progress", "implemented", "abandoned"];
@@ -10,7 +10,7 @@ const SEVERITY = ["low", "medium", "high"];
  * Structural + referential validation. Returns { errors: string[], warnings: string[] }.
  * (schema/feature.schema.json documents the same shape for editors and for Claude; this is the enforcer.)
  */
-export function validateFeature(feature, vocabulary, { strict = false } = {}) {
+function validateFeature(feature, vocabulary, { strict = false } = {}) {
   const errors = [];
   const warnings = [];
   const err = (m) => errors.push(m);
@@ -99,3 +99,5 @@ export function validateFeature(feature, vocabulary, { strict = false } = {}) {
   }
   return { errors, warnings };
 }
+
+module.exports = { validateFeature };

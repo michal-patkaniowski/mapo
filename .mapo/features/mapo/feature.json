@@ -168,6 +168,12 @@
       },
       {
         "sha": "db4844d"
+      },
+      {
+        "sha": "3dabd1c"
+      },
+      {
+        "sha": "7a525ea"
       }
     ]
   },
@@ -390,7 +396,7 @@
       "name": "findRegion",
       "kind": "function",
       "group": "core",
-      "path": "lib/region.mjs",
+      "path": "core/region.cjs",
       "symbol": "findRegion",
       "planned": "unplanned",
       "role": "Finds a function or class in a file by name, in any language, from the text alone: the lines the component occupies.",
@@ -406,7 +412,7 @@
       "name": "parseBlame",
       "kind": "function",
       "group": "core",
-      "path": "lib/diff.mjs",
+      "path": "core/diff.cjs",
       "symbol": "parseBlame",
       "planned": "new",
       "role": "Parses git blame's porcelain output into a commit for every line.",
@@ -464,8 +470,8 @@
       "id": "glob-regex",
       "name": "globToRegex",
       "kind": "function",
-      "group": "services",
-      "path": "lib/refresh.mjs",
+      "group": "core",
+      "path": "core/glob.cjs",
       "symbol": "globToRegex",
       "planned": "new",
       "role": "The one small glob (** crosses folders, * does not) that the ignore list and the init rules use.",
@@ -492,7 +498,7 @@
       "name": "appendToArray",
       "kind": "function",
       "group": "core",
-      "path": "lib/jsonedit.mjs",
+      "path": "core/jsonedit.cjs",
       "symbol": "appendToArray",
       "planned": "new",
       "role": "Appends to an array in a JSON file in the style the file already uses, so a hand-written file is not reformatted.",
@@ -524,7 +530,7 @@
       "name": "validateFeature",
       "kind": "function",
       "group": "core",
-      "path": "lib/validate.mjs",
+      "path": "core/validate.cjs",
       "symbol": "validateFeature",
       "planned": "new",
       "role": "Structure, unique ids, edge endpoints, vocabulary, and the commit rule's shape; errors fail, warnings inform.",
@@ -540,7 +546,7 @@
       "name": "buildModel",
       "kind": "function",
       "group": "core",
-      "path": "lib/model.mjs",
+      "path": "core/model.cjs",
       "symbol": "buildModel",
       "planned": "new",
       "role": "Joins feature.json, the vocabulary and derived.json into the one object the page reads, with counts and a drift label per component.",
@@ -556,7 +562,7 @@
       "name": "driftOf",
       "kind": "function",
       "group": "core",
-      "path": "lib/model.mjs",
+      "path": "core/model.cjs",
       "symbol": "driftOf",
       "planned": "new",
       "role": "Compares what the design planned with what git shows and returns a drift label: as planned, not built, deferred, not in the design, differs, path missing.",
@@ -572,7 +578,7 @@
       "name": "mergeVocabulary",
       "kind": "function",
       "group": "core",
-      "path": "lib/model.mjs",
+      "path": "core/model.cjs",
       "symbol": "mergeVocabulary",
       "planned": "new",
       "role": "Adds a project's own component kinds, edge types and dimensions to the default vocabulary.",
@@ -587,8 +593,8 @@
       "id": "safe-json",
       "name": "scriptSafeJson",
       "kind": "function",
-      "group": "adapters",
-      "path": "lib/util.mjs",
+      "group": "core",
+      "path": "core/text.cjs",
       "symbol": "scriptSafeJson",
       "planned": "unplanned",
       "role": "Serialises the model so that nothing in the data (a closing script tag, an HTML comment) can end the script it is embedded in.",
@@ -830,7 +836,7 @@
       "name": "resolveGraph",
       "kind": "function",
       "group": "core",
-      "path": "viewer/style-rules.cjs",
+      "path": "core/style-rules.cjs",
       "symbol": "resolveGraph",
       "planned": "new",
       "role": "Which graph style and effects are in force: the reader's choice, then the theme, then the style's defaults; motion and size limits applied.",
@@ -846,7 +852,7 @@
       "name": "orbLayout",
       "kind": "function",
       "group": "core",
-      "path": "viewer/style-rules.cjs",
+      "path": "core/style-rules.cjs",
       "symbol": "orbLayout",
       "planned": "new",
       "role": "Where the orbs of the immersive style go, from the same lanes.",
@@ -1396,6 +1402,16 @@
       "planned": "new",
       "role": "The layers, which files are in them, who may depend on whom, and today's known violations (each with the slice that removes it).",
       "group": "tests"
+    },
+    {
+      "id": "walk-refs",
+      "name": "walkRefs",
+      "kind": "function",
+      "path": "core/refs.cjs",
+      "symbol": "walkRefs",
+      "planned": "new",
+      "role": "Lists every spec reference in a feature with the key it is stored under; pure, so refresh and pin share it.",
+      "group": "core"
     }
   ],
   "edges": [
@@ -1853,6 +1869,16 @@
       "from": "t-arch",
       "to": "arch-layers",
       "type": "reads"
+    },
+    {
+      "from": "refresh-feature",
+      "to": "walk-refs",
+      "type": "calls"
+    },
+    {
+      "from": "pin-refs",
+      "to": "walk-refs",
+      "type": "calls"
     }
   ],
   "requirements": [

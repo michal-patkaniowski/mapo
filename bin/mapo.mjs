@@ -3,11 +3,11 @@ import fs from "node:fs";
 import path from "node:path";
 import { resolveEnv, listFeatures, featurePaths } from "../lib/env.mjs";
 import { readJson, writeJson } from "../lib/util.mjs";
-import { validateFeature } from "../lib/validate.mjs";
+import { validateFeature } from "../core/validate.cjs";
 import { refreshFeature, pinRefs } from "../lib/refresh.mjs";
 import { resolveCommitRule } from "../lib/commits.mjs";
 import { planInit, applyInit } from "../lib/init.mjs";
-import { appendToArray } from "../lib/jsonedit.mjs";
+import { appendToArray } from "../core/jsonedit.cjs";
 import { loadVocabulary, renderHtml, buildModel } from "../lib/build.mjs";
 import { resolveTheme, checkGraphSize } from "../lib/theme.mjs";
 
