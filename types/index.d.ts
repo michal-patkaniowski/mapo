@@ -167,6 +167,15 @@ export interface Theme {
   graph?: { style?: string; motion?: string; depth?: number; picker?: boolean; effects?: Record<string, boolean>; orbs?: Record<string, string | boolean> };
   brand?: { name?: string; logo?: { image?: string; glyph?: string }; favicon?: string; helpUrl?: string; helpLabel?: string };
 }
+/** Reports something wrong with a theme: level is error, warn or info; path says where. */
+export type AddIssue = (level: string, path: string, message: string) => void;
+/** One layer of a resolved theme: the folder's or the feature's. */
+export interface ThemeLayer { name: string; theme: Theme; css: string }
+export interface ResolvedTheme { layers: ThemeLayer[]; merged: Theme; issues: Issue[]; presets: string[] }
+export interface ThemeContext { baseDir: string; add: AddIssue; vocabIds: Set<string> | null }
+/** What the page template takes from a resolved theme (renderTheme). */
+export interface RenderedTheme { head: string; attrs: string; logo: string; brandName: string; powered: string; title(featureTitle: string): string }
+export interface Manifest { styles: string[]; scripts: string[] }
 export interface Issue { level: string; path: string; message: string } // level: error, warn or info
 
 // ── what the services pass between them ──────────────────────────────────────
@@ -195,6 +204,23 @@ export interface InitPlan {
   appendLines: InitAppend[];
   notes: string[];
   branch: { base: string | null; current: string | null } | null;
+}
+
+// ── the commands ─────────────────────────────────────────────────────────────
+/** What the command line said: --strict, --dir <path>, ... (parseArgs). */
+export interface Flags {
+  strict?: boolean; help?: boolean; private?: boolean; "dry-run"?: boolean;
+  dir?: string; repo?: string; out?: string;
+  [flag: string]: string | boolean | undefined;
+}
+/** What a command is run with. */
+export interface CommandContext { env: Env; ports: Ports; flags: Flags; id?: string }
+/** The context of a command that runs once per feature: it always has the id. */
+export interface FeatureContext extends CommandContext { id: string }
+/** A command; `false` from run means it failed (a perFeature command's failure sets the exit code after all features ran). */
+export interface Command {
+  perFeature?: boolean;
+  run(ctx: CommandContext): boolean | void; // a perFeature command takes a FeatureContext (method syntax: the parameter may be the narrower type)
 }
 
 // ── the ports a service receives ─────────────────────────────────────────────

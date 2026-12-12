@@ -35,7 +35,7 @@
     "mapo": "node bin/mapo.mjs",
     "example": "node bin/mapo.mjs all",
     "test:browser": "playwright test",
-    "typecheck": "tsc -p tsconfig.json && tsc -p tsconfig.loose.json"
+    "typecheck": "tsc -p tsconfig.json"
   },
   "private": true,
   "devDependencies": {

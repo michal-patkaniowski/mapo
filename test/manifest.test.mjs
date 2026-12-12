@@ -32,7 +32,10 @@ test("manifest: the page holds each listed script once, in the listed order, aft
   assert.ok(at > 0);
   for (const f of manifest.scripts) {
     const text = read(f);
-    const i = html.indexOf(`<script>\n${text}\n</script>`, at);
+    // a module (.cjs) is plain CommonJS that the build wraps so the page gets window.MapoXxx
+    const name = "Mapo" + path.basename(f, ".cjs").replace(/(^|-)(\w)/g, (_, __, c) => c.toUpperCase());
+    const body = f.endsWith(".cjs") ? `(function (module) {\n${text}\nwindow.${name} = module.exports;\n})({ exports: {} });` : text;
+    const i = html.indexOf(`<script>\n${body}\n</script>`, at);
     assert.ok(i > at, `${f} is not in the page after the previous script`);
     assert.equal(html.indexOf(text, i + text.length), -1, `${f} appears twice`);
     at = i;
