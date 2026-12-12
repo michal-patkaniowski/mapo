@@ -6,8 +6,8 @@ import { createRequire } from "node:module";
 import { fileURLToPath } from "node:url";
 
 const require = createRequire(import.meta.url);
-const K = require("../viewer/keys.cjs");
-const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
+const K = require("../../viewer/keys.cjs");
+const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..", "..");
 
 const press = (key, mods = {}) => ({ key, shiftKey: false, altKey: false, ctrlKey: false, metaKey: false, ...mods });
 

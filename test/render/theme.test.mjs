@@ -7,18 +7,18 @@ import { fileURLToPath } from "node:url";
 import {
   checkGraphSize, isColor, isFontStack, scanCss, normalizeTheme, resolveTheme, renderTheme, contrastRatio, parseColor,
   COLOR_TOKENS, SYNTAX_TOKENS, DEFAULTS, SYNTAX_DEFAULTS, LIMITS, REPO_URL,
-} from "../lib/render/theme/index.mjs";
-import { renderHtml, buildModel, loadVocabulary } from "../lib/render/build.mjs";
+} from "../../lib/render/theme/index.mjs";
+import { renderHtml, buildModel, loadVocabulary } from "../../lib/render/build.mjs";
 
 import { createRequire } from "node:module";
-const Rules = createRequire(import.meta.url)("../core/style-rules.cjs");
-const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
+const Rules = createRequire(import.meta.url)("../../core/style-rules.cjs");
+const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..", "..");
 const PNG = Buffer.from("iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mP8z8BQDwAEhQGAhKmMIQAAAABJRU5ErkJggg==", "base64");
 const tmp = () => fs.mkdtempSync(path.join(os.tmpdir(), "mapo-theme-"));
 const vocab = loadVocabulary({ dir: tmp() });
 
 /** A data folder with a config.json, optional files, and a feature folder. */
-/** @param {{ theme?: Record<string, unknown>, files?: Record<string, string>, feature?: Partial<import("../types/index.js").Feature>, featureFiles?: Record<string, string> }} [options] */
+/** @param {{ theme?: Record<string, unknown>, files?: Record<string, string>, feature?: Partial<import("../../types/index.js").Feature>, featureFiles?: Record<string, string> }} [options] */
 function setup({ theme, files = {}, feature = {}, featureFiles = {} } = {}) {
   const dir = tmp(), featureDir = path.join(dir, "features", "f");
   fs.mkdirSync(featureDir, { recursive: true });

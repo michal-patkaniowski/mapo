@@ -1,13 +1,13 @@
 // The refresh service and its parts, run on fakes: no repository, no disk. The same code runs on real ones in core.test.mjs and commits.test.mjs.
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { refresh, refreshFeature } from "../lib/services/refresh.mjs";
-import { readFeatureCommits } from "../lib/services/commit-set.mjs";
-import { deriveComponents } from "../lib/services/components.mjs";
-import { resolveCommitRule, applyCommitRule } from "../lib/services/commit-rule.mjs";
-import { resolveRef, pinRefs } from "../lib/services/refs.mjs";
-import { settingsOf } from "../core/derive.cjs";
-import { fakePorts, partial } from "./fakes.mjs";
+import { refresh, refreshFeature } from "../../lib/services/refresh.mjs";
+import { readFeatureCommits } from "../../lib/services/commit-set.mjs";
+import { deriveComponents } from "../../lib/services/components.mjs";
+import { resolveCommitRule, applyCommitRule } from "../../lib/services/commit-rule.mjs";
+import { resolveRef, pinRefs } from "../../lib/services/refs.mjs";
+import { settingsOf } from "../../core/derive.cjs";
+import { fakePorts, partial } from "../fakes.mjs";
 
 const A = "a".repeat(40), B = "b".repeat(40), C = "c".repeat(40);
 const info = (sha, date, files, subject = `commit ${sha[0]}`) => ({ sha, short: sha.slice(0, 7), date, author: "t", subject, files });
@@ -198,8 +198,8 @@ test("pinRefs: every reference gets the hash of what it points at now, and the c
 
 // ── init and pin ─────────────────────────────────────────────────────
 import path from "node:path";
-import { planInit, applyInit } from "../lib/services/init.mjs";
-import { pin } from "../lib/services/pin.mjs";
+import { planInit, applyInit } from "../../lib/services/init.mjs";
+import { pin } from "../../lib/services/pin.mjs";
 
 const R = path.resolve("/r");
 /** A repository as git would describe it: where its top is, the files it tracks, its branches. */

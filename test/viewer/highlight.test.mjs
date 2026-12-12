@@ -6,8 +6,8 @@ import { createRequire } from "node:module";
 import { fileURLToPath } from "node:url";
 
 const require = createRequire(import.meta.url);
-const HL = require("../viewer/highlight.cjs");
-const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
+const HL = require("../../viewer/highlight.cjs");
+const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..", "..");
 
 const kinds = (tokens) => Object.fromEntries(tokens.filter(([t]) => t).map(([t, s]) => [s, t]));
 const join = (tokens) => tokens.map(([, s]) => s).join("");

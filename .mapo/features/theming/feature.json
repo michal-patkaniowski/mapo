@@ -128,25 +128,25 @@
 
     {
       "id": "theme-tests", "name": "theme.test.mjs", "kind": "test", "group": "quality",
-      "path": "test/theme.test.mjs", "planned": "new",
+      "path": "test/render/theme.test.mjs", "planned": "new",
       "role": "27 tests: hostile values, css scan, images, contrast, presets, precedence, model identical across themes, placeholders in theme text, powered-by always present, built-in palettes equal the token table, no colour literals in the viewer.",
       "refs": [{ "doc": "openspec/changes/theming/tasks.md", "quote": "Test: the embedded model is byte-identical across themes" }]
     },
     {
       "id": "scene-tests", "name": "scene.test.mjs", "kind": "test", "group": "quality",
-      "path": "test/scene.test.mjs", "planned": "new",
+      "path": "test/viewer/scene.test.mjs", "planned": "new",
       "role": "Lanes, rows, size, edge paths, the empty map, determinism, and that the scene file contains no colours or DOM.",
       "refs": [{ "doc": "openspec/changes/theming/tasks.md", "quote": "buildScene" }]
     },
     {
       "id": "core-tests", "name": "core.test.mjs", "kind": "test", "group": "quality",
-      "path": "test/core.test.mjs", "planned": "untouched",
+      "path": "test/core/core.test.mjs", "planned": "untouched",
       "role": "Counts the inlined script blocks, so the new scene script meant updating it.",
       "refs": []
     },
     {
       "id": "highlight-tests", "name": "highlight.test.mjs", "kind": "test", "group": "quality",
-      "path": "test/highlight.test.mjs", "planned": "untouched",
+      "path": "test/viewer/highlight.test.mjs", "planned": "untouched",
       "role": "Lists the template's placeholders; needed the new scene slot.",
       "refs": []
     },

@@ -16,6 +16,9 @@ Status: `[ ]` open, `[x]` done.
 - [x] `mapo` runnable as a command (`npm link`, global install from GitHub, or `npm run mapo`)
 - [x] Self-hosted example: this project's own feature map, designed first, planned vs actual
 
+## Foundations (done)
+- [x] **Architecture** (OpenSpec change `architecture`): the code is in layers (core, adapters, services, render, commands, viewer) with one rule - a dependency only points down - enforced by a test; services get their git and files as ports and are tested with fakes; the outputs are frozen by golden tests; the page is modules, views, events and a store instead of one script; the page is tested in a real browser (Playwright); all of it is typed with JSDoc and checked by `tsc` (nothing compiled); CI requires tests, types and the browser tests. Notes, review, findings and the CI check below are built on it.
+
 ## Next (likely first, driven by real use)
 - [x] `init` command (OpenSpec change `init`): `.mapo/config.json` with an ignore list found from the repository, the `.gitignore` line (or `.git/info/exclude` with `--private`), a starter `feature.json` with a commit rule. No `.env.example`: `config.json` already holds the repository path
 - [ ] **A `refresh` that brings the map up to date by itself** (replaces the separate `suggest-commits`). Three layers, each useful alone, built in this order. **Layer 1 is the OpenSpec change `commit-rule`; layer 3 is set aside for now** and kept here as the refinement to pick up later:

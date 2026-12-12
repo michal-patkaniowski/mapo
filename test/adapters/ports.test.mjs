@@ -5,10 +5,10 @@ import fs from "node:fs";
 import os from "node:os";
 import path from "node:path";
 import { execFileSync } from "node:child_process";
-import * as realGit from "../lib/adapters/git.mjs";
-import * as realFs from "../lib/adapters/fs.mjs";
-import { createPorts, GIT_METHODS, FS_METHODS } from "../lib/adapters/ports.mjs";
-import { fakeGit, fakeFs, fakePorts } from "./fakes.mjs";
+import * as realGit from "../../lib/adapters/git.mjs";
+import * as realFs from "../../lib/adapters/fs.mjs";
+import { createPorts, GIT_METHODS, FS_METHODS } from "../../lib/adapters/ports.mjs";
+import { fakeGit, fakeFs, fakePorts } from "../fakes.mjs";
 
 const tmp = () => fs.mkdtempSync(path.join(os.tmpdir(), "mapo-ports-"));
 

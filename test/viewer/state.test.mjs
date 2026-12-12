@@ -1,13 +1,13 @@
 // What the page knows about a model and what the reader has chosen, without a page (viewer/state.cjs).
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { defined, partial } from "./fakes.mjs";
+import { defined, partial } from "../fakes.mjs";
 import { createRequire } from "node:module";
-import { buildModel } from "../core/model.cjs";
+import { buildModel } from "../../core/model.cjs";
 
 const require = createRequire(import.meta.url);
-const State = require("../viewer/state.cjs");
-const Badges = require("../viewer/badges.cjs");
+const State = require("../../viewer/state.cjs");
+const Badges = require("../../viewer/badges.cjs");
 
 const vocabulary = { dimensions: [{ id: "dynamic", label: "Dynamic", color: "#aaa" }], edgeTypes: [{ id: "calls", dimension: "dynamic" }], componentKinds: [{ id: "function", glyph: "ƒ" }] };
 const feature = {

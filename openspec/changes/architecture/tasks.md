@@ -40,12 +40,12 @@
 - [x] 7.4 Each slice: golden and browser suites passed unchanged (the golden shell only gained the markers of the new scripts)
 
 ## 7b. The map follows the code
-- [ ] 7b.1 Every slice's PR also updates Mapo's own map (`.mapo/features/mapo`): components moved or split in the layers they now live in, new components added, `mapo refresh` run, `derived.json` committed; each component is in the lane of its file's layer
-- [ ] 7b.2 After the last slice the map is regenerated once more and checked against the code (every file in a layer, every component's path exists)
+- [x] 7b.1 Every slice's PR also updates Mapo's own map (`.mapo/features/mapo`): components moved or split in the layers they now live in, new components added, `mapo refresh` run, `derived.json` committed; each component is in the lane of its file's layer
+- [x] 7b.2 After the last slice the map is regenerated once more and checked against the code (every file in a layer, every component's path exists)
 
 ## 8. Closing
-- [ ] 8.1 Tests regrouped to mirror the layers; the known list in `test/architecture.json` deleted (empty)
-- [ ] 8.2 README, CONTRIBUTING and the map brought up to date; ROADMAP
+- [x] 8.1 Tests regrouped to mirror the layers (`test/core`, `adapters`, `services`, `render`, `viewer`); the known list in `test/architecture.json` is gone (empty); the browser tests are part of the required `ci`
+- [x] 8.2 README, CONTRIBUTING and the map brought up to date; ROADMAP
 
 ## 9. Later (not in this change)
 - [ ] 9.1 Notes, review, findings, the CI check, built on services and the store

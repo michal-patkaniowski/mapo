@@ -1,15 +1,15 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { partial } from "./fakes.mjs";
+import { partial } from "../fakes.mjs";
 import fs from "node:fs";
 import path from "node:path";
 import { createRequire } from "node:module";
 import { fileURLToPath } from "node:url";
-import { driftOf } from "../core/model.cjs";
+import { driftOf } from "../../core/model.cjs";
 
 const require = createRequire(import.meta.url);
-const B = require("../viewer/badges.cjs");
-const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
+const B = require("../../viewer/badges.cjs");
+const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..", "..");
 
 test("drift marks: a symbol for each kind of difference, none where the box already says it", () => {
   assert.deepEqual(["unplanned", "unplanned-change"].map((d) => B.driftMark(d)?.glyph), ["+", "+"]);

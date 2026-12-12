@@ -217,27 +217,27 @@
     },
 
     {
-      "id": "nav-tests", "name": "nav.test.mjs", "kind": "test", "group": "quality", "path": "test/nav.test.mjs", "planned": "new",
+      "id": "nav-tests", "name": "nav.test.mjs", "kind": "test", "group": "quality", "path": "test/viewer/nav.test.mjs", "planned": "new",
       "role": "Push and replace rules, the cap and the seq numbers surviving it, snapshot and restore (garbage refused), the address round trip with awkward ids, old links.",
       "refs": [{ "doc": "openspec/changes/workspace/tasks.md", "quote": "the trail as a pure model" }]
     },
     {
-      "id": "keys-tests", "name": "keys.test.mjs", "kind": "test", "group": "quality", "path": "test/keys.test.mjs", "planned": "new",
+      "id": "keys-tests", "name": "keys.test.mjs", "kind": "test", "group": "quality", "path": "test/viewer/keys.test.mjs", "planned": "new",
       "role": "Every row resolves to its action in its context, every action has a handler in viewer.js, the typing, splitter and dialog guards, the modifier rules.",
       "refs": [{ "doc": "openspec/changes/workspace/tasks.md", "quote": "every row resolves, every action exists" }]
     },
     {
-      "id": "dock-tests", "name": "dock.test.mjs", "kind": "test", "group": "quality", "path": "test/dock.test.mjs", "planned": "new",
+      "id": "dock-tests", "name": "dock.test.mjs", "kind": "test", "group": "quality", "path": "test/viewer/dock.test.mjs", "planned": "new",
       "role": "All sixteen layouts are well formed (every area one rectangle, handles between a panel and what it wraps, Browse outermost), limits on both axes, property tests that the graph keeps its minimum, the overlay layout, defaults.",
       "refs": [{ "doc": "openspec/changes/workspace/tasks.md", "quote": "tests for all 16 pairs" }]
     },
     {
-      "id": "layout-tests", "name": "layout.test.mjs", "kind": "test", "group": "quality", "path": "test/layout.test.mjs", "planned": "untouched",
+      "id": "layout-tests", "name": "layout.test.mjs", "kind": "test", "group": "quality", "path": "test/viewer/layout.test.mjs", "planned": "untouched",
       "role": "The existing width tests: not edited, and still green after the core was rebuilt on the axis helpers.",
       "refs": [{ "doc": "openspec/changes/workspace/design.md", "heading": "Two axes, one rule" }]
     },
     {
-      "id": "core-tests", "name": "core.test.mjs", "kind": "test", "group": "quality", "path": "test/core.test.mjs", "planned": "untouched",
+      "id": "core-tests", "name": "core.test.mjs", "kind": "test", "group": "quality", "path": "test/core/core.test.mjs", "planned": "untouched",
       "role": "Not in the design: it counts the template's script blocks, so adding two scripts changed the expected number (and its comment).",
       "refs": []
     },

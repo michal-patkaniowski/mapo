@@ -6,8 +6,8 @@ import { createRequire } from "node:module";
 import { fileURLToPath } from "node:url";
 
 const require = createRequire(import.meta.url);
-const L = require("../viewer/layout.cjs");
-const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
+const L = require("../../viewer/layout.cjs");
+const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..", "..");
 
 const stage = (v, { side, detail }) => v - side - detail - 2 * L.HANDLE;
 

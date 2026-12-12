@@ -249,6 +249,9 @@
       },
       {
         "sha": "555ccd8"
+      },
+      {
+        "sha": "5c35dc3"
       }
     ]
   },
@@ -1225,7 +1228,7 @@
       "name": "core.test.mjs",
       "kind": "test",
       "group": "tests",
-      "path": "test/core.test.mjs",
+      "path": "test/core/core.test.mjs",
       "planned": "new",
       "role": "The pipeline against throwaway git repositories: validation, refresh (status, history, unmapped files, refs), the model, the built page.",
       "refs": []
@@ -1235,7 +1238,7 @@
       "name": "theme.test.mjs",
       "kind": "test",
       "group": "tests",
-      "path": "test/theme.test.mjs",
+      "path": "test/render/theme.test.mjs",
       "planned": "new",
       "role": "Theme validation, merging, contrast, rendering, and that the built-in palettes equal the css.",
       "refs": []
@@ -1245,7 +1248,7 @@
       "name": "style-rules.test.mjs",
       "kind": "test",
       "group": "tests",
-      "path": "test/style-rules.test.mjs",
+      "path": "test/core/style-rules.test.mjs",
       "planned": "new",
       "role": "The resolution order of graph settings, motion rules, the orb layout invariants, emphasis.",
       "refs": []
@@ -1255,7 +1258,7 @@
       "name": "layout.test.mjs",
       "kind": "test",
       "group": "tests",
-      "path": "test/layout.test.mjs",
+      "path": "test/viewer/layout.test.mjs",
       "planned": "new",
       "role": "The width rules for the two panels.",
       "refs": []
@@ -1265,7 +1268,7 @@
       "name": "dock.test.mjs",
       "kind": "test",
       "group": "tests",
-      "path": "test/dock.test.mjs",
+      "path": "test/viewer/dock.test.mjs",
       "planned": "new",
       "role": "All sixteen layouts, limits on both axes, property tests that the graph keeps its minimum.",
       "refs": []
@@ -1275,7 +1278,7 @@
       "name": "nav.test.mjs",
       "kind": "test",
       "group": "tests",
-      "path": "test/nav.test.mjs",
+      "path": "test/viewer/nav.test.mjs",
       "planned": "new",
       "role": "The trail's rules and the address round trip.",
       "refs": []
@@ -1285,7 +1288,7 @@
       "name": "keys.test.mjs",
       "kind": "test",
       "group": "tests",
-      "path": "test/keys.test.mjs",
+      "path": "test/viewer/keys.test.mjs",
       "planned": "new",
       "role": "Every key row resolves and every action has a handler.",
       "refs": []
@@ -1295,7 +1298,7 @@
       "name": "badges.test.mjs",
       "kind": "test",
       "group": "tests",
-      "path": "test/badges.test.mjs",
+      "path": "test/viewer/badges.test.mjs",
       "planned": "new",
       "role": "Drift marks, size levels, status sentences, test marks.",
       "refs": []
@@ -1305,7 +1308,7 @@
       "name": "commits.test.mjs",
       "kind": "test",
       "group": "tests",
-      "path": "test/commits.test.mjs",
+      "path": "test/core/commits.test.mjs",
       "planned": "new",
       "role": "The text edit and the commit rule against real repositories, through the command.",
       "refs": []
@@ -1315,7 +1318,7 @@
       "name": "init.test.mjs",
       "kind": "test",
       "group": "tests",
-      "path": "test/init.test.mjs",
+      "path": "test/services/init.test.mjs",
       "planned": "new",
       "role": "Ignore detection and init against real repositories, including a symlinked path.",
       "refs": []
@@ -1325,7 +1328,7 @@
       "name": "highlight.test.mjs",
       "kind": "test",
       "group": "tests",
-      "path": "test/highlight.test.mjs",
+      "path": "test/viewer/highlight.test.mjs",
       "planned": "new",
       "role": "The tokenizer, and that every template slot is filled in the built page.",
       "refs": []
@@ -1335,7 +1338,7 @@
       "name": "markdown.test.mjs",
       "kind": "test",
       "group": "tests",
-      "path": "test/markdown.test.mjs",
+      "path": "test/viewer/markdown.test.mjs",
       "planned": "new",
       "role": "The markdown parser, including that it cannot produce markup.",
       "refs": []
@@ -1345,7 +1348,7 @@
       "name": "scene.test.mjs",
       "kind": "test",
       "group": "tests",
-      "path": "test/scene.test.mjs",
+      "path": "test/viewer/scene.test.mjs",
       "planned": "new",
       "role": "The scene geometry.",
       "refs": []
@@ -1512,7 +1515,7 @@
       "id": "t-ports",
       "name": "ports tests",
       "kind": "test",
-      "path": "test/ports.test.mjs",
+      "path": "test/adapters/ports.test.mjs",
       "planned": "new",
       "role": "The fakes have exactly the functions of the real adapters, the fake file system behaves like the real one on one story, and the real git works through the ports object.",
       "group": "tests"
@@ -1561,7 +1564,7 @@
       "id": "t-services",
       "name": "services tests",
       "kind": "test",
-      "path": "test/services.test.mjs",
+      "path": "test/services/services.test.mjs",
       "planned": "new",
       "role": "The refresh steps, the commit rule, references and pinning run on a fake git and a fake disk.",
       "group": "tests"
@@ -1570,7 +1573,7 @@
       "id": "t-derive",
       "name": "derive tests",
       "kind": "test",
-      "path": "test/derive.test.mjs",
+      "path": "test/core/derive.test.mjs",
       "planned": "new",
       "role": "The pure rules of the derived layer.",
       "group": "tests"
@@ -1747,7 +1750,7 @@
       "name": "state tests",
       "kind": "test",
       "group": "tests",
-      "path": "test/state.test.mjs",
+      "path": "test/viewer/state.test.mjs",
       "planned": "new",
       "role": "The selectors on a small model and the store's change notices, without a page."
     },

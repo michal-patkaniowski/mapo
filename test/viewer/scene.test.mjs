@@ -6,8 +6,8 @@ import { createRequire } from "node:module";
 import { fileURLToPath } from "node:url";
 
 const require = createRequire(import.meta.url);
-const S = require("../viewer/scene.cjs");
-const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
+const S = require("../../viewer/scene.cjs");
+const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..", "..");
 
 const groups = [{ id: "a", label: "A" }, { id: "b", label: "B" }, { id: "empty", label: "Empty" }];
 const comps = [{ id: "c1", group: "a" }, { id: "c2", group: "a" }, { id: "c3", group: "b" }, { id: "c4", group: "nowhere" }, { id: "c5" }];

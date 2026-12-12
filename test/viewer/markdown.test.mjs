@@ -6,8 +6,8 @@ import { createRequire } from "node:module";
 import { fileURLToPath } from "node:url";
 
 const require = createRequire(import.meta.url);
-const MD = require("../viewer/markdown.cjs");
-const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
+const MD = require("../../viewer/markdown.cjs");
+const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..", "..");
 
 /** The blocks of a document. The tests look at the nodes by their shape, so each is taken as any node.
  * @param {string} src

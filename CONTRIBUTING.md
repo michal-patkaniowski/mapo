@@ -34,15 +34,20 @@ The code is in layers, and a dependency may only point down (`openspec/changes/a
 | Layer | What it is | May use |
 |---|---|---|
 | core | pure functions: no files, no git, no `process`, no `document`; Node and the page share them | core |
-| adapters | the only code that touches git, files and the environment | core |
-| services | the use cases (refresh, init, validate...); receive their adapters instead of importing them | core |
-| render | the build side: theme, the page | core, adapters |
+| adapters | the only code that touches git, files and the environment | core, adapters |
+| services | the use cases (refresh, init, pin...); receive their adapters (`ports`) instead of importing them | core, services |
+| render | the build side: the model into a page, themes | core, adapters, render |
 | commands | read the arguments, call a service, print; no logic of their own | everything but the viewer |
-| viewer | what runs in the page | core |
+| viewer | what runs in the page: modules (`*.cjs`, pure), views, events, boot | core, viewer |
+| tests | `test/`, `e2e/` | everything |
 
 A new source file has to be placed in a layer in `test/architecture.json`, or the test fails. A new script or stylesheet for the page is one more line in `viewer/manifest.json` (a test fails for a file in `viewer/` that is not listed). No file breaks the rule today; if one ever has to for a while, it is listed there as known, with the step that removes it, and that list only gets shorter.
 
 If a change is meant to change what `mapo` writes, `test/golden/` changes too: run `UPDATE_GOLDEN=1 npm test`, read the diff, and say in the pull request why it changed.
+
+## Where tests go
+
+`test/` mirrors the layers: `test/core/`, `test/adapters/`, `test/services/`, `test/render/`, `test/viewer/` (the page's pure modules). What belongs to no one layer sits at the top: `architecture.test.mjs` (the rule above), `golden.test.mjs` (what `mapo` writes), `manifest.test.mjs`, `types.test.mjs`; `fakes.mjs` (stand-ins for the ports) and `fixture.mjs` (one small repository) are shared. A service is tested with fake ports (`fakePorts`), not with git; `test/adapters/ports.test.mjs` checks that a fake behaves like the real adapter. What a reader does in a built page is in `e2e/` (below).
 
 ## Types
 
