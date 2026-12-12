@@ -5,9 +5,9 @@ import os from "node:os";
 import path from "node:path";
 import { execFileSync } from "node:child_process";
 import { fileURLToPath } from "node:url";
-import { appendToArray, locate } from "../lib/jsonedit.mjs";
+import { appendToArray, locate } from "../core/jsonedit.cjs";
 import { resolveCommitRule } from "../lib/commits.mjs";
-import { validateFeature } from "../lib/validate.mjs";
+import { validateFeature } from "../core/validate.cjs";
 import { loadVocabulary } from "../lib/build.mjs";
 
 const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");

@@ -5,9 +5,9 @@
 - [x] 1.4 CONTRIBUTING: the layers and the rule, where a new feature's parts go
 
 ## 2. B: core
-- [ ] 2.1 `core/` (UMD `.cjs`): glob matching, drift rules, diff and blame parsing, region finding, vocabulary merge, ref walking; `git mv` in one commit, edits in the next
-- [ ] 2.2 The viewer's shared pure modules move or are marked as core; `lib/` and the page read one copy
-- [ ] 2.3 Known violations for `init` → `refresh` and `theme` → `viewer` removed
+- [x] 2.1 `core/` (CommonJS): glob matching (`glob.cjs`), drift and vocabulary (`model.cjs`), diff and blame parsing, region finding, validation, JSON text edit, ref walking (`refs.cjs`), text helpers (`text.cjs`); `git mv` in one commit, edits in the next
+- [x] 2.2 `style-rules.cjs`, the one module Node and the page share, moved to core and still loaded by the page; the other viewer modules are the page's own and stay
+- [x] 2.3 Known violations for `init` → `refresh` (gone) and `theme` → `viewer` (gone); `init` → `util` left the known list
 
 ## 3. C: adapters
 - [ ] 3.1 `lib/adapters/git.mjs`, `fs.mjs`, `env.mjs` with the same functions behind one small interface

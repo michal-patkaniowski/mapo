@@ -6,7 +6,7 @@ import { createRequire } from "node:module";
 import { fileURLToPath } from "node:url";
 
 const require = createRequire(import.meta.url);
-const R = require("../viewer/style-rules.cjs");
+const R = require("../core/style-rules.cjs");
 const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
 
 const effectsOn = (r) => Object.entries(r.effects).filter(([, on]) => on).map(([k]) => k).sort();
@@ -220,6 +220,6 @@ test("immersive is drawable and the limit is the rules' own number", () => {
 });
 
 test("the rules file knows nothing about the page: no document, window, storage or colours", () => {
-  const src = fs.readFileSync(path.join(root, "viewer", "style-rules.cjs"), "utf8").replace(/\/\*[\s\S]*?\*\//g, "");
+  const src = fs.readFileSync(path.join(root, "core", "style-rules.cjs"), "utf8").replace(/\/\*[\s\S]*?\*\//g, "");
   assert.doesNotMatch(src, /document\.|window\.|localStorage|sessionStorage|#[0-9a-fA-F]{3,8}\b|rgb\(|var\(--/);
 });

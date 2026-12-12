@@ -4,7 +4,7 @@
  * viewer and the validator agree on one graph.
  */
 
-export function mergeVocabulary(base, extra) {
+function mergeVocabulary(base, extra) {
   if (!extra) return base;
   const byId = (a, b) => {
     const m = new Map((a ?? []).map((x) => [x.id, x]));
@@ -21,7 +21,7 @@ export function mergeVocabulary(base, extra) {
 }
 
 /** Expand convenience fields into edges. Each edge: { from, to, type, source, note? } */
-export function expandEdges(feature) {
+function expandEdges(feature) {
   const edges = [];
   const add = (from, to, type, extra = {}) => edges.push({ from, to, type, source: "authored", ...extra });
   for (const e of feature.edges ?? []) add(e.from, e.to, e.type, { note: e.note, source: e.source ?? "authored" });
@@ -53,7 +53,7 @@ export function expandEdges(feature) {
 const BUILT = new Set(["new", "modified", "deleted"]);
 
 /** planned (from the design) vs actual (from git) -> a drift label the viewer can filter on. */
-export function driftOf(planned, actual, deferred) {
+function driftOf(planned, actual, deferred) {
   if (actual === "missing") return "path-missing";
   if (actual === "unbuilt") return deferred ? "deferred" : BUILT.has(planned) ? "not-built" : "as-planned";
   if (planned === "unplanned") return "unplanned";
@@ -62,7 +62,7 @@ export function driftOf(planned, actual, deferred) {
   return planned === actual ? "as-planned" : "status-mismatch";
 }
 
-export function buildModel({ feature, vocabulary, derived }) {
+function buildModel({ feature, vocabulary, derived }) {
   derived = derived ?? { commits: [], components: {}, unmapped: [], refs: {}, warnings: [], repo: {} };
   const dim = new Map(vocabulary.dimensions.map((d) => [d.id, d]));
   const etype = new Map(vocabulary.edgeTypes.map((t) => [t.id, t]));
@@ -115,3 +115,5 @@ function tally(list) {
   for (const x of list) o[x] = (o[x] ?? 0) + 1;
   return o;
 }
+
+module.exports = { mergeVocabulary, expandEdges, driftOf, buildModel };
