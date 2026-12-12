@@ -1007,7 +1007,7 @@
       "name": "tabDrift",
       "kind": "function",
       "group": "viewer",
-      "path": "viewer/viewer.js",
+      "path": "viewer/views/tabs.js",
       "symbol": "tabDrift",
       "planned": "new",
       "role": "The Drift tab: what the design planned but git does not show, what was built that the design did not plan, what differs, which changed files no component claims, stale references.",
@@ -1720,6 +1720,26 @@
       "path": "viewer/app.js",
       "planned": "new",
       "role": "The page's shared context, made once from the model: the DOM helpers, the indexes and selectors and the store, the words and colours the graph and the details share, and the two places the files meet: views (what each views/ file registers) and actions (what a view may ask the page to do)."
+    },
+    {
+      "id": "v-tabs",
+      "name": "renderTabs",
+      "kind": "function",
+      "group": "viewer",
+      "path": "viewer/views/tabs.js",
+      "symbol": "renderTabs",
+      "planned": "new",
+      "role": "The left panel's tabs (questions, risks, spec, flows, commits, drift) and what each lists; a card selects what it is about."
+    },
+    {
+      "id": "v-flowbar",
+      "name": "renderFlowbar",
+      "kind": "function",
+      "group": "viewer",
+      "path": "viewer/views/flowbar.js",
+      "symbol": "renderFlowbar",
+      "planned": "new",
+      "role": "The bar under the graph while a flow is open: title, step, buttons, and the way to close it."
     }
   ],
   "edges": [
@@ -2466,6 +2486,31 @@
     {
       "from": "app-context",
       "to": "state-store",
+      "type": "calls"
+    },
+    {
+      "from": "v-tabs",
+      "to": "app-context",
+      "type": "calls"
+    },
+    {
+      "from": "v-flowbar",
+      "to": "app-context",
+      "type": "calls"
+    },
+    {
+      "from": "v-tabs",
+      "to": "v-drift",
+      "type": "calls"
+    },
+    {
+      "from": "v-flowbar",
+      "to": "v-select",
+      "type": "calls"
+    },
+    {
+      "from": "v-tabs",
+      "to": "v-select",
       "type": "calls"
     }
   ],

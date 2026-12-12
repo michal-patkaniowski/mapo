@@ -19,6 +19,8 @@
     "viewer/immersive.js",
     "viewer/app.js",
     "viewer/views/detail.js",
+    "viewer/views/flowbar.js",
+    "viewer/views/tabs.js",
     "viewer/viewer.js"
   ]
 }
