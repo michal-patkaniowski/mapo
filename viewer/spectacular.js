@@ -146,7 +146,7 @@
       if (sel.length !== 1) return;
       const p = api.scene.nodes.get(sel[0]);
       if (!p) return;
-      const f = size.w / api.scene.width, cx = (p.x + 103) * f, cy = (p.y + 33) * f, ox = size.w / 2, oy = size.h / 2, k = 1.25;
+      const f = size.w / api.scene.width, cx = (p.x + (p.w || 206) / 2) * f, cy = (p.y + 33) * f, ox = size.w / 2, oy = size.h / 2, k = 1.25;
       goal.k = k; goal.tx = canvas.clientWidth / 2 - ox - k * (cx - ox); goal.ty = canvas.clientHeight * 0.5 - oy - k * (cy - oy); kick();
     }
     let lastSelected = "";

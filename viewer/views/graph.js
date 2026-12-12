@@ -7,7 +7,7 @@
 (() => {
 "use strict";
 const A = window.MapoApp;
-const { M, BG, $, h, s, trunc, fill, S, setState, comp, reqs, qs, rks, decs, flows, stepComp, compsOf, edgesFor, UNBUILT, isBuilt, testState, openQ, openR, dimLabel, kindGlyph, STATUS_LABEL, statusVar, dimCss } = A;
+const { M, BG, $, h, s, fill, S, setState, store, comp, reqs, qs, rks, decs, flows, stepComp, compsOf, edgesFor, UNBUILT, isBuilt, testState, openQ, openR, dimLabel, kindGlyph, STATUS_LABEL, statusVar, dimCss } = A;
 // the page moves through these; they are set by viewer.js after this file has run
 /** @type {Actions["select"]} */
 const select = (...a) => A.actions.select(...a);
@@ -33,8 +33,34 @@ const edgeEls = [];
 /** @type {SVGGElement} */
 let flowG; // made by the first render
 
+/** The text a box shows under the name. */
+const subOf = (/** @type {ModelComponent} */ c) => `${c.kind || "component"} · ${STATUS_LABEL[c.derived.actual] || c.derived.actual}`;
+/** The room the open-question and open-risk marks take on the top right of a box (the same arithmetic the drawing below uses). */
+function marksWidth(/** @type {ModelComponent} */ c) {
+  let w = 0;
+  for (const n of [openQ(c.id).length, openR(c.id).length]) if (n) w += 18 + String(n).length * 7 + 6;
+  return w;
+}
+/** @type {CanvasRenderingContext2D | null} */
+let ruler = null;
+/**
+ * How wide text is as the chart draws it (a name is bold 13.5px, the line under it 11px, in the page's font), so a box can be made wide enough to show it whole.
+ * @param {string} text @param {number} size @param {number} weight
+ */
+function textWidth(text, size, weight) {
+  try {
+    ruler = ruler || document.createElement("canvas").getContext("2d");
+    if (ruler) { ruler.font = `${weight} ${size}px ${getComputedStyle(document.body).fontFamily}`; return ruler.measureText(text).width; }
+  } catch (_) { /* no canvas: estimate */ }
+  return text.length * size * 0.6;
+}
+const NAME = { size: 13.5, weight: 600 }, SUB = { size: 11, weight: 400 };
+
 function renderGraph() {
-  const scene = SC.buildScene(LO.orderComponents(M.components, M.edges, M.vocabulary.edgeTypes, M.layout.orderByFlow), M.groups);
+  const scene = SC.buildScene(LO.orderComponents(M.components, M.edges, M.vocabulary.edgeTypes, M.layout.orderByFlow), M.groups, (id) => {
+    const c = /** @type {ModelComponent} */ (comp.get(id));
+    return SC.boxWidth(textWidth(c.name, NAME.size, NAME.weight), textWidth(subOf(c), SUB.size, SUB.weight), marksWidth(c));
+  });
   const lanes = scene.lanes;
   pos = scene.nodes;
   sceneNow = scene;
@@ -54,7 +80,7 @@ function renderGraph() {
 
   laneEls.length = 0;
   for (const l of lanes) {
-    const rect = s("rect", { class: "lane-bg", x: l.x, y: 4, width: W + LANE_PAD * 2, height: SVG_H - 12, rx: 10 });
+    const rect = s("rect", { class: "lane-bg", x: l.x, y: 4, width: l.w, height: SVG_H - 12, rx: 10 });
     const title = s("text", { class: "lane-title", x: l.x + LANE_PAD, y: 28 }, l.label);
     svg.append(rect, title);
     laneEls.push({ rect, title });
@@ -80,15 +106,18 @@ function renderGraph() {
   const gNodes = s("g");
   for (const c of M.components) {
     const p = /** @type {import("../scene.cjs").Box} */ (pos.get(c.id));
+    const W = p.w || SC.W;       // this box's width: wide enough for its name
     const actual = c.derived.actual;
     const dmk = BG.driftMark(c.drift);
     const g = s("g", { class: "node" + (UNBUILT.has(actual) ? " unbuilt" : ""), transform: `translate(${p.x},${p.y})`, tabindex: 0, role: "button", "aria-label": `${c.name}, ${STATUS_LABEL[actual] || actual}${dmk ? `, ${dmk.label}` : ""}` });
     g.append(s("rect", { class: "box", width: W, height: H, rx: 8 }));
     g.append(s("rect", { class: "stripe", x: 0, y: 0, width: 5, height: H, rx: 2, fill: statusVar(actual) }));
     g.append(s("text", { class: "glyph", x: 15, y: 23 }, kindGlyph.get(c.kind) || "•"));
-    const nb = (openQ(c.id).length ? 1 : 0) + (openR(c.id).length ? 1 : 0);
-    g.append(s("text", { class: "name", x: 30, y: 23 }, trunc(c.name, nb ? 17 : 24)));
-    g.append(s("text", { class: "sub", x: 30, y: 41 }, trunc(`${c.kind || "component"} · ${STATUS_LABEL[actual] || actual}`, 34)));
+    // the whole name is always shown: the box is made as wide as it needs; only past SC.MAX_W is it squeezed (never cut)
+    const marks = marksWidth(c), room = W - SC.NAME_X - 10;
+    const fitted = (/** @type {string} */ text, /** @type {{size:number, weight:number}} */ f, /** @type {number} */ avail) => (textWidth(text, f.size, f.weight) > avail ? { textLength: Math.floor(avail), lengthAdjust: "spacingAndGlyphs" } : {});
+    g.append(s("text", { class: "name", x: SC.NAME_X, y: 23, ...fitted(c.name, NAME, room - (marks ? marks + 10 : 0)) }, c.name));
+    g.append(s("text", { class: "sub", x: SC.NAME_X, y: 41, ...fitted(subOf(c), SUB, room) }, subOf(c)));
     g.append(s("title", {}, `${c.name}\n${c.path || "(no code yet)"}`));
 
     // top right: what is open on it, as shapes that differ without colour (a bubble for questions, a triangle for risks)
@@ -144,6 +173,71 @@ function renderGraph() {
   setZoom(1);
 }
 
+// ───────────────────────── the view: zoom and pan, remembered ─────────────────────────
+// The chart is moved by dragging it and zoomed with the wheel (no scrollbars); where the reader left it is kept for the next visit to this map.
+const viewKey = `mapo-view:${M.feature.id || M.feature.title}`;
+let viewFit = true;          // the view is "fit to screen" (and is fitted again on the next visit) until the reader zooms or pans
+/** @type {ReturnType<typeof setTimeout> | undefined} */
+let saveTimer;
+function saveViewSoon() {
+  clearTimeout(saveTimer);
+  saveTimer = setTimeout(() => {
+    const c = $("#canvas");
+    store.set(viewKey, JSON.stringify(viewFit ? { fit: true } : { z: S.zoom, x: Math.round(c.scrollLeft), y: Math.round(c.scrollTop) }));
+  }, 250);
+}
+/** Puts the chart where the reader left it; false when there is nothing (or nothing usable) saved, and the caller fits it. */
+function restoreView() {
+  let v = null;
+  try { v = JSON.parse(store.get(viewKey) || "null"); } catch (_) { /* damaged: fit */ }
+  if (!v || v.fit || !(v.z > 0)) return false;
+  viewFit = false;
+  setZoom(v.z);
+  const c = $("#canvas");
+  c.scrollLeft = Number(v.x) || 0; c.scrollTop = Number(v.y) || 0;       // the browser keeps these inside the drawing
+  return true;
+}
+/** Dragging pans, the wheel (and a pinch) zooms about the pointer. Only on the plain chart: the styles that have their own camera move it themselves. */
+function initView() {
+  const c = $("#canvas");
+  const plain = () => !c.classList.contains("s-camera") && !c.classList.contains("s-orbs");
+  /** @type {{ id: number, x: number, y: number, left: number, top: number, moved: boolean } | null} */
+  let drag = null;
+  c.addEventListener("pointerdown", (e) => {
+    if (e.button !== 0 || !plain()) return;
+    drag = { id: e.pointerId, x: e.clientX, y: e.clientY, left: c.scrollLeft, top: c.scrollTop, moved: false };
+  });
+  c.addEventListener("pointermove", (e) => {
+    if (!drag || e.pointerId !== drag.id) return;
+    if (!drag.moved && Math.hypot(e.clientX - drag.x, e.clientY - drag.y) < 4) return;      // a click that wobbled is still a click
+    if (!drag.moved) { drag.moved = true; c.setPointerCapture(e.pointerId); c.classList.add("panning"); viewFit = false; }
+    c.scrollLeft = drag.left - (e.clientX - drag.x); c.scrollTop = drag.top - (e.clientY - drag.y);
+  });
+  const end = (/** @type {PointerEvent} */ e) => {
+    if (!drag || e.pointerId !== drag.id) return;
+    if (drag.moved) {                         // the drag ends on the canvas, but never as a click on a box under the pointer
+      const swallow = (/** @type {Event} */ ev) => ev.stopPropagation();
+      c.addEventListener("click", swallow, { capture: true, once: true });
+      setTimeout(() => c.removeEventListener("click", swallow, { capture: true }), 0);
+      c.classList.remove("panning");
+    }
+    drag = null;
+  };
+  c.addEventListener("pointerup", end);
+  c.addEventListener("pointercancel", end);
+  c.addEventListener("wheel", (e) => {
+    if (!plain()) return;
+    e.preventDefault();
+    const r = c.getBoundingClientRect(), mx = e.clientX - r.left, my = e.clientY - r.top, before = S.zoom;
+    const px = (c.scrollLeft + mx) / before, py = (c.scrollTop + my) / before;       // the drawing's point under the pointer
+    viewFit = false;
+    setZoom(before * Math.exp(-e.deltaY * (e.ctrlKey ? 0.01 : 0.0015)));
+    const k = S.zoom;
+    c.scrollLeft = px * k - mx; c.scrollTop = py * k - my;
+  }, { passive: false });
+  c.addEventListener("scroll", saveViewSoon);
+}
+
 /** @param {number} z */
 function setZoom(z) {
   setState({ zoom: Math.max(0.35, Math.min(2, z)) });
@@ -151,10 +245,12 @@ function setZoom(z) {
   svg.setAttribute("width", String(Math.round(SVG_W * S.zoom)));
   svg.setAttribute("height", String(Math.round(SVG_H * S.zoom)));
   for (const f of zoomListeners) f();
+  saveViewSoon();
 }
 function fit() {
   const c = $("#canvas");
-  // never fit below 0.72: smaller text is unreadable, so the canvas scrolls instead
+  viewFit = true;
+  // never fit below 0.72: smaller text is unreadable, so the reader pans instead
   setZoom(Math.max(0.72, Math.min((c.clientWidth - 8) / SVG_W, (c.clientHeight - 8) / SVG_H, 1.2)));
 }
 
@@ -174,8 +270,8 @@ function renderToolbar() {
   const search = /** @type {HTMLInputElement} */ ($("#search")), onlyOpen = /** @type {HTMLInputElement} */ ($("#onlyOpen"));
   search.addEventListener("input", () => { setState({ q: search.value.trim().toLowerCase() }); applyState(); });
   onlyOpen.addEventListener("change", () => { setState({ onlyOpen: onlyOpen.checked }); applyState(); });
-  $("#zoomIn").addEventListener("click", () => setZoom(S.zoom + 0.15));
-  $("#zoomOut").addEventListener("click", () => setZoom(S.zoom - 0.15));
+  $("#zoomIn").addEventListener("click", () => { viewFit = false; setZoom(S.zoom + 0.15); });
+  $("#zoomOut").addEventListener("click", () => { viewFit = false; setZoom(S.zoom - 0.15); });
   $("#zoomFit").addEventListener("click", fit);
 
   const dims = [...new Set(M.edges.filter((e) => comp.has(e.from) && comp.has(e.to)).map((e) => e.dimension))];
@@ -254,8 +350,9 @@ function applyState() {
     if (nums) {
       const label = nums.join("·");
       const r = Math.max(10, 4 + label.length * 4);
-      el.append(s("circle", { class: "step", cx: W - 14, cy: H - 4, r }));
-      el.append(s("text", { class: "step-tx", x: W - 14, y: H - 0.5, "text-anchor": "middle" }, label));
+      const bw = (pos.get(c.id) || {}).w || W;
+      el.append(s("circle", { class: "step", cx: bw - 14, cy: H - 4, r }));
+      el.append(s("text", { class: "step-tx", x: bw - 14, y: H - 0.5, "text-anchor": "middle" }, label));
     }
   }
   for (const { el, e } of edgeEls) {
@@ -288,12 +385,12 @@ function applyState() {
 function scrollToNode(id) {
   const p = pos.get(id), c = $("#canvas");
   if (!p) return;
-  const x = (p.x + W / 2) * S.zoom, y = (p.y + H / 2) * S.zoom;
+  const x = (p.x + (p.w || W) / 2) * S.zoom, y = (p.y + H / 2) * S.zoom;
   c.scrollTo({ left: Math.max(0, x - c.clientWidth / 2), top: Math.max(0, y - c.clientHeight / 2), behavior: "smooth" });
 }
 
 A.views.graph = {
-  render: renderGraph, renderToolbar, setZoom, fit, applyState, scrollToNode, highlightSets,
+  render: renderGraph, renderToolbar, setZoom, fit, restoreView, initView, applyState, scrollToNode, highlightSets,
   nodeEls, edgeEls, laneEls, zoomListeners, stateListeners,
   get pos() { return pos; },                                     // component id -> { x, y }, as laid out
   get size() { return { width: SVG_W, height: SVG_H }; },        // the drawing's own size, before zoom

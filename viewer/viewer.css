@@ -1,6 +1,7 @@
 :root {
   --bg: #f6f7f9; --panel: #ffffff; --panel2: #f0f2f5; --line: #d8dde3; --text: #1b2330; --muted: #5d6b7c;
   --accent: #2f6fed; --accent-soft: #e4edff;
+  --glow: #000000; --dim-node: .6;   /* the light round a selected or hovered box (black on light, white on dark: blue is the control-flow colour); how visible the others stay */
   --new: #1f9d55; --modified: #c98a00; --deleted: #d64545; --untouched: #8793a3; --unbuilt: #8793a3;
   --q: #7a4cd8; --risk: #d64545; --ok: #1f9d55; --warn: #c98a00;
   --missing: var(--deleted); --on-color: #ffffff; /* --missing follows --deleted unless a theme sets it; --on-color is text on a coloured chip */
@@ -17,7 +18,7 @@
 @media (prefers-color-scheme: dark) {
   :root:not([data-theme="light"]) {
     --bg: #0e0e0e; --panel: #151515; --panel2: #1d1d1d; --line: #2d2d2d; --text: #e8e8e8; --muted: #9b9b9b;
-    --accent: #6b9bff; --accent-soft: #1a1f2b;
+    --accent: #6b9bff; --accent-soft: #1a1f2b; --glow: #ffffff;
     color-scheme: dark;
     --new: #3fb97a; --modified: #e0a526; --deleted: #f06a6a; --untouched: #8c8c8c; --unbuilt: #8c8c8c;
     --q: #a98bff; --risk: #f06a6a; --ok: #3fb97a; --warn: #e0a526;
@@ -27,7 +28,7 @@
 }
 :root[data-theme="dark"] {
   --bg: #0e0e0e; --panel: #151515; --panel2: #1d1d1d; --line: #2d2d2d; --text: #e8e8e8; --muted: #9b9b9b;
-  --accent: #6b9bff; --accent-soft: #1a1f2b;
+  --accent: #6b9bff; --accent-soft: #1a1f2b; --glow: #ffffff;
   color-scheme: dark;
   --new: #3fb97a; --modified: #e0a526; --deleted: #f06a6a; --untouched: #8c8c8c; --unbuilt: #8c8c8c;
   --q: #a98bff; --risk: #f06a6a; --ok: #3fb97a; --warn: #e0a526;
@@ -117,9 +118,10 @@ h1 { margin: 0; font-size: 16px; font-weight: 650; white-space: nowrap; overflow
 #legend label { display: inline-flex; align-items: center; gap: 5px; cursor: pointer; }
 #legend .swatch { width: 14px; height: 3px; border-radius: 2px; display: inline-block; }
 
-#canvas { flex: 1; overflow: auto; min-height: 0; background:
+#canvas { flex: 1; overflow: hidden; min-height: 0; cursor: grab; touch-action: none; background:
   radial-gradient(circle at 1px 1px, var(--line) 1px, transparent 0) 0 0 / 22px 22px; }
 #graph { display: block; transform-origin: 0 0; }
+#canvas.panning { cursor: grabbing; user-select: none; }
 
 .lane-title { font-size: 11px; letter-spacing: .06em; text-transform: uppercase; fill: var(--muted); font-weight: 600; }
 .lane-bg { fill: var(--panel); opacity: .55; stroke: var(--line); }
@@ -134,7 +136,7 @@ h1 { margin: 0; font-size: 16px; font-weight: 650; white-space: nowrap; overflow
 .node:hover .box, .node:focus-visible .box { stroke: var(--accent); }
 .node.sel .box { stroke: var(--accent); stroke-width: 2.5; }
 .node.ring .box { stroke: var(--q); stroke-width: 2.5; }
-.node.dim { opacity: .22; }
+.node.dim { opacity: var(--dim-node); }
 .node.unbuilt .box { stroke-dasharray: 5 4; fill: var(--panel2); }
 .node .stripe { stroke: none; }
 .node .name { font-size: 13.5px; font-weight: 600; fill: var(--text); }
