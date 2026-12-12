@@ -47,7 +47,9 @@ function update() {
   const id = anchorId();
   const anchor = id ? boxRect(id, cr) : null;
   const visible = anchor && anchor.x + anchor.w > 0 && anchor.y + anchor.h > 0 && anchor.x < size.w && anchor.y < size.h;
-  const beside = anchor && visible ? PL.placeBeside({ anchor, card: natural, chart: size, avoid }) : null;
+  // the space kept round the box is about the width of the space between lanes at this zoom, so the connections that leave the box stay in sight
+  const gap = Math.round(Math.max(56, Math.min(120, 62 * S.zoom * 1.3)));
+  const beside = anchor && visible ? PL.placeBeside({ anchor, card: natural, chart: size, avoid, gap }) : null;
   if (beside) {
     Object.assign(card.style, { left: beside.x + "px", top: beside.y + "px" });
     card.dataset.place = beside.side;

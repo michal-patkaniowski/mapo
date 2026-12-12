@@ -19,6 +19,17 @@ test("placeBeside: on the right of the box when it fits, level with the box's mi
   assert.equal(p?.y, 333 - 200, "its middle is the box's middle");
 });
 
+test("placeBeside: the space between card and box is kept when it can be, and shrinks, a step at a time, only when the card would not fit", () => {
+  const anchor = { x: 100, y: 300, w: 206, h: 66 };
+  assert.equal(P.placeBeside({ anchor, card, chart: { w: 1200, h: 700 } })?.x, 100 + 206 + P.GAP, "all the room it needs: the whole space");
+  assert.equal(P.placeBeside({ anchor, card, chart: { w: 1200, h: 700 }, gap: 100 })?.x, 100 + 206 + 100, "a bigger space was asked for");
+  const tight = P.placeBeside({ anchor, card, chart: { w: 800, h: 700 } });
+  assert.equal(tight?.side, "right");
+  assert.equal(tight?.x, 100 + 206 + P.MIN_GAP, "only the least space fits here");
+  const half = P.placeBeside({ anchor, card, chart: { w: 830, h: 700 } });
+  assert.equal(half?.x, 100 + 206 + Math.round((P.GAP + P.MIN_GAP) / 2), "half the space fits");
+});
+
 test("placeBeside: near the bottom or top the card slides along the box to stay inside the chart", () => {
   const low = P.placeBeside({ anchor: { x: 100, y: 640, w: 206, h: 66 }, card, chart });
   assert.equal(low?.y, 700 - 400 - P.MARGIN);
