@@ -1,9 +1,9 @@
 {
   "schemaVersion": "0.1",
-  "generatedAt": "2026-12-12T16:40:53.375Z",
+  "generatedAt": "2026-12-12T16:57:14.223Z",
   "repo": {
-    "head": "d16f86fc57f4fe447c1b8dd8277f6bac525de174",
-    "headShort": "d16f86fc",
+    "head": "f0b0677a68cf429c8e4ddc0455a081c1fe6a623b",
+    "headShort": "f0b0677a",
     "remote": "git@github.com:michal-patkaniowski/mapo.git",
     "hasRemoteRefs": true,
     "name": "mapo",
@@ -6752,7 +6752,7 @@
         }
       ],
       "body": "",
-      "pushed": false,
+      "pushed": true,
       "patch": [
         {
           "path": "lib/build.mjs",
@@ -6923,7 +6923,7 @@
         }
       ],
       "body": "",
-      "pushed": false,
+      "pushed": true,
       "patch": [
         {
           "path": ".mapo/features/mapo/feature.json",
@@ -7089,6 +7089,267 @@
           "add": 1,
           "del": 36,
           "diff": "@@ -55,41 +55,6 @@\n <script>\n const MODEL = /*__MODEL__*/null;\n </script>\n-<script>\n-/*__HL__*/\n-</script>\n-<script>\n-/*__MD__*/\n-</script>\n-<script>\n-/*__LAYOUT__*/\n-</script>\n-<script>\n-/*__NAV__*/\n-</script>\n-<script>\n-/*__KEYS__*/\n-</script>\n-<script>\n-/*__BADGES__*/\n-</script>\n-<script>\n-/*__SCENE__*/\n-</script>\n-<script>\n-/*__STYLE_RULES__*/\n-</script>\n-<script>\n-/*__STYLES__*/\n-</script>\n-<script>\n-/*__SPECTACULAR__*/\n-</script>\n-<script>\n-/*__IMMERSIVE__*/\n-</script>\n-<script>\n-/*__JS__*/\n-</script>\n+<!--__SCRIPTS__-->\n </body>\n </html>",
+          "omitted": 0
+        }
+      ]
+    },
+    {
+      "sha": "f0b0677a68cf429c8e4ddc0455a081c1fe6a623b",
+      "short": "f0b0677",
+      "date": "2026-12-12T17:56:28+01:00",
+      "author": "Michał Patkaniowski",
+      "subject": "test(browser): what a reader does in a built page, in a real browser - 24 tests (open and select, tabs and flows, trail and keys, settings and graph styles) with Playwright as a dev-only dependency, in a CI job of its own; the fixture repository is shared with the golden test; written against the current viewer, before it is restructured",
+      "files": [
+        {
+          "status": "M",
+          "path": ".github/workflows/ci.yml",
+          "add": 26,
+          "del": 0
+        },
+        {
+          "status": "M",
+          "path": ".gitignore",
+          "add": 3,
+          "del": 2
+        },
+        {
+          "status": "M",
+          "path": ".mapo/config.json",
+          "add": 4,
+          "del": 1
+        },
+        {
+          "status": "M",
+          "path": ".mapo/features/mapo/feature.json",
+          "add": 65,
+          "del": 0
+        },
+        {
+          "status": "M",
+          "path": "CONTRIBUTING.md",
+          "add": 12,
+          "del": 0
+        },
+        {
+          "status": "A",
+          "path": "e2e/global-setup.mjs",
+          "add": 18,
+          "del": 0
+        },
+        {
+          "status": "A",
+          "path": "e2e/helpers.mjs",
+          "add": 22,
+          "del": 0
+        },
+        {
+          "status": "A",
+          "path": "e2e/open-and-select.spec.mjs",
+          "add": 61,
+          "del": 0
+        },
+        {
+          "status": "A",
+          "path": "e2e/settings-and-style.spec.mjs",
+          "add": 64,
+          "del": 0
+        },
+        {
+          "status": "A",
+          "path": "e2e/tabs-and-flows.spec.mjs",
+          "add": 47,
+          "del": 0
+        },
+        {
+          "status": "A",
+          "path": "e2e/trail-and-keys.spec.mjs",
+          "add": 77,
+          "del": 0
+        },
+        {
+          "status": "M",
+          "path": "openspec/changes/architecture/tasks.md",
+          "add": 2,
+          "del": 2
+        },
+        {
+          "status": "A",
+          "path": "package-lock.json",
+          "add": 42,
+          "del": 0
+        },
+        {
+          "status": "M",
+          "path": "package.json",
+          "add": 6,
+          "del": 2
+        },
+        {
+          "status": "A",
+          "path": "playwright.config.mjs",
+          "add": 19,
+          "del": 0
+        },
+        {
+          "status": "M",
+          "path": "test/architecture.json",
+          "add": 2,
+          "del": 2
+        },
+        {
+          "status": "A",
+          "path": "test/fixture.mjs",
+          "add": 75,
+          "del": 0
+        },
+        {
+          "status": "M",
+          "path": "test/golden.test.mjs",
+          "add": 1,
+          "del": 68
+        }
+      ],
+      "body": "",
+      "pushed": false,
+      "patch": [
+        {
+          "path": ".github/workflows/ci.yml",
+          "status": "M",
+          "add": 26,
+          "del": 0,
+          "diff": "@@ -33,6 +33,32 @@ jobs:\n       - name: This project's own feature map is valid\n         run: node bin/mapo.mjs validate --strict\n \n+  # What a reader does in a built page, in a real browser (e2e/). Its own job so the tests above stay free of dependencies; not part of\n+  # the required `ci` check until it has run stable for a while (openspec/changes/architecture).\n+  browser:\n+    name: browser tests\n+    runs-on: ubuntu-latest\n+    steps:\n+      - uses: actions/checkout@v4\n+        with:\n+          fetch-depth: 0\n+      - uses: actions/setup-node@v4\n+        with:\n+          node-version: 22\n+      - run: npm ci\n+      - run: npx playwright install --with-deps chromium\n+      - name: The page in a browser\n+        run: npx playwright test\n+      - name: Keep the report when it fails\n+        if: failure()\n+        uses: actions/upload-artifact@v4\n+        with:\n+          name: playwright-report\n+          path: |\n+            test-results/\n+            playwright-report/\n+          retention-days: 7\n+\n   # One stable name for branch protection to require, whatever the matrix looks like.\n   ci:\n     name: ci",
+          "omitted": 0
+        },
+        {
+          "path": ".gitignore",
+          "status": "M",
+          "add": 3,
+          "del": 2,
+          "diff": "@@ -5,5 +5,6 @@ node_modules/\n **/.mapo/dist/\n # private examples (built from non-public repositories)\n examples-private/\n-# no dependencies, so a lockfile only adds noise\n-package-lock.json\n+# reports of the browser tests (e2e/)\n+test-results/\n+playwright-report/",
+          "omitted": 0
+        },
+        {
+          "path": ".mapo/config.json",
+          "status": "M",
+          "add": 4,
+          "del": 1,
+          "ignored": true
+        },
+        {
+          "path": ".mapo/features/mapo/feature.json",
+          "status": "M",
+          "add": 65,
+          "del": 0,
+          "ignored": true
+        },
+        {
+          "path": "CONTRIBUTING.md",
+          "status": "M",
+          "add": 12,
+          "del": 0,
+          "diff": "@@ -44,6 +44,18 @@ A new source file has to be placed in a layer in `test/architecture.json`, or th\n \n If a change is meant to change what `mapo` writes, `test/golden/` changes too: run `UPDATE_GOLDEN=1 npm test`, read the diff, and say in the pull request why it changed.\n \n+## The page in a browser\n+\n+`npm test` has no dependencies and does not open a browser. What a reader does in a built page (open a map, select, switch tabs, step a flow, go back through the trail, the keys, Settings and the graph styles) is tested in `e2e/` with Playwright, a dev-only dependency, in its own CI job:\n+\n+```bash\n+npm ci\n+npx playwright install chromium     # once; or use a browser you already have: MAPO_BROWSER=chrome (or msedge)\n+npm run test:browser\n+```\n+\n+The tests build a page from the fixture repository in `test/fixture.mjs` and use the flat graph style, which stands still, so a click lands where it was aimed.\n+\n ## Development\n \n ```bash",
+          "omitted": 0
+        },
+        {
+          "path": "e2e/global-setup.mjs",
+          "status": "A",
+          "add": 18,
+          "del": 0,
+          "diff": "@@ -0,0 +1,18 @@\n+// Builds the page the browser tests open: the fixture repository (test/fixture.mjs), `mapo all` on it, the path in MAPO_E2E_PAGE.\n+import fs from \"node:fs\";\n+import path from \"node:path\";\n+import { execFileSync } from \"node:child_process\";\n+import { fileURLToPath, pathToFileURL } from \"node:url\";\n+import { fixture } from \"../test/fixture.mjs\";\n+\n+const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), \"..\");\n+\n+export default function globalSetup() {\n+  const repo = fixture();\n+  // The default style moves nodes under the pointer (depth), which makes a click land beside its target. The tests that are not about\n+  // styles use the flat style, which stands still; the style tests switch in Settings, as a reader does.\n+  const config = path.join(repo, \".mapo\", \"config.json\");\n+  fs.writeFileSync(config, JSON.stringify({ ...JSON.parse(fs.readFileSync(config, \"utf8\")), theme: { graph: { style: \"flat\" } } }, null, 2) + \"\\n\");\n+  execFileSync(\"node\", [path.join(root, \"bin\", \"mapo.mjs\"), \"--dir\", path.join(repo, \".mapo\"), \"--repo\", repo, \"all\", \"fx\"], { cwd: repo, stdio: \"pipe\" });\n+  process.env.MAPO_E2E_PAGE = pathToFileURL(path.join(repo, \".mapo\", \"dist\", \"fx.html\")).href;\n+}",
+          "omitted": 0
+        },
+        {
+          "path": "e2e/helpers.mjs",
+          "status": "A",
+          "add": 22,
+          "del": 0,
+          "diff": "@@ -0,0 +1,22 @@\n+import { test as base, expect } from \"@playwright/test\";\n+\n+/** A page opened on the fixture map that fails the test on any script error or console error. */\n+export const test = base.extend({\n+  page: async ({ page }, use) => {\n+    const problems = [];\n+    page.on(\"pageerror\", (e) => problems.push(`pageerror: ${e.message}`));\n+    page.on(\"console\", (m) => { if (m.type() === \"error\") problems.push(`console.error: ${m.text()}`); });\n+    await page.goto(process.env.MAPO_E2E_PAGE);\n+    await expect(page.locator(\"g.node\").first()).toBeVisible();\n+    await use(page);\n+    expect(problems, \"the page reported errors\").toEqual([]);\n+  },\n+});\n+export { expect };\n+\n+export const node = (page, name) => page.locator(\"g.node\", { hasText: name }).first();\n+export const hash = (page) => page.evaluate(() => location.hash);\n+export const tab = (page, name) => page.locator(\"#tabs button\", { hasText: name });\n+export const detailTab = (page, name) => page.locator(\"#detail .dtabs button\", { hasText: name });\n+export const back = (page) => page.getByRole(\"button\", { name: \"Back to the previous item\" });\n+export const forward = (page) => page.getByRole(\"button\", { name: \"Forward to the next item\" });",
+          "omitted": 0
+        },
+        {
+          "path": "e2e/open-and-select.spec.mjs",
+          "status": "A",
+          "add": 61,
+          "del": 0,
+          "diff": "@@ -0,0 +1,61 @@\n+// A reader opens a map and looks at one piece.\n+import { test, expect, node, hash, detailTab } from \"./helpers.mjs\";\n+\n+test(\"the map opens: title, one node per component, the tabs with their counts, no errors\", async ({ page }) => {\n+  await expect(page.locator(\"#title\")).toHaveText(\"Fixture feature\");\n+  await expect(page.locator(\"g.node\")).toHaveCount(7);\n+  await expect(page.locator(\"#tabs button\")).toHaveText([\"Questions(1)\", \"Risks(1)\", \"Spec(2)\", \"Flows(1)\", \"Commits(2)\", \"Drift(2)\"]);\n+  await expect(page.locator(\"#detail\")).toContainText(\"How to read this\");\n+});\n+\n+test(\"selecting a component shows what it is, puts it in the address, and marks it\", async ({ page }) => {\n+  await node(page, \"alpha\").click();\n+  await expect(page.locator(\"#detail h2\")).toContainText(\"alpha\");\n+  await expect(page.locator(\"#detail .chiprow\").first()).toContainText(\"Modified\");\n+  await expect(page.locator(\"#detail\")).toContainText(\"Answers a request.\");\n+  expect(await hash(page)).toBe(\"#component:alpha\");\n+  await expect(node(page, \"alpha\")).toHaveClass(/sel/);\n+});\n+\n+test(\"a component's Code tab shows its source with the commit marks, and History its commits\", async ({ page }) => {\n+  await node(page, \"alpha\").click();\n+  await detailTab(page, \"Code\").click();\n+  await expect(page.locator(\"#detail .code\")).toContainText(\"export function alpha()\");\n+  await expect(page.locator(\"#detail .code button.mark.feat\").first()).toBeVisible();\n+  await detailTab(page, \"History\").click();\n+  await expect(page.locator(\"#detail\")).toContainText(\"feat: the api and a store\");\n+});\n+\n+test(\"a component with no code yet and one whose path is gone say so\", async ({ page }) => {\n+  await node(page, \"cache\").click();\n+  await expect(page.locator(\"#detail\")).toContainText(/no code yet/i);\n+  await node(page, \"lost\").click();\n+  await expect(page.locator(\"#detail\")).toContainText(/not found|missing/i);\n+});\n+\n+test(\"the search box narrows the graph to what matches, and clearing it brings everything back\", async ({ page }) => {\n+  await page.locator(\"#search\").fill(\"stor\");\n+  await expect(page.locator(\"g.node.dim\")).not.toHaveCount(0);\n+  await expect(node(page, \"store\")).not.toHaveClass(/dim/);\n+  await expect(node(page, \"gamma\")).toHaveClass(/dim/);\n+  await page.locator(\"#search\").fill(\"\");\n+  await expect(page.locator(\"g.node.dim\")).toHaveCount(0);\n+});\n+\n+test(\"the open-questions switch dims the components with none\", async ({ page }) => {\n+  await page.locator(\"#onlyOpen\").check();\n+  await expect(node(page, \"cache\")).not.toHaveClass(/dim/);\n+  await expect(node(page, \"gamma\")).toHaveClass(/dim/);\n+});\n+\n+test(\"zoom in, out and fit change the size of the drawing\", async ({ page }) => {\n+  const width = () => page.locator(\"#graph\").evaluate((s) => s.getBoundingClientRect().width);\n+  const w0 = await width();\n+  await page.locator(\"#zoomIn\").click();\n+  expect(await width()).toBeGreaterThan(w0);\n+  await page.locator(\"#zoomOut\").click();\n+  await page.locator(\"#zoomOut\").click();\n+  expect(await width()).toBeLessThan(w0);\n+  await page.locator(\"#zoomFit\").click();\n+  expect(await width()).toBeGreaterThan(0);\n+});",
+          "omitted": 0
+        },
+        {
+          "path": "e2e/settings-and-style.spec.mjs",
+          "status": "A",
+          "add": 64,
+          "del": 0,
+          "diff": "@@ -0,0 +1,64 @@\n+// Settings: layout, reading, the graph style, the light/dark switch.\n+import { test, expect, node } from \"./helpers.mjs\";\n+\n+const open = async (page) => { await page.locator(\"#settings-btn\").click(); await expect(page.locator(\"#settings-panel\")).toBeVisible(); };\n+const styleSelect = (page) => page.locator(\"#settings-panel select\").filter({ has: page.locator('option[value=\"immersive\"]') });\n+\n+test(\"Settings opens from the gear and closes with Escape, the gear says whether it is open\", async ({ page }) => {\n+  await open(page);\n+  await expect(page.locator(\"#settings-btn\")).toHaveAttribute(\"aria-expanded\", \"true\");\n+  await expect(page.locator(\"#settings-panel\")).toContainText(/graph style/i);\n+  await page.keyboard.press(\"Escape\");\n+  await expect(page.locator(\"#settings-panel\")).toBeHidden();\n+  await expect(page.locator(\"#settings-btn\")).toHaveAttribute(\"aria-expanded\", \"false\");\n+});\n+\n+test(\"the graph style can be switched, the graph is drawn again in it, and the choice survives a reload\", async ({ page }) => {\n+  await open(page);\n+  await expect(page.locator(\"html\")).toHaveAttribute(\"data-graph\", \"flat\");\n+  for (const style of [\"flat\", \"modern\", \"immersive\", \"flat\"]) {\n+    await styleSelect(page).selectOption(style);\n+    await expect(page.locator(\"body\")).toHaveClass(new RegExp(`g-${style}`));\n+  }\n+  await styleSelect(page).selectOption(\"modern\");\n+  await page.reload();\n+  await expect(page.locator(\"body\")).toHaveClass(/g-modern/);\n+});\n+\n+test(\"in the flat, modern and spectacular styles a component can still be selected\", async ({ page }) => {\n+  await open(page);\n+  for (const style of [\"flat\", \"modern\", \"spectacular\"]) {\n+    await styleSelect(page).selectOption(style);\n+    await page.keyboard.press(\"Escape\");\n+    await node(page, \"alpha\").focus(); // by keyboard: the spectacular style moves nodes under a pointer\n+    await page.keyboard.press(\"Enter\");\n+    await expect(page.locator(\"#detail h2\")).toContainText(\"alpha\");\n+    await page.keyboard.press(\"Escape\");\n+    await open(page);\n+  }\n+});\n+\n+test(\"the dock choices move the panels: Details on the left puts it before the graph, Reset brings it back\", async ({ page }) => {\n+  const x = (sel) => page.locator(sel).evaluate((e) => e.getBoundingClientRect().left);\n+  await open(page);\n+  const before = await x(\"#detail\");\n+  await page.locator(\"#settings-panel select\").nth(1).selectOption(\"left\");\n+  expect(await x(\"#detail\")).toBeLessThan(before);\n+  await page.getByRole(\"button\", { name: \"Reset layout and reading options\" }).click();\n+  expect(Math.abs((await x(\"#detail\")) - before)).toBeLessThan(2);\n+});\n+\n+test(\"W wraps long lines in code and diffs, and the Settings checkbox follows\", async ({ page }) => {\n+  await node(page, \"alpha\").click();\n+  await page.keyboard.press(\"w\");\n+  await open(page);\n+  await expect(page.getByLabel(\"Wrap long lines in code and diffs\")).toBeChecked();\n+});\n+\n+test(\"the light/dark button switches the theme on the page\", async ({ page }) => {\n+  const before = await page.locator(\"html\").getAttribute(\"data-theme\");\n+  await page.locator(\"#theme\").click();\n+  const after = await page.locator(\"html\").getAttribute(\"data-theme\");\n+  expect(after).not.toBe(before);\n+  expect([\"light\", \"dark\"]).toContain(after);\n+});",
+          "omitted": 0
+        },
+        {
+          "path": "e2e/tabs-and-flows.spec.mjs",
+          "status": "A",
+          "add": 47,
+          "del": 0,
+          "diff": "@@ -0,0 +1,47 @@\n+// The left panel's tabs, and walking a flow.\n+import { test, expect, hash, tab } from \"./helpers.mjs\";\n+\n+test(\"each tab lists its items, and an item selects what it is about\", async ({ page }) => {\n+  await tab(page, \"Questions\").click();\n+  await expect(page.locator(\"#tabpanel\")).toContainText(\"Should the cache expire?\");\n+  await page.locator(\"#tabpanel\").getByText(\"Should the cache expire?\").click();\n+  expect(await hash(page)).toMatch(/^#question:Q1/);\n+  await expect(page.locator(\"#detail\")).toContainText(\"Should the cache expire?\");\n+\n+  await tab(page, \"Risks\").click();\n+  await expect(page.locator(\"#tabpanel\")).toContainText(\"The store may grow without limit\");\n+  await tab(page, \"Spec\").click();\n+  await expect(page.locator(\"#tabpanel\")).toContainText(\"A request is answered from the store\");\n+  await tab(page, \"Commits\").click();\n+  await expect(page.locator(\"#tabpanel\")).toContainText(\"feat: the api and a store\");\n+  await tab(page, \"Drift\").click();\n+  await expect(page.locator(\"#tabpanel\")).not.toBeEmpty();\n+});\n+\n+test(\"the tab chosen is the one marked\", async ({ page }) => {\n+  await tab(page, \"Risks\").click();\n+  await expect(tab(page, \"Risks\")).toHaveAttribute(\"aria-selected\", \"true\");\n+  await expect(tab(page, \"Questions\")).toHaveAttribute(\"aria-selected\", \"false\");\n+});\n+\n+test(\"a flow opens its bar, the arrow keys and buttons step through it, and closing it leaves the flow\", async ({ page }) => {\n+  await tab(page, \"Flows\").click();\n+  await page.locator(\"#tabpanel\").getByText(\"A request\").first().click();\n+  await expect(page.locator(\"#flowbar\")).toBeVisible();\n+  expect(await hash(page)).toBe(\"#flow:F1\");\n+\n+  await page.keyboard.press(\"ArrowRight\");\n+  await expect(page.locator(\"#flowbar\")).toContainText(\"step 1 of 2\");\n+  expect(await hash(page)).toBe(\"#step:F1.s1\");\n+  await expect(page.locator(\"#detail\")).toContainText(\"alpha\");\n+\n+  await page.getByRole(\"button\", { name: \"Next step\" }).click();\n+  await expect(page.locator(\"#flowbar\")).toContainText(\"step 2 of 2\");\n+  await expect(page.getByRole(\"button\", { name: \"Next step\" })).toBeDisabled();\n+\n+  await page.keyboard.press(\"ArrowLeft\");\n+  await expect(page.locator(\"#flowbar\")).toContainText(\"step 1 of 2\");\n+\n+  await page.getByRole(\"button\", { name: \"Close flow\" }).click();\n+  await expect(page.locator(\"#flowbar\")).toBeHidden();\n+});",
+          "omitted": 0
+        },
+        {
+          "path": "e2e/trail-and-keys.spec.mjs",
+          "status": "A",
+          "add": 77,
+          "del": 0,
+          "diff": "@@ -0,0 +1,77 @@\n+// The way back: the trail of what was looked at, the browser's history, and the keys.\n+import { test, expect, node, hash, back, forward } from \"./helpers.mjs\";\n+\n+test(\"Back and Forward walk the trail of what was selected\", async ({ page }) => {\n+  await node(page, \"alpha\").click();\n+  await node(page, \"store\").click();\n+  await node(page, \"gamma\").click();\n+  expect(await hash(page)).toBe(\"#component:gamma\");\n+\n+  await back(page).click();\n+  await expect(page.locator(\"#detail h2\")).toContainText(\"store\");\n+  expect(await hash(page)).toBe(\"#component:store\");\n+  await back(page).click();\n+  await expect(page.locator(\"#detail h2\")).toContainText(\"alpha\");\n+  await forward(page).click();\n+  await expect(page.locator(\"#detail h2\")).toContainText(\"store\");\n+});\n+\n+test(\"the browser's own Back button does the same (the page writes history entries)\", async ({ page }) => {\n+  await node(page, \"alpha\").click();\n+  await node(page, \"store\").click();\n+  await page.goBack();\n+  await expect(page.locator(\"#detail h2\")).toContainText(\"alpha\");\n+  await page.goForward();\n+  await expect(page.locator(\"#detail h2\")).toContainText(\"store\");\n+});\n+\n+test(\"the recent list opens and picks an earlier item\", async ({ page }) => {\n+  await node(page, \"alpha\").click();\n+  await node(page, \"store\").click();\n+  await page.locator(\"#recent-btn\").click();\n+  await expect(page.locator(\"#recent\")).toBeVisible();\n+  await page.locator(\"#recent\").getByText(\"alpha\").first().click();\n+  await expect(page.locator(\"#detail h2\")).toContainText(\"alpha\");\n+});\n+\n+test(\"keys: Backspace goes back, Shift+Backspace forward, Escape clears the selection\", async ({ page }) => {\n+  await node(page, \"alpha\").click();\n+  await node(page, \"store\").click();\n+  await page.keyboard.press(\"Backspace\");\n+  await expect(page.locator(\"#detail h2\")).toContainText(\"alpha\");\n+  await page.keyboard.press(\"Shift+Backspace\");\n+  await expect(page.locator(\"#detail h2\")).toContainText(\"store\");\n+  await page.keyboard.press(\"Escape\");\n+  await expect(page.locator(\"#detail\")).toContainText(\"How to read this\");\n+  expect(await hash(page)).toBe(\"\");\n+  await page.keyboard.press(\"Backspace\");\n+  await expect(page.locator(\"#detail h2\")).toContainText(\"store\");\n+});\n+\n+test(\"keys: / goes to the search box, but typing in it does not trigger the other keys\", async ({ page }) => {\n+  await page.keyboard.press(\"/\");\n+  await expect(page.locator(\"#search\")).toBeFocused();\n+  await page.keyboard.type(\"w?\");\n+  await expect(page.locator(\"#search\")).toHaveValue(\"w?\");\n+  await expect(page.locator(\"#settings-panel\")).toBeHidden();\n+});\n+\n+test(\"keys: ? opens the list of keys in Settings, Escape closes it\", async ({ page }) => {\n+  await page.keyboard.press(\"?\");\n+  await expect(page.locator(\"#settings-panel\")).toBeVisible();\n+  await expect(page.locator(\"#settings-panel\")).toContainText(\"Keys the page understands\");\n+  await page.keyboard.press(\"Escape\");\n+  await expect(page.locator(\"#settings-panel\")).toBeHidden();\n+});\n+\n+test(\"keys: Enter on a focused graph node opens it\", async ({ page }) => {\n+  await node(page, \"gamma\").focus();\n+  await page.keyboard.press(\"Enter\");\n+  await expect(page.locator(\"#detail h2\")).toContainText(\"gamma\");\n+});\n+\n+test(\"a reload comes back to the same item, from the address\", async ({ page }) => {\n+  await node(page, \"store\").click();\n+  await page.reload();\n+  await expect(page.locator(\"#detail h2\")).toContainText(\"store\");\n+});",
+          "omitted": 0
+        },
+        {
+          "path": "openspec/changes/architecture/tasks.md",
+          "status": "M",
+          "add": 2,
+          "del": 2,
+          "ignored": true
+        },
+        {
+          "path": "package-lock.json",
+          "status": "A",
+          "add": 42,
+          "del": 0,
+          "ignored": true
+        },
+        {
+          "path": "package.json",
+          "status": "M",
+          "add": 6,
+          "del": 2,
+          "diff": "@@ -33,7 +33,11 @@\n   \"scripts\": {\n     \"test\": \"node --test\",\n     \"mapo\": \"node bin/mapo.mjs\",\n-    \"example\": \"node bin/mapo.mjs all\"\n+    \"example\": \"node bin/mapo.mjs all\",\n+    \"test:browser\": \"playwright test\"\n   },\n-  \"private\": true\n+  \"private\": true,\n+  \"devDependencies\": {\n+    \"@playwright/test\": \"1.57.0\"\n+  }\n }",
+          "omitted": 0
+        },
+        {
+          "path": "playwright.config.mjs",
+          "status": "A",
+          "add": 19,
+          "del": 0,
+          "diff": "@@ -0,0 +1,19 @@\n+// The browser tests: what a reader does in a built page. They run in their own CI job, not in `npm test` (see CONTRIBUTING).\n+// MAPO_BROWSER=chrome (or msedge) uses a browser already installed instead of Playwright's own download.\n+import { defineConfig } from \"@playwright/test\";\n+\n+export default defineConfig({\n+  testDir: \"e2e\",\n+  testMatch: \"*.spec.mjs\",\n+  globalSetup: \"./e2e/global-setup.mjs\",\n+  fullyParallel: true,\n+  retries: process.env.CI ? 1 : 0,\n+  reporter: process.env.CI ? [[\"list\"], [\"github\"]] : \"list\",\n+  use: {\n+    channel: process.env.MAPO_BROWSER || undefined,\n+    viewport: { width: 1400, height: 900 },\n+    reducedMotion: \"reduce\", // the graph styles animate; the tests look at states, not at motion\n+    colorScheme: \"light\",\n+  },\n+  projects: [{ name: \"chromium\", use: { browserName: \"chromium\" } }],\n+});",
+          "omitted": 0
+        },
+        {
+          "path": "test/architecture.json",
+          "status": "M",
+          "add": 2,
+          "del": 2,
+          "diff": "@@ -1,6 +1,6 @@\n {\n   \"about\": \"The layers of Mapo's code and who may depend on whom (openspec/changes/architecture). Read by test/architecture.test.mjs. A file belongs to exactly one layer (a pattern that starts with ! takes files out of its layer); a new source file in a folder below must be placed here or the test fails. There are no known violations. If one has to be accepted for a while, add \\\"known\\\": [{ \\\"from\\\", \\\"to\\\", \\\"why\\\" }] with the step that removes it; the test then fails when the listed violation is gone, so the list can only shrink.\",\n-  \"scan\": [\"bin\", \"lib\", \"viewer\", \"core\", \"test\"],\n+  \"scan\": [\"bin\", \"lib\", \"viewer\", \"core\", \"test\", \"e2e\"],\n   \"layers\": {\n     \"core\": [\"core/**\"],\n     \"adapters\": [\"lib/adapters/**\"],\n@@ -8,7 +8,7 @@\n     \"render\": [\"lib/render/**\"],\n     \"commands\": [\"bin/**\", \"lib/commands/**\"],\n     \"viewer\": [\"viewer/**\"],\n-    \"tests\": [\"test/**\"]\n+    \"tests\": [\"test/**\", \"e2e/**\"]\n   },\n   \"allowed\": {\n     \"core\": [\"core\"],",
+          "omitted": 0
+        },
+        {
+          "path": "test/fixture.mjs",
+          "status": "A",
+          "add": 75,
+          "del": 0,
+          "diff": "@@ -0,0 +1,75 @@\n+// One small, fixed repository and a map of it, shared by the golden test and the browser tests: fixed names and dates, so its commit ids\n+// are the same on every machine. fixture() builds it in a temporary folder and returns the repository's path; the map is in\n+// <repo>/.mapo (config.json and features/fx/feature.json), the feature is FEATURE.\n+import fs from \"node:fs\";\n+import os from \"node:os\";\n+import path from \"node:path\";\n+import { execFileSync } from \"node:child_process\";\n+\n+let tick = 0;\n+function git(cwd, ...args) {\n+  const when = `2020-01-${String(10 + tick).padStart(2, \"0\")}T12:00:00Z`;\n+  return execFileSync(\"git\", [\"-c\", \"user.name=Golden\", \"-c\", \"user.email=golden@example.com\", \"-c\", \"commit.gpgsign=false\", ...args], {\n+    cwd, encoding: \"utf8\", env: { ...process.env, GIT_AUTHOR_DATE: when, GIT_COMMITTER_DATE: when },\n+  }).trim();\n+}\n+const commit = (cwd, msg) => { tick++; git(cwd, \"add\", \"-A\"); git(cwd, \"commit\", \"-qm\", msg); };\n+const put = (repo, file, text) => { fs.mkdirSync(path.dirname(path.join(repo, file)), { recursive: true }); fs.writeFileSync(path.join(repo, file), text); };\n+\n+export const FEATURE = {\n+  schemaVersion: \"0.1\",\n+  id: \"fx\",\n+  title: \"Fixture feature\",\n+  summary: \"A small feature used to freeze what the Node side produces.\",\n+  status: \"implemented\",\n+  commits: { rule: { range: \"main..HEAD\" }, items: [] },\n+  groups: [{ id: \"api\", label: \"Api\" }, { id: \"store\", label: \"Store\" }],\n+  components: [\n+    { id: \"alpha\", name: \"alpha\", kind: \"function\", group: \"api\", path: \"src/api.js\", symbol: \"alpha\", planned: \"modified\", role: \"Answers a request.\", refs: [{ doc: \"docs/spec.md\", heading: \"Why\" }] },\n+    { id: \"beta\", name: \"beta\", kind: \"function\", group: \"api\", path: \"src/api.js\", symbol: \"beta\", planned: \"new\", role: \"A second route.\" },\n+    { id: \"gamma\", name: \"gamma\", kind: \"function\", group: \"api\", path: \"src/api.js\", symbol: \"gamma\", planned: \"untouched\" },\n+    { id: \"store\", name: \"store\", kind: \"module\", group: \"store\", path: \"src/store.js\", planned: \"new\", role: \"Keeps the data.\" },\n+    { id: \"cache\", name: \"cache\", kind: \"module\", group: \"store\", planned: \"new\", role: \"Not built yet.\", deferred: true },\n+    { id: \"lost\", name: \"lost\", kind: \"module\", group: \"store\", path: \"src/lost.js\", planned: \"modified\", role: \"A path that does not exist.\" },\n+    { id: \"t-api\", name: \"api tests\", kind: \"test\", group: \"api\", path: \"test/api.test.js\", planned: \"new\" },\n+  ],\n+  edges: [\n+    { from: \"alpha\", to: \"store\", type: \"calls\" },\n+    { from: \"beta\", to: \"store\", type: \"calls\" },\n+    { from: \"store\", to: \"cache\", type: \"reads\" },\n+  ],\n+  requirements: [\n+    { id: \"R1\", text: \"A request is answered from the store\", refs: [{ doc: \"docs/spec.md\", heading: \"Why\" }], satisfiedBy: [\"alpha\", \"store\"], verifiedBy: [\"t-api\"] },\n+    { id: \"R2\", text: \"Answers are cached\", satisfiedBy: [\"cache\"] },\n+  ],\n+  questions: [{ id: \"Q1\", text: \"Should the cache expire?\", status: \"open\", affects: [\"cache\"] }, { id: \"Q2\", text: \"Which store?\", status: \"resolved\", resolvedBy: \"D1\", affects: [\"store\"] }],\n+  risks: [{ id: \"K1\", text: \"The store may grow without limit\", status: \"open\", severity: \"medium\", affects: [\"store\"] }],\n+  decisions: [{ id: \"D1\", title: \"A plain object store\", text: \"Simple first.\", rationale: \"A plain object is enough until the size says otherwise.\", affects: [\"store\"] }],\n+  flows: [{ id: \"F1\", title: \"A request\", steps: [{ id: \"s1\", component: \"alpha\", label: \"arrives\" }, { id: \"s2\", component: \"store\", label: \"is answered\" }] }],\n+};\n+\n+export function fixture() {\n+  const parent = fs.mkdtempSync(path.join(os.tmpdir(), \"mapo-golden-\"));\n+  const repo = path.join(parent, \"fixture\"); // the folder's name is part of derived.json, so it is fixed\n+  fs.mkdirSync(repo);\n+  git(repo, \"init\", \"-q\", \"-b\", \"main\");\n+  git(repo, \"config\", \"core.autocrlf\", \"false\"); // the same bytes, so the same commit ids, on every system\n+  put(repo, \"src/api.js\", \"export function alpha() {\\n  return 1;\\n}\\n\\nexport function gamma() {\\n  return 3;\\n}\\n\");\n+  put(repo, \"docs/spec.md\", \"## Why\\nBecause requests need answers.\\n\\n## How\\nFrom a store.\\n\");\n+  put(repo, \"docs/ignored/notes.md\", \"not the feature's\\n\");\n+  put(repo, \"package-lock.json\", \"{}\\n\");\n+  commit(repo, \"baseline\");\n+  git(repo, \"checkout\", \"-q\", \"-b\", \"work\");\n+  // the added block starts and ends with lines that exist nowhere else, so every version of git shows the same diff for it\n+  put(repo, \"src/api.js\", \"export function alpha() {\\n  return 2;\\n}\\n\\n// ---- beta\\nexport function beta() {\\n  return 4;\\n}\\n// ---- end of beta\\nexport function gamma() {\\n  return 3;\\n}\\n\");\n+  put(repo, \"src/store.js\", \"export const data = {};\\nexport function put(k, v) {\\n  data[k] = v;\\n}\\n\");\n+  commit(repo, \"feat: the api and a store\");\n+  put(repo, \"test/api.test.js\", \"import { alpha } from \\\"../src/api.js\\\";\\nalpha();\\n\");\n+  put(repo, \"src/stray.js\", \"export const stray = 1;\\n\");\n+  put(repo, \"docs/ignored/notes.md\", \"still not the feature's\\n\");\n+  commit(repo, \"test: the api, and a stray file\");\n+  fs.mkdirSync(path.join(repo, \".mapo\", \"features\", \"fx\"), { recursive: true });\n+  fs.writeFileSync(path.join(repo, \".mapo\", \"config.json\"), JSON.stringify({ repo: \"..\", ignore: [\".mapo/**\", \"docs/ignored/**\", \"**/package-lock.json\"], theme: { preset: \"spectacular\" } }, null, 2) + \"\\n\");\n+  fs.writeFileSync(path.join(repo, \".mapo\", \"features\", \"fx\", \"feature.json\"), JSON.stringify(FEATURE, null, 2) + \"\\n\");\n+  return repo;\n+}",
+          "omitted": 0
+        },
+        {
+          "path": "test/golden.test.mjs",
+          "status": "M",
+          "add": 1,
+          "del": 68,
+          "diff": "@@ -14,80 +14,13 @@ import os from \"node:os\";\n import path from \"node:path\";\n import { execFileSync } from \"node:child_process\";\n import { fileURLToPath } from \"node:url\";\n+import { fixture } from \"./fixture.mjs\";\n \n const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), \"..\");\n const bin = path.join(root, \"bin\", \"mapo.mjs\");\n const goldenDir = path.join(root, \"test\", \"golden\");\n const update = !!process.env.UPDATE_GOLDEN;\n \n-let tick = 0;\n-function git(cwd, ...args) {\n-  const when = `2020-01-${String(10 + tick).padStart(2, \"0\")}T12:00:00Z`;\n-  return execFileSync(\"git\", [\"-c\", \"user.name=Golden\", \"-c\", \"user.email=golden@example.com\", \"-c\", \"commit.gpgsign=false\", ...args], {\n-    cwd, encoding: \"utf8\", env: { ...process.env, GIT_AUTHOR_DATE: when, GIT_COMMITTER_DATE: when },\n-  }).trim();\n-}\n-const commit = (cwd, msg) => { tick++; git(cwd, \"add\", \"-A\"); git(cwd, \"commit\", \"-qm\", msg); };\n-const put = (repo, file, text) => { fs.mkdirSync(path.dirname(path.join(repo, file)), { recursive: true }); fs.writeFileSync(path.join(repo, file), text); };\n-\n-const FEATURE = {\n-  schemaVersion: \"0.1\",\n-  id: \"fx\",\n-  title: \"Fixture feature\",\n-  summary: \"A small feature used to freeze what the Node side produces.\",\n-  status: \"implemented\",\n-  commits: { rule: { range: \"main..HEAD\" }, items: [] },\n-  groups: [{ id: \"api\", label: \"Api\" }, { id: \"store\", label: \"Store\" }],\n-  components: [\n-    { id: \"alpha\", name: \"alpha\", kind: \"function\", group: \"api\", path: \"src/api.js\", symbol: \"alpha\", planned: \"modified\", role: \"Answers a request.\", refs: [{ doc: \"docs/spec.md\", heading: \"Why\" }] },\n-    { id: \"beta\", name: \"beta\", kind: \"function\", group: \"api\", path: \"src/api.js\", symbol: \"beta\", planned: \"new\", role: \"A second route.\" },\n-    { id: \"gamma\", name: \"gamma\", kind: \"function\", group: \"api\", path: \"src/api.js\", symbol: \"gamma\", planned: \"untouched\" },\n-    { id: \"store\", name: \"store\", kind: \"module\", group: \"store\", path: \"src/store.js\", planned: \"new\", role: \"Keeps the data.\" },\n-    { id: \"cache\", name: \"cache\", kind: \"module\", group: \"store\", planned: \"new\", role: \"Not built yet.\", deferred: true },\n-    { id: \"lost\", name: \"lost\", kind: \"module\", group: \"store\", path: \"src/lost.js\", planned: \"modified\", role: \"A path that does not exist.\" },\n-    { id: \"t-api\", name: \"api tests\", kind: \"test\", group: \"api\", path: \"test/api.test.js\", planned: \"new\" },\n-  ],\n-  edges: [\n-    { from: \"alpha\", to: \"store\", type: \"calls\" },\n-    { from: \"beta\", to: \"store\", type: \"calls\" },\n-    { from: \"store\", to: \"cache\", type: \"reads\" },\n-  ],\n-  requirements: [\n-    { id: \"R1\", text: \"A request is answered from the store\", refs: [{ doc: \"docs/spec.md\", heading: \"Why\" }], satisfiedBy: [\"alpha\", \"store\"], verifiedBy: [\"t-api\"] },\n-    { id: \"R2\", text: \"Answers are cached\", satisfiedBy: [\"cache\"] },\n-  ],\n-  questions: [{ id: \"Q1\", text: \"Should the cache expire?\", status: \"open\", affects: [\"cache\"] }, { id: \"Q2\", text: \"Which store?\", status: \"resolved\", resolvedBy: \"D1\", affects: [\"store\"] }],\n-  risks: [{ id: \"K1\", text: \"The store may grow without limit\", status: \"open\", severity: \"medium\", affects: [\"store\"] }],\n-  decisions: [{ id: \"D1\", title: \"A plain object store\", text: \"Simple first.\", rationale: \"A plain object is enough until the size says otherwise.\", affects: [\"store\"] }],\n-  flows: [{ id: \"F1\", title: \"A request\", steps: [{ id: \"s1\", component: \"alpha\", label: \"arrives\" }, { id: \"s2\", component: \"store\", label: \"is answered\" }] }],\n-};\n-\n-function fixture() {\n-  const parent = fs.mkdtempSync(path.join(os.tmpdir(), \"mapo-golden-\"));\n-  const repo = path.join(parent, \"fixture\"); // the folder's name is part of derived.json, so it is fixed\n-  fs.mkdirSync(repo);\n-  git(repo, \"init\", \"-q\", \"-b\", \"main\");\n-  git(repo, \"config\", \"core.autocrlf\", \"false\"); // the same bytes, so the same commit ids, on every system\n-  put(repo, \"src/api.js\", \"export function alpha() {\\n  return 1;\\n}\\n\\nexport function gamma() {\\n  return 3;\\n}\\n\");\n-  put(repo, \"docs/spec.md\", \"## Why\\nBecause requests need answers.\\n\\n## How\\nFrom a store.\\n\");\n-  put(repo, \"docs/ignored/notes.md\", \"not the feature's\\n\");\n-  put(repo, \"package-lock.json\", \"{}\\n\");\n-  commit(repo, \"baseline\");\n-  git(repo, \"checkout\", \"-q\", \"-b\", \"work\");\n-  // the added block starts and ends with lines that exist nowhere else, so every version of git shows the same diff for it\n-  put(repo, \"src/api.js\", \"export function alpha() {\\n  return 2;\\n}\\n\\n// ---- beta\\nexport function beta() {\\n  return 4;\\n}\\n// ---- end of beta\\nexport function gamma() {\\n  return 3;\\n}\\n\");\n-  put(repo, \"src/store.js\", \"export const data = {};\\nexport function put(k, v) {\\n  data[k] = v;\\n}\\n\");\n-  commit(repo, \"feat: the api and a store\");\n-  put(repo, \"test/api.test.js\", \"import { alpha } from \\\"../src/api.js\\\";\\nalpha();\\n\");\n-  put(repo, \"src/stray.js\", \"export const stray = 1;\\n\");\n-  put(repo, \"docs/ignored/notes.md\", \"still not the feature's\\n\");\n-  commit(repo, \"test: the api, and a stray file\");\n-  fs.mkdirSync(path.join(repo, \".mapo\", \"features\", \"fx\"), { recursive: true });\n-  fs.writeFileSync(path.join(repo, \".mapo\", \"config.json\"), JSON.stringify({ repo: \"..\", ignore: [\".mapo/**\", \"docs/ignored/**\", \"**/package-lock.json\"], theme: { preset: \"spectacular\" } }, null, 2) + \"\\n\");\n-  fs.writeFileSync(path.join(repo, \".mapo\", \"features\", \"fx\", \"feature.json\"), JSON.stringify(FEATURE, null, 2) + \"\\n\");\n-  return repo;\n-}\n-\n /** The embedded model, taken out of the page. */\n function modelOf(html) {\n   const m = html.match(/const MODEL = (.*);\\r?\\n/);",
           "omitted": 0
         }
       ]
@@ -9704,7 +9965,7 @@
           "author": "Michał Patkaniowski",
           "subject": "refactor(render): theme.mjs is split by job - the vocabulary and the checks that need no files are pure and in core, images, normalising, resolving and rendering are files of their own - and the page's scripts are listed once in viewer/manifest.json, so adding one is one line; the built page is byte-identical",
           "inFeature": true,
-          "pushed": false,
+          "pushed": true,
           "diff": "@@ -21,26 +21,19 @@\n-export function renderHtml(model, { title, theme } = {}) {\n+export function renderHtml(model, { title, theme, manifest: given } = {}) {\n   const t = renderTheme(theme, model.vocabulary);\n   const dir = path.join(ROOT, \"viewer\");\n   const html = fs.readFileSync(path.join(dir, \"viewer.html\"), \"utf8\");\n-  const css = [fs.readFileSync(path.join(dir, \"viewer.css\"), \"utf8\"), fs.readFileSync(path.join(dir, \"styles.css\"), \"utf8\")].join(String.fromCharCode(10));\n-  const js = fs.readFileSync(path.join(dir, \"viewer.js\"), \"utf8\");\n-  const hl = fs.readFileSync(path.join(dir, \"highlight.cjs\"), \"utf8\");\n-  const md = fs.readFileSync(path.join(dir, \"markdown.cjs\"), \"utf8\");\n-  const layout = fs.readFileSync(path.join(dir, \"layout.cjs\"), \"utf8\");\n-  const nav = fs.readFileSync(path.join(dir, \"nav.cjs\"), \"utf8\");\n-  const keys = fs.readFileSync(path.join(dir, \"keys.cjs\"), \"utf8\");\n-  const badges = fs.readFileSync(path.join(dir, \"badges.cjs\"), \"utf8\");\n-  const scene = fs.readFileSync(path.join(dir, \"scene.cjs\"), \"utf8\");\n-  const styleRules = fs.readFileSync(path.join(ROOT, \"core\", \"style-rules.cjs\"), \"utf8\");\n-  const styles = fs.readFileSync(path.join(dir, \"styles.js\"), \"utf8\");\n-  const spectacular = fs.readFileSync(path.join(dir, \"spectacular.js\"), \"utf8\");\n-  const immersive = fs.readFileSync(path.join(dir, \"immersive.js\"), \"utf8\");\n+  const manifest = given ?? JSON.parse(fs.readFileSync(path.join(dir, \"manifest.json\"), \"utf8\")); // `manifest` is only passed by a test\n+  const fromRoot = (f) => {\n+    try { return fs.readFileSync(path.join(ROOT, f), \"utf8\"); } catch (e) { throw new Error(`viewer/manifest.json lists ${f}, which cannot be read`); }\n+  };\n+  const css = manifest.styles.map(fromRoot).join(String.fromCharCode(10));\n+  const scripts = manifest.scripts.map((f) => `<script>\\n${fromRoot(f)}\\n</script>`).join(\"\\n\");\n   // One pass over the template: text that was inserted (a theme's css, a brand name, the model) is never scanned for placeholders again,\n   // so a \"/*__JS__*/\" inside a theme.css comment stays a comment. A function replacer also avoids \"$&\" being interpreted.\n   const values = {\n     \"data-theme-slot\": t.attrs, \"<!--__THEME__-->\": t.head, \"<!--__LOGO__-->\": t.logo, \"<!--__BRANDNAME__-->\": t.brandName, \"<!--__POWERED__-->\": t.powered,\n     \"<!--__TITLE__-->\": escapeHtml(title ?? t.title(model.feature.title ?? \"mapo\")),\n-    \"/*__CSS__*/\": css, \"/*__HL__*/\": hl, \"/*__MD__*/\": md, \"/*__LAYOUT__*/\": layout, \"/*__NAV__*/\": nav, \"/*__KEYS__*/\": keys, \"/*__BADGES__*/\": badges, \"/*__SCENE__*/\": scene, \"/*__STYLE_RULES__*/\": styleRules, \"/*__JS__*/\": js, \"/*__STYLES__*/\": styles, \"/*__SPECTACULAR__*/\": spectacular, \"/*__IMMERSIVE__*/\": immersive, \"/*__MODEL__*/null\": scriptSafeJson(model),\n+    \"/*__CSS__*/\": css, \"<!--__SCRIPTS__-->\": scripts, \"/*__MODEL__*/null\": scriptSafeJson(model),\n   };\n   return html.replace(/data-theme-slot|<!--__[A-Z_]+__-->|\\/\\*__[A-Z_]+__\\*\\/(?:null)?/g, (m) => (m in values ? values[m] : m));\n }",
           "diffOmitted": 0
         },
@@ -9886,7 +10147,7 @@
             "date": "2026-12-12T17:39:41+01:00",
             "author": "Michał Patkaniowski",
             "inFeature": true,
-            "pushed": false
+            "pushed": true
           },
           {
             "sha": "676e9a7d470b12b9c87f6beea36d4520198e3bde",
@@ -10010,7 +10271,7 @@
           "author": "Michał Patkaniowski",
           "subject": "refactor(render): theme.mjs is split by job - the vocabulary and the checks that need no files are pure and in core, images, normalising, resolving and rendering are files of their own - and the page's scripts are listed once in viewer/manifest.json, so adding one is one line; the built page is byte-identical",
           "inFeature": true,
-          "pushed": false,
+          "pushed": true,
           "diff": "@@ -0,0 +22,107 @@\n+export function normalizeTheme(raw, ctx) {\n+  const { baseDir, add, vocabIds } = ctx;\n+  const out = {};\n+  if (raw == null) return out;\n+  if (!isObj(raw)) { add(\"error\", \"theme\", \"must be an object\"); return out; }\n+  const unknown = (obj, allowed, where) => { for (const k of Object.keys(obj)) if (!allowed.includes(k)) add(\"warn\", `${where}.${k}`.replace(/^\\./, \"\"), `unknown setting \"${k}\"`); };\n+  unknown(raw, KNOWN.top, \"theme\");\n+\n+  if (raw.preset !== undefined) {\n+    if (typeof raw.preset === \"string\" && /^[a-z0-9-]{1,40}$/.test(raw.preset)) out.preset = raw.preset;\n+    else add(\"error\", \"theme.preset\", \"must be lowercase letters, digits and hyphens\");\n+  }\n+  if (raw.mode !== undefined) {\n+    if (MODES.includes(raw.mode)) out.mode = raw.mode; else add(\"error\", \"theme.mode\", `must be one of ${MODES.join(\", \")}`);\n+  }\n+\n+  if (raw.fonts !== undefined) {\n+    if (!isObj(raw.fonts)) add(\"error\", \"theme.fonts\", \"must be an object\");\n+    else {\n+      unknown(raw.fonts, KNOWN.fonts, \"theme.fonts\");\n+      for (const k of KNOWN.fonts) if (raw.fonts[k] !== undefined) {\n+        if (isFontStack(raw.fonts[k])) (out.fonts ||= {})[k] = raw.fonts[k];\n+        else add(\"error\", `theme.fonts.${k}`, \"a font stack may contain letters, digits, spaces, commas, hyphens, periods and balanced quotes\");\n+      }\n+    }\n+  }\n+\n+  for (const [section, tokens] of [[\"colors\", COLOR_TOKENS], [\"syntax\", SYNTAX_TOKENS]]) {\n+    const val = raw[section];\n+    if (val === undefined) continue;\n+    if (!isObj(val)) { add(\"error\", `theme.${section}`, \"must be an object with light and dark\"); continue; }\n+    unknown(val, [\"light\", \"dark\"], `theme.${section}`);\n+    for (const mode of [\"light\", \"dark\"]) {\n+      const pal = val[mode];\n+      if (pal === undefined) continue;\n+      if (!isObj(pal)) { add(\"error\", `theme.${section}.${mode}`, \"must be an object\"); continue; }\n+      const here = `theme.${section}.${mode}`;\n+      unknown(pal, section === \"colors\" ? [...Object.keys(tokens), \"dimensions\"] : Object.keys(tokens), here);\n+      for (const name of Object.keys(tokens)) if (pal[name] !== undefined) {\n+        if (isColor(pal[name])) ((out[section] ||= {})[mode] ||= {})[name] = pal[name];\n+        else add(\"error\", `${here}.${name}`, `\"${String(pal[name]).slice(0, 40)}\" is not a colour (use #rgb, #rrggbb, #rrggbbaa, rgb(), rgba(), hsl() or hsla())`);\n+      }\n+      if (section === \"colors\" && pal.dimensions !== undefined) {\n+        if (!isObj(pal.dimensions)) { add(\"error\", `${here}.dimensions`, \"must be an object of edge dimension id to colour\"); continue; }\n+        for (const [id, c] of Object.entries(pal.dimensions)) {\n+          if (!SAFE_ID.test(id)) { add(\"error\", `${here}.dimensions.${id}`, \"not a usable dimension id\"); continue; }\n+          if (vocabIds && !vocabIds.has(id)) add(\"warn\", `${here}.dimensions.${id}`, `no edge dimension \"${id}\" in the vocabulary`);\n+          if (isColor(c)) (((out.colors ||= {})[mode] ||= {}).dimensions ||= {})[id] = c;\n+          else add(\"error\", `${here}.dimensions.${id}`, `\"${String(c).slice(0, 40)}\" is not a colour`);\n+        }\n+      }\n+    }\n+  }\n+\n+  if (raw.graph !== undefined) {\n+    if (!isObj(raw.graph)) add(\"error\", \"theme.graph\", \"must be an object\");\n+    else {\n+      const g = raw.graph;\n+      unknown(g, KNOWN.graph, \"theme.graph\");\n+      if (g.style !== undefined) { if (GRAPH_STYLES.includes(g.style)) (out.graph ||= {}).style = g.style; else add(\"error\", \"theme.graph.style\", `must be one of ${GRAPH_STYLES.join(\", \")}`); }\n+      if (g.motion !== undefined) { if (MOTIONS.includes(g.motion)) (out.graph ||= {}).motion = g.motion; else add(\"error\", \"theme.graph.motion\", `must be one of ${MOTIONS.join(\", \")}`); }\n+      if (g.depth !== undefined) { if (typeof g.depth === \"number\" && g.depth >= 0 && g.depth <= 100) (out.graph ||= {}).depth = g.depth; else add(\"error\", \"theme.graph.depth\", \"must be a number from 0 to 100\"); }\n+      if (g.picker !== undefined) { if (typeof g.picker === \"boolean\") (out.graph ||= {}).picker = g.picker; else add(\"error\", \"theme.graph.picker\", \"must be true or false\"); }\n+      if (g.effects !== undefined) {\n+        if (!isObj(g.effects)) add(\"error\", \"theme.graph.effects\", `must be an object of switches (${GRAPH_EFFECTS.join(\", \")})`);\n+        else for (const [k, v] of Object.entries(g.effects)) {\n+          if (!GRAPH_EFFECTS.includes(k)) add(\"warn\", `theme.graph.effects.${k}`, `unknown effect \"${k}\" (known: ${GRAPH_EFFECTS.join(\", \")})`);\n+          else if (typeof v !== \"boolean\") add(\"error\", `theme.graph.effects.${k}`, \"must be true or false\");\n+          else ((out.graph ||= {}).effects ||= {})[k] = v;\n+        }\n+      }\n+      if (g.orbs !== undefined) {\n+        if (!isObj(g.orbs)) add(\"error\", \"theme.graph.orbs\", \"must be an object\");\n+        else {\n+          unknown(g.orbs, KNOWN.orbs, \"theme.graph.orbs\");\n+          for (const [k, spec] of Object.entries(Rules.ORB_OPTIONS)) if (g.orbs[k] !== undefined) {\n+            if (spec.values.includes(g.orbs[k])) ((out.graph ||= {}).orbs ||= {})[k] = g.orbs[k]; else add(\"error\", `theme.graph.orbs.${k}`, `must be one of ${spec.values.join(\", \")}`);\n+          }\n+          if (g.orbs.orbit !== undefined) { if (typeof g.orbs.orbit === \"boolean\") ((out.graph ||= {}).orbs ||= {}).orbit = g.orbs.orbit; else add(\"error\", \"theme.graph.orbs.orbit\", \"must be true or false\"); }\n+        }\n+      }\n+    }\n+  }\n+\n+  if (raw.brand !== undefined) {\n+    if (!isObj(raw.brand)) add(\"error\", \"theme.brand\", \"must be an object\");\n+    else {\n+      const b = raw.brand, o = (out.brand = {});\n+      unknown(b, KNOWN.brand, \"theme.brand\");\n+      if (b.name !== undefined) { if (isPlainText(b.name, LIMITS.name)) o.name = b.name.trim(); else add(\"error\", \"theme.brand.name\", `must be text of up to ${LIMITS.name} characters`); }\n+      if (b.helpLabel !== undefined) { if (isPlainText(b.helpLabel, LIMITS.helpLabel)) o.helpLabel = b.helpLabel.trim(); else add(\"error\", \"theme.brand.helpLabel\", `must be text of up to ${LIMITS.helpLabel} characters`); }\n+      if (b.helpUrl !== undefined) { if (isHttpUrl(b.helpUrl)) o.helpUrl = b.helpUrl; else add(\"error\", \"theme.brand.helpUrl\", \"must be an http or https URL\"); }\n+      if (b.logo !== undefined) {\n+        if (typeof b.logo !== \"string\" || !b.logo) add(\"error\", \"theme.brand.logo\", \"must be an image file or a short text\");\n+        else if (IMAGE_RE.test(b.logo)) { const uri = readImage(path.resolve(baseDir, b.logo), add, \"theme.brand.logo\"); if (uri) o.logo = { image: uri }; }\n+        else if ([...b.logo].length <= LIMITS.glyph && !/[\\u0000-\\u001f<>&\"]/.test(b.logo) && !/[./\\\\]/.test(b.logo)) o.logo = { glyph: b.logo };\n+        else add(\"error\", \"theme.brand.logo\", `is neither an image file (${Object.keys(IMAGE_TYPES).join(\", \")}) nor a text of up to ${LIMITS.glyph} characters`);\n+      }\n+      if (b.favicon !== undefined) {\n+        if (typeof b.favicon === \"string\" && IMAGE_RE.test(b.favicon)) { const uri = readImage(path.resolve(baseDir, b.favicon), add, \"theme.brand.favicon\"); if (uri) o.favicon = uri; }\n+        else add(\"error\", \"theme.brand.favicon\", \"must be an image file (svg, png, jpg, webp, gif or ico)\");\n+      }\n+      if (!Object.keys(o).length) delete out.brand;\n+    }\n+  }\n+  return out;\n+}",
           "diffOmitted": 0
         }
@@ -10247,7 +10508,7 @@
             "date": "2026-12-12T17:39:41+01:00",
             "author": "Michał Patkaniowski",
             "inFeature": true,
-            "pushed": false
+            "pushed": true
           }
         ]
       },
@@ -10273,7 +10534,7 @@
           "author": "Michał Patkaniowski",
           "subject": "refactor(render): theme.mjs is split by job - the vocabulary and the checks that need no files are pure and in core, images, normalising, resolving and rendering are files of their own - and the page's scripts are listed once in viewer/manifest.json, so adding one is one line; the built page is byte-identical",
           "inFeature": true,
-          "pushed": false,
+          "pushed": true,
           "diff": "@@ -0,0 +28,46 @@\n+export function resolveTheme({ env, feature, featureDir, vocabulary }) {\n+  const issues = [];\n+  const presets = [];\n+  const vocabIds = vocabulary ? new Set(vocabulary.dimensions.map((d) => d.id)) : null;\n+  const layers = [];\n+\n+  const buildLayer = (name, raw, baseDir) => {\n+    const add = (level, p, message) => issues.push({ level, path: name === \"feature\" ? `feature ${p}` : p, message });\n+    const own = normalizeTheme(raw, { baseDir, add, vocabIds });\n+    let theme = own;\n+    if (own.preset) {\n+      const found = findPreset(own.preset, env.dir);\n+      if (!found) add(\"error\", \"theme.preset\", `no preset named \"${own.preset}\" (shipped: ${shippedPresets().join(\", \")})`);\n+      else {\n+        presets.push(`${own.preset}: ${found.source}`);\n+        const pAdd = (level, p, message) => issues.push({ level, path: `preset ${own.preset} ${p}`, message });\n+        let presetRaw;\n+        try { presetRaw = readJson(found.file); } catch (e) { pAdd(\"error\", \"\", `cannot be read: ${e.message}`); }\n+        const base = presetRaw ? normalizeTheme(presetRaw, { baseDir: path.dirname(found.file), add: pAdd, vocabIds }) : {};\n+        if (base.preset) { pAdd(\"error\", \"preset\", \"a preset cannot name another preset\"); delete base.preset; }\n+        theme = deepMerge(base, own);\n+      }\n+    }\n+    let css = \"\";\n+    const cssFile = path.join(baseDir, \"theme.css\");\n+    if (fs.existsSync(cssFile)) {\n+      const text = fs.readFileSync(cssFile, \"utf8\");\n+      const where = path.relative(process.cwd(), cssFile) || cssFile;\n+      if (Buffer.byteLength(text) > LIMITS.cssBytes) add(\"error\", where, `is larger than ${LIMITS.cssBytes / 1024} KB`);\n+      else {\n+        const problems = scanCss(text);\n+        for (const p of problems) add(\"error\", `${where}:${p.line}`, p.message);\n+        if (!problems.length) css = text;\n+      }\n+    }\n+    layers.push({ name, theme, css });\n+  };\n+\n+  buildLayer(\"folder\", env.config && env.config.theme, env.dir);\n+  buildLayer(\"feature\", feature && feature.theme, featureDir);\n+\n+  const merged = layers.reduce((acc, l) => deepMerge(acc, l.theme), {});\n+  checkGraph(merged, issues);\n+  checkContrast(merged, issues);\n+  return { layers, merged, issues, presets };\n+}",
           "diffOmitted": 0
         }
@@ -10388,7 +10649,7 @@
             "date": "2026-12-12T17:39:41+01:00",
             "author": "Michał Patkaniowski",
             "inFeature": true,
-            "pushed": false
+            "pushed": true
           }
         ]
       },
@@ -10414,7 +10675,7 @@
           "author": "Michał Patkaniowski",
           "subject": "refactor(render): theme.mjs is split by job - the vocabulary and the checks that need no files are pure and in core, images, normalising, resolving and rendering are files of their own - and the page's scripts are listed once in viewer/manifest.json, so adding one is one line; the built page is byte-identical",
           "inFeature": true,
-          "pushed": false,
+          "pushed": true,
           "diff": "@@ -0,0 +114,15 @@\n+function checkContrast(merged, issues) {\n+  for (const mode of [\"light\", \"dark\"]) {\n+    const set = (merged.colors && merged.colors[mode]) || {};\n+    const eff = (name) => set[name] ?? (name === \"missing\" ? set.deleted ?? DEFAULTS[mode].deleted : DEFAULTS[mode][name]);\n+    const touched = (name) => set[name] !== undefined || (name === \"missing\" && set.deleted !== undefined);\n+    const pairs = [...TEXT_PAIRS, ...SIGNALS.map((s) => [s, \"panel\", 3])];\n+    for (const [fg, bg, need] of pairs) {\n+      if (!touched(fg) && !touched(bg)) continue;\n+      const p = `theme.colors.${mode}.${touched(fg) ? fg : bg}`;\n+      const r = contrastRatio(eff(fg), eff(bg));\n+      if (r === null) issues.push({ level: \"info\", path: p, message: `${fg} on ${bg}: contrast not checked (the colour is transparent or cannot be worked out)` });\n+      else if (r < need) issues.push({ level: \"warn\", path: p, message: `${fg} ${eff(fg)} on ${bg} ${eff(bg)}: contrast ${r.toFixed(1)}:1, below ${need}:1` });\n+    }\n+  }\n+}",
           "diffOmitted": 0
         }
@@ -10467,7 +10728,7 @@
             "date": "2026-12-12T17:39:41+01:00",
             "author": "Michał Patkaniowski",
             "inFeature": true,
-            "pushed": false
+            "pushed": true
           }
         ]
       },
@@ -10493,7 +10754,7 @@
           "author": "Michał Patkaniowski",
           "subject": "refactor(render): theme.mjs is split by job - the vocabulary and the checks that need no files are pure and in core, images, normalising, resolving and rendering are files of their own - and the page's scripts are listed once in viewer/manifest.json, so adding one is one line; the built page is byte-identical",
           "inFeature": true,
-          "pushed": false,
+          "pushed": true,
           "diff": "@@ -0,0 +59,28 @@\n+export function renderTheme(resolved, vocabulary) {\n+  const merged = (resolved && resolved.merged) || {};\n+  const layers = (resolved && resolved.layers) || [];\n+  const brand = merged.brand || {};\n+\n+  const css = [dimensionDefaults(vocabulary), ...layers.flatMap((l) => [layerCss(l.theme), l.css])].filter(Boolean).join(\"\\n\");\n+  const favicon = brand.favicon || (brand.logo && brand.logo.image) || builtinFavicon(merged.colors && merged.colors.light && merged.colors.light.accent);\n+  const head = `<link rel=\"icon\" href=\"${favicon}\">\\n<style id=\"mapo-theme\">\\n${css}\\n</style>`;\n+\n+  const g = merged.graph || {};\n+  const style = AVAILABLE_STYLES.includes(g.style) ? g.style : \"flat\";\n+  const attrs = [\n+    merged.mode === \"light\" || merged.mode === \"dark\" ? `data-theme=\"${merged.mode}\"` : null,\n+    `data-graph=\"${style}\"`,\n+    `data-motion=\"${g.motion || \"auto\"}\"`,\n+    `data-depth=\"${STYLE_HAS_DEPTH[style] && g.depth !== undefined ? g.depth : 0}\"`,\n+    `data-picker=\"${g.picker === false ? \"false\" : \"true\"}\"`,\n+    `data-graph-config=\"${esc(JSON.stringify(g))}\"`,\n+  ].filter(Boolean).join(\" \");\n+\n+  const logo = brand.logo && brand.logo.image\n+    ? `<img class=\"logo-img\" src=\"${brand.logo.image}\" alt=\"\">`\n+    : `<span class=\"logo\" aria-hidden=\"true\">${esc((brand.logo && brand.logo.glyph) || \"◈\")}</span>`;\n+  const brandName = brand.name ? `\\n        <div class=\"brandname\">${esc(brand.name)}</div>` : \"\";\n+  const help = brand.helpUrl ? ` <a href=\"${esc(brand.helpUrl)}\" target=\"_blank\" rel=\"noopener noreferrer\">${esc(brand.helpLabel || \"How to use these maps\")}</a>` : \"\";\n+  const powered = `<a href=\"${esc(REPO_URL)}\" target=\"_blank\" rel=\"noopener\">Powered by Mapo ${esc(VERSION)}</a>${help}`;\n+  return { head, attrs, logo, brandName, powered, title: (t) => (brand.name ? `${t} · ${brand.name}` : t) };\n+}",
           "diffOmitted": 0
         }
@@ -10572,7 +10833,7 @@
             "date": "2026-12-12T17:39:41+01:00",
             "author": "Michał Patkaniowski",
             "inFeature": true,
-            "pushed": false
+            "pushed": true
           }
         ]
       },
@@ -16824,7 +17085,7 @@
           "author": "Michał Patkaniowski",
           "subject": "refactor(render): theme.mjs is split by job - the vocabulary and the checks that need no files are pure and in core, images, normalising, resolving and rendering are files of their own - and the page's scripts are listed once in viewer/manifest.json, so adding one is one line; the built page is byte-identical",
           "inFeature": true,
-          "pushed": false,
+          "pushed": true,
           "diff": "@@ -16,7 +16,7 @@ import { refreshFeature as refresh } from \"../lib/services/refresh.mjs\";\n const refreshFeature = ({ feature, env, featureDir }) => refresh(createPorts({ env }), { feature, featureDir });\n import { globToRegex } from \"../core/glob.cjs\";\n import { scriptSafeJson, toPosix } from \"../core/text.cjs\";\n-import { renderHtml, buildModel, loadVocabulary } from \"../lib/build.mjs\";\n+import { renderHtml, buildModel, loadVocabulary } from \"../lib/render/build.mjs\";\n import { resolveEnv } from \"../lib/adapters/env.mjs\";\n \n const tmp = () => fs.mkdtempSync(path.join(os.tmpdir(), \"cmx-\"));\n@@ -202,7 +202,8 @@ test(\"renderHtml: inlines the model and survives '$&' in the data\", () => {\n   const model = buildModel({ feature: { id: \"f\", title: \"T $& </script> x\" }, vocabulary: vocab, derived: null });\n   const html = renderHtml(model);\n   assert.ok(html.includes(\"const MODEL = {\"));\n-  assert.equal((html.match(/<\\/script>/g) || []).length, 13); // exactly the template's script blocks: model, highlighter, markdown, layout, trail, keys, badges, scene, style rules, styles, spectacular, immersive, viewer\n+  const scriptCount = JSON.parse(fs.readFileSync(new URL(\"../viewer/manifest.json\", import.meta.url), \"utf8\")).scripts.length;\n+  assert.equal((html.match(/<\\/script>/g) || []).length, 1 + scriptCount); // the model, then exactly the scripts the manifest lists\n   assert.ok(!html.includes(\"<\" + \"!--\"), \"no HTML comment opener may reach an inlined script\");\n   assert.ok(!html.includes(\"/*__MODEL__*/\"));\n   // no template placeholder of any kind may survive a build (a slot missing from the replacement table would silently drop a script)",
           "diffOmitted": 0
         },
@@ -17795,7 +18056,7 @@
             "date": "2026-12-12T17:39:41+01:00",
             "author": "Michał Patkaniowski",
             "inFeature": true,
-            "pushed": false
+            "pushed": true
           },
           {
             "sha": "abf8c3cf3f7fa96189135b3a763e0b55fce26cce",
@@ -17930,7 +18191,7 @@
           "author": "Michał Patkaniowski",
           "subject": "refactor(render): theme.mjs is split by job - the vocabulary and the checks that need no files are pure and in core, images, normalising, resolving and rendering are files of their own - and the page's scripts are listed once in viewer/manifest.json, so adding one is one line; the built page is byte-identical",
           "inFeature": true,
-          "pushed": false,
+          "pushed": true,
           "diff": "@@ -7,8 +7,8 @@ import { fileURLToPath } from \"node:url\";\n import {\n   checkGraphSize, isColor, isFontStack, scanCss, normalizeTheme, resolveTheme, renderTheme, contrastRatio, parseColor,\n   COLOR_TOKENS, SYNTAX_TOKENS, DEFAULTS, SYNTAX_DEFAULTS, LIMITS, REPO_URL,\n-} from \"../lib/theme.mjs\";\n-import { renderHtml, buildModel, loadVocabulary } from \"../lib/build.mjs\";\n+} from \"../lib/render/theme/index.mjs\";\n+import { renderHtml, buildModel, loadVocabulary } from \"../lib/render/build.mjs\";\n \n import { createRequire } from \"node:module\";\n const Rules = createRequire(import.meta.url)(\"../core/style-rules.cjs\");",
           "diffOmitted": 0
         },
@@ -18680,7 +18941,7 @@
             "date": "2026-12-12T17:39:41+01:00",
             "author": "Michał Patkaniowski",
             "inFeature": true,
-            "pushed": false
+            "pushed": true
           },
           {
             "sha": "7a525eaa582cb00f8bf16c77860cdc2c21358f7c",
@@ -20852,7 +21113,7 @@
           "author": "Michał Patkaniowski",
           "subject": "refactor(render): theme.mjs is split by job - the vocabulary and the checks that need no files are pure and in core, images, normalising, resolving and rendering are files of their own - and the page's scripts are listed once in viewer/manifest.json, so adding one is one line; the built page is byte-identical",
           "inFeature": true,
-          "pushed": false,
+          "pushed": true,
           "diff": "@@ -11,7 +11,7 @@ import { createPorts } from \"../lib/adapters/ports.mjs\";\n // these tests run the service on real repositories, through the real ports\n const resolveCommitRule = ({ feature, env }) => rule(createPorts({ env }), { feature });\n import { validateFeature } from \"../core/validate.cjs\";\n-import { loadVocabulary } from \"../lib/build.mjs\";\n+import { loadVocabulary } from \"../lib/render/build.mjs\";\n \n const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), \"..\");\n const bin = path.join(root, \"bin\", \"mapo.mjs\");",
           "diffOmitted": 0
         },
@@ -21363,7 +21624,7 @@
             "date": "2026-12-12T17:39:41+01:00",
             "author": "Michał Patkaniowski",
             "inFeature": true,
-            "pushed": false
+            "pushed": true
           }
         ]
       },
@@ -21391,7 +21652,7 @@
           "author": "Michał Patkaniowski",
           "subject": "refactor(render): theme.mjs is split by job - the vocabulary and the checks that need no files are pure and in core, images, normalising, resolving and rendering are files of their own - and the page's scripts are listed once in viewer/manifest.json, so adding one is one line; the built page is byte-identical",
           "inFeature": true,
-          "pushed": false,
+          "pushed": true,
           "diff": "@@ -16,7 +16,7 @@ const defaultBranch = (repo) => branch(portsOf({ repo }), repo);\n const realish = (p) => real(portsOf({}), p);\n import { resolveEnv } from \"../lib/adapters/env.mjs\";\n import { validateFeature } from \"../core/validate.cjs\";\n-import { loadVocabulary } from \"../lib/build.mjs\";\n+import { loadVocabulary } from \"../lib/render/build.mjs\";\n \n const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), \"..\");\n const bin = path.join(root, \"bin\", \"mapo.mjs\");",
           "diffOmitted": 0
         },
@@ -21927,7 +22188,7 @@
             "date": "2026-12-12T17:39:41+01:00",
             "author": "Michał Patkaniowski",
             "inFeature": true,
-            "pushed": false
+            "pushed": true
           },
           {
             "sha": "4f7d8928b5e4b765191c6fafe612d998be464f22",
@@ -21966,7 +22227,7 @@
           "author": "Michał Patkaniowski",
           "subject": "refactor(render): theme.mjs is split by job - the vocabulary and the checks that need no files are pure and in core, images, normalising, resolving and rendering are files of their own - and the page's scripts are listed once in viewer/manifest.json, so adding one is one line; the built page is byte-identical",
           "inFeature": true,
-          "pushed": false,
+          "pushed": true,
           "diff": "@@ -142,5 +142,5 @@ test(\"highlighting never changes the text: every tracked source file round-trips\n \n test(\"viewer.html has the placeholders the build fills\", () => {\n   const html = fs.readFileSync(path.join(root, \"viewer\", \"viewer.html\"), \"utf8\");\n-  for (const p of [\"/*__CSS__*/\", \"/*__HL__*/\", \"/*__MD__*/\", \"/*__LAYOUT__*/\", \"/*__NAV__*/\", \"/*__KEYS__*/\", \"/*__BADGES__*/\", \"/*__SCENE__*/\", \"/*__STYLE_RULES__*/\", \"/*__STYLES__*/\", \"/*__SPECTACULAR__*/\", \"/*__IMMERSIVE__*/\", \"/*__JS__*/\", \"/*__MODEL__*/null\"]) assert.ok(html.includes(p), p);\n+  for (const p of [\"/*__CSS__*/\", \"<!--__SCRIPTS__-->\", \"/*__MODEL__*/null\"]) assert.ok(html.includes(p), p);\n });",
           "diffOmitted": 0
         },
@@ -22409,7 +22670,7 @@
             "date": "2026-12-12T17:39:41+01:00",
             "author": "Michał Patkaniowski",
             "inFeature": true,
-            "pushed": false
+            "pushed": true
           }
         ]
       },
@@ -22898,8 +23159,19 @@
       "exists": true,
       "region": null,
       "symbolFound": null,
-      "lines": 46,
+      "lines": 72,
       "history": [
+        {
+          "sha": "f0b0677a68cf429c8e4ddc0455a081c1fe6a623b",
+          "short": "f0b0677",
+          "date": "2026-12-12T17:56:28+01:00",
+          "author": "Michał Patkaniowski",
+          "subject": "test(browser): what a reader does in a built page, in a real browser - 24 tests (open and select, tabs and flows, trail and keys, settings and graph styles) with Playwright as a dev-only dependency, in a CI job of its own; the fixture repository is shared with the golden test; written against the current viewer, before it is restructured",
+          "inFeature": true,
+          "pushed": false,
+          "diff": "@@ -33,6 +33,32 @@ jobs:\n       - name: This project's own feature map is valid\n         run: node bin/mapo.mjs validate --strict\n \n+  # What a reader does in a built page, in a real browser (e2e/). Its own job so the tests above stay free of dependencies; not part of\n+  # the required `ci` check until it has run stable for a while (openspec/changes/architecture).\n+  browser:\n+    name: browser tests\n+    runs-on: ubuntu-latest\n+    steps:\n+      - uses: actions/checkout@v4\n+        with:\n+          fetch-depth: 0\n+      - uses: actions/setup-node@v4\n+        with:\n+          node-version: 22\n+      - run: npm ci\n+      - run: npx playwright install --with-deps chromium\n+      - name: The page in a browser\n+        run: npx playwright test\n+      - name: Keep the report when it fails\n+        if: failure()\n+        uses: actions/upload-artifact@v4\n+        with:\n+          name: playwright-report\n+          path: |\n+            test-results/\n+            playwright-report/\n+          retention-days: 7\n+\n   # One stable name for branch protection to require, whatever the matrix looks like.\n   ci:\n     name: ci",
+          "diffOmitted": 0
+        },
         {
           "sha": "3275a2d0a38efc026057ffc846e8f247317f6310",
           "short": "3275a2d",
@@ -22936,9 +23208,9 @@
       ],
       "source": {
         "start": 1,
-        "end": 45,
-        "shown": 45,
-        "total": 45,
+        "end": 71,
+        "shown": 71,
+        "total": 71,
         "truncated": false,
         "lines": [
           "name: CI",
@@ -22975,6 +23247,32 @@
           "        run: node --test",
           "      - name: This project's own feature map is valid",
           "        run: node bin/mapo.mjs validate --strict",
+          "",
+          "  # What a reader does in a built page, in a real browser (e2e/). Its own job so the tests above stay free of dependencies; not part of",
+          "  # the required `ci` check until it has run stable for a while (openspec/changes/architecture).",
+          "  browser:",
+          "    name: browser tests",
+          "    runs-on: ubuntu-latest",
+          "    steps:",
+          "      - uses: actions/checkout@v4",
+          "        with:",
+          "          fetch-depth: 0",
+          "      - uses: actions/setup-node@v4",
+          "        with:",
+          "          node-version: 22",
+          "      - run: npm ci",
+          "      - run: npx playwright install --with-deps chromium",
+          "      - name: The page in a browser",
+          "        run: npx playwright test",
+          "      - name: Keep the report when it fails",
+          "        if: failure()",
+          "        uses: actions/upload-artifact@v4",
+          "        with:",
+          "          name: playwright-report",
+          "          path: |",
+          "            test-results/",
+          "            playwright-report/",
+          "          retention-days: 7",
           "",
           "  # One stable name for branch protection to require, whatever the matrix looks like.",
           "  ci:",
@@ -23023,6 +23321,32 @@
           0,
           2,
           0,
+          3,
+          3,
+          3,
+          3,
+          3,
+          3,
+          3,
+          3,
+          3,
+          3,
+          3,
+          3,
+          3,
+          3,
+          3,
+          3,
+          3,
+          3,
+          3,
+          3,
+          3,
+          3,
+          3,
+          3,
+          3,
+          3,
           0,
           0,
           0,
@@ -23061,17 +23385,27 @@
             "author": "Michał Patkaniowski",
             "inFeature": true,
             "pushed": true
+          },
+          {
+            "sha": "f0b0677a68cf429c8e4ddc0455a081c1fe6a623b",
+            "short": "f0b0677",
+            "subject": "test(browser): what a reader does in a built page, in a real browser - 24 tests (open and select, tabs and flows, trail and keys, settings and graph styles) with Playwright as a dev-only dependency, in a CI job of its own; the fixture repository is shared with the golden test; written against the current viewer, before it is restructured",
+            "date": "2026-12-12T17:56:28+01:00",
+            "author": "Michał Patkaniowski",
+            "inFeature": true,
+            "pushed": false
           }
         ]
       },
-      "historyTotal": 3,
+      "historyTotal": 4,
       "featureCommits": [
+        "f0b0677a68cf429c8e4ddc0455a081c1fe6a623b",
         "3275a2d0a38efc026057ffc846e8f247317f6310",
         "b11a7f5928a750dab7b016055c7e9ca61f64ce69",
         "8dcfb73b00f3a47558aad2980817bcdc148512ef"
       ],
       "actual": "new",
-      "add": 47,
+      "add": 73,
       "del": 2
     },
     "readme": {
@@ -24401,8 +24735,19 @@
       "exists": true,
       "region": null,
       "symbolFound": null,
-      "lines": 145,
+      "lines": 78,
       "history": [
+        {
+          "sha": "f0b0677a68cf429c8e4ddc0455a081c1fe6a623b",
+          "short": "f0b0677",
+          "date": "2026-12-12T17:56:28+01:00",
+          "author": "Michał Patkaniowski",
+          "subject": "test(browser): what a reader does in a built page, in a real browser - 24 tests (open and select, tabs and flows, trail and keys, settings and graph styles) with Playwright as a dev-only dependency, in a CI job of its own; the fixture repository is shared with the golden test; written against the current viewer, before it is restructured",
+          "inFeature": true,
+          "pushed": false,
+          "diff": "@@ -14,80 +14,13 @@ import os from \"node:os\";\n import path from \"node:path\";\n import { execFileSync } from \"node:child_process\";\n import { fileURLToPath } from \"node:url\";\n+import { fixture } from \"./fixture.mjs\";\n \n const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), \"..\");\n const bin = path.join(root, \"bin\", \"mapo.mjs\");\n const goldenDir = path.join(root, \"test\", \"golden\");\n const update = !!process.env.UPDATE_GOLDEN;\n \n-let tick = 0;\n-function git(cwd, ...args) {\n-  const when = `2020-01-${String(10 + tick).padStart(2, \"0\")}T12:00:00Z`;\n-  return execFileSync(\"git\", [\"-c\", \"user.name=Golden\", \"-c\", \"user.email=golden@example.com\", \"-c\", \"commit.gpgsign=false\", ...args], {\n-    cwd, encoding: \"utf8\", env: { ...process.env, GIT_AUTHOR_DATE: when, GIT_COMMITTER_DATE: when },\n-  }).trim();\n-}\n-const commit = (cwd, msg) => { tick++; git(cwd, \"add\", \"-A\"); git(cwd, \"commit\", \"-qm\", msg); };\n-const put = (repo, file, text) => { fs.mkdirSync(path.dirname(path.join(repo, file)), { recursive: true }); fs.writeFileSync(path.join(repo, file), text); };\n-\n-const FEATURE = {\n-  schemaVersion: \"0.1\",\n-  id: \"fx\",\n-  title: \"Fixture feature\",\n-  summary: \"A small feature used to freeze what the Node side produces.\",\n-  status: \"implemented\",\n-  commits: { rule: { range: \"main..HEAD\" }, items: [] },\n-  groups: [{ id: \"api\", label: \"Api\" }, { id: \"store\", label: \"Store\" }],\n-  components: [\n-    { id: \"alpha\", name: \"alpha\", kind: \"function\", group: \"api\", path: \"src/api.js\", symbol: \"alpha\", planned: \"modified\", role: \"Answers a request.\", refs: [{ doc: \"docs/spec.md\", heading: \"Why\" }] },\n-    { id: \"beta\", name: \"beta\", kind: \"function\", group: \"api\", path: \"src/api.js\", symbol: \"beta\", planned: \"new\", role: \"A second route.\" },\n-    { id: \"gamma\", name: \"gamma\", kind: \"function\", group: \"api\", path: \"src/api.js\", symbol: \"gamma\", planned: \"untouched\" },\n-    { id: \"store\", name: \"store\", kind: \"module\", group: \"store\", path: \"src/store.js\", planned: \"new\", role: \"Keeps the data.\" },\n-    { id: \"cache\", name: \"cache\", kind: \"module\", group: \"store\", planned: \"new\", role: \"Not built yet.\", deferred: true },\n-    { id: \"lost\", name: \"lost\", kind: \"module\", group: \"store\", path: \"src/lost.js\", planned: \"modified\", role: \"A path that does not exist.\" },\n-    { id: \"t-api\", name: \"api tests\", kind: \"test\", group: \"api\", path: \"test/api.test.js\", planned: \"new\" },\n-  ],\n-  edges: [\n-    { from: \"alpha\", to: \"store\", type: \"calls\" },\n-    { from: \"beta\", to: \"store\", type: \"calls\" },\n-    { from: \"store\", to: \"cache\", type: \"reads\" },\n-  ],\n-  requirements: [\n-    { id: \"R1\", text: \"A request is answered from the store\", refs: [{ doc: \"docs/spec.md\", heading: \"Why\" }], satisfiedBy: [\"alpha\", \"store\"], verifiedBy: [\"t-api\"] },\n-    { id: \"R2\", text: \"Answers are cached\", satisfiedBy: [\"cache\"] },\n-  ],\n-  questions: [{ id: \"Q1\", text: \"Should the cache expire?\", status: \"open\", affects: [\"cache\"] }, { id: \"Q2\", text: \"Which store?\", status: \"resolved\", resolvedBy: \"D1\", affects: [\"store\"] }],\n-  risks: [{ id: \"K1\", text: \"The store may grow without limit\", status: \"open\", severity: \"medium\", affects: [\"store\"] }],\n-  decisions: [{ id: \"D1\", title: \"A plain object store\", text: \"Simple first.\", rationale: \"A plain object is enough until the size says otherwise.\", affects: [\"store\"] }],\n-  flows: [{ id: \"F1\", title: \"A request\", steps: [{ id: \"s1\", component: \"alpha\", label: \"arrives\" }, { id: \"s2\", component: \"store\", label: \"is answered\" }] }],\n-};\n-\n-function fixture() {\n-  const parent = fs.mkdtempSync(path.join(os.tmpdir(), \"mapo-golden-\"));\n-  const repo = path.join(parent, \"fixture\"); // the folder's name is part of derived.json, so it is fixed\n-  fs.mkdirSync(repo);\n-  git(repo, \"init\", \"-q\", \"-b\", \"main\");\n-  git(repo, \"config\", \"core.autocrlf\", \"false\"); // the same bytes, so the same commit ids, on every system\n-  put(repo, \"src/api.js\", \"export function alpha() {\\n  return 1;\\n}\\n\\nexport function gamma() {\\n  return 3;\\n}\\n\");\n-  put(repo, \"docs/spec.md\", \"## Why\\nBecause requests need answers.\\n\\n## How\\nFrom a store.\\n\");\n-  put(repo, \"docs/ignored/notes.md\", \"not the feature's\\n\");\n-  put(repo, \"package-lock.json\", \"{}\\n\");\n-  commit(repo, \"baseline\");\n-  git(repo, \"checkout\", \"-q\", \"-b\", \"work\");\n-  // the added block starts and ends with lines that exist nowhere else, so every version of git shows the same diff for it\n-  put(repo, \"src/api.js\", \"export function alpha() {\\n  return 2;\\n}\\n\\n// ---- beta\\nexport function beta() {\\n  return 4;\\n}\\n// ---- end of beta\\nexport function gamma() {\\n  return 3;\\n}\\n\");\n-  put(repo, \"src/store.js\", \"export const data = {};\\nexport function put(k, v) {\\n  data[k] = v;\\n}\\n\");\n-  commit(repo, \"feat: the api and a store\");\n-  put(repo, \"test/api.test.js\", \"import { alpha } from \\\"../src/api.js\\\";\\nalpha();\\n\");\n-  put(repo, \"src/stray.js\", \"export const stray = 1;\\n\");\n-  put(repo, \"docs/ignored/notes.md\", \"still not the feature's\\n\");\n-  commit(repo, \"test: the api, and a stray file\");\n-  fs.mkdirSync(path.join(repo, \".mapo\", \"features\", \"fx\"), { recursive: true });\n-  fs.writeFileSync(path.join(repo, \".mapo\", \"config.json\"), JSON.stringify({ repo: \"..\", ignore: [\".mapo/**\", \"docs/ignored/**\", \"**/package-lock.json\"], theme: { preset: \"spectacular\" } }, null, 2) + \"\\n\");\n-  fs.writeFileSync(path.join(repo, \".mapo\", \"features\", \"fx\", \"feature.json\"), JSON.stringify(FEATURE, null, 2) + \"\\n\");\n-  return repo;\n-}\n-\n /** The embedded model, taken out of the page. */\n function modelOf(html) {\n   const m = html.match(/const MODEL = (.*);\\r?\\n/);",
+          "diffOmitted": 0
+        },
         {
           "sha": "7a525eaa582cb00f8bf16c77860cdc2c21358f7c",
           "short": "7a525ea",
@@ -24450,9 +24795,9 @@
       ],
       "source": {
         "start": 1,
-        "end": 144,
-        "shown": 144,
-        "total": 144,
+        "end": 77,
+        "shown": 77,
+        "total": 77,
         "truncated": false,
         "lines": [
           "// The golden test: what the Node side produces for one fixed repository must not change unless a change is meant.",
@@ -24471,79 +24816,12 @@
           "import path from \"node:path\";",
           "import { execFileSync } from \"node:child_process\";",
           "import { fileURLToPath } from \"node:url\";",
+          "import { fixture } from \"./fixture.mjs\";",
           "",
           "const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), \"..\");",
           "const bin = path.join(root, \"bin\", \"mapo.mjs\");",
           "const goldenDir = path.join(root, \"test\", \"golden\");",
           "const update = !!process.env.UPDATE_GOLDEN;",
-          "",
-          "let tick = 0;",
-          "function git(cwd, ...args) {",
-          "  const when = `2020-01-${String(10 + tick).padStart(2, \"0\")}T12:00:00Z`;",
-          "  return execFileSync(\"git\", [\"-c\", \"user.name=Golden\", \"-c\", \"user.email=golden@example.com\", \"-c\", \"commit.gpgsign=false\", ...args], {",
-          "    cwd, encoding: \"utf8\", env: { ...process.env, GIT_AUTHOR_DATE: when, GIT_COMMITTER_DATE: when },",
-          "  }).trim();",
-          "}",
-          "const commit = (cwd, msg) => { tick++; git(cwd, \"add\", \"-A\"); git(cwd, \"commit\", \"-qm\", msg); };",
-          "const put = (repo, file, text) => { fs.mkdirSync(path.dirname(path.join(repo, file)), { recursive: true }); fs.writeFileSync(path.join(repo, file), text); };",
-          "",
-          "const FEATURE = {",
-          "  schemaVersion: \"0.1\",",
-          "  id: \"fx\",",
-          "  title: \"Fixture feature\",",
-          "  summary: \"A small feature used to freeze what the Node side produces.\",",
-          "  status: \"implemented\",",
-          "  commits: { rule: { range: \"main..HEAD\" }, items: [] },",
-          "  groups: [{ id: \"api\", label: \"Api\" }, { id: \"store\", label: \"Store\" }],",
-          "  components: [",
-          "    { id: \"alpha\", name: \"alpha\", kind: \"function\", group: \"api\", path: \"src/api.js\", symbol: \"alpha\", planned: \"modified\", role: \"Answers a request.\", refs: [{ doc: \"docs/spec.md\", heading: \"Why\" }] },",
-          "    { id: \"beta\", name: \"beta\", kind: \"function\", group: \"api\", path: \"src/api.js\", symbol: \"beta\", planned: \"new\", role: \"A second route.\" },",
-          "    { id: \"gamma\", name: \"gamma\", kind: \"function\", group: \"api\", path: \"src/api.js\", symbol: \"gamma\", planned: \"untouched\" },",
-          "    { id: \"store\", name: \"store\", kind: \"module\", group: \"store\", path: \"src/store.js\", planned: \"new\", role: \"Keeps the data.\" },",
-          "    { id: \"cache\", name: \"cache\", kind: \"module\", group: \"store\", planned: \"new\", role: \"Not built yet.\", deferred: true },",
-          "    { id: \"lost\", name: \"lost\", kind: \"module\", group: \"store\", path: \"src/lost.js\", planned: \"modified\", role: \"A path that does not exist.\" },",
-          "    { id: \"t-api\", name: \"api tests\", kind: \"test\", group: \"api\", path: \"test/api.test.js\", planned: \"new\" },",
-          "  ],",
-          "  edges: [",
-          "    { from: \"alpha\", to: \"store\", type: \"calls\" },",
-          "    { from: \"beta\", to: \"store\", type: \"calls\" },",
-          "    { from: \"store\", to: \"cache\", type: \"reads\" },",
-          "  ],",
-          "  requirements: [",
-          "    { id: \"R1\", text: \"A request is answered from the store\", refs: [{ doc: \"docs/spec.md\", heading: \"Why\" }], satisfiedBy: [\"alpha\", \"store\"], verifiedBy: [\"t-api\"] },",
-          "    { id: \"R2\", text: \"Answers are cached\", satisfiedBy: [\"cache\"] },",
-          "  ],",
-          "  questions: [{ id: \"Q1\", text: \"Should the cache expire?\", status: \"open\", affects: [\"cache\"] }, { id: \"Q2\", text: \"Which store?\", status: \"resolved\", resolvedBy: \"D1\", affects: [\"store\"] }],",
-          "  risks: [{ id: \"K1\", text: \"The store may grow without limit\", status: \"open\", severity: \"medium\", affects: [\"store\"] }],",
-          "  decisions: [{ id: \"D1\", title: \"A plain object store\", text: \"Simple first.\", rationale: \"A plain object is enough until the size says otherwise.\", affects: [\"store\"] }],",
-          "  flows: [{ id: \"F1\", title: \"A request\", steps: [{ id: \"s1\", component: \"alpha\", label: \"arrives\" }, { id: \"s2\", component: \"store\", label: \"is answered\" }] }],",
-          "};",
-          "",
-          "function fixture() {",
-          "  const parent = fs.mkdtempSync(path.join(os.tmpdir(), \"mapo-golden-\"));",
-          "  const repo = path.join(parent, \"fixture\"); // the folder's name is part of derived.json, so it is fixed",
-          "  fs.mkdirSync(repo);",
-          "  git(repo, \"init\", \"-q\", \"-b\", \"main\");",
-          "  git(repo, \"config\", \"core.autocrlf\", \"false\"); // the same bytes, so the same commit ids, on every system",
-          "  put(repo, \"src/api.js\", \"export function alpha() {\\n  return 1;\\n}\\n\\nexport function gamma() {\\n  return 3;\\n}\\n\");",
-          "  put(repo, \"docs/spec.md\", \"## Why\\nBecause requests need answers.\\n\\n## How\\nFrom a store.\\n\");",
-          "  put(repo, \"docs/ignored/notes.md\", \"not the feature's\\n\");",
-          "  put(repo, \"package-lock.json\", \"{}\\n\");",
-          "  commit(repo, \"baseline\");",
-          "  git(repo, \"checkout\", \"-q\", \"-b\", \"work\");",
-          "  // the added block starts and ends with lines that exist nowhere else, so every version of git shows the same diff for it",
-          "  put(repo, \"src/api.js\", \"export function alpha() {\\n  return 2;\\n}\\n\\n// ---- beta\\nexport function beta() {\\n  return 4;\\n}\\n// ---- end of beta\\nexport function gamma() {\\n  return 3;\\n}\\n\");",
-          "  put(repo, \"src/store.js\", \"export const data = {};\\nexport function put(k, v) {\\n  data[k] = v;\\n}\\n\");",
-          "  commit(repo, \"feat: the api and a store\");",
-          "  put(repo, \"test/api.test.js\", \"import { alpha } from \\\"../src/api.js\\\";\\nalpha();\\n\");",
-          "  put(repo, \"src/stray.js\", \"export const stray = 1;\\n\");",
-          "  put(repo, \"docs/ignored/notes.md\", \"still not the feature's\\n\");",
-          "  commit(repo, \"test: the api, and a stray file\");",
-          "  fs.mkdirSync(path.join(repo, \".mapo\", \"features\", \"fx\"), { recursive: true });",
-          "  fs.writeFileSync(path.join(repo, \".mapo\", \"config.json\"), JSON.stringify({ repo: \"..\", ignore: [\".mapo/**\", \"docs/ignored/**\", \"**/package-lock.json\"], theme: { preset: \"spectacular\" } }, null, 2) + \"\\n\");",
-          "  fs.writeFileSync(path.join(repo, \".mapo\", \"features\", \"fx\", \"feature.json\"), JSON.stringify(FEATURE, null, 2) + \"\\n\");",
-          "  return repo;",
-          "}",
           "",
           "/** The embedded model, taken out of the page. */",
           "function modelOf(html) {",
@@ -24617,74 +24895,7 @@
           0,
           0,
           0,
-          0,
-          0,
-          0,
-          0,
-          0,
-          0,
-          0,
-          0,
-          0,
-          0,
-          0,
-          0,
-          0,
-          0,
-          0,
-          0,
-          0,
-          0,
-          0,
-          0,
-          0,
-          0,
-          0,
-          0,
-          0,
-          0,
-          0,
-          0,
-          0,
-          0,
-          0,
-          0,
-          0,
-          0,
-          0,
-          0,
-          0,
-          0,
-          0,
-          0,
-          0,
-          0,
-          0,
-          0,
-          0,
-          0,
-          0,
-          0,
-          0,
-          0,
-          0,
-          0,
-          0,
-          0,
-          0,
-          0,
-          0,
-          0,
-          0,
-          0,
           1,
-          1,
-          0,
-          0,
-          0,
-          0,
-          0,
-          0,
           0,
           0,
           0,
@@ -24757,13 +24968,13 @@
             "pushed": true
           },
           {
-            "sha": "db4844d3588de1161ff6f78c90384f9827e06417",
-            "short": "db4844d",
-            "subject": "test(golden): the fixture's added block has unique first and last lines, so every git version writes the same history diff",
-            "date": "2026-12-12T14:21:36+01:00",
+            "sha": "f0b0677a68cf429c8e4ddc0455a081c1fe6a623b",
+            "short": "f0b0677",
+            "subject": "test(browser): what a reader does in a built page, in a real browser - 24 tests (open and select, tabs and flows, trail and keys, settings and graph styles) with Playwright as a dev-only dependency, in a CI job of its own; the fixture repository is shared with the golden test; written against the current viewer, before it is restructured",
+            "date": "2026-12-12T17:56:28+01:00",
             "author": "Michał Patkaniowski",
             "inFeature": true,
-            "pushed": true
+            "pushed": false
           },
           {
             "sha": "7a525eaa582cb00f8bf16c77860cdc2c21358f7c",
@@ -24785,16 +24996,17 @@
           }
         ]
       },
-      "historyTotal": 4,
+      "historyTotal": 5,
       "featureCommits": [
+        "f0b0677a68cf429c8e4ddc0455a081c1fe6a623b",
         "7a525eaa582cb00f8bf16c77860cdc2c21358f7c",
         "db4844d3588de1161ff6f78c90384f9827e06417",
         "10bd498c6dae021b419d94921ffe3aedf319d55f",
         "af56829ded74b5bf4dc43c26ff894d974bb61613"
       ],
       "actual": "new",
-      "add": 149,
-      "del": 5
+      "add": 150,
+      "del": 73
     },
     "t-arch": {
       "exists": true,
@@ -24900,13 +25112,24 @@
       "lines": 27,
       "history": [
         {
+          "sha": "f0b0677a68cf429c8e4ddc0455a081c1fe6a623b",
+          "short": "f0b0677",
+          "date": "2026-12-12T17:56:28+01:00",
+          "author": "Michał Patkaniowski",
+          "subject": "test(browser): what a reader does in a built page, in a real browser - 24 tests (open and select, tabs and flows, trail and keys, settings and graph styles) with Playwright as a dev-only dependency, in a CI job of its own; the fixture repository is shared with the golden test; written against the current viewer, before it is restructured",
+          "inFeature": true,
+          "pushed": false,
+          "diff": "@@ -1,6 +1,6 @@\n {\n   \"about\": \"The layers of Mapo's code and who may depend on whom (openspec/changes/architecture). Read by test/architecture.test.mjs. A file belongs to exactly one layer (a pattern that starts with ! takes files out of its layer); a new source file in a folder below must be placed here or the test fails. There are no known violations. If one has to be accepted for a while, add \\\"known\\\": [{ \\\"from\\\", \\\"to\\\", \\\"why\\\" }] with the step that removes it; the test then fails when the listed violation is gone, so the list can only shrink.\",\n-  \"scan\": [\"bin\", \"lib\", \"viewer\", \"core\", \"test\"],\n+  \"scan\": [\"bin\", \"lib\", \"viewer\", \"core\", \"test\", \"e2e\"],\n   \"layers\": {\n     \"core\": [\"core/**\"],\n     \"adapters\": [\"lib/adapters/**\"],\n@@ -8,7 +8,7 @@\n     \"render\": [\"lib/render/**\"],\n     \"commands\": [\"bin/**\", \"lib/commands/**\"],\n     \"viewer\": [\"viewer/**\"],\n-    \"tests\": [\"test/**\"]\n+    \"tests\": [\"test/**\", \"e2e/**\"]\n   },\n   \"allowed\": {\n     \"core\": [\"core\"],",
+          "diffOmitted": 0
+        },
+        {
           "sha": "d16f86fc57f4fe447c1b8dd8277f6bac525de174",
           "short": "d16f86f",
           "date": "2026-12-12T17:39:41+01:00",
           "author": "Michał Patkaniowski",
           "subject": "refactor(render): theme.mjs is split by job - the vocabulary and the checks that need no files are pure and in core, images, normalising, resolving and rendering are files of their own - and the page's scripts are listed once in viewer/manifest.json, so adding one is one line; the built page is byte-identical",
           "inFeature": true,
-          "pushed": false,
+          "pushed": true,
           "diff": "@@ -5,7 +5,7 @@\n     \"core\": [\"core/**\"],\n     \"adapters\": [\"lib/adapters/**\"],\n     \"services\": [\"lib/services/**\"],\n-    \"render\": [\"lib/theme.mjs\", \"lib/build.mjs\", \"lib/render/**\"],\n+    \"render\": [\"lib/render/**\"],\n     \"commands\": [\"bin/**\", \"lib/commands/**\"],\n     \"viewer\": [\"viewer/**\"],\n     \"tests\": [\"test/**\"]",
           "diffOmitted": 0
         },
@@ -24975,7 +25198,7 @@
         "lines": [
           "{",
           "  \"about\": \"The layers of Mapo's code and who may depend on whom (openspec/changes/architecture). Read by test/architecture.test.mjs. A file belongs to exactly one layer (a pattern that starts with ! takes files out of its layer); a new source file in a folder below must be placed here or the test fails. There are no known violations. If one has to be accepted for a while, add \\\"known\\\": [{ \\\"from\\\", \\\"to\\\", \\\"why\\\" }] with the step that removes it; the test then fails when the listed violation is gone, so the list can only shrink.\",",
-          "  \"scan\": [\"bin\", \"lib\", \"viewer\", \"core\", \"test\"],",
+          "  \"scan\": [\"bin\", \"lib\", \"viewer\", \"core\", \"test\", \"e2e\"],",
           "  \"layers\": {",
           "    \"core\": [\"core/**\"],",
           "    \"adapters\": [\"lib/adapters/**\"],",
@@ -24983,7 +25206,7 @@
           "    \"render\": [\"lib/render/**\"],",
           "    \"commands\": [\"bin/**\", \"lib/commands/**\"],",
           "    \"viewer\": [\"viewer/**\"],",
-          "    \"tests\": [\"test/**\"]",
+          "    \"tests\": [\"test/**\", \"e2e/**\"]",
           "  },",
           "  \"allowed\": {",
           "    \"core\": [\"core\"],",
@@ -25003,15 +25226,15 @@
         "blame": [
           0,
           1,
-          0,
-          0,
           2,
+          0,
           3,
-          1,
           4,
+          1,
+          5,
           0,
+          3,
           2,
-          0,
           0,
           0,
           0,
@@ -25048,6 +25271,15 @@
             "pushed": true
           },
           {
+            "sha": "f0b0677a68cf429c8e4ddc0455a081c1fe6a623b",
+            "short": "f0b0677",
+            "subject": "test(browser): what a reader does in a built page, in a real browser - 24 tests (open and select, tabs and flows, trail and keys, settings and graph styles) with Playwright as a dev-only dependency, in a CI job of its own; the fixture repository is shared with the golden test; written against the current viewer, before it is restructured",
+            "date": "2026-12-12T17:56:28+01:00",
+            "author": "Michał Patkaniowski",
+            "inFeature": true,
+            "pushed": false
+          },
+          {
             "sha": "7a525eaa582cb00f8bf16c77860cdc2c21358f7c",
             "short": "7a525ea",
             "subject": "refactor(core): the pure modules are CommonJS in core/ (diff, model, region, validate, jsonedit, style-rules), the pure helpers that sat in impure files join them (glob, text, walkRefs); callers and tests follow; a sandbox test loads every core file bare; one known violation gone; the page and the golden output are unchanged but for the move of one file",
@@ -25072,12 +25304,13 @@
             "date": "2026-12-12T17:39:41+01:00",
             "author": "Michał Patkaniowski",
             "inFeature": true,
-            "pushed": false
+            "pushed": true
           }
         ]
       },
-      "historyTotal": 6,
+      "historyTotal": 7,
       "featureCommits": [
+        "f0b0677a68cf429c8e4ddc0455a081c1fe6a623b",
         "d16f86fc57f4fe447c1b8dd8277f6bac525de174",
         "7ae81229dd66075a6f22dba3d7d6b08e1f9fd985",
         "5781cf5203bf6c09645ef1506888b6190ea09ebc",
@@ -25086,8 +25319,8 @@
         "af56829ded74b5bf4dc43c26ff894d974bb61613"
       ],
       "actual": "new",
-      "add": 46,
-      "del": 20
+      "add": 48,
+      "del": 22
     },
     "walk-refs": {
       "exists": true,
@@ -27348,7 +27581,7 @@
           "author": "Michał Patkaniowski",
           "subject": "refactor(render): theme.mjs is split by job - the vocabulary and the checks that need no files are pure and in core, images, normalising, resolving and rendering are files of their own - and the page's scripts are listed once in viewer/manifest.json, so adding one is one line; the built page is byte-identical",
           "inFeature": true,
-          "pushed": false,
+          "pushed": true,
           "diff": "@@ -0,0 +26,14 @@\n+const DEFAULTS = {\n+  light: {\n+    bg: \"#f6f7f9\", panel: \"#ffffff\", panel2: \"#f0f2f5\", line: \"#d8dde3\", text: \"#1b2330\", muted: \"#5d6b7c\",\n+    accent: \"#2f6fed\", accentSoft: \"#e4edff\",\n+    new: \"#1f9d55\", modified: \"#c98a00\", deleted: \"#d64545\", untouched: \"#8793a3\", unbuilt: \"#8793a3\",\n+    question: \"#7a4cd8\", risk: \"#d64545\", ok: \"#1f9d55\", warn: \"#c98a00\",\n+  },\n+  dark: {\n+    bg: \"#0e0e0e\", panel: \"#151515\", panel2: \"#1d1d1d\", line: \"#2d2d2d\", text: \"#e8e8e8\", muted: \"#9b9b9b\",\n+    accent: \"#6b9bff\", accentSoft: \"#1a1f2b\",\n+    new: \"#3fb97a\", modified: \"#e0a526\", deleted: \"#f06a6a\", untouched: \"#8c8c8c\", unbuilt: \"#8c8c8c\",\n+    question: \"#a98bff\", risk: \"#f06a6a\", ok: \"#3fb97a\", warn: \"#e0a526\",\n+  },\n+};",
           "diffOmitted": 0
         }
@@ -27399,7 +27632,7 @@
             "date": "2026-12-12T17:39:41+01:00",
             "author": "Michał Patkaniowski",
             "inFeature": true,
-            "pushed": false
+            "pushed": true
           }
         ]
       },
@@ -27425,7 +27658,7 @@
           "author": "Michał Patkaniowski",
           "subject": "refactor(render): theme.mjs is split by job - the vocabulary and the checks that need no files are pure and in core, images, normalising, resolving and rendering are files of their own - and the page's scripts are listed once in viewer/manifest.json, so adding one is one line; the built page is byte-identical",
           "inFeature": true,
-          "pushed": false,
+          "pushed": true,
           "diff": "@@ -0,0 +30,18 @@\n+function scanCss(text) {\n+  const problems = [];\n+  const lineOf = (i) => text.slice(0, i).split(\"\\n\").length;\n+  const raw = [[/<\\/style/i, \"contains \\\"</style\\\"\"], [/<!--/, \"contains \\\"<!--\\\"\"], [/<script/i, \"contains \\\"<script\\\"\"]];\n+  for (const [re, message] of raw) { const m = re.exec(text); if (m) problems.push({ line: lineOf(m.index), message }); }\n+  const bare = text.replace(/\\/\\*[\\s\\S]*?\\*\\//g, (c) => c.replace(/[^\\n]/g, \" \"));\n+  const css = [\n+    [/@import\\b/i, \"@import is not allowed (a map never fetches anything)\"],\n+    [/\\\\/, \"backslash escapes are not allowed (they would hide what the file does from the check)\"],\n+    [/(?:-webkit-)?image-set\\s*\\(/i, \"image-set() is not allowed (it can load remote images)\"],\n+    [/expression\\s*\\(/i, \"expression() is not allowed\"],\n+    [/behavior\\s*:|-moz-binding\\s*:/i, \"behavior and -moz-binding are not allowed\"],\n+  ];\n+  for (const [re, message] of css) { const m = re.exec(bare); if (m) problems.push({ line: lineOf(m.index), message }); }\n+  const url = /url\\s*\\(\\s*(['\"]?)([^)]*)/gi;\n+  for (let m; (m = url.exec(bare));) if (!/^data:/i.test(m[2].trim())) problems.push({ line: lineOf(m.index), message: \"url() may only point to a data: URI (a map never fetches anything)\" });\n+  return problems.sort((a, b) => a.line - b.line);\n+}",
           "diffOmitted": 0
         }
@@ -27484,7 +27717,7 @@
             "date": "2026-12-12T17:39:41+01:00",
             "author": "Michał Patkaniowski",
             "inFeature": true,
-            "pushed": false
+            "pushed": true
           }
         ]
       },
@@ -27510,7 +27743,7 @@
           "author": "Michał Patkaniowski",
           "subject": "refactor(render): theme.mjs is split by job - the vocabulary and the checks that need no files are pure and in core, images, normalising, resolving and rendering are files of their own - and the page's scripts are listed once in viewer/manifest.json, so adding one is one line; the built page is byte-identical",
           "inFeature": true,
-          "pushed": false,
+          "pushed": true,
           "diff": "@@ -0,0 +23,11 @@\n+export function readImage(file, add, where) {\n+  const fail = (message) => { add(\"error\", where, message); return null; };\n+  const ext = (file.match(IMAGE_RE) || [])[1]?.toLowerCase();\n+  if (!ext) return fail(`\"${file}\" is not an image file (svg, png, jpg, webp, gif or ico)`);\n+  let buf;\n+  try { buf = fs.readFileSync(file); } catch { return fail(`cannot read ${file}`); }\n+  if (buf.length > LIMITS.imageBytes) return fail(`${path.basename(file)} is ${Math.ceil(buf.length / 1024)} KB, the limit is ${LIMITS.imageBytes / 1024} KB`);\n+  if (!looksLike(ext, buf)) return fail(`${path.basename(file)} does not look like a ${ext} file`);\n+  if (ext === \"svg\" && /<script|javascript:|\\son[a-z]+\\s*=/i.test(buf.toString(\"utf8\"))) return fail(`${path.basename(file)} contains script; an svg logo must be a plain image`);\n+  return `data:${IMAGE_TYPES[ext]};base64,${buf.toString(\"base64\")}`;\n+}",
           "diffOmitted": 0
         }
@@ -27555,7 +27788,7 @@
             "date": "2026-12-12T17:39:41+01:00",
             "author": "Michał Patkaniowski",
             "inFeature": true,
-            "pushed": false
+            "pushed": true
           }
         ]
       },
@@ -27578,7 +27811,7 @@
           "author": "Michał Patkaniowski",
           "subject": "refactor(render): theme.mjs is split by job - the vocabulary and the checks that need no files are pure and in core, images, normalising, resolving and rendering are files of their own - and the page's scripts are listed once in viewer/manifest.json, so adding one is one line; the built page is byte-identical",
           "inFeature": true,
-          "pushed": false,
+          "pushed": true,
           "diff": "@@ -0,0 +1,21 @@\n+{\n+  \"about\": \"The files the built page inlines, in the order they run. A script is one <script> block; the model comes first, then these. A script that is not listed here is not in the page, and test/manifest.test.mjs fails for a script file in viewer/ that is missing. Paths are from the repository root.\",\n+  \"styles\": [\n+    \"viewer/viewer.css\",\n+    \"viewer/styles.css\"\n+  ],\n+  \"scripts\": [\n+    \"viewer/highlight.cjs\",\n+    \"viewer/markdown.cjs\",\n+    \"viewer/layout.cjs\",\n+    \"viewer/nav.cjs\",\n+    \"viewer/keys.cjs\",\n+    \"viewer/badges.cjs\",\n+    \"viewer/scene.cjs\",\n+    \"core/style-rules.cjs\",\n+    \"viewer/styles.js\",\n+    \"viewer/spectacular.js\",\n+    \"viewer/immersive.js\",\n+    \"viewer/viewer.js\"\n+  ]\n+}",
           "diffOmitted": 0
         }
@@ -27643,7 +27876,7 @@
             "date": "2026-12-12T17:39:41+01:00",
             "author": "Michał Patkaniowski",
             "inFeature": true,
-            "pushed": false
+            "pushed": true
           }
         ]
       },
@@ -27668,7 +27901,7 @@
           "author": "Michał Patkaniowski",
           "subject": "refactor(render): theme.mjs is split by job - the vocabulary and the checks that need no files are pure and in core, images, normalising, resolving and rendering are files of their own - and the page's scripts are listed once in viewer/manifest.json, so adding one is one line; the built page is byte-identical",
           "inFeature": true,
-          "pushed": false,
+          "pushed": true,
           "diff": "@@ -0,0 +1,45 @@\n+// The page's script files are listed once, in viewer/manifest.json, and the build inlines exactly those, in that order.\n+import { test } from \"node:test\";\n+import assert from \"node:assert/strict\";\n+import fs from \"node:fs\";\n+import path from \"node:path\";\n+import { fileURLToPath } from \"node:url\";\n+import { renderHtml, buildModel, loadVocabulary } from \"../lib/render/build.mjs\";\n+\n+const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), \"..\");\n+const manifest = JSON.parse(fs.readFileSync(path.join(root, \"viewer\", \"manifest.json\"), \"utf8\"));\n+const read = (f) => fs.readFileSync(path.join(root, f), \"utf8\");\n+\n+test(\"manifest: every listed file exists, none is listed twice\", () => {\n+  for (const f of [...manifest.styles, ...manifest.scripts]) assert.ok(fs.existsSync(path.join(root, f)), `${f} is listed but missing`);\n+  assert.equal(new Set(manifest.scripts).size, manifest.scripts.length, \"a script is listed twice\");\n+  assert.equal(new Set(manifest.styles).size, manifest.styles.length, \"a style is listed twice\");\n+});\n+\n+test(\"manifest: every script and style file in viewer/ is listed, so a new one cannot be forgotten\", () => {\n+  const files = fs.readdirSync(path.join(root, \"viewer\"));\n+  const scripts = files.filter((f) => /\\.(js|cjs)$/.test(f)).map((f) => `viewer/${f}`);\n+  const styles = files.filter((f) => f.endsWith(\".css\")).map((f) => `viewer/${f}`);\n+  assert.deepEqual(scripts.filter((f) => !manifest.scripts.includes(f)), [], \"a script in viewer/ that the page would not load: add it to viewer/manifest.json\");\n+  assert.deepEqual(styles.filter((f) => !manifest.styles.includes(f)), [], \"a stylesheet in viewer/ that the page would not load: add it to viewer/manifest.json\");\n+});\n+\n+test(\"manifest: the page holds each listed script once, in the listed order, after the model\", () => {\n+  const vocab = loadVocabulary({ dir: path.join(root, \".mapo-none\") });\n+  const html = renderHtml(buildModel({ feature: { id: \"f\", title: \"T\" }, vocabulary: vocab, derived: null }));\n+  let at = html.indexOf(\"const MODEL = \");\n+  assert.ok(at > 0);\n+  for (const f of manifest.scripts) {\n+    const text = read(f);\n+    const i = html.indexOf(`<script>\\n${text}\\n</script>`, at);\n+    assert.ok(i > at, `${f} is not in the page after the previous script`);\n+    assert.equal(html.indexOf(text, i + text.length), -1, `${f} appears twice`);\n+    at = i;\n+  }\n+  assert.equal((html.match(/<script>/g) || []).length, manifest.scripts.length + 1);\n+});\n+\n+test(\"manifest: a file it lists that cannot be read is an error that names the file\", () => {\n+  const model = buildModel({ feature: { id: \"f\", title: \"T\" }, vocabulary: loadVocabulary({ dir: path.join(root, \".mapo-none\") }), derived: null });\n+  assert.throws(() => renderHtml(model, { manifest: { ...manifest, scripts: [...manifest.scripts, \"viewer/nope.js\"] } }), /manifest\\.json lists viewer\\/nope\\.js/);\n+});",
           "diffOmitted": 0
         }
@@ -27781,7 +28014,7 @@
             "date": "2026-12-12T17:39:41+01:00",
             "author": "Michał Patkaniowski",
             "inFeature": true,
-            "pushed": false
+            "pushed": true
           }
         ]
       },
@@ -27792,6 +28025,342 @@
       "actual": "new",
       "add": 45,
       "del": 0
+    },
+    "t-browser": {
+      "exists": true,
+      "region": null,
+      "symbolFound": null,
+      "lines": 62,
+      "history": [
+        {
+          "sha": "f0b0677a68cf429c8e4ddc0455a081c1fe6a623b",
+          "short": "f0b0677",
+          "date": "2026-12-12T17:56:28+01:00",
+          "author": "Michał Patkaniowski",
+          "subject": "test(browser): what a reader does in a built page, in a real browser - 24 tests (open and select, tabs and flows, trail and keys, settings and graph styles) with Playwright as a dev-only dependency, in a CI job of its own; the fixture repository is shared with the golden test; written against the current viewer, before it is restructured",
+          "inFeature": true,
+          "pushed": false,
+          "diff": "@@ -0,0 +1,61 @@\n+// A reader opens a map and looks at one piece.\n+import { test, expect, node, hash, detailTab } from \"./helpers.mjs\";\n+\n+test(\"the map opens: title, one node per component, the tabs with their counts, no errors\", async ({ page }) => {\n+  await expect(page.locator(\"#title\")).toHaveText(\"Fixture feature\");\n+  await expect(page.locator(\"g.node\")).toHaveCount(7);\n+  await expect(page.locator(\"#tabs button\")).toHaveText([\"Questions(1)\", \"Risks(1)\", \"Spec(2)\", \"Flows(1)\", \"Commits(2)\", \"Drift(2)\"]);\n+  await expect(page.locator(\"#detail\")).toContainText(\"How to read this\");\n+});\n+\n+test(\"selecting a component shows what it is, puts it in the address, and marks it\", async ({ page }) => {\n+  await node(page, \"alpha\").click();\n+  await expect(page.locator(\"#detail h2\")).toContainText(\"alpha\");\n+  await expect(page.locator(\"#detail .chiprow\").first()).toContainText(\"Modified\");\n+  await expect(page.locator(\"#detail\")).toContainText(\"Answers a request.\");\n+  expect(await hash(page)).toBe(\"#component:alpha\");\n+  await expect(node(page, \"alpha\")).toHaveClass(/sel/);\n+});\n+\n+test(\"a component's Code tab shows its source with the commit marks, and History its commits\", async ({ page }) => {\n+  await node(page, \"alpha\").click();\n+  await detailTab(page, \"Code\").click();\n+  await expect(page.locator(\"#detail .code\")).toContainText(\"export function alpha()\");\n+  await expect(page.locator(\"#detail .code button.mark.feat\").first()).toBeVisible();\n+  await detailTab(page, \"History\").click();\n+  await expect(page.locator(\"#detail\")).toContainText(\"feat: the api and a store\");\n+});\n+\n+test(\"a component with no code yet and one whose path is gone say so\", async ({ page }) => {\n+  await node(page, \"cache\").click();\n+  await expect(page.locator(\"#detail\")).toContainText(/no code yet/i);\n+  await node(page, \"lost\").click();\n+  await expect(page.locator(\"#detail\")).toContainText(/not found|missing/i);\n+});\n+\n+test(\"the search box narrows the graph to what matches, and clearing it brings everything back\", async ({ page }) => {\n+  await page.locator(\"#search\").fill(\"stor\");\n+  await expect(page.locator(\"g.node.dim\")).not.toHaveCount(0);\n+  await expect(node(page, \"store\")).not.toHaveClass(/dim/);\n+  await expect(node(page, \"gamma\")).toHaveClass(/dim/);\n+  await page.locator(\"#search\").fill(\"\");\n+  await expect(page.locator(\"g.node.dim\")).toHaveCount(0);\n+});\n+\n+test(\"the open-questions switch dims the components with none\", async ({ page }) => {\n+  await page.locator(\"#onlyOpen\").check();\n+  await expect(node(page, \"cache\")).not.toHaveClass(/dim/);\n+  await expect(node(page, \"gamma\")).toHaveClass(/dim/);\n+});\n+\n+test(\"zoom in, out and fit change the size of the drawing\", async ({ page }) => {\n+  const width = () => page.locator(\"#graph\").evaluate((s) => s.getBoundingClientRect().width);\n+  const w0 = await width();\n+  await page.locator(\"#zoomIn\").click();\n+  expect(await width()).toBeGreaterThan(w0);\n+  await page.locator(\"#zoomOut\").click();\n+  await page.locator(\"#zoomOut\").click();\n+  expect(await width()).toBeLessThan(w0);\n+  await page.locator(\"#zoomFit\").click();\n+  expect(await width()).toBeGreaterThan(0);\n+});",
+          "diffOmitted": 0
+        }
+      ],
+      "source": {
+        "start": 1,
+        "end": 61,
+        "shown": 61,
+        "total": 61,
+        "truncated": false,
+        "lines": [
+          "// A reader opens a map and looks at one piece.",
+          "import { test, expect, node, hash, detailTab } from \"./helpers.mjs\";",
+          "",
+          "test(\"the map opens: title, one node per component, the tabs with their counts, no errors\", async ({ page }) => {",
+          "  await expect(page.locator(\"#title\")).toHaveText(\"Fixture feature\");",
+          "  await expect(page.locator(\"g.node\")).toHaveCount(7);",
+          "  await expect(page.locator(\"#tabs button\")).toHaveText([\"Questions(1)\", \"Risks(1)\", \"Spec(2)\", \"Flows(1)\", \"Commits(2)\", \"Drift(2)\"]);",
+          "  await expect(page.locator(\"#detail\")).toContainText(\"How to read this\");",
+          "});",
+          "",
+          "test(\"selecting a component shows what it is, puts it in the address, and marks it\", async ({ page }) => {",
+          "  await node(page, \"alpha\").click();",
+          "  await expect(page.locator(\"#detail h2\")).toContainText(\"alpha\");",
+          "  await expect(page.locator(\"#detail .chiprow\").first()).toContainText(\"Modified\");",
+          "  await expect(page.locator(\"#detail\")).toContainText(\"Answers a request.\");",
+          "  expect(await hash(page)).toBe(\"#component:alpha\");",
+          "  await expect(node(page, \"alpha\")).toHaveClass(/sel/);",
+          "});",
+          "",
+          "test(\"a component's Code tab shows its source with the commit marks, and History its commits\", async ({ page }) => {",
+          "  await node(page, \"alpha\").click();",
+          "  await detailTab(page, \"Code\").click();",
+          "  await expect(page.locator(\"#detail .code\")).toContainText(\"export function alpha()\");",
+          "  await expect(page.locator(\"#detail .code button.mark.feat\").first()).toBeVisible();",
+          "  await detailTab(page, \"History\").click();",
+          "  await expect(page.locator(\"#detail\")).toContainText(\"feat: the api and a store\");",
+          "});",
+          "",
+          "test(\"a component with no code yet and one whose path is gone say so\", async ({ page }) => {",
+          "  await node(page, \"cache\").click();",
+          "  await expect(page.locator(\"#detail\")).toContainText(/no code yet/i);",
+          "  await node(page, \"lost\").click();",
+          "  await expect(page.locator(\"#detail\")).toContainText(/not found|missing/i);",
+          "});",
+          "",
+          "test(\"the search box narrows the graph to what matches, and clearing it brings everything back\", async ({ page }) => {",
+          "  await page.locator(\"#search\").fill(\"stor\");",
+          "  await expect(page.locator(\"g.node.dim\")).not.toHaveCount(0);",
+          "  await expect(node(page, \"store\")).not.toHaveClass(/dim/);",
+          "  await expect(node(page, \"gamma\")).toHaveClass(/dim/);",
+          "  await page.locator(\"#search\").fill(\"\");",
+          "  await expect(page.locator(\"g.node.dim\")).toHaveCount(0);",
+          "});",
+          "",
+          "test(\"the open-questions switch dims the components with none\", async ({ page }) => {",
+          "  await page.locator(\"#onlyOpen\").check();",
+          "  await expect(node(page, \"cache\")).not.toHaveClass(/dim/);",
+          "  await expect(node(page, \"gamma\")).toHaveClass(/dim/);",
+          "});",
+          "",
+          "test(\"zoom in, out and fit change the size of the drawing\", async ({ page }) => {",
+          "  const width = () => page.locator(\"#graph\").evaluate((s) => s.getBoundingClientRect().width);",
+          "  const w0 = await width();",
+          "  await page.locator(\"#zoomIn\").click();",
+          "  expect(await width()).toBeGreaterThan(w0);",
+          "  await page.locator(\"#zoomOut\").click();",
+          "  await page.locator(\"#zoomOut\").click();",
+          "  expect(await width()).toBeLessThan(w0);",
+          "  await page.locator(\"#zoomFit\").click();",
+          "  expect(await width()).toBeGreaterThan(0);",
+          "});"
+        ],
+        "blame": [
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0
+        ],
+        "shas": [
+          {
+            "sha": "f0b0677a68cf429c8e4ddc0455a081c1fe6a623b",
+            "short": "f0b0677",
+            "subject": "test(browser): what a reader does in a built page, in a real browser - 24 tests (open and select, tabs and flows, trail and keys, settings and graph styles) with Playwright as a dev-only dependency, in a CI job of its own; the fixture repository is shared with the golden test; written against the current viewer, before it is restructured",
+            "date": "2026-12-12T17:56:28+01:00",
+            "author": "Michał Patkaniowski",
+            "inFeature": true,
+            "pushed": false
+          }
+        ]
+      },
+      "historyTotal": 1,
+      "featureCommits": [
+        "f0b0677a68cf429c8e4ddc0455a081c1fe6a623b"
+      ],
+      "actual": "new",
+      "add": 61,
+      "del": 0
+    },
+    "e2e-setup": {
+      "exists": true,
+      "region": {
+        "start": 10,
+        "end": 18
+      },
+      "symbolFound": true,
+      "lines": 19,
+      "history": [
+        {
+          "sha": "f0b0677a68cf429c8e4ddc0455a081c1fe6a623b",
+          "short": "f0b0677",
+          "date": "2026-12-12T17:56:28+01:00",
+          "author": "Michał Patkaniowski",
+          "subject": "test(browser): what a reader does in a built page, in a real browser - 24 tests (open and select, tabs and flows, trail and keys, settings and graph styles) with Playwright as a dev-only dependency, in a CI job of its own; the fixture repository is shared with the golden test; written against the current viewer, before it is restructured",
+          "inFeature": true,
+          "pushed": false,
+          "diff": "@@ -0,0 +10,9 @@\n+export default function globalSetup() {\n+  const repo = fixture();\n+  // The default style moves nodes under the pointer (depth), which makes a click land beside its target. The tests that are not about\n+  // styles use the flat style, which stands still; the style tests switch in Settings, as a reader does.\n+  const config = path.join(repo, \".mapo\", \"config.json\");\n+  fs.writeFileSync(config, JSON.stringify({ ...JSON.parse(fs.readFileSync(config, \"utf8\")), theme: { graph: { style: \"flat\" } } }, null, 2) + \"\\n\");\n+  execFileSync(\"node\", [path.join(root, \"bin\", \"mapo.mjs\"), \"--dir\", path.join(repo, \".mapo\"), \"--repo\", repo, \"all\", \"fx\"], { cwd: repo, stdio: \"pipe\" });\n+  process.env.MAPO_E2E_PAGE = pathToFileURL(path.join(repo, \".mapo\", \"dist\", \"fx.html\")).href;\n+}",
+          "diffOmitted": 0
+        }
+      ],
+      "source": {
+        "start": 10,
+        "end": 18,
+        "shown": 18,
+        "total": 9,
+        "truncated": false,
+        "lines": [
+          "export default function globalSetup() {",
+          "  const repo = fixture();",
+          "  // The default style moves nodes under the pointer (depth), which makes a click land beside its target. The tests that are not about",
+          "  // styles use the flat style, which stands still; the style tests switch in Settings, as a reader does.",
+          "  const config = path.join(repo, \".mapo\", \"config.json\");",
+          "  fs.writeFileSync(config, JSON.stringify({ ...JSON.parse(fs.readFileSync(config, \"utf8\")), theme: { graph: { style: \"flat\" } } }, null, 2) + \"\\n\");",
+          "  execFileSync(\"node\", [path.join(root, \"bin\", \"mapo.mjs\"), \"--dir\", path.join(repo, \".mapo\"), \"--repo\", repo, \"all\", \"fx\"], { cwd: repo, stdio: \"pipe\" });",
+          "  process.env.MAPO_E2E_PAGE = pathToFileURL(path.join(repo, \".mapo\", \"dist\", \"fx.html\")).href;",
+          "}"
+        ],
+        "blame": [
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0
+        ],
+        "shas": [
+          {
+            "sha": "f0b0677a68cf429c8e4ddc0455a081c1fe6a623b",
+            "short": "f0b0677",
+            "subject": "test(browser): what a reader does in a built page, in a real browser - 24 tests (open and select, tabs and flows, trail and keys, settings and graph styles) with Playwright as a dev-only dependency, in a CI job of its own; the fixture repository is shared with the golden test; written against the current viewer, before it is restructured",
+            "date": "2026-12-12T17:56:28+01:00",
+            "author": "Michał Patkaniowski",
+            "inFeature": true,
+            "pushed": false
+          }
+        ]
+      },
+      "historyTotal": 1,
+      "featureCommits": [
+        "f0b0677a68cf429c8e4ddc0455a081c1fe6a623b"
+      ],
+      "actual": "new"
+    },
+    "fixture": {
+      "exists": true,
+      "region": {
+        "start": 51,
+        "end": 75
+      },
+      "symbolFound": true,
+      "lines": 76,
+      "history": [
+        {
+          "sha": "f0b0677a68cf429c8e4ddc0455a081c1fe6a623b",
+          "short": "f0b0677",
+          "date": "2026-12-12T17:56:28+01:00",
+          "author": "Michał Patkaniowski",
+          "subject": "test(browser): what a reader does in a built page, in a real browser - 24 tests (open and select, tabs and flows, trail and keys, settings and graph styles) with Playwright as a dev-only dependency, in a CI job of its own; the fixture repository is shared with the golden test; written against the current viewer, before it is restructured",
+          "inFeature": true,
+          "pushed": false,
+          "diff": "@@ -0,0 +51,25 @@\n+export function fixture() {\n+  const parent = fs.mkdtempSync(path.join(os.tmpdir(), \"mapo-golden-\"));\n+  const repo = path.join(parent, \"fixture\"); // the folder's name is part of derived.json, so it is fixed\n+  fs.mkdirSync(repo);\n+  git(repo, \"init\", \"-q\", \"-b\", \"main\");\n+  git(repo, \"config\", \"core.autocrlf\", \"false\"); // the same bytes, so the same commit ids, on every system\n+  put(repo, \"src/api.js\", \"export function alpha() {\\n  return 1;\\n}\\n\\nexport function gamma() {\\n  return 3;\\n}\\n\");\n+  put(repo, \"docs/spec.md\", \"## Why\\nBecause requests need answers.\\n\\n## How\\nFrom a store.\\n\");\n+  put(repo, \"docs/ignored/notes.md\", \"not the feature's\\n\");\n+  put(repo, \"package-lock.json\", \"{}\\n\");\n+  commit(repo, \"baseline\");\n+  git(repo, \"checkout\", \"-q\", \"-b\", \"work\");\n+  // the added block starts and ends with lines that exist nowhere else, so every version of git shows the same diff for it\n+  put(repo, \"src/api.js\", \"export function alpha() {\\n  return 2;\\n}\\n\\n// ---- beta\\nexport function beta() {\\n  return 4;\\n}\\n// ---- end of beta\\nexport function gamma() {\\n  return 3;\\n}\\n\");\n+  put(repo, \"src/store.js\", \"export const data = {};\\nexport function put(k, v) {\\n  data[k] = v;\\n}\\n\");\n+  commit(repo, \"feat: the api and a store\");\n+  put(repo, \"test/api.test.js\", \"import { alpha } from \\\"../src/api.js\\\";\\nalpha();\\n\");\n+  put(repo, \"src/stray.js\", \"export const stray = 1;\\n\");\n+  put(repo, \"docs/ignored/notes.md\", \"still not the feature's\\n\");\n+  commit(repo, \"test: the api, and a stray file\");\n+  fs.mkdirSync(path.join(repo, \".mapo\", \"features\", \"fx\"), { recursive: true });\n+  fs.writeFileSync(path.join(repo, \".mapo\", \"config.json\"), JSON.stringify({ repo: \"..\", ignore: [\".mapo/**\", \"docs/ignored/**\", \"**/package-lock.json\"], theme: { preset: \"spectacular\" } }, null, 2) + \"\\n\");\n+  fs.writeFileSync(path.join(repo, \".mapo\", \"features\", \"fx\", \"feature.json\"), JSON.stringify(FEATURE, null, 2) + \"\\n\");\n+  return repo;\n+}",
+          "diffOmitted": 0
+        }
+      ],
+      "source": {
+        "start": 51,
+        "end": 75,
+        "shown": 75,
+        "total": 25,
+        "truncated": false,
+        "lines": [
+          "export function fixture() {",
+          "  const parent = fs.mkdtempSync(path.join(os.tmpdir(), \"mapo-golden-\"));",
+          "  const repo = path.join(parent, \"fixture\"); // the folder's name is part of derived.json, so it is fixed",
+          "  fs.mkdirSync(repo);",
+          "  git(repo, \"init\", \"-q\", \"-b\", \"main\");",
+          "  git(repo, \"config\", \"core.autocrlf\", \"false\"); // the same bytes, so the same commit ids, on every system",
+          "  put(repo, \"src/api.js\", \"export function alpha() {\\n  return 1;\\n}\\n\\nexport function gamma() {\\n  return 3;\\n}\\n\");",
+          "  put(repo, \"docs/spec.md\", \"## Why\\nBecause requests need answers.\\n\\n## How\\nFrom a store.\\n\");",
+          "  put(repo, \"docs/ignored/notes.md\", \"not the feature's\\n\");",
+          "  put(repo, \"package-lock.json\", \"{}\\n\");",
+          "  commit(repo, \"baseline\");",
+          "  git(repo, \"checkout\", \"-q\", \"-b\", \"work\");",
+          "  // the added block starts and ends with lines that exist nowhere else, so every version of git shows the same diff for it",
+          "  put(repo, \"src/api.js\", \"export function alpha() {\\n  return 2;\\n}\\n\\n// ---- beta\\nexport function beta() {\\n  return 4;\\n}\\n// ---- end of beta\\nexport function gamma() {\\n  return 3;\\n}\\n\");",
+          "  put(repo, \"src/store.js\", \"export const data = {};\\nexport function put(k, v) {\\n  data[k] = v;\\n}\\n\");",
+          "  commit(repo, \"feat: the api and a store\");",
+          "  put(repo, \"test/api.test.js\", \"import { alpha } from \\\"../src/api.js\\\";\\nalpha();\\n\");",
+          "  put(repo, \"src/stray.js\", \"export const stray = 1;\\n\");",
+          "  put(repo, \"docs/ignored/notes.md\", \"still not the feature's\\n\");",
+          "  commit(repo, \"test: the api, and a stray file\");",
+          "  fs.mkdirSync(path.join(repo, \".mapo\", \"features\", \"fx\"), { recursive: true });",
+          "  fs.writeFileSync(path.join(repo, \".mapo\", \"config.json\"), JSON.stringify({ repo: \"..\", ignore: [\".mapo/**\", \"docs/ignored/**\", \"**/package-lock.json\"], theme: { preset: \"spectacular\" } }, null, 2) + \"\\n\");",
+          "  fs.writeFileSync(path.join(repo, \".mapo\", \"features\", \"fx\", \"feature.json\"), JSON.stringify(FEATURE, null, 2) + \"\\n\");",
+          "  return repo;",
+          "}"
+        ],
+        "blame": [
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0
+        ],
+        "shas": [
+          {
+            "sha": "f0b0677a68cf429c8e4ddc0455a081c1fe6a623b",
+            "short": "f0b0677",
+            "subject": "test(browser): what a reader does in a built page, in a real browser - 24 tests (open and select, tabs and flows, trail and keys, settings and graph styles) with Playwright as a dev-only dependency, in a CI job of its own; the fixture repository is shared with the golden test; written against the current viewer, before it is restructured",
+            "date": "2026-12-12T17:56:28+01:00",
+            "author": "Michał Patkaniowski",
+            "inFeature": true,
+            "pushed": false
+          }
+        ]
+      },
+      "historyTotal": 1,
+      "featureCommits": [
+        "f0b0677a68cf429c8e4ddc0455a081c1fe6a623b"
+      ],
+      "actual": "new"
     }
   },
   "unmapped": [
@@ -27932,10 +28501,11 @@
       "commits": [
         "a83982df855cf8dbe406e57ef45d06c2ad4dfa72",
         "bbdafa2a923bf18e1b531072a8a223df41b79f9f",
-        "3275a2d0a38efc026057ffc846e8f247317f6310"
+        "3275a2d0a38efc026057ffc846e8f247317f6310",
+        "f0b0677a68cf429c8e4ddc0455a081c1fe6a623b"
       ],
-      "add": 10,
-      "del": 1
+      "add": 13,
+      "del": 3
     },
     {
       "path": "bin/codematrix.mjs",
@@ -27982,10 +28552,47 @@
         "b11a7f5928a750dab7b016055c7e9ca61f64ce69",
         "3275a2d0a38efc026057ffc846e8f247317f6310",
         "af56829ded74b5bf4dc43c26ff894d974bb61613",
-        "d16f86fc57f4fe447c1b8dd8277f6bac525de174"
+        "d16f86fc57f4fe447c1b8dd8277f6bac525de174",
+        "f0b0677a68cf429c8e4ddc0455a081c1fe6a623b"
       ],
-      "add": 78,
+      "add": 90,
       "del": 8
+    },
+    {
+      "path": "e2e/helpers.mjs",
+      "status": "A",
+      "commits": [
+        "f0b0677a68cf429c8e4ddc0455a081c1fe6a623b"
+      ],
+      "add": 22,
+      "del": 0
+    },
+    {
+      "path": "e2e/settings-and-style.spec.mjs",
+      "status": "A",
+      "commits": [
+        "f0b0677a68cf429c8e4ddc0455a081c1fe6a623b"
+      ],
+      "add": 64,
+      "del": 0
+    },
+    {
+      "path": "e2e/tabs-and-flows.spec.mjs",
+      "status": "A",
+      "commits": [
+        "f0b0677a68cf429c8e4ddc0455a081c1fe6a623b"
+      ],
+      "add": 47,
+      "del": 0
+    },
+    {
+      "path": "e2e/trail-and-keys.spec.mjs",
+      "status": "A",
+      "commits": [
+        "f0b0677a68cf429c8e4ddc0455a081c1fe6a623b"
+      ],
+      "add": 77,
+      "del": 0
     },
     {
       "path": "lib/adapters/fs.mjs",
@@ -28198,10 +28805,20 @@
         "6ba07aaed957cfc83ceb70fc3a191143dfa9e0ee",
         "8dcfb73b00f3a47558aad2980817bcdc148512ef",
         "b11a7f5928a750dab7b016055c7e9ca61f64ce69",
-        "3275a2d0a38efc026057ffc846e8f247317f6310"
+        "3275a2d0a38efc026057ffc846e8f247317f6310",
+        "f0b0677a68cf429c8e4ddc0455a081c1fe6a623b"
       ],
-      "add": 49,
-      "del": 10
+      "add": 55,
+      "del": 12
+    },
+    {
+      "path": "playwright.config.mjs",
+      "status": "A",
+      "commits": [
+        "f0b0677a68cf429c8e4ddc0455a081c1fe6a623b"
+      ],
+      "add": 19,
+      "del": 0
     },
     {
       "path": "SECURITY.md",
@@ -29256,6 +29873,20 @@
       "excerpt": "### Splitting refresh\n`refreshFeature` becomes a service with explicit steps, each a function that takes what it needs: resolve the commit set (the rule and the listed commits), read facts per commit (info, body, patch, pushed), derive each component (actual status, history, blame), find unmapped files, resolve references. Each step takes a `git` adapter and a `fs` adapter in an object; tests give it fakes that return canned answers, so the logic (caps, ignore, drift inputs, warnings) is tested without a repository. The real-git tests that exist stay, as contract tests that the adapter does what the fakes pretend.\nThe commit rule moves into the refresh service (it runs first, as today); the command no longer knows it exists.",
       "truncated": false,
       "hash": "d30a7ccfad40",
+      "stale": false
+    },
+    "R-browser#0": {
+      "doc": "openspec/changes/architecture/design.md",
+      "external": false,
+      "file": "openspec/changes/architecture/design.md",
+      "label": "The viewer needs a browser to be tested",
+      "status": "ok",
+      "how": "heading",
+      "line": 53,
+      "endLine": 56,
+      "excerpt": "### The viewer needs a browser to be tested\nSplitting `viewer.js` cannot be checked by text comparison. The repository has no browser dependency, and the runtime must stay free of dependencies. Decision: a `test/browser/` suite that drives the built page with Playwright as a **devDependency**, runs in its own CI job (not in `npm test`, so the published package and the main test run stay dependency-free and fast), and checks what a reader does: open a map, select a component, switch tabs, step a flow, open settings, go back through the trail, press the keys, switch a style. It is written *before* the viewer slices, against the current viewer, and has to pass unchanged after each. If that job is too slow or flaky it is a risk (below), not a reason to skip it.\nRejected: jsdom (it does not do layout, and the viewer's panel and graph code depends on measured sizes), and testing by eye (what we did so far; it does not scale to three slices).",
+      "truncated": false,
+      "hash": "823334204184",
       "stale": false
     },
     "D-git-and-text#0": {
