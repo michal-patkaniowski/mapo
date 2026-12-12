@@ -47,8 +47,15 @@ const statusVar = (a) => ({ new: "var(--new)", modified: "var(--modified)", dele
 // Edge colours come from CSS custom properties (--dim-<id>), written at build time from the vocabulary and the theme; an id that cannot be a property name is drawn in the neutral colour.
 const dimCss = (id) => (/^[A-Za-z][A-Za-z0-9_-]*$/.test(id || "") ? `var(--dim-${id}, var(--untouched))` : "var(--untouched)");
 
+// localStorage that never throws: where the page keeps what the reader chose (wrap, layout, theme)
+const store = {
+  get(k) { try { return localStorage.getItem(k); } catch (_) { return null; } },
+  set(k, v) { try { localStorage.setItem(k, v); } catch (_) { /* storage blocked: the setting just does not persist */ } },
+  del(k) { try { localStorage.removeItem(k); } catch (_) { /* nothing was stored */ } },
+};
+
 window.MapoApp = {
-  M, NS, MDP, HL, BG, $, h, s, trunc, fill, fmtDate,
+  M, NS, MDP, HL, BG, $, h, s, trunc, fill, fmtDate, store,
   appState, S, setState, comp, reqs, qs, rks, decs, flows, commitsBySha, stepComp, kindOf, compsOf, edgesFor, UNBUILT, isBuilt, testState,
   affecting, openQ, openR, coverage, dimLabel, kindGlyph, links, headSha, STATUS_LABEL, statusVar, dimCss,
   views: {},    // each file in views/ registers what it draws: views.detail = { render, ... }

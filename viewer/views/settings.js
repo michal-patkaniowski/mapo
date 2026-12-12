@@ -1,0 +1,85 @@
+/**
+ * The Settings panel: its sections (layout, reading, graph style, keys, anything a graph style adds), opening and closing it, and the
+ * reset. Other files add a section with addSection(id, title, build, order).
+ * Reads the page's context (viewer/app.js) and draws; what lives in the layout and the trail it asks for by name.
+ */
+(() => {
+"use strict";
+const A = window.MapoApp;
+const { $, h, S, setState } = A;
+// the page moves through these; they are set by viewer.js after this file has run
+const closeMenu = (...a) => A.actions.closeMenu(...a);
+const setWrap = (...a) => A.views.layout.setWrap(...a);   // the layout view is loaded after this one; looked up when called
+const KEYS = window.MapoKeys; // the key table (viewer/keys.cjs): the Keyboard section is drawn from it
+
+// One panel in the header. Its content is sections (Reading, Graph style, Keyboard...); a section is a function that returns
+// nodes, so the graph styles add theirs through the same call (api.settings.section) and the viewer knows nothing of their options.
+const sections = [];
+function addSection(id, title, build, order = 50) {
+  const box = h("section", { class: "set-sec", id: `set-${id}` });
+  const sec = {
+    id, order, box,
+    /** Draws the section again; false (and nothing drawn) when it has nothing to show. */
+    refresh() {
+      const kids = [build(box)].flat(2).filter(Boolean);
+      box.replaceChildren(h("h3", { text: title }), ...kids);
+      return kids.length > 0;
+    },
+  };
+  sections.push(sec);
+  sections.sort((a, b) => a.order - b.order);
+  if (S.settings) fillSettings();
+  return sec;
+}
+function fillSettings() {
+  const panel = $("#settings-panel");
+  const shown = sections.filter((sec) => sec.refresh()).map((sec) => sec.box);
+  panel.replaceChildren(h("h2", { text: "Settings" }), ...shown,
+    h("button", { class: "reset", onclick: resetWorkspace }, "Reset layout and reading options"));
+}
+function openSettings(sectionId) {
+  closeMenu();
+  const panel = $("#settings-panel");
+  panel.style.top = ($("#top").getBoundingClientRect().bottom + 4) + "px";
+  setState({ settings: true });
+  panel.hidden = false;
+  $("#settings-btn").setAttribute("aria-expanded", "true");
+  fillSettings();
+  panel.focus({ preventScroll: true });
+  const box = sectionId && $(`#set-${sectionId}`);
+  if (box) { const d = box.querySelector("details"); if (d) d.open = true; box.scrollIntoView({ block: "start" }); }
+}
+function closeSettings(refocus) {
+  if (!S.settings) return;
+  setState({ settings: false });
+  $("#settings-panel").hidden = true;
+  const btn = $("#settings-btn");
+  btn.setAttribute("aria-expanded", "false");
+  if (refocus) btn.focus();
+}
+document.addEventListener("mousedown", (ev) => {
+  if (S.settings && !ev.target.closest("#settings-panel, #settings-btn")) closeSettings();
+  if (S.menu && !ev.target.closest("#recent, #recent-btn")) closeMenu();
+});
+
+function checkRow(label, checked, onChange, hint) {
+  const cb = h("input", { type: "checkbox" });
+  cb.checked = checked;
+  cb.addEventListener("change", () => onChange(cb.checked));
+  return h("label", { class: "check" }, cb, label, hint ? h("kbd", { text: hint }) : null);
+}
+const readingSection = () => checkRow("Wrap long lines in code and diffs", S.wrap, setWrap, "W");
+function keysSection(box) {
+  const kbds = (keys) => keys.flatMap((k, i) => (i ? [" + ", h("kbd", { text: k })] : [h("kbd", { text: k })]));
+  const d = h("details", {}, h("summary", { text: "Keys the page understands" }),
+    h("table", { class: "keytable" }, ...KEYS.TABLE.map((r) => h("tr", {}, h("td", {}, ...kbds(r.keys)), h("td", {}, r.label, h("div", { class: "note", text: r.where }))))));
+  d.open = box.dataset.open === "1";
+  d.addEventListener("toggle", () => { box.dataset.open = d.open ? "1" : "0"; });
+  return d;
+}
+function resetWorkspace() { setWrap(false); if (A.views.layout.workspace) A.views.layout.workspace.reset(); if (S.settings) fillSettings(); }
+
+/** What the focus is on, in the terms keys.cjs asks for. */
+
+A.views.settings = { sections, addSection, open: openSettings, close: closeSettings, fill: fillSettings, readingSection, keysSection };
+})();
