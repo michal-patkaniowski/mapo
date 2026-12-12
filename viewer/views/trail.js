@@ -8,19 +8,30 @@
 const A = window.MapoApp;
 const { $, h, trunc, S, setState, comp, reqs, qs, rks, decs, flows, commitsBySha, trail } = A;
 // the page moves through these; they are set by viewer/events.js after this file has run
+/** @type {Actions["select"]} */
 const select = (...a) => A.actions.select(...a);
+/** @type {Actions["goTrail"]} */
 const goTrail = (...a) => A.actions.goTrail(...a);
 
-/** A line for a stop, for the recent list. */
+/**
+ * A line for a stop, for the recent list.
+ * @param {Entry} e
+ * @returns {string}
+ */
 function labelOf(e) {
   if (!e.type) return "Nothing selected";
-  if (e.type === "component") return comp.has(e.id) ? comp.get(e.id).name : e.id;
+  if (e.type === "component") { const c = comp.get(e.id); return c ? c.name : e.id; }
   if (e.type === "flow" || e.type === "step") { const f = flows.get(e.type === "flow" ? e.id : e.id.split(".")[0]); return f ? f.title : e.id; }
   if (e.type === "commit") { const k = commitsBySha.get(e.id); return k ? `${k.short} ${trunc(k.subject, 44)}` : e.id; }
   const x = { question: qs, risk: rks, requirement: reqs, decision: decs }[e.type];
-  const t = x && x.get(e.id) && x.get(e.id).text;
+  const found = x && x.get(e.id);
+  const t = found && found.text;
   return t ? `${e.id}: ${trunc(t, 44)}` : e.id;
 }
+/**
+ * @param {Entry} e
+ * @returns {string}
+ */
 const typeLabel = (e) => (e.type === "step" ? "flow" : e.type || "none");
 
 function closeMenu() { const m = $("#recent"); if (m) m.remove(); setState({ menu: false }); const t = $("#recent-btn"); if (t) t.setAttribute("aria-expanded", "false"); }

@@ -10,6 +10,7 @@ const { M, $, S, setState, comp, openQ, openR, store } = A;
 const V = A.views;
 const G = V.graph;
 
+/** @param {string | null} t */
 function applyTheme(t) {
   if (t) document.documentElement.setAttribute("data-theme", t); else document.documentElement.removeAttribute("data-theme");
 }
@@ -54,7 +55,7 @@ if (window.MapoStyles) {
     openCounts: (id) => ({ questions: openQ(id).length, risks: openR(id).length }),
     zoom: () => S.zoom,
     // for styles that lay the chart out in layers
-    canvas: $("#canvas"), graph: $("#graph"),
+    canvas: $("#canvas"), graph: /** @type {SVGSVGElement} */ (/** @type {unknown} */ ($("#graph"))), // ($ says HTMLElement; this one is the svg)
     laneElements: (i) => G.laneEls[i],
     graphSize: () => ({ width: G.size.width * S.zoom, height: G.size.height * S.zoom }),
     onZoom: (f) => G.zoomListeners.push(f),

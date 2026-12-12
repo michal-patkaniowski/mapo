@@ -123,8 +123,8 @@ test("orbLayout: the lanes keep their order left to right and every component ge
     const { centres, boxes } = R.orbLayout(lanes, caption);
     assert.equal(centres.size, 21, caption);
     assert.equal(boxes.length, 4);
-    const rightEdge = (li) => Math.max(...lanes[li].items.map((id) => centres.get(id).x));
-    const leftEdge = (li) => Math.min(...lanes[li].items.map((id) => centres.get(id).x));
+    const rightEdge = (li) => Math.max(...lanes[li].items.map((id) => Number(centres.get(id)?.x)));
+    const leftEdge = (li) => Math.min(...lanes[li].items.map((id) => Number(centres.get(id)?.x)));
     for (let li = 1; li < lanes.length; li++) assert.ok(leftEdge(li) > rightEdge(li - 1), `${caption}: lane ${li} starts after lane ${li - 1}`);
     for (let li = 1; li < boxes.length; li++) assert.ok(boxes[li].x0 > boxes[li - 1].x1, `${caption}: the slabs do not overlap`);
   }
@@ -142,7 +142,7 @@ test("orbLayout: a long lane wraps into columns instead of one tall strip, and n
 
 test("orbLayout: the middle lane is nearest, no layer is behind the plane of the outer lanes, and the layout is centred", () => {
   const { centres } = R.orbLayout(lanesOf(2, 2, 2), "inside");
-  const z = (id) => centres.get(id).z;
+  const z = (id) => Number(centres.get(id)?.z);
   assert.ok(z("l1c0") > z("l0c0") && z("l1c0") > z("l2c0"));
   assert.equal(z("l0c0"), 0);
   assert.ok([...centres.values()].every((c) => c.z >= 0));
@@ -176,20 +176,20 @@ test("emphasisOf: hover first, then what is selected, then what a filter leaves;
   const none = { selected: null, sel: new Set(), ring: new Set() };
   assert.equal(R.emphasisOf(none, edges, ids), null);
   const hovered = R.emphasisOf({ ...none, hover: "b" }, edges, ids);
-  assert.equal(hovered.focus, "b"); assert.deepEqual([...hovered.set].sort(), ["a", "b", "c"]);
+  assert.equal(hovered?.focus, "b"); assert.deepEqual([...hovered.set].sort(), ["a", "b", "c"]);
   // a selected component: the viewer's ring already holds its neighbours; the focus is the component, the set comes from the edges
   const selected = R.emphasisOf({ selected: { type: "component", id: "a" }, sel: new Set(["a"]), ring: new Set(["b", "d"]) }, edges, ids);
-  assert.equal(selected.focus, "a"); assert.deepEqual([...selected.set].sort(), ["a", "b", "d"]);
+  assert.equal(selected?.focus, "a"); assert.deepEqual([...selected.set].sort(), ["a", "b", "d"]);
   // hover wins over the selection while it lasts
-  assert.equal(R.emphasisOf({ selected: { type: "component", id: "a" }, sel: new Set(["a"]), ring: new Set(), hover: "c" }, edges, ids).focus, "c");
+  assert.equal(R.emphasisOf({ selected: { type: "component", id: "a" }, sel: new Set(["a"]), ring: new Set(), hover: "c" }, edges, ids)?.focus, "c");
   // a question, a risk, a flow or a commit concerns several components: no single focus
   const group = R.emphasisOf({ selected: { type: "question", id: "q1" }, sel: new Set(), ring: new Set(["b", "e"]) }, edges, ids);
-  assert.equal(group.focus, null); assert.deepEqual([...group.set].sort(), ["b", "e"]);
+  assert.equal(group?.focus, null); assert.deepEqual([...group.set].sort(), ["b", "e"]);
   // a flow step highlights one component as selected and the rest of the flow as ring: that is a group, not one component's neighbourhood
   const step = R.emphasisOf({ selected: { type: "step", id: "f.s1" }, sel: new Set(["a"]), ring: new Set(["b", "c"]) }, edges, ids);
-  assert.equal(step.focus, null); assert.deepEqual([...step.set].sort(), ["a", "b", "c"]);
+  assert.equal(step?.focus, null); assert.deepEqual([...step.set].sort(), ["a", "b", "c"]);
   // a filter that leaves some
-  assert.deepEqual([...R.emphasisOf({ ...none, filtered: new Set(["a", "e"]) }, edges, ids).set].sort(), ["a", "e"]);
+  assert.deepEqual([...(R.emphasisOf({ ...none, filtered: new Set(["a", "e"]) }, edges, ids)?.set ?? [])].sort(), ["a", "e"]);
   assert.equal(R.emphasisOf({ ...none, filtered: new Set(ids) }, edges, ids), null, "a filter that leaves everything emphasises nothing");
   // ids that are not components are ignored
   assert.equal(R.emphasisOf({ ...none, hover: "ghost" }, edges, ids), null);

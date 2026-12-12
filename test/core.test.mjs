@@ -1,5 +1,6 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
+import { partial } from "./fakes.mjs";
 import fs from "node:fs";
 import os from "node:os";
 import path from "node:path";
@@ -70,13 +71,13 @@ test("resolveRef: heading, quote fallback, lines hint, broken, stale", () => {
 
   const a = resolveRef({ doc: "d.md", heading: "Alpha" }, ctx);
   assert.equal(a.status, "ok");
-  assert.match(a.excerpt, /text a/);
-  assert.match(a.excerpt, /text b/); // a heading block includes its sub-headings
-  assert.doesNotMatch(a.excerpt, /text g/);
+  assert.match(String(a.excerpt), /text a/);
+  assert.match(String(a.excerpt), /text b/); // a heading block includes its sub-headings
+  assert.doesNotMatch(String(a.excerpt), /text g/);
 
   const nested = resolveRef({ doc: "d.md", heading: "Alpha > Beta" }, ctx);
-  assert.match(nested.excerpt, /text b/);
-  assert.doesNotMatch(nested.excerpt, /text a/);
+  assert.match(String(nested.excerpt), /text b/);
+  assert.doesNotMatch(String(nested.excerpt), /text a/);
 
   const viaQuote = resolveRef({ doc: "d.md", heading: "Renamed", quote: "text g" }, ctx);
   assert.equal(viaQuote.status, "fallback");
@@ -103,6 +104,7 @@ test("resolveRef: ./ paths are relative to the feature folder and flagged extern
 });
 
 // ── validation ───────────────────────────────────────────────────────
+/** @returns {import("../types/index.js").Feature} */
 const base = () => ({
   id: "f", title: "F",
   components: [{ id: "a", name: "A", planned: "new" }, { id: "b", name: "B", planned: "modified", path: "x.ts" }],
@@ -142,8 +144,8 @@ test("the repository's own maps validate strictly", () => {
 
 test("validate: dangling edge, duplicate id and unknown edge type", () => {
   const f = base();
-  f.edges.push({ from: "a", to: "ghost", type: "calls" }, { from: "a", to: "b", type: "made_up" });
-  f.components.push({ id: "a", name: "dup", planned: "new" });
+  f.edges?.push({ from: "a", to: "ghost", type: "calls" }, { from: "a", to: "b", type: "made_up" });
+  f.components?.push({ id: "a", name: "dup", planned: "new" });
   const r = validateFeature(f, vocab);
   assert.ok(r.errors.some((e) => /unknown target "ghost"/.test(e)));
   assert.ok(r.errors.some((e) => /duplicate id "a"/.test(e)));
@@ -172,20 +174,20 @@ test("driftOf", () => {
 });
 
 test("expandEdges: convenience fields become edges, duplicates collapse", () => {
-  const edges = expandEdges({
+  const edges = expandEdges(partial({
     components: [], edges: [{ from: "a", to: "b", type: "calls" }],
     requirements: [{ id: "R", satisfiedBy: ["a"], verifiedBy: ["t"] }],
     questions: [{ id: "Q", affects: ["a"], resolvedBy: "D" }],
     decisions: [{ id: "D", resolves: ["Q"] }],
-  });
+  }));
   const keys = edges.map((e) => `${e.from}>${e.to}:${e.type}`).sort();
   assert.deepEqual(keys, ["Q>D:resolved_by", "Q>a:affects", "a>R:satisfies", "a>b:calls", "t>R:verifies"]);
 });
 
 test("mergeVocabulary: extra entries merge by id", () => {
   const v = mergeVocabulary(vocab, { edgeTypes: [{ id: "calls", description: "override" }, { id: "brand_new", dimension: "dynamic" }] });
-  assert.equal(v.edgeTypes.find((t) => t.id === "calls").description, "override");
-  assert.equal(v.edgeTypes.find((t) => t.id === "calls").dimension, "control_flow");
+  assert.equal(v.edgeTypes.find((t) => t.id === "calls")?.description, "override");
+  assert.equal(v.edgeTypes.find((t) => t.id === "calls")?.dimension, "control_flow");
   assert.ok(v.edgeTypes.some((t) => t.id === "brand_new"));
 });
 
@@ -254,7 +256,7 @@ test("refreshFeature: actual status, history, unmapped files and refs from a rea
   assert.deepEqual(d.unmapped.map((u) => u.path), ["spec.md", "src/stray.ts"]); // docs/** ignored; claimed files excluded
   assert.equal(d.refs["R#0"].status, "ok");
   assert.ok(d.warnings.some((w) => /src\/nope\.ts/.test(w)));
-  assert.equal(d.components.old.history.some((h) => h.inFeature), true);
+  assert.equal(d.components.old.history?.some((h) => h.inFeature), true);
 });
 
 test("resolveEnv: data folder and repo come from flags, env or .env", () => {
@@ -326,18 +328,18 @@ test("refreshFeature embeds patches, scoped history diffs, source with blame; pu
   assert.equal(c.pushed, null);
   assert.equal(d.repo.hasRemoteRefs, false);
   const a = c.patch.find((f) => f.path === "a.ts");
-  assert.match(a.diff, /\+  return 22;/);
-  assert.equal(c.patch.find((f) => f.path === "secret.txt").ignored, true);
-  assert.equal(c.patch.find((f) => f.path === "secret.txt").diff, undefined);
+  assert.match(String(a?.diff), /\+  return 22;/);
+  assert.equal(c.patch.find((f) => f.path === "secret.txt")?.ignored, true);
+  assert.equal(c.patch.find((f) => f.path === "secret.txt")?.diff, undefined);
 
   const two = d.components.two;
-  assert.equal(two.history[0].inFeature, true);
-  assert.match(two.history[0].diff, /return 22/);
+  assert.equal(two.history?.[0].inFeature, true);
+  assert.match(two.history?.[0].diff, /return 22/);
   // scoped to the symbol's range. Newer git prints the enclosing function's line in each "@@" hunk header, so only the body counts.
-  assert.doesNotMatch(two.history[0].diff.split("\n").filter((l) => !l.startsWith("@@")).join("\n"), /function one/);
-  assert.deepEqual(two.source.lines, ["export function two() {", "  return 22;", "}"]);
-  assert.equal(two.source.start, 5);
-  assert.deepEqual(two.source.blame.map((i) => two.source.shas[i].inFeature), [false, true, false]); // only the changed line is attributed to the feature
+  assert.doesNotMatch(two.history?.[0].diff.split("\n").filter((l) => !l.startsWith("@@")).join("\n"), /function one/);
+  assert.deepEqual(two.source?.lines, ["export function two() {", "  return 22;", "}"]);
+  assert.equal(two.source?.start, 5);
+  assert.deepEqual(two.source?.blame.map((i) => two.source?.shas[i].inFeature), [false, true, false]); // only the changed line is attributed to the feature
 });
 
 test("a whole-file component keeps its blame: the final newline does not add a line", () => {
@@ -350,9 +352,9 @@ test("a whole-file component keeps its blame: the final newline does not add a l
   const sha = git(repo, "rev-parse", "HEAD");
   const feature = { id: "t", title: "T", commits: { items: [{ sha }] }, components: [{ id: "doc", name: "doc", path: "doc.md", planned: "modified" }] };
   const s = refreshFeature({ feature, env: { repo, config: {} }, featureDir: repo }).components.doc.source;
-  assert.deepEqual(s.lines, ["# Title", "", "new text"]);
-  assert.equal(s.total, 3);
-  assert.deepEqual(s.blame.map((i) => s.shas[i].inFeature), [false, false, true]);
+  assert.deepEqual(s?.lines, ["# Title", "", "new text"]);
+  assert.equal(s?.total, 3);
+  assert.deepEqual(s?.blame.map((i) => s.shas[i].inFeature), [false, false, true]);
 });
 
 test("refreshFeature caps embedded diffs and says how much was cut", () => {
@@ -365,8 +367,8 @@ test("refreshFeature caps embedded diffs and says how much was cut", () => {
   const sha = git(repo, "rev-parse", "HEAD");
   const d = refreshFeature({ feature: { id: "t", title: "T", commits: { items: [{ sha }] }, components: [] }, env: { repo, config: { maxDiffLinesPerFile: 10 } }, featureDir: repo });
   const f = d.commits[0].patch[0];
-  assert.equal(f.diff.split("\n").length, 10);
-  assert.ok(f.omitted > 40);
+  assert.equal(f.diff?.split("\n").length, 10);
+  assert.ok((f.omitted ?? 0) > 40);
 });
 
 test("every script of the page is syntactically valid and references no removed helpers", async () => {
@@ -399,6 +401,6 @@ test("local-only detection: pushed commits are true, unpushed are false, and the
   assert.equal(d.repo.hasRemoteRefs, true);
   assert.equal(bySha[pushed].pushed, true);
   assert.equal(bySha[local].pushed, false);
-  assert.match(bySha[local].patch[0].diff, /\+two/); // unpushed work is readable in the tool
-  assert.equal(d.components.f.history.find((h) => h.sha === local).pushed, false);
+  assert.match(String(bySha[local].patch[0].diff), /\+two/); // unpushed work is readable in the tool
+  assert.equal(d.components.f.history?.find((h) => h.sha === local)?.pushed, false);
 });

@@ -46,7 +46,13 @@ If a change is meant to change what `mapo` writes, `test/golden/` changes too: r
 
 ## Types
 
-The code is typed with JSDoc and checked by TypeScript, which is a dev-only dependency: nothing is compiled and nothing is shipped. `npm run typecheck` runs it; CI requires it. The shapes of the data (a feature, what git says, the derived layer, the model, the ports) are in `types/index.d.ts`; `test/types.test.mjs` checks that what the types say about feature.json is in the schema. `core/`, `lib/adapters/` and `lib/services/` are checked strictly (`tsconfig.json`: a parameter needs its type), the rest of the Node side loosely (`tsconfig.loose.json`). A file moves from the second to the first as it gets its JSDoc; an `any` needs a comment that says why. The viewer's scripts are not checked yet.
+The code is typed with JSDoc and checked by TypeScript, which is a dev-only dependency: nothing is compiled and nothing is shipped. `npm run typecheck` runs it; CI requires it. All of it is checked, in three programs because they have different globals:
+
+- **`tsconfig.json`: the Node side**, strictly: `core/`, `lib/` (adapters, services, commands, render) and `bin/`. A parameter needs its type.
+- **`tsconfig.viewer.json`: the page**, strictly, with the browser's globals and none of Node's: `viewer/`. The modules (`viewer/*.cjs`, `core/style-rules.cjs`) are plain CommonJS; the build wraps each as `window.MapoXxx` (`asGlobal` in `lib/render/build.mjs`), so the checker reads what they export and `types/viewer.d.ts` can say `window.MapoLayout` is `typeof import("../viewer/layout.cjs")`. What the page's scripts share (the model, the context in `app.js`, the views, the actions, the door the graph styles are given) is declared there.
+- **`tsconfig.tests.json`: the tests** (`test/`, `e2e/`): strict, except that the untyped parameter of a test helper is not an error (a test passes whatever it is testing). A test gives the code only what it reads: `partial(...)` in `test/fakes.mjs` says so.
+
+The shapes of the data are in `types/data.d.ts` (a feature, what git says, the derived layer, the model: nothing there refers to Node, so the page uses it too); the commands and the ports a service receives are in `types/ports.d.ts`; `test/types.test.mjs` checks that what the types say about feature.json is in the schema. An `any` needs a comment that says why.
 
 ## The page in a browser
 

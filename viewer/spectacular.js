@@ -22,21 +22,24 @@
   const PARALLAX_PER_DEPTH = 0.13;   // how far the mouse can turn the camera, degrees per point of `depth`
   const MAX_LIGHTS = 14;
   const NS = "http://www.w3.org/2000/svg";
+  /** @param {number} v @param {number} a @param {number} b */
   const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
 
+  /** @type {StyleFactory} */
   function create(ctx) {
     const api = ctx.api, canvas = api.canvas, graph = api.graph;
     let alive = true;
     const abort = new AbortController();
+    /** @template {keyof HTMLElementEventMap} T @param {HTMLElement} target @param {T} type @param {(e: HTMLElementEventMap[T]) => void} fn @param {AddEventListenerOptions} [opts] */
     const on = (target, type, fn, opts) => target.addEventListener(type, fn, { signal: abort.signal, ...opts });
     let st = ctx.state;
 
     // ── take the chart apart into layers ────────────────────────────────
-    const viewBox = graph.getAttribute("viewBox");
+    const viewBox = graph.getAttribute("viewBox") || "";
     const newLayer = () => { const s = document.createElementNS(NS, "svg"); s.setAttribute("viewBox", viewBox); return s; };
     const lanes = api.scene.lanes.map((lane, i) => {
-      const parts = api.laneElements(i);
-      const l = { nodes: lane.items.map((id) => api.nodeElement(id)), rect: parts.rect, title: parts.title, back: newLayer(), front: newLayer() };
+      const parts = /** @type {{ rect: SVGRectElement, title: SVGTextElement }} */ (api.laneElements(i)); // one per lane the scene has
+      const l = { nodes: /** @type {SVGGElement[]} */ (lane.items.map((id) => api.nodeElement(id))), rect: parts.rect, title: parts.title, back: newLayer(), front: newLayer() };
       l.back.append(l.rect, l.title);
       l.front.append(...l.nodes);
       return l;
@@ -50,12 +53,17 @@
     const middle = (lanes.length - 1) / 2;
 
     // ── the camera ───────────────────────────────────────────────────────
+    /** @typedef {{ tx: number, ty: number, k: number, rx: number, ry: number }} Cam */
+    /** @type {Cam} */
     const cur = { tx: 0, ty: 0, k: 1, rx: 0, ry: 0 }, goal = { ...cur };
-    let size = { w: 0, h: 0 }, dirty = true, dragging = null, raf = 0;
+    let size = { w: 0, h: 0 }, dirty = true, raf = 0;
+    /** @type {{ x: number, y: number, tx: number, ty: number } | null} */
+    let dragging = null;
     const spread = () => st.depth * SPREAD_PER_DEPTH;
     const baseTilt = () => st.depth * TILT_PER_DEPTH;
     const parallaxRange = () => (st.effects.parallax ? st.depth * PARALLAX_PER_DEPTH : 0);
     /** The middle lane is nearest, the others behind it. Never negative: see the first rule above. */
+    /** @param {number} i */
     const laneZ = (i) => (middle - Math.abs(i - middle)) * spread();
     const planeZ = () => (middle * spread()) / 2;
 
@@ -64,7 +72,7 @@
       size = { w: Math.round(s.width), h: Math.round(s.height) };
       for (const el of [cam, ...lanes.flatMap((l) => [l.back, l.front])]) {
         el.style.width = size.w + "px"; el.style.height = size.h + "px";
-        if (el !== cam) { el.setAttribute("width", size.w); el.setAttribute("height", size.h); }
+        if (el !== cam) { el.setAttribute("width", String(size.w)); el.setAttribute("height", String(size.h)); }
       }
       cam.style.transformOrigin = `${size.w / 2}px ${size.h / 2}px`;
     }
@@ -76,6 +84,7 @@
     }
 
     /** Put a layer at depth z, scaled so that it projects where the flat chart would; `lx, ly` is the viewer's eye in the camera's coordinates. */
+    /** @param {SVGElement} el @param {number} z @param {number} lx @param {number} ly */
     function place(el, z, lx, ly) {
       el.style.transformOrigin = `${lx}px ${ly}px`;
       el.style.transform = `translateZ(${z}px) scale(${(PERSPECTIVE - z) / PERSPECTIVE})`;
@@ -95,7 +104,7 @@
     function frame() {
       raf = 0;
       let moving = false;
-      for (const key of Object.keys(cur)) {
+      for (const key of /** @type {(keyof Cam)[]} */ (Object.keys(cur))) {
         const d = goal[key] - cur[key];
         if (Math.abs(d) > (key === "k" ? 0.0005 : 0.02)) { cur[key] += d * (dragging && (key === "tx" || key === "ty") ? 1 : 0.14); moving = true; } else cur[key] = goal[key];
       }
@@ -106,7 +115,7 @@
 
     // pan, zoom and (if on) parallax. Dragging and the wheel are the reader's own doing, so they work with motion off too.
     on(canvas, "pointerdown", (e) => {
-      if (e.target.closest(".node, #settings-panel, #settings-btn") || e.button !== 0) return;
+      if (/** @type {Element} */ (e.target).closest(".node, #settings-panel, #settings-btn") || e.button !== 0) return;
       dragging = { x: e.clientX, y: e.clientY, tx: goal.tx, ty: goal.ty };
       canvas.classList.add("panning"); canvas.setPointerCapture(e.pointerId);
     });
@@ -128,7 +137,7 @@
       const lx = ox + (sx - goal.tx - ox) / goal.k, ly = oy + (sy - goal.ty - oy) / goal.k;
       goal.tx = sx - ox - k * (lx - ox); goal.ty = sy - oy - k * (ly - oy); goal.k = k; kick();
     }, { passive: false });
-    on(canvas, "dblclick", (e) => { if (!e.target.closest(".node")) home(); });
+    on(canvas, "dblclick", (e) => { if (!(/** @type {Element} */ (e.target)).closest(".node")) home(); });
 
     // ── fly to what is selected ──────────────────────────────────────────
     function flyToSelection() {
@@ -151,9 +160,10 @@
     // ── the entrance: the layers arrive from the back, one lane after another ──
     function entrance() {
       if (!st.effects.entrance) return;
+      /** @param {number} i @param {number} [extra] @returns {KeyframeAnimationOptions} */
       const opts = (i, extra = 0) => ({ duration: 950, delay: i * 150 + extra, easing: "cubic-bezier(.16,.84,.24,1)", fill: "backwards" });
       lanes.forEach((l, i) => {
-        for (const [layer, lift] of [[l.back, 0], [l.front, 14]]) {
+        for (const [layer, lift] of /** @type {[SVGSVGElement, number][]} */ ([[l.back, 0], [l.front, 14]])) {
           const z = laneZ(i) + lift, s = (PERSPECTIVE - z) / PERSPECTIVE;
           layer.animate([{ opacity: 0, transform: `translateZ(${z - 520}px) scale(${s * 1.3})` }, { opacity: 1, transform: `translateZ(${z}px) scale(${s})` }], opts(i, lift ? 120 : 0));
         }
@@ -167,6 +177,7 @@
       lights.replaceChildren();
       if (!st.effects.lights) { lights.remove(); return; }
       graph.append(lights);
+      /** @type {SVGPathElement[]} */
       const usable = [];
       api.edges.forEach((e, i) => { const path = api.edgeElement(i); if (path && !path.classList.contains("planned") && api.edgeVisible(i)) usable.push(path); });
       const step = Math.max(1, Math.ceil(usable.length / MAX_LIGHTS));
@@ -184,6 +195,7 @@
 
     // ── what the reader can switch ───────────────────────────────────────
     let first = true;
+    /** @param {GraphState} next */
     function update(next) {
       const before = st;
       st = next;
@@ -200,7 +212,7 @@
       canvas.classList.remove("s-camera", "panning");
       canvas.append(graph);                      // out of the camera, so redrawing finds it where it started
       graph.getAnimations().forEach((x) => x.cancel());
-      for (const prop of ["transform", "transformOrigin", "opacity"]) graph.style[prop] = "";      // the layer placement the camera gave it
+      Object.assign(graph.style, { transform: "", transformOrigin: "", opacity: "" });      // the layer placement the camera gave it
       cam.remove(); lights.remove();
       api.redraw();                              // the plain chart again: lanes, connections and boxes in their own places
     }

@@ -20,9 +20,9 @@ test("visit: a different thing is a new stop; going back and forward moves betwe
   assert.equal(t.length, 3);
   assert.equal(t.canBack(), true);
   assert.equal(t.canForward(), false);
-  assert.equal(t.goBy(-1).entry.id, "a");
+  assert.equal(t.goBy(-1)?.entry.id, "a");
   assert.equal(t.canForward(), true);
-  assert.equal(t.goBy(1).entry.id, "b");
+  assert.equal(t.goBy(1)?.entry.id, "b");
 });
 
 test("visit: the same thing again, another tab of it, and another step of the same flow only update the stop", () => {
@@ -31,11 +31,11 @@ test("visit: the same thing again, another tab of it, and another step of the sa
   t.visit(comp("a"));
   assert.equal(t.visit(comp("a")), "replace");
   assert.equal(t.visit(comp("a", "code")), "replace");
-  assert.equal(t.current().entry.dtab, "code");
+  assert.equal(t.current()?.entry.dtab, "code");
   t.visit({ type: "flow", id: "f" });
   for (const s of ["f.s1", "f.s2", "f.s3"]) assert.equal(t.visit({ type: "step", id: s }), "replace");
   assert.equal(t.length, 3, "none, a, the flow");
-  assert.equal(t.goBy(-1).entry.id, "a");
+  assert.equal(t.goBy(-1)?.entry.id, "a");
 });
 
 test("visit: clearing the selection is a stop that can be undone, and clearing twice is one", () => {
@@ -44,7 +44,7 @@ test("visit: clearing the selection is a stop that can be undone, and clearing t
   t.visit(comp("a"));
   assert.equal(t.visit(none), "push");
   assert.equal(t.visit(none), "replace");
-  assert.equal(t.goBy(-1).entry.id, "a");
+  assert.equal(t.goBy(-1)?.entry.id, "a");
 });
 
 test("visit after going back drops what was ahead", () => {
@@ -63,7 +63,7 @@ test("goBy outside the trail does not move", () => {
   assert.equal(t.goBy(-1), null);
   assert.equal(t.goBy(1), null);
   assert.equal(t.can(-1), false);
-  assert.equal(t.current().index, 0);
+  assert.equal(t.current()?.index, 0);
 });
 
 test("the trail is capped, and seq numbers survive the cut", () => {
@@ -73,9 +73,9 @@ test("the trail is capped, and seq numbers survive the cut", () => {
   assert.equal(t.length, 5);
   const seqs = t.recent(10).map((s) => s.seq);
   assert.deepEqual(seqs, [10, 9, 8, 7, 6]);
-  assert.equal(t.goToSeq(7).entry.id, "c5");
+  assert.equal(t.goToSeq(7)?.entry.id, "c5");
   assert.equal(t.goToSeq(2), null, "dropped");
-  assert.equal(t.goToSeq(7).index, 1);
+  assert.equal(t.goToSeq(7)?.index, 1);
 });
 
 test("recent lists the stops up to the current one, newest first, with how far back each is", () => {
@@ -93,9 +93,9 @@ test("patch adds to the current stop; a replace by the same thing starts it afre
   t.init(none);
   t.visit(comp("a"));
   t.patch({ scroll: 420 });
-  assert.equal(t.current().entry.scroll, 420);
+  assert.equal(t.current()?.entry.scroll, 420);
   t.visit(comp("a", "code"));
-  assert.equal(t.current().entry.scroll, undefined);
+  assert.equal(t.current()?.entry.scroll, undefined);
 });
 
 test("snapshot and restore round trip; garbage is refused", () => {
@@ -105,11 +105,11 @@ test("snapshot and restore round trip; garbage is refused", () => {
   const snap = JSON.parse(JSON.stringify(t.snapshot()));
   const u = N.create();
   assert.equal(u.restore(snap), true);
-  assert.equal(u.current().entry.id, "a");
+  assert.equal(u.current()?.entry.id, "a");
   assert.equal(u.canForward(), true);
-  assert.equal(u.goBy(1).entry.dtab, "history");
+  assert.equal(u.goBy(1)?.entry.dtab, "history");
   u.visit(comp("z"));
-  assert.ok(u.current().seq > 3, "new stops never reuse a seq");
+  assert.ok((u.current()?.seq ?? 0) > 3, "new stops never reuse a seq");
   for (const bad of [null, {}, { v: 1, list: [], i: 0, next: 1 }, { v: 1, list: [{ seq: "x", entry: {} }], i: 0, next: 2 }, { v: 1, list: [{ seq: 1, entry: { type: 3 } }], i: 0, next: 2 }, { v: 1, list: [{ seq: 1, entry: { type: null } }], i: 5, next: 2 }]) {
     const v = N.create(); v.init(none);
     assert.equal(v.restore(bad), false);
@@ -125,7 +125,7 @@ test("restore with a longer trail than the cap keeps the newest and the right st
   const small = N.create({ cap: 5 });
   assert.equal(small.restore(snap), true);
   assert.equal(small.length, 5);
-  assert.equal(small.current().entry.id, "c19");
+  assert.equal(small.current()?.entry.id, "c19");
 });
 
 test("hash: round trip, with ids that need encoding", () => {

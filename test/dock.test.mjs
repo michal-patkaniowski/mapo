@@ -1,5 +1,6 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
+import { partial } from "./fakes.mjs";
 import { createRequire } from "node:module";
 
 const require = createRequire(import.meta.url);
@@ -155,7 +156,7 @@ test("fitSizes: for every layout and window the graph keeps its minimum on both 
 test("dragging both panels to their limits, in any layout, leaves the graph at its minimum", () => {
   for (const layout of ALL) {
     let c = ctx(layout);
-    for (const key of ["side", "detail"]) {
+    for (const key of /** @type {("side" | "detail")[]} */ (["side", "detail"])) {
       const d = L.dimOf(c, key);
       const sizes = { side: { ...c.sizes.side }, detail: { ...c.sizes.detail } };
       sizes[key][d] = L.clampSize(key, 99999, c);
@@ -186,9 +187,9 @@ test("fitSideWidth: the tabs plus the border, within the cap and the room, howev
 
 test("initialSizes: saved sizes win, otherwise the defaults, then everything is fitted", () => {
   const base = { viewport: { w: 1600, h: 900 }, top: 62, layout: { side: "left", detail: "right" }, overlay: false, tabsWidth: 380 };
-  const fresh = L.initialSizes(base);
+  const fresh = L.initialSizes(partial(base));
   assert.deepEqual(fresh, { side: { w: 382, h: 200 }, detail: { w: L.DEFAULT_DETAIL, h: 260 } });
-  const saved = L.initialSizes({ ...base, saved: { side: { w: 250, h: 150 }, detail: { w: 500, h: 220 } } });
+  const saved = L.initialSizes(partial({ ...base, saved: { side: { w: 250, h: 150 }, detail: { w: 500, h: 220 } } }));
   assert.deepEqual(saved, { side: { w: 250, h: 150 }, detail: { w: 500, h: 220 } });
   const squeezed = L.initialSizes({ ...base, viewport: { w: 1150, h: 700 }, layout: { side: "top", detail: "bottom" }, saved: { side: { w: 250, h: 600 }, detail: { w: 500, h: 600 } } });
   for (const axis of ["x", "y"]) assert.ok(stageOn({ ...base, viewport: { w: 1150, h: 700 }, layout: { side: "top", detail: "bottom" } }, squeezed, axis) >= L.MIN_STAGE_AXIS[axis]);

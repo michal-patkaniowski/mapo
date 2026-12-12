@@ -1,0 +1,7 @@
+{
+  "//": "The page's own code (viewer/), checked strictly with the browser's globals instead of Node's: `npm run typecheck`. The modules (viewer/*.cjs) are the CommonJS the build wraps as window.MapoXxx; the scripts (viewer/*.js, viewer/views/*.js) share the page's global scope.",
+  "extends": "./tsconfig.json",
+  "compilerOptions": { "lib": ["ES2022", "DOM", "DOM.Iterable"], "types": [] },
+  "include": ["types/**/*.d.ts", "viewer/**/*.js", "viewer/**/*.cjs"],
+  "exclude": ["types/globals.d.ts", "types/index.d.ts", "types/ports.d.ts"]
+}

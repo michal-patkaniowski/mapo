@@ -1,5 +1,6 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
+import { partial } from "./fakes.mjs";
 import fs from "node:fs";
 import path from "node:path";
 import { createRequire } from "node:module";
@@ -11,10 +12,10 @@ const B = require("../viewer/badges.cjs");
 const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
 
 test("drift marks: a symbol for each kind of difference, none where the box already says it", () => {
-  assert.deepEqual(["unplanned", "unplanned-change"].map((d) => B.driftMark(d).glyph), ["+", "+"]);
-  assert.deepEqual(["status-mismatch", "not-changed"].map((d) => B.driftMark(d).glyph), ["≠", "≠"]);
-  assert.equal(B.driftMark("path-missing").glyph, "✕");
-  for (const d of ["as-planned", "not-built", "deferred", undefined, "nonsense"]) assert.equal(B.driftMark(d), null, String(d));
+  assert.deepEqual(["unplanned", "unplanned-change"].map((d) => B.driftMark(d)?.glyph), ["+", "+"]);
+  assert.deepEqual(["status-mismatch", "not-changed"].map((d) => B.driftMark(d)?.glyph), ["≠", "≠"]);
+  assert.equal(B.driftMark("path-missing")?.glyph, "✕");
+  for (const d of ["as-planned", "not-built", "deferred", undefined, "nonsense"]) assert.equal(B.driftMark(String(d)), null, String(d));
   for (const m of Object.values(B.DRIFT_MARKS)) assert.ok(["q", "warn", "risk"].includes(m.tone) && m.label.length > 8);
 });
 
@@ -35,12 +36,12 @@ test("size: three levels from the lines the feature wrote, none for zero", () =>
 
 test("changeLines: lines whose last change is a feature commit, else the file's added lines, else nothing", () => {
   const source = { blame: [0, 1, 1, 2, 0], shas: [{ inFeature: true }, { inFeature: false }, { inFeature: true }] };
-  assert.equal(B.changeLines({ source }), 3, "lines 0, 3 and 4... (shas 0 and 2 are the feature's)");
-  assert.equal(B.changeLines({ source: { blame: [], shas: [] }, add: 12 }), 12, "no blame: the added lines");
+  assert.equal(B.changeLines(partial({ source })), 3, "lines 0, 3 and 4... (shas 0 and 2 are the feature's)");
+  assert.equal(B.changeLines(partial({ source: { blame: [], shas: [] }, add: 12 })), 12, "no blame: the added lines");
   assert.equal(B.changeLines({ add: 0 }), 0);
   assert.equal(B.changeLines({}), 0);
   assert.equal(B.changeLines(null), 0);
-  assert.equal(B.changeLines({ source: { blame: [5], shas: [] } }), 0, "a blame index with no commit is not counted");
+  assert.equal(B.changeLines(partial({ source: { blame: [5], shas: [] } })), 0, "a blame index with no commit is not counted");
 });
 
 test("status line: one sentence per drift, in the right tone, naming the plan when it differs", () => {
@@ -77,12 +78,12 @@ test("test marks: covered when every requirement it serves has a built test, unc
     { id: "R3", satisfiedBy: ["notbuilt"], verifiedBy: ["test1"] },
     { id: "R4", satisfiedBy: ["impl2"], verifiedBy: ["notbuilt"] },
   ];
-  const m = B.testMarks(reqs, isBuilt);
-  assert.deepEqual([m.get("impl").state, m.get("impl").covered, m.get("impl").uncovered], ["covered", ["R1"], []]);
-  assert.equal(m.get("impl2").state, "uncovered");
-  assert.deepEqual(m.get("impl2").uncovered, ["R2", "R4"], "a test that is not built is no test");
-  assert.equal(m.get("shared").state, "uncovered", "one requirement without a test is enough");
-  assert.deepEqual(m.get("shared").covered, ["R1"]);
+  const m = B.testMarks(partial(reqs), isBuilt);
+  assert.deepEqual([m.get("impl")?.state, m.get("impl")?.covered, m.get("impl")?.uncovered], ["covered", ["R1"], []]);
+  assert.equal(m.get("impl2")?.state, "uncovered");
+  assert.deepEqual(m.get("impl2")?.uncovered, ["R2", "R4"], "a test that is not built is no test");
+  assert.equal(m.get("shared")?.state, "uncovered", "one requirement without a test is enough");
+  assert.deepEqual(m.get("shared")?.covered, ["R1"]);
   assert.equal(m.has("notbuilt"), false, "an unbuilt component gets no mark");
   assert.equal(m.has("test1"), false, "a component no requirement names gets none");
   assert.equal(B.testMarks(undefined, isBuilt).size, 0);

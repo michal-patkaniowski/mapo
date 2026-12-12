@@ -7,10 +7,12 @@
 const A = window.MapoApp;
 const { $, h, S, flows } = A;
 // the page moves through these; they are set by viewer/events.js after this file has run
+/** @type {Actions["select"]} */
 const select = (...a) => A.actions.select(...a);
 
+/** @param {number} d */
 function stepFlow(d) {
-  const f = flows.get(S.flow);
+  const f = S.flow ? flows.get(S.flow) : undefined;
   if (!f) return;
   const n = Math.max(0, Math.min(f.steps.length - 1, (S.step < 0 ? (d > 0 ? -1 : f.steps.length) : S.step) + d));
   select("step", `${f.id}.${f.steps[n].id}`);

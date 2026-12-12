@@ -1,5 +1,5 @@
 {
-  "//": "Type-checks the JSDoc of the code that has been typed so far (openspec/changes/architecture, slice T). No files are written: `npm run typecheck`.",
+  "//": "Type-checks the JSDoc of the code, strictly (openspec/changes/architecture, slice T). No files are written: `npm run typecheck`.",
   "compilerOptions": {
     "allowJs": true,
     "checkJs": true,
@@ -12,5 +12,6 @@
     "types": ["node"],
     "lib": ["ES2022"]
   },
-  "include": ["types/**/*.d.ts", "core/**/*.cjs", "lib/adapters/**/*.mjs", "lib/services/**/*.mjs"]
+  "include": ["types/**/*.d.ts", "core/**/*.cjs", "lib/**/*.mjs", "bin/**/*.mjs"],
+  "exclude": ["types/viewer.d.ts"]
 }

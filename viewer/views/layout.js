@@ -8,8 +8,10 @@
 const A = window.MapoApp;
 const { $, h, store, S, setState } = A;
 const { sections } = A.views.settings;                                     // the settings view is loaded before this one
+/** @type {Views["settings"]["addSection"]} */
 const addSection = (...a) => A.views.settings.addSection(...a); // the settings view is loaded before this one; looked up when called
 
+/** @param {boolean} on */
 function setWrap(on) {
   setState({ wrap: on });
   store.set("mapo-wrap", on ? "1" : "0");
@@ -26,11 +28,15 @@ function wrapNote() {
   if (over) over.before(h("div", { class: "note wrap-note" }, "Long lines scroll sideways. ", h("button", { class: "link", onclick: () => setWrap(true) }, "Wrap them (W)")));
 }
 
+/** @typedef {{ axis(): "x" | "y", begin(): DOMRect, fromPointer(x: number, y: number, origin: DOMRect): number, get(): number, set(size: number, persist: boolean): void, grow(): string, shrink(): string, min(): number, max(): number, onDouble(): void }} Splitter */
+
 /**
  * One draggable edge (a panel's handle). The caller says how a pointer position becomes a size and what the keys do;
  * the sizes themselves are decided by MapoLayout (viewer/layout.cjs).
  *   o: { axis() -> "x" | "y", begin() -> origin, fromPointer(x, y, origin) -> size, get() -> size, set(size, persist),
  *        grow() / shrink() -> the arrow key, min(), max(), onDouble() }
+ * @param {HTMLElement} el
+ * @param {Splitter} o
  */
 function makeSplitter(el, o) {
   el.addEventListener("pointerdown", (e) => {
@@ -40,7 +46,7 @@ function makeSplitter(el, o) {
     if (flat) document.body.classList.add("dragging-y");
     el.classList.add("dragging-this");
     const origin = o.begin();
-    const move = (ev) => o.set(o.fromPointer(ev.clientX, ev.clientY, origin), false);
+    const move = (/** @type {PointerEvent} */ ev) => o.set(o.fromPointer(ev.clientX, ev.clientY, origin), false);
     const up = () => {
       document.body.classList.remove("dragging", "dragging-y");
       el.classList.remove("dragging-this");
@@ -67,6 +73,7 @@ function makeSplitter(el, o) {
 }
 
 /** What Settings needs from the layout: { layout(), setLayout(l), reset(), narrow() }. Set by initLayout. */
+/** @type {Workspace | null} */
 let workspace = null;
 
 /**
@@ -79,15 +86,22 @@ function initLayout() {
   const root = document.documentElement, app = $("#app");
   const overlay = () => getComputedStyle($("#detail")).position === "fixed";
   const phone = () => window.matchMedia("(max-width: 720px)").matches;
+  /** @type {import("../layout.cjs").PanelKey[]} */
   const KEYS_ = ["side", "detail"];
   const panel = { side: $("#side"), detail: $("#detail") }, handle = { side: $("#split-side"), detail: $("#split-detail") };
+  /** @type {Record<string, string>} */
   const NAMES = { side: "Browse", detail: "Details" };
-  const saved = (k) => parseInt(store.get(k), 10);
+  /** @param {string} k */
+  const saved = (k) => parseInt(store.get(k) ?? "", 10);
 
   let layout = LAY.parseLayout(store.get("mapo-layout"));
+  /** @type {import("../layout.cjs").Sizes} */
   const sizes = { side: { w: 0, h: 0 }, detail: { w: 0, h: 0 } };
+  /** @returns {import("../layout.cjs").Context} */
   const ctx = () => ({ viewport: { w: window.innerWidth, h: window.innerHeight }, top: $("#top").offsetHeight, layout, overlay: overlay(), sizes });
+  /** @param {import("../layout.cjs").Sizes} next */
   const take = (next) => { for (const k of KEYS_) { sizes[k].w = next[k].w; sizes[k].h = next[k].h; } };
+  /** @param {import("../layout.cjs").PanelKey} k */
   const edgeOf = (k) => LAY.effective(ctx())[k];
 
   /** Natural width of the tab bar in one row. */
@@ -118,12 +132,14 @@ function initLayout() {
       hd.title = `Drag to resize · double-click to ${k === "side" && axis === "x" ? "fit the tabs" : "reset"} · arrow keys when focused`;
     }
   };
+  /** @param {import("../layout.cjs").PanelKey} k @param {number} v @param {boolean} persist */
   const setSize = (k, v, persist) => {
     const c = ctx(), d = LAY.dimOf(c, k);
     sizes[k][d] = LAY.clampSize(k, v, c);
     paint();
     if (persist) store.set(`mapo-${k}-${d}`, String(sizes[k][d]));
   };
+  /** @param {{ side?: Partial<import("../layout.cjs").Size>, detail?: Partial<import("../layout.cjs").Size> }} savedSizes */
   const startSizes = (savedSizes) => LAY.initialSizes({ ...ctx(), viewport: ctx().viewport, saved: savedSizes, tabsWidth: tabsWidth() });
 
   take(startSizes({ side: { w: saved("mapo-side-w"), h: saved("mapo-side-h") }, detail: { w: saved("mapo-detail-w"), h: saved("mapo-detail-h") } }));
@@ -147,6 +163,7 @@ function initLayout() {
   workspace = {
     layout: () => ({ ...layout }),
     narrow: () => overlay() || phone(),
+    /** @param {Layout} next */
     setLayout(next) {
       layout = LAY.normalizeLayout(next);
       store.set("mapo-layout", LAY.layoutKey(layout));
@@ -168,8 +185,11 @@ function initLayout() {
 function layoutSection() {
   if (!workspace) return null;
   const LAY = window.MapoLayout;
-  const cur = workspace.layout();
-  const apply = (next) => { workspace.setLayout(next); for (const sec of sections) if (sec.id === "layout") sec.refresh(); };
+  const ws = workspace; // (the const keeps what was checked above for the functions below)
+  const cur = ws.layout();
+  /** @param {Layout} next */
+  const apply = (next) => { ws.setLayout(next); for (const sec of sections) if (sec.id === "layout") sec.refresh(); };
+  /** @param {Layout} l */
   const mini = (l) => {
     const g = LAY.grid(l, { header: false, tracks: { sideW: "9px", detailW: "9px", sideH: "7px", detailH: "8px", handle: "1px" } });
     return h("span", { class: "lay-mini", style: `grid-template-columns:${g.columns};grid-template-rows:${g.rows};grid-template-areas:${g.areas}` },
@@ -177,17 +197,18 @@ function layoutSection() {
       h("i", { class: "m-h", style: "grid-area:splitd" }), h("i", { class: "m-detail", style: "grid-area:detail" }));
   };
   const active = LAY.presetOf(cur);
+  /** @param {string} label @param {"side" | "detail"} key */
   const edgeSelect = (label, key) => {
     const sel = h("select", { "aria-label": label }, ...LAY.EDGES.map((e) => h("option", { value: e, text: e[0].toUpperCase() + e.slice(1) })));
     sel.value = cur[key];
-    sel.addEventListener("change", () => apply({ ...workspace.layout(), [key]: sel.value }));
+    sel.addEventListener("change", () => apply({ ...ws.layout(), [key]: /** @type {import("../layout.cjs").Dock} */ (sel.value) }));
     return h("label", { class: "row" }, label, sel);
   };
   return [
     h("div", { class: "lay-opts", role: "group", "aria-label": "Arrangements" }, LAY.PRESETS.map((p) =>
       h("button", { class: "lay-opt", type: "button", "aria-pressed": String(active === p.id), onclick: () => apply(p.layout) }, mini(p.layout), p.label))),
     edgeSelect("Browse", "side"), edgeSelect("Details", "detail"),
-    workspace.narrow() ? h("p", { class: "note", text: "The layout applies to windows wider than 1100 px. This window is narrower, so the standard narrow layout is shown." }) : null,
+    ws.narrow() ? h("p", { class: "note", text: "The layout applies to windows wider than 1100 px. This window is narrower, so the standard narrow layout is shown." }) : null,
   ];
 }
 

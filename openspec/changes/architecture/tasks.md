@@ -23,7 +23,7 @@
 - [x] 4b.1 `types/index.d.ts`: the data model and `Ports`; `test/types.test.mjs` checks the authored shapes against `schema/feature.schema.json` (it found `Decision.title`, `Decision.affects` and `Edge.label` named in my first draft that nothing uses and the schema does not have)
 - [x] 4b.2 `tsconfig.json` (`checkJs`, `noEmit`, `strict`) for `core/`, `lib/adapters`, `lib/services`; `tsconfig.loose.json` for `lib/commands`, `lib/render`, `bin`; TypeScript 5.9 and `@types/node` as devDependencies; `npm run typecheck`; a `types` job that the required `ci` now needs
 - [x] 4b.3 JSDoc on every function of core, adapters and services (about 400 places); two overloads for `git` (a string, or null when allowFail); the viewer's scripts last
-- [ ] 4b.4 The strict set grows until it is every layer (commands, render, then the viewer's pure `.cjs` files and views); no `any` without a comment saying why
+- [x] 4b.4 Every layer is checked strictly: `lib/commands`, `lib/render` and `bin` join the Node program; the viewer has its own (`tsconfig.viewer.json`, browser globals) once its UMD modules became plain CommonJS wrapped by the build; the tests have theirs (`tsconfig.tests.json`: strict, but a test helper's untyped parameter is allowed). `npm run typecheck` runs all three
 
 ## 5. E: render
 - [x] 5.1 `theme.mjs` split by job into `core/theme-tokens.cjs` (vocabulary, palettes, limits), `core/theme-checks.cjs` (what is acceptable, contrast, graph options, merge; pure) and `lib/render/theme/` (`images`, `normalize`, `resolve`, `render`, and an `index.mjs` that keeps every old name); `theme.test.mjs` only changed its import

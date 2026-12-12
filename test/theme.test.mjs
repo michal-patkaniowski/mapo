@@ -18,6 +18,7 @@ const tmp = () => fs.mkdtempSync(path.join(os.tmpdir(), "mapo-theme-"));
 const vocab = loadVocabulary({ dir: tmp() });
 
 /** A data folder with a config.json, optional files, and a feature folder. */
+/** @param {{ theme?: Record<string, unknown>, files?: Record<string, string>, feature?: Partial<import("../types/index.js").Feature>, featureFiles?: Record<string, string> }} [options] */
 function setup({ theme, files = {}, feature = {}, featureFiles = {} } = {}) {
   const dir = tmp(), featureDir = path.join(dir, "features", "f");
   fs.mkdirSync(featureDir, { recursive: true });
@@ -45,6 +46,7 @@ test("isFontStack accepts ordinary stacks and refuses anything that could end a 
 // ── theme.css scan ───────────────────────────────────────────────────
 
 test("scanCss: imports, remote urls, escapes, expression and html breakouts are refused, with line numbers", () => {
+  /** @type {[string, RegExp][]} */
   const bad = [
     ["@import 'x.css';", /@import/], ["a{background:url(https://example.com/x.png)}", /data: URI/], ["a{background:url( 'http://x/y' )}", /data: URI/],
     ["a{b:image-set(\"x.png\" 1x)}", /image-set/], ["a{width:expression(1)}", /expression/], ["a{c:\\75rl(x)}", /backslash/],
@@ -73,9 +75,9 @@ test("normalizeTheme keeps valid settings, drops and reports invalid ones, repor
   });
   assert.equal(t.mode, "dark");
   assert.deepEqual(t.fonts, { ui: "Inter, sans-serif" });
-  assert.deepEqual(t.colors.light, { accent: "#0b6bcb", dimensions: { control_flow: "#123456" } });
-  assert.deepEqual(t.colors.dark, { deleted: "rgb(200 0 0)" });
-  assert.deepEqual(t.syntax.light, { keyword: "#b3261e" });
+  assert.deepEqual(t.colors?.light, { accent: "#0b6bcb", dimensions: { control_flow: "#123456" } });
+  assert.deepEqual(t.colors?.dark, { deleted: "rgb(200 0 0)" });
+  assert.deepEqual(t.syntax?.light, { keyword: "#b3261e" });
   assert.deepEqual(t.graph, { style: "modern", motion: "off", depth: 40, picker: false });
   const msgs = issues.map((i) => `${i.level} ${i.path}`);
   for (const expected of ["error theme.fonts.mono", "error theme.colors.light.bg", "warn theme.colors.light.acent", "error theme.colors.light.dimensions.bad id", "warn theme.speed"]) assert.ok(msgs.includes(expected), expected + " in " + msgs.join(" | "));
@@ -102,9 +104,9 @@ test("brand images: embedded as data URIs; wrong type, wrong content, too big an
   fs.writeFileSync(path.join(dir, "evil.svg"), '<svg xmlns="http://www.w3.org/2000/svg"><script>alert(1)</script></svg>');
   fs.writeFileSync(path.join(dir, "evil2.svg"), '<svg xmlns="http://www.w3.org/2000/svg" onload="alert(1)"/>');
   fs.writeFileSync(path.join(dir, "notes.txt"), "x");
-  const run = (brand) => { const c = collect(); return { t: normalizeTheme({ brand }, { baseDir: dir, add: c.add }), issues: c.issues }; };
-  assert.match(run({ logo: "logo.png" }).t.brand.logo.image, /^data:image\/png;base64,/);
-  assert.match(run({ logo: "ok.svg", favicon: "logo.png" }).t.brand.favicon, /^data:image\/png/);
+  const run = (brand) => { const c = collect(); return { t: normalizeTheme({ brand }, { baseDir: dir, add: c.add, vocabIds: null }), issues: c.issues }; };
+  assert.match(String(run({ logo: "logo.png" }).t.brand?.logo?.image), /^data:image\/png;base64,/);
+  assert.match(String(run({ logo: "ok.svg", favicon: "logo.png" }).t.brand?.favicon), /^data:image\/png/);
   for (const bad of ["fake.png", "big.png", "evil.svg", "evil2.svg", "notes.txt", "missing.png"]) {
     const r = run({ logo: bad });
     assert.equal(r.t.brand, undefined, bad);
@@ -114,17 +116,17 @@ test("brand images: embedded as data URIs; wrong type, wrong content, too big an
 });
 
 test("brand logo can be a short text glyph; long or markup-like text is refused", () => {
-  assert.deepEqual(norm({ brand: { logo: "◈" } }).t.brand.logo, { glyph: "◈" });
-  assert.deepEqual(norm({ brand: { logo: "AB" } }).t.brand.logo, { glyph: "AB" });
+  assert.deepEqual(norm({ brand: { logo: "◈" } }).t.brand?.logo, { glyph: "◈" });
+  assert.deepEqual(norm({ brand: { logo: "AB" } }).t.brand?.logo, { glyph: "AB" });
   for (const bad of ["LONGER", "<b>", "a/b", "a.b"]) assert.equal(norm({ brand: { logo: bad } }).t.brand, undefined, bad);
 });
 
 // ── contrast ─────────────────────────────────────────────────────────
 
 test("contrastRatio: known values; hsl and rgb are understood; transparent colours are not judged", () => {
-  assert.equal(contrastRatio("#000000", "#ffffff").toFixed(1), "21.0");
-  assert.equal(contrastRatio("#777777", "#ffffff").toFixed(1), "4.5");
-  assert.equal(contrastRatio("hsl(0, 0%, 0%)", "rgb(255 255 255)").toFixed(1), "21.0");
+  assert.equal(contrastRatio("#000000", "#ffffff")?.toFixed(1), "21.0");
+  assert.equal(contrastRatio("#777777", "#ffffff")?.toFixed(1), "4.5");
+  assert.equal(contrastRatio("hsl(0, 0%, 0%)", "rgb(255 255 255)")?.toFixed(1), "21.0");
   assert.deepEqual(parseColor("#ff000080"), null);
   assert.deepEqual(parseColor("rgba(1,2,3,.5)"), null);
   assert.equal(contrastRatio("#ff000080", "#fff"), null);
@@ -151,7 +153,7 @@ test("presets: shipped light and dark pin the starting palette; the theme's own 
   const r = resolveTheme(setup({ theme: { preset: "dark", colors: { dark: { accent: "#88aaff" } } } }));
   assert.deepEqual(r.issues, []);
   assert.equal(r.merged.mode, "dark");
-  assert.equal(r.merged.colors.dark.accent, "#88aaff");
+  assert.equal(r.merged.colors?.dark?.accent, "#88aaff");
   assert.deepEqual(r.presets, ["dark: shipped"]);
 });
 
@@ -159,7 +161,7 @@ test("presets: a file in the data folder wins over a shipped one of the same nam
   const s = setup({ theme: { preset: "dark" }, files: { "themes/dark.json": JSON.stringify({ mode: "light", brand: { name: "House" } }) } });
   const r = resolveTheme(s);
   assert.equal(r.merged.mode, "light");
-  assert.equal(r.merged.brand.name, "House");
+  assert.equal(r.merged.brand?.name, "House");
   assert.deepEqual(r.presets, ["dark: data folder"]);
 });
 
@@ -178,8 +180,8 @@ test("precedence: a feature overrides the folder key by key; its css comes after
     featureFiles: { "theme.css": "/* feature css */ header{outline:2px solid blue}" },
   });
   const r = resolveTheme(s);
-  assert.deepEqual(r.merged.colors.light, { accent: "#222222", bg: "#fafafa" });
-  assert.equal(r.merged.brand.name, "Folder");
+  assert.deepEqual(r.merged.colors?.light, { accent: "#222222", bg: "#fafafa" });
+  assert.equal(r.merged.brand?.name, "Folder");
   const head = renderTheme(r, vocab).head;
   const at = (needle) => head.indexOf(needle);
   assert.ok(at("--accent:#111111") < at("folder css") && at("folder css") < at("--accent:#222222") && at("--accent:#222222") < at("feature css"), head);
@@ -190,7 +192,7 @@ test("a feature's logo replaces the folder's instead of mixing with it", () => {
   const s = setup({ theme: { brand: { logo: "logo.png" } }, feature: { theme: { brand: { logo: "★" } } } });
   fs.writeFileSync(path.join(s.env.dir, "logo.png"), PNG);
   const r = resolveTheme(s);
-  assert.deepEqual(r.merged.brand.logo, { glyph: "★" });
+  assert.deepEqual(r.merged.brand?.logo, { glyph: "★" });
   void dir;
 });
 
@@ -265,8 +267,8 @@ test("html attributes carry the pinned palette, the style and the graph settings
   assert.match(attrs({ preset: "dark" }), /^data-theme="dark" /);
   assert.match(attrs({ graph: { style: "modern", motion: "off", picker: false } }), /data-graph="modern" data-motion="off" data-depth="0" data-picker="false"/);
   // the settings are written as escaped JSON in one attribute, so a hostile value cannot leave it
-  const cfg = /data-graph-config="([^"]*)"/.exec(attrs({ graph: { style: "modern", effects: { glow: true } } }))[1];
-  assert.deepEqual(JSON.parse(cfg.replace(/&quot;/g, '"')), { style: "modern", effects: { glow: true } });
+  const cfg = /data-graph-config="([^"]*)"/.exec(attrs({ graph: { style: "modern", effects: { glow: true } } }))?.[1];
+  assert.deepEqual(JSON.parse(String(cfg?.replace(/&quot;/g, '"'))), { style: "modern", effects: { glow: true } });
   const notYet = Rules.STYLES.find((s) => !Rules.IMPLEMENTED.includes(s));
   if (notYet) {
     assert.match(attrs({ graph: { style: notYet, depth: 40 } }), /data-graph="flat"/);
@@ -276,8 +278,8 @@ test("html attributes carry the pinned palette, the style and the graph settings
 
 test("graph effects and orb options are validated like every other setting", () => {
   const { t, issues } = norm({ graph: { style: "immersive", effects: { glow: true, floor: false, bogus: true, flow: "yes" }, orbs: { caption: "below", look: "weird", orbit: false, colour: 1 } } });
-  assert.deepEqual(t.graph.effects, { glow: true, floor: false });
-  assert.deepEqual(t.graph.orbs, { caption: "below", orbit: false });
+  assert.deepEqual(t.graph?.effects, { glow: true, floor: false });
+  assert.deepEqual(t.graph?.orbs, { caption: "below", orbit: false });
   const found = issues.map((i) => `${i.level} ${i.path}`);
   for (const expected of ["warn theme.graph.effects.bogus", "error theme.graph.effects.flow", "error theme.graph.orbs.look", "warn theme.graph.orbs.colour"]) assert.ok(found.includes(expected), expected + " in " + found.join(" | "));
   assert.equal(norm({ graph: { effects: [] } }).issues[0].level, "error");

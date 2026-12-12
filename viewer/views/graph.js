@@ -9,20 +9,28 @@
 const A = window.MapoApp;
 const { M, BG, $, h, s, trunc, fill, S, setState, comp, reqs, qs, rks, decs, flows, stepComp, compsOf, edgesFor, UNBUILT, isBuilt, testState, openQ, openR, dimLabel, kindGlyph, STATUS_LABEL, statusVar, dimCss } = A;
 // the page moves through these; they are set by viewer.js after this file has run
+/** @type {Actions["select"]} */
 const select = (...a) => A.actions.select(...a);
 const renderTabs = () => A.views.tabs.render();         // drawn by the other views, which are loaded before this one
 const renderFlowbar = () => A.views.flowbar.render();
 
 const SC = window.MapoScene; // geometry of the graph (viewer/scene.cjs): pure, knows nothing about colours
 const { W, H, LANE_PAD, edgePath } = SC;
+/** @type {Map<string, import("../scene.cjs").Box>} */
 let pos = new Map();
 let SVG_W = 0, SVG_H = 0;
+/** @type {Scene | null} */
 let sceneNow = null;
+/** @type {Views["graph"]["laneEls"]} */
 const laneEls = [];          // { rect, title } per lane, in scene order
+/** @type {(() => void)[]} */
 const zoomListeners = [];    // the graph styles ask to be told when the drawing's size changes
+/** @type {Map<string, SVGGElement>} */
 const nodeEls = new Map();
+/** @type {Views["graph"]["edgeEls"]} */
 const edgeEls = [];
-let flowG = null;
+/** @type {SVGGElement} */
+let flowG; // made by the first render
 
 function renderGraph() {
   const scene = SC.buildScene(M.components, M.groups);
@@ -54,8 +62,8 @@ function renderGraph() {
   const gEdges = s("g");
   for (const e of M.edges) {
     if (!comp.has(e.from) || !comp.has(e.to)) continue;
-    const a = pos.get(e.from), b = pos.get(e.to);
-    const planned = !isBuilt(comp.get(e.from)) || !isBuilt(comp.get(e.to));
+    const a = /** @type {import("../scene.cjs").Box} */ (pos.get(e.from)), b = /** @type {import("../scene.cjs").Box} */ (pos.get(e.to));
+    const planned = !isBuilt(/** @type {ModelComponent} */ (comp.get(e.from))) || !isBuilt(/** @type {ModelComponent} */ (comp.get(e.to)));
     const p = s("path", {
       class: "edge" + (planned ? " planned" : ""), d: edgePath(a, b), stroke: dimCss(e.dimension), "marker-end": `url(#ar-${e.dimension})`,
     }, s("title", {}, `${e.from} —${e.type}→ ${e.to}${e.note ? `\n${e.note}` : ""}${e.known ? "" : "\n(edge type not in vocabulary)"}`));
@@ -70,7 +78,7 @@ function renderGraph() {
 
   const gNodes = s("g");
   for (const c of M.components) {
-    const p = pos.get(c.id);
+    const p = /** @type {import("../scene.cjs").Box} */ (pos.get(c.id));
     const actual = c.derived.actual;
     const dmk = BG.driftMark(c.drift);
     const g = s("g", { class: "node" + (UNBUILT.has(actual) ? " unbuilt" : ""), transform: `translate(${p.x},${p.y})`, tabindex: 0, role: "button", "aria-label": `${c.name}, ${STATUS_LABEL[actual] || actual}${dmk ? `, ${dmk.label}` : ""}` });
@@ -84,6 +92,7 @@ function renderGraph() {
 
     // top right: what is open on it, as shapes that differ without colour (a bubble for questions, a triangle for risks)
     let bx = W - 8;
+    /** @param {string} kind @param {number} n @param {string} label */
     const flag = (kind, n, label) => {
       if (!n) return;
       const w = 18 + String(n).length * 7;
@@ -134,11 +143,12 @@ function renderGraph() {
   setZoom(1);
 }
 
+/** @param {number} z */
 function setZoom(z) {
   setState({ zoom: Math.max(0.35, Math.min(2, z)) });
   const svg = $("#graph");
-  svg.setAttribute("width", Math.round(SVG_W * S.zoom));
-  svg.setAttribute("height", Math.round(SVG_H * S.zoom));
+  svg.setAttribute("width", String(Math.round(SVG_W * S.zoom)));
+  svg.setAttribute("height", String(Math.round(SVG_H * S.zoom)));
   for (const f of zoomListeners) f();
 }
 function fit() {
@@ -160,8 +170,9 @@ function renderToolbar() {
     });
     return b;
   }));
-  $("#search").addEventListener("input", (e) => { setState({ q: e.target.value.trim().toLowerCase() }); applyState(); });
-  $("#onlyOpen").addEventListener("change", (e) => { setState({ onlyOpen: e.target.checked }); applyState(); });
+  const search = /** @type {HTMLInputElement} */ ($("#search")), onlyOpen = /** @type {HTMLInputElement} */ ($("#onlyOpen"));
+  search.addEventListener("input", () => { setState({ q: search.value.trim().toLowerCase() }); applyState(); });
+  onlyOpen.addEventListener("change", () => { setState({ onlyOpen: onlyOpen.checked }); applyState(); });
   $("#zoomIn").addEventListener("click", () => setZoom(S.zoom + 0.15));
   $("#zoomOut").addEventListener("click", () => setZoom(S.zoom - 0.15));
   $("#zoomFit").addEventListener("click", fit);
@@ -176,28 +187,31 @@ function renderToolbar() {
   }), h("span", { class: "note", text: "dashed = planned, not built" }));
 }
 
+/** @returns {Lit} */
 function highlightSets() {
+  /** @type {Set<string>} */
   const sel = new Set(), ring = new Set(), edgeIds = new Set();
   const cur = S.sel;
   if (!cur) return { sel, ring, any: false };
+  /** @param {Set<string>} set @param {string[]} ids */
   const add = (set, ids) => ids.forEach((i) => compsOf(i).forEach((c) => set.add(c)));
   const e = edgesFor(cur.id);
   switch (cur.type) {
     case "component": sel.add(cur.id); [...e.out, ...e.in].forEach((x) => { ring.add(x.from); ring.add(x.to); }); break;
-    case "question": case "risk": add(ring, (qs.get(cur.id) || rks.get(cur.id)).affects || []); break;
-    case "requirement": add(ring, [...(reqs.get(cur.id).satisfiedBy || []), ...(reqs.get(cur.id).verifiedBy || [])]); break;
+    case "question": case "risk": add(ring, (/** @type {{ affects?: string[] }} */ (qs.get(cur.id) || rks.get(cur.id))).affects || []); break;
+    case "requirement": { const r = /** @type {import("../../types/data.js").Requirement} */ (reqs.get(cur.id)); add(ring, [...(r.satisfiedBy || []), ...(r.verifiedBy || [])]); break; }
     case "decision": {
-      const d = decs.get(cur.id);
-      for (const qid of d.resolves || []) add(ring, qs.get(qid) ? qs.get(qid).affects || [] : []);
+      const d = /** @type {import("../../types/data.js").Decision} */ (decs.get(cur.id));
+      for (const qid of d.resolves || []) add(ring, (qs.get(qid) || {}).affects || []);
       for (const q of M.questions) if (q.resolvedBy === d.id) add(ring, q.affects || []);
       break;
     }
-    case "flow": add(ring, flows.get(cur.id).steps.map((st) => st.component)); break;
+    case "flow": add(ring, (/** @type {import("../../types/data.js").Flow} */ (flows.get(cur.id))).steps.map((st) => st.component)); break;
     case "commit": add(ring, M.components.filter((c) => (c.derived.featureCommits || []).includes(cur.id)).map((c) => c.id)); break;
     case "step": {
-      const f = flows.get(S.flow);
+      const f = /** @type {import("../../types/data.js").Flow} */ (flows.get(/** @type {string} */ (S.flow)));
       add(ring, f.steps.map((st) => st.component));
-      sel.add(stepComp.get(cur.id));
+      sel.add(/** @type {string} */ (stepComp.get(cur.id)));
       break;
     }
   }
@@ -205,6 +219,10 @@ function highlightSets() {
   return { sel, ring, any: true, edgeIds };
 }
 
+/**
+ * @param {ModelComponent} c
+ * @returns {boolean}
+ */
 function matchesFilter(c) {
   if (S.statusOff.has(c.derived.actual)) return false;
   if (S.onlyOpen && openQ(c.id).length === 0) return false;
@@ -215,17 +233,19 @@ function matchesFilter(c) {
   return true;
 }
 
+/** @type {(() => void)[]} */
 const stateListeners = [];   // the graph styles ask to be told when the highlight or a filter changes
 function applyState() {
   const hl = highlightSets();
   const flow = S.flow ? flows.get(S.flow) : null;
+  /** @type {Map<string, number[]>} */
   const stepNums = new Map();
   if (flow) flow.steps.forEach((st, i) => { const a = stepNums.get(st.component) || []; a.push(i + 1); stepNums.set(st.component, a); });
 
   for (const c of M.components) {
-    const el = nodeEls.get(c.id);
+    const el = /** @type {SVGGElement} */ (nodeEls.get(c.id));
     el.classList.toggle("sel", hl.sel.has(c.id));
-    el.classList.toggle("ring", hl.ring.has(c.id) && S.sel && S.sel.type !== "component");
+    el.classList.toggle("ring", !!(hl.ring.has(c.id) && S.sel && S.sel.type !== "component"));
     const dimmed = !matchesFilter(c) || (hl.any && !hl.sel.has(c.id) && !hl.ring.has(c.id));
     el.classList.toggle("dim", dimmed);
     el.querySelectorAll(".step, .step-tx").forEach((n) => n.remove());
@@ -240,7 +260,7 @@ function applyState() {
   for (const { el, e } of edgeEls) {
     const off = S.dimsOff.has(e.dimension);
     el.classList.toggle("off", off);
-    const touches = hl.any && S.sel.type === "component" && (e.from === S.sel.id || e.to === S.sel.id);
+    const touches = hl.any && S.sel && S.sel.type === "component" && (e.from === S.sel.id || e.to === S.sel.id);
     el.classList.toggle("hl", !!touches);
     el.classList.toggle("dim", hl.any && !touches);
   }
@@ -251,18 +271,19 @@ function applyState() {
       if (!prev || prev.component === st.component) return;
       const cur = i === S.step;
       flowG.append(s("path", {
-        d: edgePath(pos.get(prev.component), pos.get(st.component)), fill: "none", "marker-end": "url(#ar-flow)",
+        d: edgePath(/** @type {import("../scene.cjs").Box} */ (pos.get(prev.component)), /** @type {import("../scene.cjs").Box} */ (pos.get(st.component))), fill: "none", "marker-end": "url(#ar-flow)",
         style: `stroke: var(--accent); stroke-width: ${cur ? 3.4 : 1.8}; opacity: ${cur ? 1 : 0.55}`, "stroke-dasharray": cur ? null : "6 4",
       }));
     });
   }
-  document.getElementById("app").classList.toggle("has-sel", !!S.sel);
+  $("#app").classList.toggle("has-sel", !!S.sel);
   renderFlowbar();
   renderTabs();
   for (const f of stateListeners) f();
 }
 
 
+/** @param {string} id */
 function scrollToNode(id) {
   const p = pos.get(id), c = $("#canvas");
   if (!p) return;

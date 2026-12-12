@@ -8,9 +8,12 @@ const A = window.MapoApp;
 const { M, $, h, trunc, S, setState, flows, kindOf, coverage, STATUS_LABEL } = A;
 const { localTag } = A.views.detail;
 // the page moves through these; they are set by viewer.js after this file has run
+/** @type {Actions["select"]} */
 const select = (...a) => A.actions.select(...a);
 
+/** @returns {{ notBuilt: ModelComponent[], deferred: ModelComponent[], unplanned: ModelComponent[], mismatch: ModelComponent[], unmapped: import("../../types/data.js").UnmappedFile[], stale: [string, import("../../types/data.js").RefResolution][], broken: [string, import("../../types/data.js").RefResolution][] }} */
 function driftBuckets() {
+  /** @param {(drift: string) => boolean} pred */
   const by = (pred) => M.components.filter((c) => pred(c.drift));
   const refs = Object.entries(M.derived.refs || {});
   return {
@@ -24,6 +27,7 @@ function driftBuckets() {
   };
 }
 
+/** @type {[string, string, () => number][]} */
 const TABS = [
   ["questions", "Questions", () => M.counts.questionsOpen],
   ["risks", "Risks", () => M.counts.risksOpen],
@@ -39,20 +43,35 @@ function renderTabs() {
   }, label, h("span", { class: "n", text: `(${n()})` }))));
   const panel = $("#tabpanel");
   const keepScroll = panel.scrollTop;
-  panel.replaceChildren(...({ questions: tabQuestions, risks: tabRisks, spec: tabSpec, flows: tabFlows, commits: tabCommits, drift: tabDrift }[S.tab])());
+  /** @type {Record<string, () => HTMLElement[]>} */
+  const tabs = { questions: tabQuestions, risks: tabRisks, spec: tabSpec, flows: tabFlows, commits: tabCommits, drift: tabDrift };
+  panel.replaceChildren(...tabs[S.tab]());
   panel.scrollTop = keepScroll;
 }
 
+/** @param {string} type @param {string} id */
 const isCur = (type, id) => !!(S.sel && S.sel.type === type && S.sel.id === id);
+/**
+ * @param {string} type
+ * @param {string} id
+ * @param {Kid} head
+ * @param {Kid} text
+ * @param {Kid} [extra]
+ * @param {string} [label]
+ * @returns {HTMLButtonElement}
+ */
 function card(type, id, head, text, extra, label) {
   return h("button", { class: "card", "aria-current": String(isCur(type, id)), onclick: () => select(type, id) },
     h("div", { class: "row" }, h("span", { class: "id", text: label || id }), head), h("div", { class: "txt" }, text), extra);
 }
 
 function tabQuestions() {
+  /** @type {Record<string, number>} */
   const order = { open: 0, deferred: 1, resolved: 2 };
   const list = [...M.questions].sort((a, b) => order[a.status || "open"] - order[b.status || "open"]);
+  /** @type {HTMLElement[]} */
   const out = [];
+  /** @type {string | null} */
   let last = null;
   for (const q of list) {
     const st = q.status || "open";
@@ -64,11 +83,15 @@ function tabQuestions() {
   return out.length ? out : [h("div", { class: "empty", text: "No questions recorded." })];
 }
 function tabRisks() {
-  const sev = { high: 0, medium: 1, low: 2 }, st = { open: 0, mitigated: 1, accepted: 2 };
+  /** @type {Record<string, number>} */
+  const sev = { high: 0, medium: 1, low: 2 };
+  /** @type {Record<string, number>} */
+  const st = { open: 0, mitigated: 1, accepted: 2 };
   const list = [...M.risks].sort((a, b) => (st[a.status || "open"] - st[b.status || "open"]) || (sev[a.severity || "low"] - sev[b.severity || "low"]));
   return list.length ? list.map((r) => card("risk", r.id, h("span", {}, h("span", { class: `tag ${r.severity || "low"}`, text: r.severity || "low" }), " ", h("span", { class: `tag ${r.status || "open"}`, text: r.status || "open" })), trunc(r.text, 150))) : [h("div", { class: "empty", text: "No risks recorded." })];
 }
 function tabSpec() {
+  /** @type {HTMLElement[]} */
   const out = [h("div", { class: "note", text: "“Linked test” means a test is attached to the requirement in feature.json. mapo does not run tests." })];
   for (const r of M.requirements) {
     const cv = coverage(r);
@@ -81,7 +104,9 @@ function tabFlows() {
 }
 function tabDrift() {
   const b = driftBuckets();
+  /** @type {HTMLElement[]} */
   const out = [h("div", { class: "note", text: "Differences between the design (planned) and git (actual)." })];
+  /** @param {string} title @param {ModelComponent[]} list @param {string} [hint] */
   const compList = (title, list, hint) => {
     out.push(h("div", { class: "sect", text: `${title} (${list.length})` }));
     if (hint) out.push(h("div", { class: "note", text: hint }));

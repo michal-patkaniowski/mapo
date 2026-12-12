@@ -31,17 +31,17 @@ test("jsonedit: follows a multi-line style, a one-line array, and an empty array
   const m = appendToArray(multi, ["commits", "items"], [sha("bbb2222")]);
   assert.equal(m, `{\n  "commits": {\n    "items": [\n      {\n        "sha": "aaa1111"\n      },\n      {\n        "sha": "bbb2222"\n      }\n    ]\n  }\n}\n`);
   const one = appendToArray(`{"commits":{"items":[{"sha":"a"}]}}`, ["commits", "items"], [sha("b")]);
-  assert.deepEqual(JSON.parse(one).commits.items, [{ sha: "a" }, { sha: "b" }]);
+  assert.deepEqual(JSON.parse(String(one)).commits.items, [{ sha: "a" }, { sha: "b" }]);
   const empty = appendToArray(`{\n  "commits": {\n    "items": []\n  }\n}`, ["commits", "items"], [sha("a")]);
-  assert.deepEqual(JSON.parse(empty).commits.items, [{ sha: "a" }]);
+  assert.deepEqual(JSON.parse(String(empty)).commits.items, [{ sha: "a" }]);
 });
 
 test("jsonedit: creates the array when only the rule is there, and refuses a path that is not an array", () => {
   const ruleOnly = `{\n  "id": "x",\n  "commits": {\n    "rule": { "range": "main..HEAD" }\n  }\n}\n`;
   const out = appendToArray(ruleOnly, ["commits", "items"], [sha("aaa1111")]);
-  assert.deepEqual(JSON.parse(out).commits, { rule: { range: "main..HEAD" }, items: [{ sha: "aaa1111" }] });
-  assert.ok(out.includes(`"rule": { "range": "main..HEAD" },\n    "items": [\n      { "sha": "aaa1111" }\n    ]`), out);
-  assert.deepEqual(JSON.parse(appendToArray(`{"commits":{}}`, ["commits", "items"], [sha("a")])).commits.items, [{ sha: "a" }]);
+  assert.deepEqual(JSON.parse(String(out)).commits, { rule: { range: "main..HEAD" }, items: [{ sha: "aaa1111" }] });
+  assert.ok(out?.includes(`"rule": { "range": "main..HEAD" },\n    "items": [\n      { "sha": "aaa1111" }\n    ]`), String(out));
+  assert.deepEqual(JSON.parse(String(appendToArray(`{"commits":{}}`, ["commits", "items"], [sha("a")]))).commits.items, [{ sha: "a" }]);
   assert.equal(appendToArray(`{"commits":{"items":"nope"}}`, ["commits", "items"], [sha("a")]), null);
   assert.equal(appendToArray(`{"id":"x"}`, ["commits", "items"], [sha("a")]), null);
 });
@@ -49,8 +49,8 @@ test("jsonedit: creates the array when only the rule is there, and refuses a pat
 test("jsonedit: brackets, commas and quotes inside strings do not confuse it", () => {
   const text = `{ "summary": "a ] } , \\" [ {", "commits": { "items": [ { "sha": "a", "note": "x ] , \\"y\\"" } ] } }`;
   const out = appendToArray(text, ["commits", "items"], [sha("b")]);
-  assert.deepEqual(JSON.parse(out).commits.items.map((i) => i.sha), ["a", "b"]);
-  assert.equal(JSON.parse(out).summary, 'a ] } , " [ {');
+  assert.deepEqual(JSON.parse(String(out)).commits.items.map((i) => i.sha), ["a", "b"]);
+  assert.equal(JSON.parse(String(out)).summary, 'a ] } , " [ {');
   assert.ok(locate(text, ["commits", "items"]));
   assert.equal(locate(text, ["commits", "nope"]), null);
 });
@@ -161,7 +161,7 @@ test("rule: more new commits than the limit adds none and says so", () => {
 
 test("rule: a range git cannot read, a bad pattern and a rule with nothing in it are warnings, never a crash", () => {
   const { repo } = makeRepo();
-  for (const [rule, text] of [[{ range: "nope..HEAD" }, /cannot read the range/], [{ match: "(" }, /not a valid regular expression/], [{}, /needs a "range" or a "match"/]]) {
+  for (const [rule, text] of /** @type {[object, RegExp][]} */ ([[{ range: "nope..HEAD" }, /cannot read the range/], [{ match: "(" }, /not a valid regular expression/], [{}, /needs a "range" or a "match"/]])) {
     const r = resolveCommitRule({ feature: feature(rule), env: envOf(repo) });
     assert.deepEqual(r.added, []);
     assert.match(r.warnings[0], text);

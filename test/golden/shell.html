@@ -59,31 +59,58 @@
 const MODEL = «model»;
 </script>
 <script>
+(function (module) {
 «viewer/highlight.cjs»
+window.MapoHighlight = module.exports;
+})({ exports: {} });
 </script>
 <script>
+(function (module) {
 «viewer/markdown.cjs»
+window.MapoMarkdown = module.exports;
+})({ exports: {} });
 </script>
 <script>
+(function (module) {
 «viewer/layout.cjs»
+window.MapoLayout = module.exports;
+})({ exports: {} });
 </script>
 <script>
+(function (module) {
 «viewer/nav.cjs»
+window.MapoNav = module.exports;
+})({ exports: {} });
 </script>
 <script>
+(function (module) {
 «viewer/keys.cjs»
+window.MapoKeys = module.exports;
+})({ exports: {} });
 </script>
 <script>
+(function (module) {
 «viewer/badges.cjs»
+window.MapoBadges = module.exports;
+})({ exports: {} });
 </script>
 <script>
+(function (module) {
 «viewer/scene.cjs»
+window.MapoScene = module.exports;
+})({ exports: {} });
 </script>
 <script>
+(function (module) {
 «viewer/state.cjs»
+window.MapoState = module.exports;
+})({ exports: {} });
 </script>
 <script>
+(function (module) {
 «core/style-rules.cjs»
+window.MapoStyleRules = module.exports;
+})({ exports: {} });
 </script>
 <script>
 «viewer/styles.js»

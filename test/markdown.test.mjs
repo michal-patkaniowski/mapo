@@ -9,11 +9,16 @@ const require = createRequire(import.meta.url);
 const MD = require("../viewer/markdown.cjs");
 const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
 
+/** The blocks of a document. The tests look at the nodes by their shape, so each is taken as any node.
+ * @param {string} src
+ * @returns {any[]} */
+const blocks = (src) => MD.parse(src);
+
 /** Plain text of an inline tree. */
 const text = (nodes) => nodes.map((n) => (n.t === "text" || n.t === "code" ? n.v : text(n.c || []))).join("");
 
 test("headings, paragraphs (soft line breaks join), rules", () => {
-  const b = MD.parse("## Title ##\n\nfirst line\nsecond line\n\n---\n\n#### Scenario: x");
+  const b = blocks("## Title ##\n\nfirst line\nsecond line\n\n---\n\n#### Scenario: x");
   assert.deepEqual(b.map((x) => x.t), ["h", "p", "hr", "h"]);
   assert.equal(b[0].level, 2);
   assert.equal(text(b[0].c), "Title");
@@ -33,20 +38,20 @@ test("inline: backslash escapes and code spans protect markup characters", () =>
 });
 
 test("lists: bullets, ordered, nesting, task items, lazy continuation", () => {
-  const b = MD.parse(["- [x] done item", "- [ ] open item", "  continues here", "- parent", "  - child one", "  - child two", "", "1. first", "2. second"].join("\n"));
+  const b = blocks(["- [x] done item", "- [ ] open item", "  continues here", "- parent", "  - child one", "  - child two", "", "1. first", "2. second"].join("\n"));
   assert.equal(b.length, 2);
   const ul = b[0];
   assert.equal(ul.t, "ul");
   assert.deepEqual(ul.items.map((i) => i.checked), [true, false, null]);
   assert.equal(text(ul.items[1].c[0].c), "open item continues here");
   const nested = ul.items[2].c.find((x) => x.t === "ul");
-  assert.equal(nested.items.length, 2);
+  assert.equal(nested?.items.length, 2);
   assert.equal(b[1].t, "ol");
   assert.equal(b[1].items.length, 2);
 });
 
 test("fenced code keeps its text and language; quotes and tables parse", () => {
-  const b = MD.parse(["```js", "const a = '**x**';", "```", "", "> quoted *text*", "", "| a | b |", "|---|:-:|", "| 1 | `2` |"].join("\n"));
+  const b = blocks(["```js", "const a = '**x**';", "```", "", "> quoted *text*", "", "| a | b |", "|---|:-:|", "| 1 | `2` |"].join("\n"));
   assert.deepEqual(b.map((x) => x.t), ["code", "quote", "table"]);
   assert.equal(b[0].lang, "js");
   assert.equal(b[0].text, "const a = '**x**';");
@@ -56,7 +61,7 @@ test("fenced code keeps its text and language; quotes and tables parse", () => {
 });
 
 test("HTML comments are dropped, raw HTML stays text", () => {
-  const b = MD.parse("<!-- hidden\nacross lines -->\n\nvisible <script>alert(1)</script> text");
+  const b = blocks("<!-- hidden\nacross lines -->\n\nvisible <script>alert(1)</script> text");
   assert.equal(b.length, 1);
   assert.match(text(b[0].c), /<script>alert\(1\)<\/script>/);
 });
@@ -80,17 +85,17 @@ test("images and unsupported syntax degrade to text, never to markup", () => {
 
 test("top-level blocks record the source lines they came from", () => {
   const src = ["# Title", "", "para one", "para two", "", "```js", "const a = 1;", "", "const b = 2;", "```", "", "- item", "  more", "- item 2", "", "| a | b |", "|---|---|", "| 1 | 2 |", "", "<!-- hidden", "-->", "", "last"].join("\n");
-  const spans = MD.parse(src).map((b) => [b.t, b.line, b.end]);
+  const spans = blocks(src).map((b) => [b.t, b.line, b.end]);
   assert.deepEqual(spans, [["h", 0, 1], ["p", 2, 4], ["code", 5, 10], ["ul", 11, 14], ["table", 15, 18], ["p", 22, 23]]);
 });
 
 test("an unclosed fence runs to the end and trailing blank lines are not part of a block", () => {
-  const b = MD.parse("intro\n\n```\ncut here\n\n");
+  const b = blocks("intro\n\n```\ncut here\n\n");
   assert.deepEqual(b.map((x) => [x.t, x.line, x.end]), [["p", 0, 1], ["code", 2, 4]]);
 });
 
 test("nested blocks carry no line information", () => {
-  const [q] = MD.parse("> inner\n> text");
+  const [q] = blocks("> inner\n> text");
   assert.equal(q.t, "quote");
   assert.equal(q.c[0].line, undefined);
 });

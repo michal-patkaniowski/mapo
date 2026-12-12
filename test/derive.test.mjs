@@ -1,6 +1,7 @@
 // The rules of the derived layer that need no git and no files (core/derive.cjs).
 import { test } from "node:test";
 import assert from "node:assert/strict";
+import { partial } from "./fakes.mjs";
 import { settingsOf, linkTemplates, embedPatch, unmappedFiles, opsOn, actualWhenAbsent, actualOfFile, sourceWindow, blameIndex } from "../core/derive.cjs";
 
 test("settingsOf: the defaults, and the config's own values, with ignore as patterns", () => {
@@ -27,7 +28,7 @@ test("embedPatch: ignored files have no diff, a file is cut to its cap, and the 
   const info = { files: [{ path: "a", status: "A" }, { path: "b", status: "M" }, { path: "c", status: "M" }, { path: "i/x", status: "M" }] };
   const diff = (n) => Array.from({ length: n }, (_, i) => `+${i}`).join("\n");
   const patch = [{ path: "a", add: 6, del: 0, diff: diff(6) }, { path: "i/x", add: 1, del: 0, diff: "+z" }, { path: "b", add: 6, del: 0, diff: diff(6) }, { path: "c", add: 2, del: 0, diff: diff(2) }, { path: "d", add: 1, del: 0, diff: "+q" }];
-  const out = embedPatch(info, patch, { ignore: [/^i\//], caps: caps({ fileDiff: 4, commitDiff: 6 }) });
+  const out = embedPatch(partial(info), patch, { ignore: [/^i\//], caps: caps({ fileDiff: 4, commitDiff: 6 }) });
   assert.deepEqual(out.map((p) => [p.path, p.status, p.ignored ?? false, p.omitted, p.diff?.split("\n").length]), [
     ["a", "A", false, 2, 4],        // cut to the file cap
     ["i/x", "M", true, undefined, undefined],
@@ -51,7 +52,7 @@ test("unmappedFiles: changed by the feature, claimed by no component, not ignore
 
 test("status of a component from what the feature's commits did to its file", () => {
   const commits = [{ files: [{ path: "p", status: "M" }, { path: "q", status: "D" }] }, { files: [{ path: "p", status: "A" }] }];
-  assert.deepEqual(opsOn(commits, "p"), ["M", "A"]);
+  assert.deepEqual(opsOn(partial(commits), "p"), ["M", "A"]);
   assert.equal(actualOfFile([]), "untouched");
   assert.equal(actualOfFile(["M"]), "modified");
   assert.equal(actualOfFile(["M", "A"]), "new");
@@ -72,8 +73,8 @@ test("sourceWindow: the region or the whole file, a final newline is not a line,
 test("blameIndex: each line points at a distinct commit by number; a blame of the wrong length is dropped", () => {
   const w = { start: 1, last: 3 };
   const seen = [];
-  const r = blameIndex([{ sha: "x" }, { sha: "y" }, { sha: "x" }], w, (s) => { seen.push(s); return { sha: s }; });
+  const r = blameIndex(partial([{ sha: "x" }, { sha: "y" }, { sha: "x" }]), w, (s) => { seen.push(s); return partial({ sha: s }); });
   assert.deepEqual(r, { shas: [{ sha: "x" }, { sha: "y" }], blame: [0, 1, 0] });
   assert.deepEqual(seen, ["x", "y"], "each commit is described once");
-  assert.deepEqual(blameIndex([{ sha: "x" }], w, (s) => ({ sha: s })).blame, []);
+  assert.deepEqual(blameIndex(partial([{ sha: "x" }]), w, (s) => partial({ sha: s })).blame, []);
 });

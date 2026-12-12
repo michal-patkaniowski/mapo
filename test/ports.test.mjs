@@ -37,7 +37,7 @@ test("ports: createPorts gives the services git, files, a hash, the env and a lo
 // the same story told to the real files and to the fake: they must agree
 function fileStory(f, base) {
   const out = [];
-  const note = (label, fn) => { try { out.push([label, fn()]); } catch (e) { out.push([label, `throws ${e.code ?? (/^Cannot read JSON/.test(e.message) ? "badjson" : "error")}`]); } };
+  const note = (label, fn) => { try { out.push([label, fn()]); } catch (e) { const err = /** @type {Error & { code?: string }} */ (e); out.push([label, `throws ${err.code ?? (/^Cannot read JSON/.test(err.message) ? "badjson" : "error")}`]); } };
   const a = path.join(base, "a", "b", "one.txt"), j = path.join(base, "data", "x.json"), d = path.join(base, "made", "deep");
   note("missing exists", () => f.exists(a));
   note("missing read", () => f.readText(a));

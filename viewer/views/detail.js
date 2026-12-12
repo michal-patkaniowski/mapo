@@ -8,20 +8,39 @@
 const A = window.MapoApp;
 const { M, MDP, HL, BG, $, h, s, fill, fmtDate, S, setState, comp, reqs, qs, rks, decs, flows, commitsBySha, kindOf, edgesFor, isBuilt, testState, affecting, coverage, kindGlyph, links, headSha, STATUS_LABEL, statusVar, dimCss } = A;
 // the page moves through these; they are set by viewer/events.js after this file has run
+/** @type {Actions["select"]} */
 const select = (...a) => A.actions.select(...a);
+/** @type {Actions["jump"]} */
 const jump = (...a) => A.actions.jump(...a);
+/** @type {Actions["record"]} */
 const record = (...a) => A.actions.record(...a);
+/** @type {Actions["detailHead"]} */
 const detailHead = (...a) => A.actions.detailHead(...a);
+/** @type {Actions["wrapNote"]} */
 const wrapNote = (...a) => A.actions.wrapNote(...a);
 
+/**
+ * @param {string} id
+ * @param {string} [cls]
+ * @returns {HTMLButtonElement}
+ */
 function chip(id, cls) {
   const t = kindOf(id);
   const label = t === "step" ? id : id;
   return h("button", { class: `link ${cls || (t === "question" ? "q" : t === "risk" ? "r" : "")}`, title: t || "unknown", onclick: () => jump(id) }, label);
 }
+/**
+ * @param {string[] | undefined} ids
+ * @param {string} [cls]
+ * @returns {HTMLElement}
+ */
 function chips(ids, cls) { return ids && ids.length ? h("div", { class: "chiprow" }, ids.map((i) => chip(i, cls))) : h("div", { class: "note", text: "none" }); }
 
 // ───────────────────────── spec excerpts: markdown and code ─────────────────────────
+/**
+ * @param {import("../markdown.cjs").Inline[]} nodes
+ * @returns {Kid[]}
+ */
 function inlineNodes(nodes) {
   return nodes.map((n) => {
     if (n.t === "text") return n.v;
@@ -38,6 +57,11 @@ function inlineNodes(nodes) {
   });
 }
 
+/**
+ * @param {string} text
+ * @param {string} lang
+ * @returns {HTMLElement}
+ */
 function codeBlock(text, lang) {
   const id = HL && lang ? HL.langOf("x." + lang) : null;
   const lines = text.split("\n");
@@ -45,6 +69,10 @@ function codeBlock(text, lang) {
   return h("pre", { class: "md-code" }, ...lines.flatMap((l, i) => [...(toks && toks[i].length ? spans(toks[i]) : [l]), i < lines.length - 1 ? "\n" : ""]));
 }
 
+/**
+ * @param {import("../markdown.cjs").Block[]} blocks
+ * @returns {Kid[]}
+ */
 function blockNodes(blocks) {
   return blocks.map((b) => {
     switch (b.t) {
@@ -63,15 +91,23 @@ function blockNodes(blocks) {
   });
 }
 
-/** A spec excerpt: markdown files are formatted, source files highlighted, anything else shown as it is. */
+/**
+ * A spec excerpt: markdown files are formatted, source files highlighted, anything else shown as it is.
+ * @param {import("../../types/data.js").RefResolution} r
+ * @returns {HTMLElement[]}
+ */
 function excerptContent(r) {
   const ext = ((r.file || r.doc || "").match(/\.([A-Za-z0-9]+)$/) || [])[1] || "";
   const tail = r.truncated ? [h("div", { class: "note", text: "…" })] : [];
   if (MDP && /^(md|markdown|mdx)$/i.test(ext)) return [h("div", { class: "md" }, ...blockNodes(MDP.parse(r.excerpt))), ...tail];
-  if (HL && HL.langOf(r.file || r.doc)) return [codeBlock(r.excerpt, ext), ...tail];
+  if (HL && HL.langOf(r.file || r.doc)) return [codeBlock(r.excerpt || "", ext), ...tail];
   return [h("pre", { class: "md-raw", text: r.excerpt }), ...tail];
 }
 
+/**
+ * @param {import("../../types/data.js").RefResolution} r
+ * @returns {HTMLElement}
+ */
 function excerptView(r) {
   const body = h("div", { class: `excerpt rendered${r.stale ? " stale" : ""}` });
   let raw = false;
@@ -81,6 +117,12 @@ function excerptView(r) {
   return h("div", {}, h("div", { class: "md-bar" }, btn), body);
 }
 
+/**
+ * @param {string} ownerKey
+ * @param {import("../../types/data.js").Ref[] | undefined} refs
+ * @param {boolean} openFirst
+ * @returns {HTMLElement[] | null}
+ */
 function refBlocks(ownerKey, refs, openFirst) {
   if (!refs || !refs.length) return null;
   return refs.map((_, i) => {
@@ -96,12 +138,21 @@ function refBlocks(ownerKey, refs, openFirst) {
 }
 
 // the chips under a component's name: what git shows against what the design said, how much of it the feature wrote, whether it has a test
+/** @type {Record<string, string>} */
 const TONE_COLOR = { q: "var(--q)", warn: "var(--warn)", risk: "var(--risk)", muted: "var(--muted)" };
+/**
+ * @param {ModelComponent} c
+ * @returns {HTMLElement}
+ */
 function statusChip(c) {
   const st = BG.statusLine({ planned: c.planned, actual: c.derived.actual, drift: c.drift, deferred: c.deferred });
   const color = st.tone === "plan" ? statusVar(c.derived.actual) : TONE_COLOR[st.tone];
   return h("span", { class: "tag status", style: `color:${color};border-color:${color}`, title: st.detail, text: st.text });
 }
+/**
+ * @param {ModelComponent} c
+ * @returns {HTMLElement | null}
+ */
 function sizeChip(c) {
   if (!isBuilt(c)) return null;
   const size = BG.sizeOf(BG.changeLines(c.derived));
@@ -109,6 +160,10 @@ function sizeChip(c) {
   return h("span", { class: "tag size", title: `The feature wrote about ${size.lines} line${size.lines === 1 ? "" : "s"} here` },
     h("span", { class: "dots", "aria-hidden": "true", text: "●".repeat(size.level) + "○".repeat(3 - size.level) }), ` ${size.word} change`);
 }
+/**
+ * @param {ModelComponent} c
+ * @returns {HTMLElement | null}
+ */
 function testChip(c) {
   const t = testState.get(c.id);
   if (!t) return null;
@@ -117,9 +172,14 @@ function testChip(c) {
     : h("span", { class: "tag warn", title: `No linked test for ${t.uncovered.join(", ")}`, text: "○ no linked test" });
 }
 
+/**
+ * @param {ModelComponent} c
+ * @returns {{ head: Kid[], body: Kid[] }}
+ */
 function componentOverview(c) {
   const d = c.derived;
   const e = edgesFor(c.id);
+  /** @param {import("../../types/data.js").ModelEdge[]} list @param {"out" | "in"} dir */
   const edgeLines = (list, dir) => list.filter((x) => comp.has(dir === "out" ? x.to : x.from)).map((x) => {
     const other = dir === "out" ? x.to : x.from;
     return h("div", { class: "edgeline" }, dir === "in" ? chip(other) : null,
@@ -156,6 +216,10 @@ function componentOverview(c) {
   return { head, body };
 }
 
+/**
+ * @param {ModelComponent} c
+ * @returns {Kid[]}
+ */
 function detailComponent(c) {
   const { head, body } = componentOverview(c);
   if (!c.path) return [...head, ...body];
@@ -166,26 +230,40 @@ function detailComponent(c) {
 }
 
 // ───────────────────────── diffs, code, commits ─────────────────────────
+/**
+ * @param {boolean | null | undefined} pushed
+ * @returns {HTMLElement | null}
+ */
 const localTag = (pushed) => (pushed === false ? h("span", { class: "tag warn", title: "Not reachable from any remote-tracking branch", text: "local only" }) : null);
 
-/** Token arrays -> span nodes (plain text stays a text node). */
+/**
+ * Token arrays -> span nodes (plain text stays a text node).
+ * @param {import("../highlight.cjs").Token[]} tokens
+ * @returns {Kid[]}
+ */
 const spans = (tokens) => tokens.map(([t, s]) => (t ? h("span", { class: `tk-${t}`, text: s }) : s));
 
 /**
  * Unified diff text, coloured by line kind. With a path of a known language the code part of each line is
  * also syntax highlighted; old and new side keep separate tokenizer state so a removed line cannot
  * leave the added lines inside a comment.
+ * @param {string | undefined} text
+ * @param {number | undefined} omitted
+ * @param {string | undefined} path
+ * @returns {HTMLElement}
  */
 function diffView(text, omitted, path) {
   if (!text) return h("div", { class: "note", text: "No diff available." });
   const box = h("div", { class: "diff", role: "region", "aria-label": "diff" });
   const lang = HL && path ? HL.langOf(path) : null;
-  let stOld = lang ? HL.createState() : null, stNew = lang ? HL.createState() : null;
+  let stOld = HL.createState(), stNew = HL.createState(); // used only when the language is known
+
   for (const line of text.split("\n")) {
     const kind = line.startsWith("@@") ? "hunk" : line.startsWith("+") ? "add" : line.startsWith("-") ? "del" : "ctx";
     if (kind === "hunk") { if (lang) { stOld = HL.createState(); stNew = HL.createState(); } box.append(h("div", { class: "dl hunk", text: line })); continue; }
     if (!lang || line.startsWith("\\")) { box.append(h("div", { class: `dl ${kind}`, text: line || " " })); continue; }
     const code = line.slice(1);
+    /** @type {import("../highlight.cjs").Token[]} */
     let toks;
     if (kind === "add") toks = HL.tokenizeLine(code, lang, stNew);
     else if (kind === "del") toks = HL.tokenizeLine(code, lang, stOld);
@@ -196,15 +274,25 @@ function diffView(text, omitted, path) {
   return box;
 }
 
+/**
+ * @param {string | undefined} p
+ * @returns {boolean}
+ */
 const isMarkdownPath = (p) => /\.(md|markdown|mdx)$/i.test(p || "");
 
-/** A markdown file as a document; blocks containing lines last changed by the feature get the accent bar (opens the newest such commit). */
+/**
+ * A markdown file as a document; blocks containing lines last changed by the feature get the accent bar (opens the newest such commit).
+ * @param {ModelComponent} c
+ * @param {import("../../types/data.js").DerivedSource} src
+ * @returns {HTMLElement}
+ */
 function markdownCode(c, src) {
   const blame = src.blame || [];
   const wrap = h("div", { class: "md mdview", role: "region", "aria-label": "formatted document" });
   for (const b of MDP.parse(src.lines.join("\n"))) {
+    /** @type {import("../../types/data.js").ShaInfo | null} */
     let newest = null;
-    for (let i = b.line; i < b.end; i++) {
+    for (let i = b.line ?? 0; i < (b.end ?? 0); i++) {
       const sh = blame.length ? src.shas[blame[i]] : null;
       if (sh && sh.inFeature && (!newest || sh.date > newest.date)) newest = sh;
     }
@@ -216,6 +304,10 @@ function markdownCode(c, src) {
   return wrap;
 }
 
+/**
+ * @param {ModelComponent} c
+ * @returns {Kid[]}
+ */
 function codeView(c) {
   const src = c.derived.source;
   if (!src) return [h("div", { class: "note", text: c.path ? "No source embedded — run \"mapo refresh\"." : "No code yet — this is a planned component." })];
@@ -242,9 +334,10 @@ function codeView(c) {
     wrap.append(h("div", { class: `cl${feat ? " feat" : ""}` }, h("span", { class: "ln", text: String(src.start + i) }), mark, h("span", { class: "tx" }, ...(toks && toks[i].length ? spans(toks[i]) : [text || " "]))));
   });
 
+  /** @type {Map<number, number>} */
   const counts = new Map();
   blame.forEach((i) => counts.set(i, (counts.get(i) || 0) + 1));
-  const rows = [...counts.entries()].sort((a, b) => (src.shas[b[0]].inFeature - src.shas[a[0]].inFeature) || b[1] - a[1]).slice(0, 8).map(([i, n]) => {
+  const rows = [...counts.entries()].sort((a, b) => (Number(src.shas[b[0]].inFeature) - Number(src.shas[a[0]].inFeature)) || b[1] - a[1]).slice(0, 8).map(([i, n]) => {
     const sh = src.shas[i];
     return h("div", { class: "edgeline" },
       h("button", { class: "link", onclick: () => (commitsBySha.has(sh.sha) ? select("commit", sh.sha, { comp: c.id }) : null), disabled: !commitsBySha.has(sh.sha) }, sh.short),
@@ -259,22 +352,32 @@ function codeView(c) {
   ];
 }
 
+/**
+ * @param {ModelComponent} c
+ * @returns {Kid[]}
+ */
 function historyView(c) {
   const hist = c.derived.history || [];
   if (!hist.length) return [h("div", { class: "note", text: c.path ? "No history found." : "No code yet." })];
   const scope = c.derived.region ? `the diff shows only lines ${c.derived.region.start}–${c.derived.region.end} as they are at head` : "the diff shows this file only";
   const items = hist.map((k) => {
-    const note = commitsBySha.has(k.sha) && commitsBySha.get(k.sha).note;
+    const known = commitsBySha.get(k.sha);
+    const note = known && known.note;
     return h("details", { class: `hist${k.inFeature ? "" : " other"}` },
       h("summary", {}, h("span", { class: "sha", text: k.short }), " ", k.subject, " ", k.inFeature ? h("span", { class: "tag ok", text: "this feature" }) : null, " ", localTag(k.pushed)),
       h("div", { class: "note", text: `${fmtDate(k.date)} · ${k.author}${note ? ` · ${note}` : ""}` }),
       commitsBySha.has(k.sha) ? h("button", { class: "link", onclick: () => select("commit", k.sha, { comp: c.id }) }, "open the whole commit") : null,
       diffView(k.diff, k.diffOmitted, c.path));
   });
-  const more = c.derived.historyTotal > hist.length ? h("div", { class: "note", text: `…and ${c.derived.historyTotal - hist.length} older commit(s) not embedded` }) : null;
+  const total = c.derived.historyTotal ?? 0;
+  const more = total > hist.length ? h("div", { class: "note", text: `…and ${total - hist.length} older commit(s) not embedded` }) : null;
   return [h("div", { class: "note", text: `Newest first; ${scope}.` }), ...items, more];
 }
 
+/**
+ * @param {string} sha
+ * @returns {Kid[]}
+ */
 function detailCommit(sha) {
   const k = commitsBySha.get(sha);
   if (!k) return [h("div", { class: "note", text: "Commit not embedded." })];
@@ -295,10 +398,24 @@ function detailCommit(sha) {
     h("h3", { text: "Components touched" }), chipsRow(touched),
   ];
 }
+/**
+ * @param {string[]} ids
+ * @returns {HTMLElement}
+ */
 function chipsRow(ids) { return ids.length ? h("div", { class: "chiprow" }, ids.map((i) => chip(i))) : h("div", { class: "note", text: "none mapped" }); }
 
+/**
+ * @param {string} title
+ * @param {Kid} tags
+ * @param {string | undefined} text
+ * @returns {Kid[]}
+ */
 function entityHead(title, tags, text) { return [h("h2", { text: title }), h("div", { class: "chiprow" }, tags), h("p", { class: "lede", text })]; }
 
+/**
+ * @param {import("../../types/data.js").Question} q
+ * @returns {Kid[]}
+ */
 function detailQuestion(q) {
   const dec = q.resolvedBy && decs.get(q.resolvedBy);
   return [
@@ -308,6 +425,10 @@ function detailQuestion(q) {
     h("h3", { text: "Spec" }), refBlocks(q.id, q.refs, true) || h("div", { class: "note", text: "No spec reference." }),
   ];
 }
+/**
+ * @param {import("../../types/data.js").Risk} r
+ * @returns {Kid[]}
+ */
 function detailRisk(r) {
   return [
     ...entityHead(r.id, [h("span", { class: `tag ${r.severity || "low"}`, text: r.severity || "low" }), h("span", { class: `tag ${r.status || "open"}`, text: r.status || "open" })], r.text),
@@ -317,6 +438,10 @@ function detailRisk(r) {
     h("h3", { text: "Spec" }), refBlocks(r.id, r.refs, true) || h("div", { class: "note", text: "No spec reference." }),
   ];
 }
+/**
+ * @param {import("../../types/data.js").Requirement} r
+ * @returns {Kid[]}
+ */
 function detailRequirement(r) {
   const cv = coverage(r);
   return [
@@ -325,6 +450,10 @@ function detailRequirement(r) {
     h("h3", { text: "Spec text" }), refBlocks(r.id, r.refs, true) || h("div", { class: "note", text: "No spec reference." }),
   ];
 }
+/**
+ * @param {import("../../types/data.js").Decision} d
+ * @returns {Kid[]}
+ */
 function detailDecision(d) {
   return [
     ...entityHead(d.id, [h("span", { class: "tag", text: "decision" }), d.date && h("span", { class: "tag", text: d.date })], d.text),
@@ -333,7 +462,13 @@ function detailDecision(d) {
     h("h3", { text: "Source" }), refBlocks(d.id, d.refs, true) || h("div", { class: "note", text: "No reference." }),
   ];
 }
+/**
+ * @param {import("../../types/data.js").Flow} f
+ * @param {number} stepIdx
+ * @returns {Kid[]}
+ */
 function detailFlow(f, stepIdx) {
+  /** @type {Kid[]} */
   const out = [h("h2", { text: f.title }), f.summary ? h("p", { class: "lede", text: f.summary }) : null, h("h3", { text: "Steps" })];
   f.steps.forEach((st, i) => {
     const key = `${f.id}.${st.id}`;
@@ -347,24 +482,25 @@ function detailFlow(f, stepIdx) {
 function renderDetail() {
   const el = $("#detail");
   const cur = S.sel;
-  let kids;
+  /** @type {Kid[]} */
+  let kids = [];
   if (!cur) kids = [intro()];
-  else if (cur.type === "component") kids = detailComponent(comp.get(cur.id));
-  else if (cur.type === "question") kids = detailQuestion(qs.get(cur.id));
-  else if (cur.type === "risk") kids = detailRisk(rks.get(cur.id));
-  else if (cur.type === "requirement") kids = detailRequirement(reqs.get(cur.id));
-  else if (cur.type === "decision") kids = detailDecision(decs.get(cur.id));
-  else if (cur.type === "flow") kids = detailFlow(flows.get(cur.id), -1);
+  else if (cur.type === "component") kids = detailComponent(/** @type {ModelComponent} */ (comp.get(cur.id))); // the selection names something that is in the model
+  else if (cur.type === "question") kids = detailQuestion(/** @type {import("../../types/data.js").Question} */ (qs.get(cur.id)));
+  else if (cur.type === "risk") kids = detailRisk(/** @type {import("../../types/data.js").Risk} */ (rks.get(cur.id)));
+  else if (cur.type === "requirement") kids = detailRequirement(/** @type {import("../../types/data.js").Requirement} */ (reqs.get(cur.id)));
+  else if (cur.type === "decision") kids = detailDecision(/** @type {import("../../types/data.js").Decision} */ (decs.get(cur.id)));
+  else if (cur.type === "flow") kids = detailFlow(/** @type {import("../../types/data.js").Flow} */ (flows.get(cur.id)), -1);
   else if (cur.type === "commit") kids = detailCommit(cur.id);
   else if (cur.type === "step") {
-    const f = flows.get(S.flow), st = f.steps[S.step];
+    const f = /** @type {import("../../types/data.js").Flow} */ (flows.get(/** @type {string} */ (S.flow))), st = f.steps[S.step];
     kids = [h("div", { class: "note", text: `${f.title} — step ${S.step + 1}/${f.steps.length}` }), h("p", { class: "lede", text: st.label }), st.data ? h("div", { class: "chiprow" }, h("span", { class: "tag", text: `data: ${st.data}` })) : null,
-      ...(st.refs && st.refs.length ? [h("h3", { text: "Spec" }), refBlocks(`${f.id}.${st.id}`, st.refs, true)] : []), h("hr"), ...detailComponent(comp.get(st.component))];
+      ...(st.refs && st.refs.length ? [h("h3", { text: "Spec" }), refBlocks(`${f.id}.${st.id}`, st.refs, true)] : []), h("hr"), ...detailComponent(/** @type {ModelComponent} */ (comp.get(st.component)))];
   }
   setState({ menu: false });
   kids.unshift(detailHead());
   el.classList.toggle("wrap", S.wrap);
-  el.replaceChildren(...kids.flat(2).filter(Boolean));
+  el.replaceChildren(.../** @type {(Node | string)[]} */ (kids.flat(2).filter(Boolean)));
   el.scrollTop = 0;
   wrapNote();
 }
@@ -372,11 +508,16 @@ function renderDetail() {
 function intro() {
   const by = M.counts.byActual;
   const unplanned = (M.counts.byDrift.unplanned || 0) + (M.counts.byDrift["unplanned-change"] || 0);
+  /** @param {Kid} mark @param {number | null} n @param {string} text */
   const row = (mark, n, text) => h("li", {}, mark, h("b", { text: n == null ? "" : n }), " ", text);
+  /** @param {string} color */
   const dot = (color) => h("span", { class: "dot", style: `background:${color}` });
-  const svgIn = (w, h2, ...kids) => { const el = s("svg", { width: w, height: h2, viewBox: `0 0 ${w} ${h2}`, "aria-hidden": "true" }); el.append(...kids); return el; };
+  /** @param {number} w @param {number} h2 @param {...Kid} kids */
+  const svgIn = (w, h2, ...kids) => { const el = s("svg", { width: w, height: h2, viewBox: `0 0 ${w} ${h2}`, "aria-hidden": "true" }); el.append(.../** @type {Node[]} */ (kids)); return el; };
+  /** @param {string} kind */
   const shapeIcon = (kind) => svgIn(14, 14, s("g", { class: `mk ${kind}` }, s("path", { class: "mk-shape", d: BG.SHAPES[kind].d }), s("text", { class: "mk-glyph", x: BG.SHAPES[kind].gx, y: BG.SHAPES[kind].gy }, BG.SHAPES[kind].glyph)));
-  const driftIcon = (drift) => { const m = BG.driftMark(drift); return svgIn(16, 16, s("g", { class: `dm ${m.tone}`, transform: "translate(8,8)" }, s("circle", { r: 7.2 }), s("text", { class: "dm-g", x: 0, y: 4 }, m.glyph))); };
+  /** @param {string} drift */
+  const driftIcon = (drift) => { const m = /** @type {import("../badges.cjs").DriftMark} */ (BG.driftMark(drift)); return svgIn(16, 16, s("g", { class: `dm ${m.tone}`, transform: "translate(8,8)" }, s("circle", { r: 7.2 }), s("text", { class: "dm-g", x: 0, y: 4 }, m.glyph))); };
   const dots = svgIn(30, 10, ...[0, 1, 2].map((i) => s("g", { class: "sz" }, s("circle", { class: i < 2 ? "on" : "", cx: 4 + i * 9, cy: 5, r: 2.8 }))));
   const mismatched = (M.counts.byDrift["status-mismatch"] || 0) + (M.counts.byDrift["not-changed"] || 0);
   return h("div", { class: "hint" },

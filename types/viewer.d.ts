@@ -1,0 +1,149 @@
+// What the page's scripts can see: the model the build wrote into it, the modules the build wrapped as window.MapoXxx (viewer/*.cjs and
+// core/style-rules.cjs: the types of what they export are their own, read from the files), the page's context (viewer/app.js) with the
+// views and actions registered on it, and the door the graph styles are given. Used by tsconfig.viewer.json only.
+
+declare const MODEL: import("./data.js").Model;
+
+/** The CommonJS the build wraps around a module (lib/render/build.mjs asGlobal). */
+declare const module: { exports: any }; // whatever the module exports: its own file is checked, and window.MapoXxx is typed from it
+
+// ── building the page's DOM (viewer/app.js h and s) ──────────────────────────
+/** A child of an element: a node, text, a number, nothing (null, undefined, false are skipped), or a list of those. */
+type Kid = Node | string | number | boolean | null | undefined | Kid[];
+/** The attributes of an element: `class`, `text`, `on<event>` handlers, anything else is set as an attribute (true sets it empty, null or false leaves it out). */
+type Attrs = Record<string, string | number | boolean | null | undefined | ((ev: any) => void)> | null; // a handler gets the event its name says (onclick: a MouseEvent, ...)
+
+// ── the context every view reads (viewer/app.js) ─────────────────────────────
+type StateIndex = ReturnType<typeof import("../viewer/state.cjs").create>;
+type PageState = import("../viewer/state.cjs").PageState;
+type Picked = import("../viewer/state.cjs").Selection; // (the DOM already has a Selection)
+type Entry = import("../viewer/nav.cjs").Entry;
+type Layout = import("../viewer/layout.cjs").Layout;
+type Scene = ReturnType<typeof import("../viewer/scene.cjs").buildScene>;
+type GraphState = ReturnType<typeof import("../core/style-rules.cjs").resolveGraph>;
+type ModelComponent = import("./data.js").ModelComponent;
+type ModelEdge = import("./data.js").ModelEdge;
+
+/** What select() takes besides the thing: restore (a stop being shown again), keepFlow, the details tab, the component a commit was opened from. */
+interface SelectOptions { restore?: boolean; keepFlow?: boolean; dtab?: string; comp?: string }
+
+/** What the views may ask the page to do; set by viewer/events.js after the views are loaded. */
+interface Actions {
+  select(type: string | null, id?: string | null, opts?: SelectOptions): void;
+  jump(id: string): void;
+  record(): void;
+  goTrail(delta: number): void;
+  detailHead(): HTMLElement;
+  closeMenu(): void;
+  wrapNote(): void;
+}
+
+/** What is lit on the graph for the selection: the thing itself, what rings it, and whether anything is selected at all. */
+interface Lit { sel: Set<string>; ring: Set<string>; any: boolean; edgeIds?: Set<string> }
+
+interface Section { id: string; order: number; box: HTMLElement; refresh(): boolean }
+interface Workspace { layout(): Layout; narrow(): boolean; setLayout(next: Layout): void; reset(): void }
+
+/** The views: each views/*.js registers what it draws here, and the others look it up when they need it. */
+interface Views {
+  header: { render(): void };
+  flowbar: { render(): void; stepFlow(d: number): void };
+  tabs: { render(): void };
+  detail: { render(): void; chip(id: string, cls?: string): HTMLElement; statusChip(c: ModelComponent): HTMLElement; localTag(pushed: boolean | null | undefined): HTMLElement | null };
+  trail: { detailHead(): HTMLElement; openMenu(): void; closeMenu(): void; labelOf(e: Entry): string };
+  settings: {
+    sections: Section[];
+    addSection(id: string, title: string, build: (box: HTMLElement) => Kid, order?: number): Section;
+    open(sectionId?: string): void; close(refocus?: boolean): void; fill(): void;
+    readingSection(): HTMLElement; keysSection(box: HTMLElement): HTMLElement;
+  };
+  layout: { initLayout(): void; setWrap(on: boolean): void; wrapNote(): void; readonly workspace: Workspace | null };
+  graph: {
+    render(): void; renderToolbar(): void; setZoom(z: number): void; fit(): void; applyState(): void; scrollToNode(id: string): void;
+    highlightSets(): Lit;
+    nodeEls: Map<string, SVGGElement>;
+    edgeEls: { el: SVGPathElement; e: ModelEdge }[];
+    laneEls: { rect: SVGRectElement; title: SVGTextElement }[];
+    zoomListeners: (() => void)[];
+    stateListeners: (() => void)[];
+    readonly pos: Map<string, import("../viewer/scene.cjs").Box>;
+    readonly size: { width: number; height: number };
+    readonly scene: Scene | null;
+  };
+}
+
+interface MapoApp extends Omit<StateIndex, "store"> {
+  M: import("./data.js").Model;
+  NS: string;
+  MDP: Window["MapoMarkdown"]; // (these two are in the manifest, so always loaded)
+  HL: Window["MapoHighlight"];
+  BG: Window["MapoBadges"];
+  /** The element the page's template has for this selector (every id the scripts ask for is in the template, so it is never null). */
+  $<E extends HTMLElement = HTMLElement>(selector: string): E;
+  h<K extends string>(tag: K, attrs?: Attrs, ...kids: Kid[]): K extends keyof HTMLElementTagNameMap ? HTMLElementTagNameMap[K] : HTMLElement;
+  s<K extends string>(tag: K, attrs?: Attrs, ...kids: Kid[]): K extends keyof SVGElementTagNameMap ? SVGElementTagNameMap[K] : SVGElement;
+  trunc(t: string, n: number): string;
+  fill(tpl: string | null | undefined, vars: Record<string, unknown>): string | null;
+  fmtDate(iso: string | null | undefined): string;
+  store: { get(k: string): string | null; set(k: string, v: string): void; del(k: string): void };
+  trail: ReturnType<typeof import("../viewer/nav.cjs").create>;
+  appState: StateIndex["store"];
+  S: PageState;
+  setState: StateIndex["store"]["set"];
+  STATUS_LABEL: Record<string, string>;
+  statusVar(actual: string): string;
+  dimCss(id: string | undefined): string;
+  views: Views;
+  actions: Actions;
+  events: { select: Actions["select"]; jump: Actions["jump"]; record: Actions["record"]; goTrail: Actions["goTrail"]; start(): void };
+}
+
+// ── what the graph styles are given (viewer/boot.js) and what they register (viewer/styles.js) ──
+interface StyleApi {
+  readonly scene: { width: number; height: number; lanes: import("../viewer/scene.cjs").Lane[]; nodes: Map<string, import("../viewer/scene.cjs").Box> };
+  components: ModelComponent[];
+  edges: ModelEdge[];
+  vocabulary: import("./data.js").Vocabulary;
+  nodeElement(id: string): SVGGElement | undefined;
+  edgeElement(i: number): SVGPathElement | null;
+  edgeVisible(i: number): boolean;
+  highlight(): Lit;
+  selected(): Picked | null;
+  select: Actions["select"];
+  settings: { section: Views["settings"]["addSection"] };
+  onState(f: () => void): void;
+  openCounts(id: string): { questions: number; risks: number };
+  zoom(): number;
+  canvas: HTMLElement;
+  graph: SVGSVGElement;
+  laneElements(i: number): { rect: SVGRectElement; title: SVGTextElement } | undefined;
+  graphSize(): { width: number; height: number };
+  onZoom(f: () => void): void;
+  redraw(): void;
+}
+/** What a style that draws something of its own gives back: told about every change, stopped when the style changes away. */
+interface StyleInstance { update(state: GraphState): void; stop(): void }
+type StyleFactory = (ctx: { api: StyleApi; readonly state: GraphState }) => StyleInstance;
+interface StyleRegistry {
+  start(api: StyleApi): {
+    readonly state: GraphState;
+    setChoice(patch: Record<string, unknown>): void; clearChoice(): void; apply(): void;
+    onChange(f: (state: GraphState, before: GraphState | null) => void): void;
+    api: StyleApi;
+  };
+  register(name: string, factory: StyleFactory): void;
+}
+
+interface Window {
+  MapoBadges: typeof import("../viewer/badges.cjs");
+  MapoHighlight: typeof import("../viewer/highlight.cjs");
+  MapoKeys: typeof import("../viewer/keys.cjs");
+  MapoLayout: typeof import("../viewer/layout.cjs");
+  MapoMarkdown: typeof import("../viewer/markdown.cjs");
+  MapoNav: typeof import("../viewer/nav.cjs");
+  MapoScene: typeof import("../viewer/scene.cjs");
+  MapoState: typeof import("../viewer/state.cjs");
+  MapoStyleRules: typeof import("../core/style-rules.cjs");
+  MapoApp: MapoApp;
+  MapoStyles: StyleRegistry; // (set by viewer/styles.js, which is loaded before the styles and the boot)
+}
