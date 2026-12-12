@@ -34,7 +34,7 @@
 - [x] 6.2 24 tests of the reader's actions against the current viewer, grouped as open and select, tabs and flows, trail and keys, settings and style; run three times over without a failure; the fixture repository is shared with the golden test (`test/fixture.mjs`)
 
 ## 7. G to I: the viewer
-- [ ] 7.1 G: `state.js` (store, selectors) with the existing code calling it
+- [x] 7.1 G: `viewer/state.cjs` (pure, tested): the indexes and selectors over the model and a small store with `set` and `subscribe`; `viewer.js` reads from it and writes the reader's choices through `setState`; the golden shell gains one script block, the browser suite passes unchanged
 - [ ] 7.2 H: `views/` (graph, detail, tabs, settings, intro, header), each from state to DOM
 - [ ] 7.3 I: `events.js` (one dispatcher for keys, history, panels, hash, clicks) and `boot.js`; `viewer.js` is gone
 - [ ] 7.4 Each slice: golden and browser suites pass unchanged
