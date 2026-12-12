@@ -3,7 +3,8 @@
   "ignore": [
     "openspec/**",
     ".mapo/**",
-    "ROADMAP.md"
+    "ROADMAP.md",
+    "test/golden/**"
   ],
   "theme": {
     "preset": "spectacular"

@@ -1,9 +1,9 @@
 {
   "schemaVersion": "0.1",
-  "generatedAt": "2026-12-12T13:17:03.261Z",
+  "generatedAt": "2026-12-12T13:23:50.181Z",
   "repo": {
-    "head": "af56829ded74b5bf4dc43c26ff894d974bb61613",
-    "headShort": "af56829d",
+    "head": "db4844d3588de1161ff6f78c90384f9827e06417",
+    "headShort": "db4844d3",
     "remote": "git@github.com:michal-patkaniowski/mapo.git",
     "hasRemoteRefs": true,
     "name": "mapo",
@@ -4813,7 +4813,7 @@
         }
       ],
       "body": "",
-      "pushed": false,
+      "pushed": true,
       "patch": [
         {
           "path": ".mapo/features/mapo/feature.json",
@@ -4887,32 +4887,147 @@
           "status": "A",
           "add": 479,
           "del": 0,
-          "diff": "@@ -0,0 +1,479 @@\n+{\n+  \"schemaVersion\": \"0.1\",\n+  \"generatedAt\": \"«time»\",\n+  \"repo\": {\n+    \"head\": \"d01e6056e70ea991c093798f44abec2d0a1cbaff\",\n+    \"headShort\": \"d01e6056\",\n+    \"remote\": null,\n+    \"hasRemoteRefs\": false,\n+    \"name\": \"fixture\",\n+    \"links\": {\n+      \"blob\": null,\n+      \"commit\": null\n+    }\n+  },\n+  \"commits\": [\n+    {\n+      \"sha\": \"9cdaead732a9a438483291bd2ce9e617f2cf79a3\",\n+      \"short\": \"9cdaead\",\n+      \"date\": \"2020-01-12T12:00:00+00:00\",\n+      \"author\": \"Golden\",\n+      \"subject\": \"feat: the api and a store\",\n+      \"files\": [\n+        {\n+          \"status\": \"M\",\n+          \"path\": \"src/api.js\",\n+          \"add\": 5,\n+          \"del\": 1\n+        },\n+        {\n+          \"status\": \"A\",\n+          \"path\": \"src/store.js\",\n+          \"add\": 4,\n+          \"del\": 0\n+        }\n+      ],\n+      \"body\": \"\",\n+      \"pushed\": null,\n+      \"patch\": [\n+        {\n+          \"path\": \"src/api.js\",\n+          \"status\": \"M\",\n+          \"add\": 5,\n+          \"del\": 1,\n+          \"diff\": \"@@ -1,5 +1,9 @@\\n export function alpha() {\\n-  return 1;\\n+  return 2;\\n+}\\n+\\n+export function beta() {\\n+  return 4;\\n }\\n \\n export function gamma() {\",\n+          \"omitted\": 0\n+        },\n+        {\n+          \"path\": \"src/store.js\",\n+          \"status\": \"A\",\n+          \"add\": 4,\n+          \"del\": 0,\n+          \"diff\": \"@@ -0,0 +1,4 @@\\n+export const data = {};\\n+export function put(k, v) {\\n+  data[k] = v;\\n+}\",\n+          \"omitted\": 0\n+        }\n+      ]\n+    },\n+    {\n+      \"sha\": \"d01e6056e70ea991c093798f44abec2d0a1cbaff\",\n+      \"short\": \"d01e605\",\n+      \"date\": \"2020-01-13T12:00:00+00:00\",\n+      \"author\": \"Golden\",\n+      \"subject\": \"test: the api, and a stray file\",\n+      \"files\": [\n+        {\n+          \"status\": \"M\",\n+          \"path\": \"docs/ignored/notes.md\",\n+          \"add\": 1,\n+          \"del\": 1\n+        },\n+        {\n+          \"status\": \"A\",\n+          \"path\": \"src/stray.js\",\n+          \"add\": 1,\n+          \"del\": 0\n+        },\n+        {\n+          \"status\": \"A\",\n+          \"path\": \"test/api.test.js\",\n+          \"add\": 2,\n+          \"del\": 0\n+        }\n+      ],\n+      \"body\": \"\",\n+      \"pushed\": null,\n+      \"patch\": [\n+        {\n+          \"path\": \"docs/ignored/notes.md\",\n+          \"status\": \"M\",\n+          \"add\": 1,\n+          \"del\": 1,\n+          \"ignored\": true\n+        },\n+        {\n+          \"path\": \"src/stray.js\",\n+          \"status\": \"A\",\n+          \"add\": 1,\n+          \"del\": 0,\n+          \"diff\": \"@@ -0,0 +1 @@\\n+export const stray = 1;\",\n+          \"omitted\": 0\n+        },\n+        {\n+          \"path\": \"test/api.test.js\",\n+          \"status\": \"A\",\n+          \"add\": 2,\n+          \"del\": 0,\n+          \"diff\": \"@@ -0,0 +1,2 @@\\n+import { alpha } from \\\"../src/api.js\\\";\\n+alpha();\",\n+          \"omitted\": 0\n+        }\n+      ]\n+    }\n+  ],\n+  \"components\": {\n+    \"alpha\": {\n+      \"exists\": true,\n+      \"region\": {\n+        \"start\": 1,\n+        \"end\": 3\n+      },\n+      \"symbolFound\": true,\n+      \"lines\": 12,\n+      \"history\": [\n+        {\n+          \"sha\": \"9cdaead732a9a438483291bd2ce9e617f2cf79a3\",\n+          \"short\": \"9cdaead\",\n+          \"date\": \"2020-01-12T12:00:00+00:00\",\n+          \"author\": \"Golden\",\n+          \"subject\": \"feat: the api and a store\",\n+          \"inFeature\": true,\n+          \"pushed\": null,\n+          \"diff\": \"@@ -1,2 +1,3 @@\\n export function alpha() {\\n-  return 1;\\n+  return 2;\\n+}\",\n+          \"diffOmitted\": 0\n+        },\n+        {\n+          \"sha\": \"fdacfe103353ee908811681a58afed371dcb877f\",\n+          \"short\": \"fdacfe1\",\n+          \"date\": \"2020-01-11T12:00:00+00:00\",\n+          \"author\": \"Golden\",\n+          \"subject\": \"baseline\",\n+          \"inFeature\": false,\n+          \"pushed\": null,\n+          \"diff\": \"@@ -0,0 +1,2 @@\\n+export function alpha() {\\n+  return 1;\",\n+          \"diffOmitted\": 0\n+        }\n+      ],\n+      \"source\": {\n+        \"start\": 1,\n+        \"end\": 3,\n+        \"shown\": 3,\n+        \"total\": 3,\n+        \"truncated\": false,\n+        \"lines\": [\n+          \"export function alpha() {\",\n+          \"  return 2;\",\n+          \"}\"\n+        ],\n+        \"blame\": [\n+          0,\n+          1,\n+          1\n+        ],\n+        \"shas\": [\n+          {\n+            \"sha\": \"fdacfe103353ee908811681a58afed371dcb877f\",\n+            \"short\": \"fdacfe1\",\n+            \"subject\": \"baseline\",\n+            \"date\": \"2020-01-11T12:00:00+00:00\",\n+            \"author\": \"Golden\",\n+            \"inFeature\": false,\n+            \"pushed\": null\n+          },\n+          {\n+            \"sha\": \"9cdaead732a9a438483291bd2ce9e617f2cf79a3\",\n+            \"short\": \"9cdaead\",\n+            \"subject\": \"feat: the api and a store\",\n+            \"date\": \"2020-01-12T12:00:00+00:00\",\n+            \"author\": \"Golden\",\n+            \"inFeature\": true,\n+            \"pushed\": null\n+          }\n+        ]\n+      },\n+      \"historyTotal\": 2,\n+      \"featureCommits\": [\n+        \"9cdaead732a9a438483291bd2ce9e617f2cf79a3\"\n+      ],\n+      \"actual\": \"modified\"\n+    },\n+    \"beta\": {\n+      \"exists\": true,\n+      \"region\": {\n+        \"start\": 5,\n+        \"end\": 7\n+      },\n+      \"symbolFound\": true,\n+      \"lines\": 12,\n+      \"history\": [\n+        {\n+          \"sha\": \"9cdaead732a9a438483291bd2ce9e617f2cf79a3\",\n+          \"short\": \"9cdaead\",\n+          \"date\": \"2020-01-12T12:00:00+00:00\",\n+          \"author\": \"Golden\",\n+          \"subject\": \"feat: the api and a store\",\n+          \"inFeature\": true,\n+          \"pushed\": null,\n+          \"diff\": \"@@ -2,2 +5,3 @@\\n-  return 1;\\n+export function beta() {\\n+  return 4;\\n }\",\n+          \"diffOmitted\": 0\n+        },\n+        {\n+          \"sha\": \"fdacfe103353ee908811681a58afed371dcb877f\",\n+          \"short\": \"fdacfe1\",\n+          \"date\": \"2020-01-11T12:00:00+00:00\",\n+          \"author\": \"Golden\",\n+          \"subject\": \"baseline\",\n+          \"inFeature\": false,\n+          \"pushed\": null,\n+          \"diff\": \"@@ -0,0 +2,2 @@\\n+  return 1;\\n+}\",\n+          \"diffOmitted\": 0\n+        }\n+      ],\n+      \"source\": {\n+        \"start\": 5,\n+        \"end\": 7,\n+        \"shown\": 7,\n+        \"total\": 3,\n+        \"truncated\": false,\n+        \"lines\": [\n+          \"export function beta() {\",\n+          \"  return 4;\",\n+          \"}\"\n+        ],\n+        \"blame\": [\n+          0,\n+          0,\n+          1\n+        ],\n+        \"shas\": [\n+          {\n+            \"sha\": \"9cdaead732a9a438483291bd2ce9e617f2cf79a3\",\n+            \"short\": \"9cdaead\",\n+            \"subject\": \"feat: the api and a store\",\n+            \"date\": \"2020-01-12T12:00:00+00:00\",\n+            \"author\": \"Golden\",\n+            \"inFeature\": true,\n+            \"pushed\": null\n+          },\n+          {\n+            \"sha\": \"fdacfe103353ee908811681a58afed371dcb877f\",\n+            \"short\": \"fdacfe1\",\n+            \"subject\": \"baseline\",\n+            \"date\": \"2020-01-11T12:00:00+00:00\",\n+            \"author\": \"Golden\",\n+            \"inFeature\": false,\n+            \"pushed\": null\n+          }\n+        ]\n+      },\n+      \"historyTotal\": 2,\n+      \"featureCommits\": [\n+        \"9cdaead732a9a438483291bd2ce9e617f2cf79a3\"\n+      ],\n+      \"actual\": \"new\"\n+    },\n+    \"gamma\": {\n+      \"exists\": true,\n+      \"region\": {\n+        \"start\": 9,\n+        \"end\": 11\n+      },\n+      \"symbolFound\": true,\n+      \"lines\": 12,\n+      \"history\": [\n+        {\n+          \"sha\": \"fdacfe103353ee908811681a58afed371dcb877f\",\n+          \"short\": \"fdacfe1\",\n+          \"date\": \"2020-01-11T12:00:00+00:00\",\n+          \"author\": \"Golden\",\n+          \"subject\": \"baseline\",\n+          \"inFeature\": false,\n+          \"pushed\": null,\n+          \"diff\": \"@@ -0,0 +5,3 @@\\n+export function gamma() {\\n+  return 3;\\n+}\",\n+          \"diffOmitted\": 0\n+        }\n+      ],\n+      \"source\": {\n+        \"start\": 9,\n+        \"end\": 11,\n+        \"shown\": 11,\n+        \"total\": 3,\n+        \"truncated\": false,\n+        \"lines\": [\n+          \"export function gamma() {\",\n+          \"  return 3;\",\n+          \"}\"\n+        ],\n+        \"blame\": [\n+          0,\n+          0,\n+          0\n+        ],\n+        \"shas\": [\n+          {\n+            \"sha\": \"fdacfe103353ee908811681a58afed371dcb877f\",\n+            \"short\": \"fdacfe1\",\n+            \"subject\": \"baseline\",\n+            \"date\": \"2020-01-11T12:00:00+00:00\",\n+            \"author\": \"Golden\",\n+            \"inFeature\": false,\n+            \"pushed\": null\n+          }\n+        ]\n+      },\n+      \"historyTotal\": 1,\n+      \"featureCommits\": [],\n+      \"actual\": \"untouched\"\n+    },\n+    \"store\": {\n+      \"exists\": true,\n+      \"region\": null,\n+      \"symbolFound\": null,\n+      \"lines\": 5,\n+      \"history\": [\n+        {\n+          \"sha\": \"9cdaead732a9a438483291bd2ce9e617f2cf79a3\",\n+          \"short\": \"9cdaead\",\n+          \"date\": \"2020-01-12T12:00:00+00:00\",\n+          \"author\": \"Golden\",\n+          \"subject\": \"feat: the api and a store\",\n+          \"inFeature\": true,\n+          \"pushed\": null,\n+          \"diff\": \"@@ -0,0 +1,4 @@\\n+export const data = {};\\n+export function put(k, v) {\\n+  data[k] = v;\\n+}\",\n+          \"diffOmitted\": 0\n+        }\n+      ],\n+      \"source\": {\n+        \"start\": 1,\n+        \"end\": 4,\n+        \"shown\": 4,\n+        \"total\": 4,\n+        \"truncated\": false,\n+        \"lines\": [\n+          \"export const data = {};\",\n+          \"export function put(k, v) {\",\n+          \"  data[k] = v;\",\n+          \"}\"\n+        ],\n+        \"blame\": [\n+          0,\n+          0,\n+          0,\n+          0\n+        ],\n+        \"shas\": [\n+          {\n+            \"sha\": \"9cdaead732a9a438483291bd2ce9e617f2cf79a3\",\n+            \"short\": \"9cdaead\",\n+            \"subject\": \"feat: the api and a store\",\n+            \"date\": \"2020-01-12T12:00:00+00:00\",\n+            \"author\": \"Golden\",\n+            \"inFeature\": true,\n+            \"pushed\": null\n+          }\n+        ]\n+      },\n+      \"historyTotal\": 1,\n+      \"featureCommits\": [\n+        \"9cdaead732a9a438483291bd2ce9e617f2cf79a3\"\n+      ],\n+      \"actual\": \"new\",\n+      \"add\": 4,\n+      \"del\": 0\n+    },\n+    \"cache\": {\n+      \"actual\": \"unbuilt\",\n+      \"exists\": false\n+    },\n+    \"lost\": {\n+      \"exists\": false,\n+      \"region\": null,\n+      \"symbolFound\": null,\n+      \"actual\": \"missing\"\n+    },\n+    \"t-api\": {\n+      \"exists\": true,\n+      \"region\": null,\n+      \"symbolFound\": null,\n+      \"lines\": 3,\n+      \"history\": [\n+        {\n+          \"sha\": \"d01e6056e70ea991c093798f44abec2d0a1cbaff\",\n+          \"short\": \"d01e605\",\n+          \"date\": \"2020-01-13T12:00:00+00:00\",\n+          \"author\": \"Golden\",\n+          \"subject\": \"test: the api, and a stray file\",\n+          \"inFeature\": true,\n+          \"pushed\": null,\n+          \"diff\": \"@@ -0,0 +1,2 @@\\n+import { alpha } from \\\"../src/api.js\\\";\\n+alpha();\",\n+          \"diffOmitted\": 0\n+        }\n+      ],",
-          "omitted": 80
+          "ignored": true
         },
         {
           "path": "test/golden/feature.json",
           "status": "A",
           "add": 204,
           "del": 0,
-          "diff": "@@ -0,0 +1,204 @@\n+{\n+  \"schemaVersion\": \"0.1\",\n+  \"id\": \"fx\",\n+  \"title\": \"Fixture feature\",\n+  \"summary\": \"A small feature used to freeze what the Node side produces.\",\n+  \"status\": \"implemented\",\n+  \"commits\": {\n+    \"rule\": {\n+      \"range\": \"main..HEAD\"\n+    },\n+    \"items\": [\n+      {\n+        \"sha\": \"9cdaead\"\n+      },\n+      {\n+        \"sha\": \"d01e605\"\n+      }\n+    ]\n+  },\n+  \"groups\": [\n+    {\n+      \"id\": \"api\",\n+      \"label\": \"Api\"\n+    },\n+    {\n+      \"id\": \"store\",\n+      \"label\": \"Store\"\n+    }\n+  ],\n+  \"components\": [\n+    {\n+      \"id\": \"alpha\",\n+      \"name\": \"alpha\",\n+      \"kind\": \"function\",\n+      \"group\": \"api\",\n+      \"path\": \"src/api.js\",\n+      \"symbol\": \"alpha\",\n+      \"planned\": \"modified\",\n+      \"role\": \"Answers a request.\",\n+      \"refs\": [\n+        {\n+          \"doc\": \"docs/spec.md\",\n+          \"heading\": \"Why\"\n+        }\n+      ]\n+    },\n+    {\n+      \"id\": \"beta\",\n+      \"name\": \"beta\",\n+      \"kind\": \"function\",\n+      \"group\": \"api\",\n+      \"path\": \"src/api.js\",\n+      \"symbol\": \"beta\",\n+      \"planned\": \"new\",\n+      \"role\": \"A second route.\"\n+    },\n+    {\n+      \"id\": \"gamma\",\n+      \"name\": \"gamma\",\n+      \"kind\": \"function\",\n+      \"group\": \"api\",\n+      \"path\": \"src/api.js\",\n+      \"symbol\": \"gamma\",\n+      \"planned\": \"untouched\"\n+    },\n+    {\n+      \"id\": \"store\",\n+      \"name\": \"store\",\n+      \"kind\": \"module\",\n+      \"group\": \"store\",\n+      \"path\": \"src/store.js\",\n+      \"planned\": \"new\",\n+      \"role\": \"Keeps the data.\"\n+    },\n+    {\n+      \"id\": \"cache\",\n+      \"name\": \"cache\",\n+      \"kind\": \"module\",\n+      \"group\": \"store\",\n+      \"planned\": \"new\",\n+      \"role\": \"Not built yet.\",\n+      \"deferred\": true\n+    },\n+    {\n+      \"id\": \"lost\",\n+      \"name\": \"lost\",\n+      \"kind\": \"module\",\n+      \"group\": \"store\",\n+      \"path\": \"src/lost.js\",\n+      \"planned\": \"modified\",\n+      \"role\": \"A path that does not exist.\"\n+    },\n+    {\n+      \"id\": \"t-api\",\n+      \"name\": \"api tests\",\n+      \"kind\": \"test\",\n+      \"group\": \"api\",\n+      \"path\": \"test/api.test.js\",\n+      \"planned\": \"new\"\n+    }\n+  ],\n+  \"edges\": [\n+    {\n+      \"from\": \"alpha\",\n+      \"to\": \"store\",\n+      \"type\": \"calls\"\n+    },\n+    {\n+      \"from\": \"beta\",\n+      \"to\": \"store\",\n+      \"type\": \"calls\"\n+    },\n+    {\n+      \"from\": \"store\",\n+      \"to\": \"cache\",\n+      \"type\": \"reads\"\n+    }\n+  ],\n+  \"requirements\": [\n+    {\n+      \"id\": \"R1\",\n+      \"text\": \"A request is answered from the store\",\n+      \"refs\": [\n+        {\n+          \"doc\": \"docs/spec.md\",\n+          \"heading\": \"Why\"\n+        }\n+      ],\n+      \"satisfiedBy\": [\n+        \"alpha\",\n+        \"store\"\n+      ],\n+      \"verifiedBy\": [\n+        \"t-api\"\n+      ]\n+    },\n+    {\n+      \"id\": \"R2\",\n+      \"text\": \"Answers are cached\",\n+      \"satisfiedBy\": [\n+        \"cache\"\n+      ]\n+    }\n+  ],\n+  \"questions\": [\n+    {\n+      \"id\": \"Q1\",\n+      \"text\": \"Should the cache expire?\",\n+      \"status\": \"open\",\n+      \"affects\": [\n+        \"cache\"\n+      ]\n+    },\n+    {\n+      \"id\": \"Q2\",\n+      \"text\": \"Which store?\",\n+      \"status\": \"resolved\",\n+      \"resolvedBy\": \"D1\",\n+      \"affects\": [\n+        \"store\"\n+      ]\n+    }\n+  ],\n+  \"risks\": [\n+    {\n+      \"id\": \"K1\",\n+      \"text\": \"The store may grow without limit\",\n+      \"status\": \"open\",\n+      \"severity\": \"medium\",\n+      \"affects\": [\n+        \"store\"\n+      ]\n+    }\n+  ],\n+  \"decisions\": [\n+    {\n+      \"id\": \"D1\",\n+      \"title\": \"A plain object store\",\n+      \"text\": \"Simple first.\",\n+      \"rationale\": \"A plain object is enough until the size says otherwise.\",\n+      \"affects\": [\n+        \"store\"\n+      ]\n+    }\n+  ],\n+  \"flows\": [\n+    {\n+      \"id\": \"F1\",\n+      \"title\": \"A request\",\n+      \"steps\": [\n+        {\n+          \"id\": \"s1\",\n+          \"component\": \"alpha\",\n+          \"label\": \"arrives\"\n+        },\n+        {\n+          \"id\": \"s2\",\n+          \"component\": \"store\",\n+          \"label\": \"is answered\"\n+        }\n+      ]\n+    }\n+  ]\n+}",
-          "omitted": 0
+          "ignored": true
         },
         {
           "path": "test/golden/model.json",
           "status": "A",
           "add": 1162,
           "del": 0,
-          "diff": "@@ -0,0 +1,1162 @@\n+{\n+  \"feature\": {\n+    \"schemaVersion\": \"0.1\",\n+    \"id\": \"fx\",\n+    \"title\": \"Fixture feature\",\n+    \"summary\": \"A small feature used to freeze what the Node side produces.\",\n+    \"status\": \"implemented\",\n+    \"commits\": {\n+      \"rule\": {\n+        \"range\": \"main..HEAD\"\n+      },\n+      \"items\": [\n+        {\n+          \"sha\": \"9cdaead\"\n+        },\n+        {\n+          \"sha\": \"d01e605\"\n+        }\n+      ]\n+    },\n+    \"groups\": [\n+      {\n+        \"id\": \"api\",\n+        \"label\": \"Api\"\n+      },\n+      {\n+        \"id\": \"store\",\n+        \"label\": \"Store\"\n+      }\n+    ],\n+    \"requirements\": [\n+      {\n+        \"id\": \"R1\",\n+        \"text\": \"A request is answered from the store\",\n+        \"refs\": [\n+          {\n+            \"doc\": \"docs/spec.md\",\n+            \"heading\": \"Why\"\n+          }\n+        ],\n+        \"satisfiedBy\": [\n+          \"alpha\",\n+          \"store\"\n+        ],\n+        \"verifiedBy\": [\n+          \"t-api\"\n+        ]\n+      },\n+      {\n+        \"id\": \"R2\",\n+        \"text\": \"Answers are cached\",\n+        \"satisfiedBy\": [\n+          \"cache\"\n+        ]\n+      }\n+    ],\n+    \"questions\": [\n+      {\n+        \"id\": \"Q1\",\n+        \"text\": \"Should the cache expire?\",\n+        \"status\": \"open\",\n+        \"affects\": [\n+          \"cache\"\n+        ]\n+      },\n+      {\n+        \"id\": \"Q2\",\n+        \"text\": \"Which store?\",\n+        \"status\": \"resolved\",\n+        \"resolvedBy\": \"D1\",\n+        \"affects\": [\n+          \"store\"\n+        ]\n+      }\n+    ],\n+    \"risks\": [\n+      {\n+        \"id\": \"K1\",\n+        \"text\": \"The store may grow without limit\",\n+        \"status\": \"open\",\n+        \"severity\": \"medium\",\n+        \"affects\": [\n+          \"store\"\n+        ]\n+      }\n+    ],\n+    \"decisions\": [\n+      {\n+        \"id\": \"D1\",\n+        \"title\": \"A plain object store\",\n+        \"text\": \"Simple first.\",\n+        \"rationale\": \"A plain object is enough until the size says otherwise.\",\n+        \"affects\": [\n+          \"store\"\n+        ]\n+      }\n+    ],\n+    \"flows\": [\n+      {\n+        \"id\": \"F1\",\n+        \"title\": \"A request\",\n+        \"steps\": [\n+          {\n+            \"id\": \"s1\",\n+            \"component\": \"alpha\",\n+            \"label\": \"arrives\"\n+          },\n+          {\n+            \"id\": \"s2\",\n+            \"component\": \"store\",\n+            \"label\": \"is answered\"\n+          }\n+        ]\n+      }\n+    ]\n+  },\n+  \"vocabulary\": {\n+    \"$comment\": \"Default vocabulary. A repo extends/overrides it in <MAPO_DIR>/vocabulary.json (same shape; entries are merged by id). Unknown edge types are allowed with a warning and land in the 'dynamic' dimension. An edge type is { id, dimension, description }; inverse edges are derived, not stored.\",\n+    \"version\": \"0.1\",\n+    \"dimensions\": [\n+      {\n+        \"id\": \"control_flow\",\n+        \"label\": \"Control flow\",\n+        \"color\": \"#4f8cff\"\n+      },\n+      {\n+        \"id\": \"data_flow\",\n+        \"label\": \"Data flow\",\n+        \"color\": \"#f08c3a\"\n+      },\n+      {\n+        \"id\": \"dependency\",\n+        \"label\": \"Dependency\",\n+        \"color\": \"#9b6bff\"\n+      },\n+      {\n+        \"id\": \"structure\",\n+        \"label\": \"Structure\",\n+        \"color\": \"#3fb27f\"\n+      },\n+      {\n+        \"id\": \"error_handling\",\n+        \"label\": \"Error handling\",\n+        \"color\": \"#d9534f\"\n+      },\n+      {\n+        \"id\": \"cross_layer\",\n+        \"label\": \"Cross-layer\",\n+        \"color\": \"#17a2b8\"\n+      },\n+      {\n+        \"id\": \"traceability\",\n+        \"label\": \"Traceability\",\n+        \"color\": \"#c2a000\"\n+      },\n+      {\n+        \"id\": \"risk_decision\",\n+        \"label\": \"Risk / decision\",\n+        \"color\": \"#e0457b\"\n+      },\n+      {\n+        \"id\": \"history\",\n+        \"label\": \"History\",\n+        \"color\": \"#8b949e\"\n+      },\n+      {\n+        \"id\": \"dynamic\",\n+        \"label\": \"Unclassified\",\n+        \"color\": \"#a0a0a0\"\n+      }\n+    ],\n+    \"nodeTypes\": [\n+      {\n+        \"id\": \"component\",\n+        \"label\": \"Component\"\n+      },\n+      {\n+        \"id\": \"requirement\",\n+        \"label\": \"Requirement\"\n+      },\n+      {\n+        \"id\": \"question\",\n+        \"label\": \"Open question\"\n+      },\n+      {\n+        \"id\": \"risk\",\n+        \"label\": \"Risk\"\n+      },\n+      {\n+        \"id\": \"decision\",\n+        \"label\": \"Decision\"\n+      }\n+    ],\n+    \"componentKinds\": [\n+      {\n+        \"id\": \"class\",\n+        \"label\": \"Class\",\n+        \"glyph\": \"C\"\n+      },\n+      {\n+        \"id\": \"module\",\n+        \"label\": \"Module / file\",\n+        \"glyph\": \"M\"\n+      },\n+      {\n+        \"id\": \"function\",\n+        \"label\": \"Function\",\n+        \"glyph\": \"ƒ\"\n+      },\n+      {\n+        \"id\": \"type\",\n+        \"label\": \"Type / schema\",\n+        \"glyph\": \"T\"\n+      },\n+      {\n+        \"id\": \"tool\",\n+        \"label\": \"Tool / API\",\n+        \"glyph\": \"⚙\"\n+      },\n+      {\n+        \"id\": \"table\",\n+        \"label\": \"DB table\",\n+        \"glyph\": \"▦\"\n+      },\n+      {\n+        \"id\": \"config\",\n+        \"label\": \"Config / flag\",\n+        \"glyph\": \"⚑\"\n+      },\n+      {\n+        \"id\": \"script\",\n+        \"label\": \"Script\",\n+        \"glyph\": \"›\"\n+      },\n+      {\n+        \"id\": \"test\",\n+        \"label\": \"Test\",\n+        \"glyph\": \"✓\"\n+      },\n+      {\n+        \"id\": \"doc\",\n+        \"label\": \"Document\",\n+        \"glyph\": \"¶\"\n+      },\n+      {\n+        \"id\": \"ui\",\n+        \"label\": \"UI\",\n+        \"glyph\": \"▢\"\n+      },\n+      {\n+        \"id\": \"external\",\n+        \"label\": \"External system\",\n+        \"glyph\": \"⇄\"\n+      },\n+      {\n+        \"id\": \"concept\",\n+        \"label\": \"Concept (no code yet)\",\n+        \"glyph\": \"◌\"\n+      }\n+    ],\n+    \"edgeTypes\": [\n+      {\n+        \"id\": \"calls\",\n+        \"dimension\": \"control_flow\",\n+        \"description\": \"A calls B\"\n+      },\n+      {\n+        \"id\": \"returns_to\",\n+        \"dimension\": \"control_flow\",\n+        \"description\": \"A returns a value consumed by B\"\n+      },\n+      {\n+        \"id\": \"dispatches_to\",\n+        \"dimension\": \"control_flow\",\n+        \"description\": \"A selects B at runtime (by name, config or event)\"\n+      },\n+      {\n+        \"id\": \"reads\",\n+        \"dimension\": \"data_flow\",\n+        \"description\": \"A reads data/state owned or set by B\"\n+      },\n+      {\n+        \"id\": \"writes\",\n+        \"dimension\": \"data_flow\",\n+        \"description\": \"A writes/mutates data owned by B\"\n+      },\n+      {\n+        \"id\": \"passes_to\",\n+        \"dimension\": \"data_flow\",\n+        \"description\": \"A passes data as an argument/message to B\"\n+      },\n+      {\n+        \"id\": \"imports\",\n+        \"dimension\": \"dependency\",\n+        \"description\": \"A imports B\"\n+      },\n+      {\n+        \"id\": \"depends_on\",\n+        \"dimension\": \"dependency\",\n+        \"description\": \"A depends on B (type, config, contract)\"\n+      },\n+      {\n+        \"id\": \"inherits\",\n+        \"dimension\": \"dependency\",\n+        \"description\": \"A extends/implements B\"\n+      },\n+      {\n+        \"id\": \"contains\",\n+        \"dimension\": \"structure\",\n+        \"description\": \"A contains B\",\n+        \"directed\": true\n+      },\n+      {\n+        \"id\": \"validates\",\n+        \"dimension\": \"error_handling\",\n+        \"description\": \"A validates input/state before B proceeds\"\n+      },\n+      {\n+        \"id\": \"throws\",\n+        \"dimension\": \"error_handling\",\n+        \"description\": \"A raises an error handled by B\"\n+      },\n+      {\n+        \"id\": \"catches\",\n+        \"dimension\": \"error_handling\",\n+        \"description\": \"A handles errors raised by B\"\n+      },\n+      {\n+        \"id\": \"http_route\",\n+        \"dimension\": \"cross_layer\",\n+        \"description\": \"A exposes an endpoint consumed by B\"\n+      },\n+      {\n+        \"id\": \"http_request\",\n+        \"dimension\": \"cross_layer\",\n+        \"description\": \"A calls an endpoint exposed by B\"\n+      },\n+      {\n+        \"id\": \"emits_event\",\n+        \"dimension\": \"cross_layer\",\n+        \"description\": \"A emits an event B listens to\"\n+      },\n+      {\n+        \"id\": \"handles_event\",\n+        \"dimension\": \"cross_layer\",\n+        \"description\": \"A handles an event emitted by B\"\n+      },\n+      {\n+        \"id\": \"tests\",\n+        \"dimension\": \"traceability\",\n+        \"description\": \"Test A exercises component B\"\n+      },\n+      {\n+        \"id\": \"satisfies\",\n+        \"dimension\": \"traceability\",\n+        \"description\": \"Component A implements requirement B\"\n+      },\n+      {\n+        \"id\": \"verifies\",\n+        \"dimension\": \"traceability\",\n+        \"description\": \"Test A verifies requirement B\"\n+      },\n+      {\n+        \"id\": \"affects\",\n+        \"dimension\": \"risk_decision\",\n+        \"description\": \"Question/risk A concerns component or flow step B\"\n+      },\n+      {\n+        \"id\": \"resolved_by\",\n+        \"dimension\": \"risk_decision\",\n+        \"description\": \"Question A was settled by decision B\"\n+      },\n+      {\n+        \"id\": \"mitigated_by\",\n+        \"dimension\": \"risk_decision\",\n+        \"description\": \"Risk A is reduced by component or decision B\"\n+      },\n+      {\n+        \"id\": \"blocks\",\n+        \"dimension\": \"risk_decision\",\n+        \"description\": \"A must be settled before B can proceed\"\n+      },\n+      {\n+        \"id\": \"supersedes\",\n+        \"dimension\": \"history\",\n+        \"description\": \"A replaces B\"\n+      }\n+    ]\n+  },\n+  \"components\": [\n+    {\n+      \"id\": \"alpha\",\n+      \"name\": \"alpha\",\n+      \"kind\": \"function\",\n+      \"group\": \"api\",\n+      \"path\": \"src/api.js\",\n+      \"symbol\": \"alpha\",\n+      \"planned\": \"modified\",\n+      \"role\": \"Answers a request.\",",
-          "omitted": 763
+          "ignored": true
         },
         {
           "path": "test/golden/shell.html",
           "status": "A",
           "add": 98,
           "del": 0,
-          "diff": "@@ -0,0 +1,98 @@\n+<!doctype html>\n+<html lang=\"en\" data-graph=\"spectacular\" data-motion=\"auto\" data-depth=\"0\" data-picker=\"true\" data-graph-config=\"{&quot;style&quot;:&quot;spectacular&quot;}\">\n+<head>\n+<meta charset=\"utf-8\">\n+<meta name=\"viewport\" content=\"width=device-width, initial-scale=1\">\n+<title>Fixture feature</title>\n+<style>\n+«viewer/viewer.css+styles.css»\n+</style>\n+<link rel=\"icon\" href=\"data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHZpZXdCb3g9IjAgMCAzMiAzMiI+PHBhdGggZD0iTTE2IDMgMjkgMTYgMTYgMjkgMyAxNloiIGZpbGw9Im5vbmUiIHN0cm9rZT0iIzJmNmZlZCIgc3Ryb2tlLXdpZHRoPSIzIi8+PHBhdGggZD0iTTE2IDEwIDIyIDE2IDE2IDIyIDEwIDE2WiIgZmlsbD0iIzJmNmZlZCIvPjwvc3ZnPg==\">\n+<style id=\"mapo-theme\">\n+:root{--dim-control_flow:#4f8cff;--dim-data_flow:#f08c3a;--dim-dependency:#9b6bff;--dim-structure:#3fb27f;--dim-error_handling:#d9534f;--dim-cross_layer:#17a2b8;--dim-traceability:#c2a000;--dim-risk_decision:#e0457b;--dim-history:#8b949e;--dim-dynamic:#a0a0a0}\n+</style>\n+</head>\n+<body>\n+<div id=\"app\">\n+  <header id=\"top\">\n+    <div class=\"brand\">\n+      <span class=\"logo\" aria-hidden=\"true\">◈</span>\n+      <div class=\"titles\">\n+        <h1 id=\"title\"></h1>\n+        <div id=\"meta\" class=\"meta\"></div>\n+      </div>\n+    </div>\n+    <div id=\"powered\"><a href=\"https://github.com/michal-patkaniowski/mapo\" target=\"_blank\" rel=\"noopener\">Powered by Mapo «version»</a></div>\n+    <button id=\"theme\" class=\"icon-btn\" title=\"Toggle light/dark\" aria-label=\"Toggle light/dark\">◐</button>\n+    <button id=\"settings-btn\" class=\"icon-btn\" title=\"Settings and keyboard shortcuts (?)\" aria-label=\"Settings\" aria-haspopup=\"dialog\" aria-expanded=\"false\" aria-controls=\"settings-panel\"><span class=\"gear\" aria-hidden=\"true\">⚙</span></button>\n+  </header>\n+  <div id=\"settings-panel\" role=\"dialog\" aria-label=\"Settings\" tabindex=\"-1\" hidden></div>\n+\n+  <aside id=\"side\">\n+    <nav id=\"tabs\" role=\"tablist\"></nav>\n+    <div id=\"tabpanel\" role=\"tabpanel\"></div>\n+  </aside>\n+\n+  <div id=\"split-side\" role=\"separator\" aria-orientation=\"vertical\" aria-label=\"Resize the left panel\" tabindex=\"0\" title=\"Drag to resize · double-click to fit the tabs · arrow keys when focused\"></div>\n+\n+  <main id=\"stage\">\n+    <div id=\"toolbar\">\n+      <input id=\"search\" type=\"search\" placeholder=\"Find component, path, symbol…\" aria-label=\"Find component\">\n+      <div id=\"statusChips\" class=\"chips\"></div>\n+      <label class=\"toggle\"><input id=\"onlyOpen\" type=\"checkbox\"> open questions only</label>\n+      <span class=\"spacer\"></span>\n+      <div class=\"zoom\">\n+        <button id=\"zoomOut\" class=\"icon-btn\" aria-label=\"Zoom out\">−</button>\n+        <button id=\"zoomFit\" class=\"icon-btn\" aria-label=\"Fit to screen\">⤢</button>\n+        <button id=\"zoomIn\" class=\"icon-btn\" aria-label=\"Zoom in\">+</button>\n+      </div>\n+    </div>\n+    <div id=\"legend\"></div>\n+    <div id=\"canvas\"><svg id=\"graph\" role=\"img\" aria-label=\"Component graph\"></svg></div>\n+    <div id=\"flowbar\" hidden></div>\n+  </main>\n+\n+  <div id=\"split-detail\" role=\"separator\" aria-orientation=\"vertical\" aria-label=\"Resize the details panel\" aria-valuemin=\"300\" tabindex=\"0\" title=\"Drag to resize · double-click to reset · arrow keys when focused\"></div>\n+  <aside id=\"detail\" aria-live=\"polite\"></aside>\n+</div>\n+<script>\n+const MODEL = «model»;\n+</script>\n+<script>\n+«viewer/highlight.cjs»\n+</script>\n+<script>\n+«viewer/markdown.cjs»\n+</script>\n+<script>\n+«viewer/layout.cjs»\n+</script>\n+<script>\n+«viewer/nav.cjs»\n+</script>\n+<script>\n+«viewer/keys.cjs»\n+</script>\n+<script>\n+«viewer/badges.cjs»\n+</script>\n+<script>\n+«viewer/scene.cjs»\n+</script>\n+<script>\n+«viewer/style-rules.cjs»\n+</script>\n+<script>\n+«viewer/styles.js»\n+</script>\n+<script>\n+«viewer/spectacular.js»\n+</script>\n+<script>\n+«viewer/immersive.js»\n+</script>\n+<script>\n+«viewer/viewer.js»\n+</script>\n+</body>\n+</html>",
+          "ignored": true
+        }
+      ]
+    },
+    {
+      "sha": "10bd498c6dae021b419d94921ffe3aedf319d55f",
+      "short": "10bd498",
+      "date": "2026-12-12T14:19:42+01:00",
+      "author": "Michał Patkaniowski",
+      "subject": "test(golden): a UTC date is the same whether git writes it Z or +00:00",
+      "files": [
+        {
+          "status": "M",
+          "path": "test/golden.test.mjs",
+          "add": 2,
+          "del": 1
+        },
+        {
+          "status": "M",
+          "path": "test/golden/derived.json",
+          "add": 16,
+          "del": 16
+        },
+        {
+          "status": "M",
+          "path": "test/golden/model.json",
+          "add": 16,
+          "del": 16
+        }
+      ],
+      "body": "",
+      "pushed": true,
+      "patch": [
+        {
+          "path": "test/golden.test.mjs",
+          "status": "M",
+          "add": 2,
+          "del": 1,
+          "diff": "@@ -105,7 +105,8 @@ function shellOf(html) {\n   return out.replace(/Mapo \\d+\\.\\d+\\.\\d+[-\\w.]*/g, \"Mapo «version»\");\n }\n \n-const normTime = (o) => JSON.parse(JSON.stringify(o, (k, v) => (k === \"generatedAt\" ? \"«time»\" : v)));\n+// the time of the run is not compared, and a UTC date is written \"Z\" by some versions of git and \"+00:00\" by others\n+const normTime = (o) => JSON.parse(JSON.stringify(o, (k, v) => (k === \"generatedAt\" ? \"«time»\" : typeof v === \"string\" ? v.replace(/^(\\d{4}-\\d\\d-\\d\\dT[\\d:]+)\\+00:00$/, \"$1Z\") : v)));\n const pretty = (o) => JSON.stringify(o, null, 2) + \"\\n\";\n \n function check(name, actual) {",
           "omitted": 0
+        },
+        {
+          "path": "test/golden/derived.json",
+          "status": "M",
+          "add": 16,
+          "del": 16,
+          "ignored": true
+        },
+        {
+          "path": "test/golden/model.json",
+          "status": "M",
+          "add": 16,
+          "del": 16,
+          "ignored": true
+        }
+      ]
+    },
+    {
+      "sha": "db4844d3588de1161ff6f78c90384f9827e06417",
+      "short": "db4844d",
+      "date": "2026-12-12T14:21:36+01:00",
+      "author": "Michał Patkaniowski",
+      "subject": "test(golden): the fixture's added block has unique first and last lines, so every git version writes the same history diff",
+      "files": [
+        {
+          "status": "M",
+          "path": "test/golden.test.mjs",
+          "add": 2,
+          "del": 1
+        },
+        {
+          "status": "M",
+          "path": "test/golden/derived.json",
+          "add": 50,
+          "del": 70
+        },
+        {
+          "status": "M",
+          "path": "test/golden/feature.json",
+          "add": 2,
+          "del": 2
+        },
+        {
+          "status": "M",
+          "path": "test/golden/model.json",
+          "add": 52,
+          "del": 72
+        }
+      ],
+      "body": "",
+      "pushed": true,
+      "patch": [
+        {
+          "path": "test/golden.test.mjs",
+          "status": "M",
+          "add": 2,
+          "del": 1,
+          "diff": "@@ -74,7 +74,8 @@ function fixture() {\n   put(repo, \"package-lock.json\", \"{}\\n\");\n   commit(repo, \"baseline\");\n   git(repo, \"checkout\", \"-q\", \"-b\", \"work\");\n-  put(repo, \"src/api.js\", \"export function alpha() {\\n  return 2;\\n}\\n\\nexport function beta() {\\n  return 4;\\n}\\n\\nexport function gamma() {\\n  return 3;\\n}\\n\");\n+  // the added block starts and ends with lines that exist nowhere else, so every version of git shows the same diff for it\n+  put(repo, \"src/api.js\", \"export function alpha() {\\n  return 2;\\n}\\n\\n// ---- beta\\nexport function beta() {\\n  return 4;\\n}\\n// ---- end of beta\\nexport function gamma() {\\n  return 3;\\n}\\n\");\n   put(repo, \"src/store.js\", \"export const data = {};\\nexport function put(k, v) {\\n  data[k] = v;\\n}\\n\");\n   commit(repo, \"feat: the api and a store\");\n   put(repo, \"test/api.test.js\", \"import { alpha } from \\\"../src/api.js\\\";\\nalpha();\\n\");",
+          "omitted": 0
+        },
+        {
+          "path": "test/golden/derived.json",
+          "status": "M",
+          "add": 50,
+          "del": 70,
+          "ignored": true
+        },
+        {
+          "path": "test/golden/feature.json",
+          "status": "M",
+          "add": 2,
+          "del": 2,
+          "ignored": true
+        },
+        {
+          "path": "test/golden/model.json",
+          "status": "M",
+          "add": 52,
+          "del": 72,
+          "ignored": true
         }
       ]
     }
@@ -22295,8 +22410,30 @@
       "exists": true,
       "region": null,
       "symbolFound": null,
-      "lines": 142,
+      "lines": 144,
       "history": [
+        {
+          "sha": "db4844d3588de1161ff6f78c90384f9827e06417",
+          "short": "db4844d",
+          "date": "2026-12-12T14:21:36+01:00",
+          "author": "Michał Patkaniowski",
+          "subject": "test(golden): the fixture's added block has unique first and last lines, so every git version writes the same history diff",
+          "inFeature": true,
+          "pushed": true,
+          "diff": "@@ -74,7 +74,8 @@ function fixture() {\n   put(repo, \"package-lock.json\", \"{}\\n\");\n   commit(repo, \"baseline\");\n   git(repo, \"checkout\", \"-q\", \"-b\", \"work\");\n-  put(repo, \"src/api.js\", \"export function alpha() {\\n  return 2;\\n}\\n\\nexport function beta() {\\n  return 4;\\n}\\n\\nexport function gamma() {\\n  return 3;\\n}\\n\");\n+  // the added block starts and ends with lines that exist nowhere else, so every version of git shows the same diff for it\n+  put(repo, \"src/api.js\", \"export function alpha() {\\n  return 2;\\n}\\n\\n// ---- beta\\nexport function beta() {\\n  return 4;\\n}\\n// ---- end of beta\\nexport function gamma() {\\n  return 3;\\n}\\n\");\n   put(repo, \"src/store.js\", \"export const data = {};\\nexport function put(k, v) {\\n  data[k] = v;\\n}\\n\");\n   commit(repo, \"feat: the api and a store\");\n   put(repo, \"test/api.test.js\", \"import { alpha } from \\\"../src/api.js\\\";\\nalpha();\\n\");",
+          "diffOmitted": 0
+        },
+        {
+          "sha": "10bd498c6dae021b419d94921ffe3aedf319d55f",
+          "short": "10bd498",
+          "date": "2026-12-12T14:19:42+01:00",
+          "author": "Michał Patkaniowski",
+          "subject": "test(golden): a UTC date is the same whether git writes it Z or +00:00",
+          "inFeature": true,
+          "pushed": true,
+          "diff": "@@ -105,7 +105,8 @@ function shellOf(html) {\n   return out.replace(/Mapo \\d+\\.\\d+\\.\\d+[-\\w.]*/g, \"Mapo «version»\");\n }\n \n-const normTime = (o) => JSON.parse(JSON.stringify(o, (k, v) => (k === \"generatedAt\" ? \"«time»\" : v)));\n+// the time of the run is not compared, and a UTC date is written \"Z\" by some versions of git and \"+00:00\" by others\n+const normTime = (o) => JSON.parse(JSON.stringify(o, (k, v) => (k === \"generatedAt\" ? \"«time»\" : typeof v === \"string\" ? v.replace(/^(\\d{4}-\\d\\d-\\d\\dT[\\d:]+)\\+00:00$/, \"$1Z\") : v)));\n const pretty = (o) => JSON.stringify(o, null, 2) + \"\\n\";\n \n function check(name, actual) {",
+          "diffOmitted": 0
+        },
         {
           "sha": "af56829ded74b5bf4dc43c26ff894d974bb61613",
           "short": "af56829",
@@ -22304,16 +22441,16 @@
           "author": "Michał Patkaniowski",
           "subject": "test(architecture): the guard - a golden test of what the Node side writes for a fixed repository, an architecture test that puts every file in a layer and fails on an upward dependency (today's five violations listed with the step that fixes each), the map regrouped by layer, CONTRIBUTING says where code goes; the change records the types (JSDoc + tsc) and map-follows-code decisions",
           "inFeature": true,
-          "pushed": false,
+          "pushed": true,
           "diff": "@@ -0,0 +1,141 @@\n+// The golden test: what the Node side produces for one fixed repository must not change unless a change is meant.\n+// A fixture repository is built with fixed names and dates (so its commit ids are the same on every machine), the real command\n+// `mapo all` runs on it, and what comes out is compared with the files in test/golden/:\n+//   feature.json   the authored file after refresh (the commit rule writes the commits it found back into it)\n+//   derived.json   the facts read from git\n+//   model.json     the model the page embeds\n+//   shell.html     the page with the viewer's own files (css, scripts) and the model cut out, leaving what the Node side makes:\n+//                  the theme, the title, the brand, the template\n+// Changing a golden file is a decision: run `UPDATE_GOLDEN=1 npm test`, read the diff, and say in the pull request why it changed.\n+import { test } from \"node:test\";\n+import assert from \"node:assert/strict\";\n+import fs from \"node:fs\";\n+import os from \"node:os\";\n+import path from \"node:path\";\n+import { execFileSync } from \"node:child_process\";\n+import { fileURLToPath } from \"node:url\";\n+\n+const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), \"..\");\n+const bin = path.join(root, \"bin\", \"mapo.mjs\");\n+const goldenDir = path.join(root, \"test\", \"golden\");\n+const update = !!process.env.UPDATE_GOLDEN;\n+\n+let tick = 0;\n+function git(cwd, ...args) {\n+  const when = `2020-01-${String(10 + tick).padStart(2, \"0\")}T12:00:00Z`;\n+  return execFileSync(\"git\", [\"-c\", \"user.name=Golden\", \"-c\", \"user.email=golden@example.com\", \"-c\", \"commit.gpgsign=false\", ...args], {\n+    cwd, encoding: \"utf8\", env: { ...process.env, GIT_AUTHOR_DATE: when, GIT_COMMITTER_DATE: when },\n+  }).trim();\n+}\n+const commit = (cwd, msg) => { tick++; git(cwd, \"add\", \"-A\"); git(cwd, \"commit\", \"-qm\", msg); };\n+const put = (repo, file, text) => { fs.mkdirSync(path.dirname(path.join(repo, file)), { recursive: true }); fs.writeFileSync(path.join(repo, file), text); };\n+\n+const FEATURE = {\n+  schemaVersion: \"0.1\",\n+  id: \"fx\",\n+  title: \"Fixture feature\",\n+  summary: \"A small feature used to freeze what the Node side produces.\",\n+  status: \"implemented\",\n+  commits: { rule: { range: \"main..HEAD\" }, items: [] },\n+  groups: [{ id: \"api\", label: \"Api\" }, { id: \"store\", label: \"Store\" }],\n+  components: [\n+    { id: \"alpha\", name: \"alpha\", kind: \"function\", group: \"api\", path: \"src/api.js\", symbol: \"alpha\", planned: \"modified\", role: \"Answers a request.\", refs: [{ doc: \"docs/spec.md\", heading: \"Why\" }] },\n+    { id: \"beta\", name: \"beta\", kind: \"function\", group: \"api\", path: \"src/api.js\", symbol: \"beta\", planned: \"new\", role: \"A second route.\" },\n+    { id: \"gamma\", name: \"gamma\", kind: \"function\", group: \"api\", path: \"src/api.js\", symbol: \"gamma\", planned: \"untouched\" },\n+    { id: \"store\", name: \"store\", kind: \"module\", group: \"store\", path: \"src/store.js\", planned: \"new\", role: \"Keeps the data.\" },\n+    { id: \"cache\", name: \"cache\", kind: \"module\", group: \"store\", planned: \"new\", role: \"Not built yet.\", deferred: true },\n+    { id: \"lost\", name: \"lost\", kind: \"module\", group: \"store\", path: \"src/lost.js\", planned: \"modified\", role: \"A path that does not exist.\" },\n+    { id: \"t-api\", name: \"api tests\", kind: \"test\", group: \"api\", path: \"test/api.test.js\", planned: \"new\" },\n+  ],\n+  edges: [\n+    { from: \"alpha\", to: \"store\", type: \"calls\" },\n+    { from: \"beta\", to: \"store\", type: \"calls\" },\n+    { from: \"store\", to: \"cache\", type: \"reads\" },\n+  ],\n+  requirements: [\n+    { id: \"R1\", text: \"A request is answered from the store\", refs: [{ doc: \"docs/spec.md\", heading: \"Why\" }], satisfiedBy: [\"alpha\", \"store\"], verifiedBy: [\"t-api\"] },\n+    { id: \"R2\", text: \"Answers are cached\", satisfiedBy: [\"cache\"] },\n+  ],\n+  questions: [{ id: \"Q1\", text: \"Should the cache expire?\", status: \"open\", affects: [\"cache\"] }, { id: \"Q2\", text: \"Which store?\", status: \"resolved\", resolvedBy: \"D1\", affects: [\"store\"] }],\n+  risks: [{ id: \"K1\", text: \"The store may grow without limit\", status: \"open\", severity: \"medium\", affects: [\"store\"] }],\n+  decisions: [{ id: \"D1\", title: \"A plain object store\", text: \"Simple first.\", rationale: \"A plain object is enough until the size says otherwise.\", affects: [\"store\"] }],\n+  flows: [{ id: \"F1\", title: \"A request\", steps: [{ id: \"s1\", component: \"alpha\", label: \"arrives\" }, { id: \"s2\", component: \"store\", label: \"is answered\" }] }],\n+};\n+\n+function fixture() {\n+  const parent = fs.mkdtempSync(path.join(os.tmpdir(), \"mapo-golden-\"));\n+  const repo = path.join(parent, \"fixture\"); // the folder's name is part of derived.json, so it is fixed\n+  fs.mkdirSync(repo);\n+  git(repo, \"init\", \"-q\", \"-b\", \"main\");\n+  git(repo, \"config\", \"core.autocrlf\", \"false\"); // the same bytes, so the same commit ids, on every system\n+  put(repo, \"src/api.js\", \"export function alpha() {\\n  return 1;\\n}\\n\\nexport function gamma() {\\n  return 3;\\n}\\n\");\n+  put(repo, \"docs/spec.md\", \"## Why\\nBecause requests need answers.\\n\\n## How\\nFrom a store.\\n\");\n+  put(repo, \"docs/ignored/notes.md\", \"not the feature's\\n\");\n+  put(repo, \"package-lock.json\", \"{}\\n\");\n+  commit(repo, \"baseline\");\n+  git(repo, \"checkout\", \"-q\", \"-b\", \"work\");\n+  put(repo, \"src/api.js\", \"export function alpha() {\\n  return 2;\\n}\\n\\nexport function beta() {\\n  return 4;\\n}\\n\\nexport function gamma() {\\n  return 3;\\n}\\n\");\n+  put(repo, \"src/store.js\", \"export const data = {};\\nexport function put(k, v) {\\n  data[k] = v;\\n}\\n\");\n+  commit(repo, \"feat: the api and a store\");\n+  put(repo, \"test/api.test.js\", \"import { alpha } from \\\"../src/api.js\\\";\\nalpha();\\n\");\n+  put(repo, \"src/stray.js\", \"export const stray = 1;\\n\");\n+  put(repo, \"docs/ignored/notes.md\", \"still not the feature's\\n\");\n+  commit(repo, \"test: the api, and a stray file\");\n+  fs.mkdirSync(path.join(repo, \".mapo\", \"features\", \"fx\"), { recursive: true });\n+  fs.writeFileSync(path.join(repo, \".mapo\", \"config.json\"), JSON.stringify({ repo: \"..\", ignore: [\".mapo/**\", \"docs/ignored/**\", \"**/package-lock.json\"], theme: { preset: \"spectacular\" } }, null, 2) + \"\\n\");\n+  fs.writeFileSync(path.join(repo, \".mapo\", \"features\", \"fx\", \"feature.json\"), JSON.stringify(FEATURE, null, 2) + \"\\n\");\n+  return repo;\n+}\n+\n+/** The embedded model, taken out of the page. */\n+function modelOf(html) {\n+  const m = html.match(/const MODEL = (.*);\\r?\\n/);\n+  assert.ok(m, \"the page has no model\");\n+  return JSON.parse(m[1]);\n+}\n+\n+/** The page with every file of the viewer and the model replaced by a marker: what is left is what the Node side adds. */\n+function shellOf(html) {\n+  const dir = path.join(root, \"viewer\");\n+  const parts = fs.readdirSync(dir).filter((f) => /\\.(js|cjs|css)$/.test(f)).map((f) => [f, fs.readFileSync(path.join(dir, f), \"utf8\")]);\n+  parts.push([\"viewer.css+styles.css\", [fs.readFileSync(path.join(dir, \"viewer.css\"), \"utf8\"), fs.readFileSync(path.join(dir, \"styles.css\"), \"utf8\")].join(\"\\n\")]);\n+  parts.sort((a, b) => b[1].length - a[1].length); // the longest first, so a file inside a joined one is not cut twice\n+  let out = html.replace(/const MODEL = .*;\\r?\\n/, \"const MODEL = «model»;\\n\");\n+  for (const [name, text] of parts) if (text && out.includes(text)) out = out.split(text).join(`«viewer/${name}»`);\n+  return out.replace(/Mapo \\d+\\.\\d+\\.\\d+[-\\w.]*/g, \"Mapo «version»\");\n+}\n+\n+const normTime = (o) => JSON.parse(JSON.stringify(o, (k, v) => (k === \"generatedAt\" ? \"«time»\" : v)));\n+const pretty = (o) => JSON.stringify(o, null, 2) + \"\\n\";\n+\n+function check(name, actual) {\n+  const file = path.join(goldenDir, name);\n+  if (update) { fs.mkdirSync(goldenDir, { recursive: true }); fs.writeFileSync(file, actual); return; }\n+  assert.ok(fs.existsSync(file), `${name} is missing: run UPDATE_GOLDEN=1 npm test and read it`);\n+  // the line endings of a checkout are not part of what is compared\n+  assert.equal(actual.replace(/\\r\\n/g, \"\\n\"), fs.readFileSync(file, \"utf8\").replace(/\\r\\n/g, \"\\n\"), `${name} changed: if that is meant, run UPDATE_GOLDEN=1 npm test, read the diff and say why in the pull request`);\n+}\n+\n+test(\"golden: refresh and build on the fixture repository give the same files as before\", () => {\n+  const repo = fixture();\n+  const run = (...a) => execFileSync(\"node\", [bin, \"--dir\", path.join(repo, \".mapo\"), \"--repo\", repo, ...a], { cwd: repo, encoding: \"utf8\" });\n+  const out = run(\"all\", \"fx\");\n+  assert.match(out, /fx: wrote /);\n+  const dir = path.join(repo, \".mapo\", \"features\", \"fx\");\n+  const read = (f) => JSON.parse(fs.readFileSync(path.join(dir, f), \"utf8\"));\n+\n+  const feature = read(\"feature.json\");\n+  assert.equal(feature.commits.items.length, 2, \"the commit rule found the feature's two commits\");\n+  const derived = normTime(read(\"derived.json\"));\n+  const html = fs.readFileSync(path.join(repo, \".mapo\", \"dist\", \"fx.html\"), \"utf8\");\n+\n+  check(\"feature.json\", pretty(feature));\n+  check(\"derived.json\", pretty(derived));\n+  check(\"model.json\", pretty(normTime(modelOf(html))));\n+  check(\"shell.html\", shellOf(html));\n+\n+  // a second run changes nothing but the time\n+  run(\"all\", \"fx\");\n+  assert.deepEqual(normTime(read(\"derived.json\")), derived);\n+  assert.deepEqual(read(\"feature.json\"), feature);\n+});",
           "diffOmitted": 0
         }
       ],
       "source": {
         "start": 1,
-        "end": 141,
-        "shown": 141,
-        "total": 141,
+        "end": 143,
+        "shown": 143,
+        "total": 143,
         "truncated": false,
         "lines": [
           "// The golden test: what the Node side produces for one fixed repository must not change unless a change is meant.",
@@ -22392,7 +22529,8 @@
           "  put(repo, \"package-lock.json\", \"{}\\n\");",
           "  commit(repo, \"baseline\");",
           "  git(repo, \"checkout\", \"-q\", \"-b\", \"work\");",
-          "  put(repo, \"src/api.js\", \"export function alpha() {\\n  return 2;\\n}\\n\\nexport function beta() {\\n  return 4;\\n}\\n\\nexport function gamma() {\\n  return 3;\\n}\\n\");",
+          "  // the added block starts and ends with lines that exist nowhere else, so every version of git shows the same diff for it",
+          "  put(repo, \"src/api.js\", \"export function alpha() {\\n  return 2;\\n}\\n\\n// ---- beta\\nexport function beta() {\\n  return 4;\\n}\\n// ---- end of beta\\nexport function gamma() {\\n  return 3;\\n}\\n\");",
           "  put(repo, \"src/store.js\", \"export const data = {};\\nexport function put(k, v) {\\n  data[k] = v;\\n}\\n\");",
           "  commit(repo, \"feat: the api and a store\");",
           "  put(repo, \"test/api.test.js\", \"import { alpha } from \\\"../src/api.js\\\";\\nalpha();\\n\");",
@@ -22423,7 +22561,8 @@
           "  return out.replace(/Mapo \\d+\\.\\d+\\.\\d+[-\\w.]*/g, \"Mapo «version»\");",
           "}",
           "",
-          "const normTime = (o) => JSON.parse(JSON.stringify(o, (k, v) => (k === \"generatedAt\" ? \"«time»\" : v)));",
+          "// the time of the run is not compared, and a UTC date is written \"Z\" by some versions of git and \"+00:00\" by others",
+          "const normTime = (o) => JSON.parse(JSON.stringify(o, (k, v) => (k === \"generatedAt\" ? \"«time»\" : typeof v === \"string\" ? v.replace(/^(\\d{4}-\\d\\d-\\d\\dT[\\d:]+)\\+00:00$/, \"$1Z\") : v)));",
           "const pretty = (o) => JSON.stringify(o, null, 2) + \"\\n\";",
           "",
           "function check(name, actual) {",
@@ -22535,6 +22674,8 @@
           0,
           0,
           0,
+          1,
+          1,
           0,
           0,
           0,
@@ -22565,8 +22706,8 @@
           0,
           0,
           0,
-          0,
-          0,
+          2,
+          2,
           0,
           0,
           0,
@@ -22609,17 +22750,37 @@
             "date": "2026-12-12T14:16:27+01:00",
             "author": "Michał Patkaniowski",
             "inFeature": true,
-            "pushed": false
+            "pushed": true
+          },
+          {
+            "sha": "db4844d3588de1161ff6f78c90384f9827e06417",
+            "short": "db4844d",
+            "subject": "test(golden): the fixture's added block has unique first and last lines, so every git version writes the same history diff",
+            "date": "2026-12-12T14:21:36+01:00",
+            "author": "Michał Patkaniowski",
+            "inFeature": true,
+            "pushed": true
+          },
+          {
+            "sha": "10bd498c6dae021b419d94921ffe3aedf319d55f",
+            "short": "10bd498",
+            "subject": "test(golden): a UTC date is the same whether git writes it Z or +00:00",
+            "date": "2026-12-12T14:19:42+01:00",
+            "author": "Michał Patkaniowski",
+            "inFeature": true,
+            "pushed": true
           }
         ]
       },
-      "historyTotal": 1,
+      "historyTotal": 3,
       "featureCommits": [
+        "db4844d3588de1161ff6f78c90384f9827e06417",
+        "10bd498c6dae021b419d94921ffe3aedf319d55f",
         "af56829ded74b5bf4dc43c26ff894d974bb61613"
       ],
       "actual": "new",
-      "add": 141,
-      "del": 0
+      "add": 145,
+      "del": 2
     },
     "t-arch": {
       "exists": true,
@@ -22637,7 +22798,7 @@
           "author": "Michał Patkaniowski",
           "subject": "test(architecture): the guard - a golden test of what the Node side writes for a fixed repository, an architecture test that puts every file in a layer and fails on an upward dependency (today's five violations listed with the step that fixes each), the map regrouped by layer, CONTRIBUTING says where code goes; the change records the types (JSDoc + tsc) and map-follows-code decisions",
           "inFeature": true,
-          "pushed": false,
+          "pushed": true,
           "diff": "@@ -0,0 +38,24 @@\n+export function check(files, cfg) {\n+  // a pattern that starts with \"!\" takes files out of the layer\n+  const layers = Object.entries(cfg.layers).map(([name, globs]) => [name, globs.filter((g) => !g.startsWith(\"!\")).map(globRe), globs.filter((g) => g.startsWith(\"!\")).map((g) => globRe(g.slice(1)))]);\n+  const layersOf = (f) => layers.filter(([, yes, no]) => yes.some((re) => re.test(f)) && !no.some((re) => re.test(f))).map(([n]) => n);\n+  const unplaced = [], overlap = [], violations = [], impure = [];\n+  for (const [file, text] of Object.entries(files)) {\n+    const own = layersOf(file);\n+    if (own.length === 0) { unplaced.push(file); continue; }\n+    if (own.length > 1) { overlap.push({ file, layers: own }); continue; }\n+    const layer = own[0];\n+    for (const spec of importsOf(text)) {\n+      if (!spec.startsWith(\".\")) {\n+        if (spec.startsWith(\"node:\") && (cfg.pure?.layers ?? []).includes(layer)) impure.push({ file, why: `imports ${spec}` });\n+        continue;\n+      }\n+      const target = path.posix.normalize(path.posix.join(path.posix.dirname(file), spec));\n+      const to = layersOf(target);\n+      if (to.length !== 1) continue; // a data file or a file outside the scanned folders; the placement check covers the scanned ones\n+      if (!(cfg.allowed[layer] ?? []).includes(to[0])) violations.push({ from: file, to: target, fromLayer: layer, toLayer: to[0] });\n+    }\n+    if ((cfg.pure?.layers ?? []).includes(layer) && /\\b(?:process\\.|document\\.|child_process)/.test(text.replace(/\\/\\*[\\s\\S]*?\\*\\/|\\/\\/.*$/gm, \"\"))) impure.push({ file, why: \"uses process, document or child_process\" });\n+  }\n+  return { unplaced, overlap, violations, impure };\n+}",
           "diffOmitted": 0
         }
@@ -22708,7 +22869,7 @@
             "date": "2026-12-12T14:16:27+01:00",
             "author": "Michał Patkaniowski",
             "inFeature": true,
-            "pushed": false
+            "pushed": true
           }
         ]
       },
@@ -22731,7 +22892,7 @@
           "author": "Michał Patkaniowski",
           "subject": "test(architecture): the guard - a golden test of what the Node side writes for a fixed repository, an architecture test that puts every file in a layer and fails on an upward dependency (today's five violations listed with the step that fixes each), the map regrouped by layer, CONTRIBUTING says where code goes; the change records the types (JSDoc + tsc) and map-follows-code decisions",
           "inFeature": true,
-          "pushed": false,
+          "pushed": true,
           "diff": "@@ -0,0 +1,33 @@\n+{\n+  \"about\": \"The layers of Mapo's code and who may depend on whom (openspec/changes/architecture). Read by test/architecture.test.mjs. A file belongs to exactly one layer (a pattern that starts with ! takes files out of its layer); a new source file in a folder below must be placed here or the test fails. 'known' lists today's violations of the rule, each with the slice that fixes it; the test fails when a listed violation is gone, so the list can only shrink. When the code has moved into the layers' own folders the file patterns here become folder patterns and 'known' is deleted.\",\n+  \"scan\": [\"bin\", \"lib\", \"viewer\", \"core\", \"test\"],\n+  \"layers\": {\n+    \"core\": [\"lib/diff.mjs\", \"lib/model.mjs\", \"lib/region.mjs\", \"lib/validate.mjs\", \"lib/jsonedit.mjs\", \"viewer/style-rules.cjs\", \"core/**\"],\n+    \"adapters\": [\"lib/git.mjs\", \"lib/env.mjs\", \"lib/util.mjs\", \"lib/adapters/**\"],\n+    \"services\": [\"lib/refresh.mjs\", \"lib/commits.mjs\", \"lib/init.mjs\", \"lib/refs.mjs\", \"lib/services/**\"],\n+    \"render\": [\"lib/theme.mjs\", \"lib/build.mjs\", \"lib/render/**\"],\n+    \"commands\": [\"bin/**\", \"lib/commands/**\"],\n+    \"viewer\": [\"viewer/**\", \"!viewer/style-rules.cjs\"],\n+    \"tests\": [\"test/**\"]\n+  },\n+  \"allowed\": {\n+    \"core\": [\"core\"],\n+    \"adapters\": [\"core\", \"adapters\"],\n+    \"services\": [\"core\", \"services\"],\n+    \"render\": [\"core\", \"adapters\", \"render\"],\n+    \"commands\": [\"core\", \"adapters\", \"services\", \"render\", \"commands\"],\n+    \"viewer\": [\"core\", \"viewer\"],\n+    \"tests\": [\"core\", \"adapters\", \"services\", \"render\", \"commands\", \"viewer\", \"tests\"]\n+  },\n+  \"pure\": {\n+    \"about\": \"Core must not touch the outside world: no node: module, no process, no document.\",\n+    \"layers\": [\"core\"]\n+  },\n+  \"known\": [\n+    { \"from\": \"lib/refs.mjs\", \"to\": \"lib/util.mjs\", \"why\": \"a service reads files through an adapter it imports; it should receive ports (slice D)\" },\n+    { \"from\": \"lib/refresh.mjs\", \"to\": \"lib/git.mjs\", \"why\": \"refreshFeature calls git directly; it should receive ports (slice D)\" },\n+    { \"from\": \"lib/commits.mjs\", \"to\": \"lib/git.mjs\", \"why\": \"the commit rule calls git directly; it should receive ports (slice D)\" },\n+    { \"from\": \"lib/init.mjs\", \"to\": \"lib/git.mjs\", \"why\": \"init calls git directly; it should receive ports (slice D)\" },\n+    { \"from\": \"lib/init.mjs\", \"to\": \"lib/util.mjs\", \"why\": \"init reads and writes files through an adapter it imports; it should receive ports (slice D)\" }\n+  ]\n+}",
           "diffOmitted": 0
         }
@@ -22820,7 +22981,7 @@
             "date": "2026-12-12T14:16:27+01:00",
             "author": "Michał Patkaniowski",
             "inFeature": true,
-            "pushed": false
+            "pushed": true
           }
         ]
       },
@@ -23039,42 +23200,6 @@
       ],
       "add": 27,
       "del": 1
-    },
-    {
-      "path": "test/golden/derived.json",
-      "status": "A",
-      "commits": [
-        "af56829ded74b5bf4dc43c26ff894d974bb61613"
-      ],
-      "add": 479,
-      "del": 0
-    },
-    {
-      "path": "test/golden/feature.json",
-      "status": "A",
-      "commits": [
-        "af56829ded74b5bf4dc43c26ff894d974bb61613"
-      ],
-      "add": 204,
-      "del": 0
-    },
-    {
-      "path": "test/golden/model.json",
-      "status": "A",
-      "commits": [
-        "af56829ded74b5bf4dc43c26ff894d974bb61613"
-      ],
-      "add": 1162,
-      "del": 0
-    },
-    {
-      "path": "test/golden/shell.html",
-      "status": "A",
-      "commits": [
-        "af56829ded74b5bf4dc43c26ff894d974bb61613"
-      ],
-      "add": 98,
-      "del": 0
     },
     {
       "path": "themes/dark.json",
