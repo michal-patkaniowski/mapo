@@ -53,3 +53,25 @@ test("the light/dark button switches the theme on the page", async ({ page }) =>
   expect(after).not.toBe(before);
   expect(["light", "dark"]).toContain(after);
 });
+
+test("the orbs: a quiet disc for each component, and the one under the pointer opens a card with what the chart's box says", async ({ page }) => {
+  await open(page);
+  await styleSelect(page).selectOption("immersive");
+  await page.keyboard.press("Escape");
+  const orbs = page.locator(".o-orb");
+  await expect(orbs).toHaveCount(7);
+  await expect(page.locator("#orbs")).toHaveClass(/look-quiet/);
+  await expect(page.locator("#orbs")).toHaveClass(/cap-below/);
+  await expect(page.locator(".o-card .oc-title")).toHaveCount(0);
+  await page.waitForTimeout(3000);                                                   // the orbs arrive from the back at the start
+  const alpha = orbs.filter({ hasText: "alpha" }).first();
+  await alpha.hover();
+  await expect(page.locator(".o-card .oc-title")).toHaveText("alpha");
+  await expect(page.locator(".o-card")).toContainText("function · modified");
+  await expect(page.locator(".o-card")).toContainText(/change · \d+ lines?/);
+  // the others stay readable while one is looked at
+  const faded = await orbs.evaluateAll((os) => os.map((o) => Number(getComputedStyle(o).opacity)));
+  expect(Math.min(...faded)).toBeGreaterThanOrEqual(0.5);
+  await page.mouse.move(5, 300);
+  await expect(page.locator(".o-card .oc-title")).toHaveCount(0);
+});

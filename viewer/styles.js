@@ -54,7 +54,7 @@
   /** @type {Record<string, string>} */
   const EFFECT_LABELS = {
     cards: "Cards", entrance: "Entrance animation", flow: "Light flowing along the selected component's connections",
-    lights: "Lights travelling on the connections", glow: "Glow on the selection", floor: "Floor grid and light", panels: "Animate the rail and the cards",
+    lights: "Lights travelling on the connections", glow: "Glow on the selection", panels: "Animate the rail and the cards",
   };
   /** @type {Record<string, string>} */
   const STYLE_LABELS = { modern: "Modern (cards)", immersive: "Immersive (orbs)" };
@@ -65,7 +65,7 @@
   /** @type {Record<string, string[]>} */
   const EFFECTS_OF = {
     modern: ["cards", "entrance", "flow", "lights", "glow", "panels"],
-    immersive: ["glow", "floor", "entrance", "panels"],
+    immersive: ["glow", "entrance", "panels"],
   };
 
   /** Styles that draw something of their own (modern: the entrance and the lights; immersive: the orbs) register a factory here: name -> (context) => { update(state), stop() }. */

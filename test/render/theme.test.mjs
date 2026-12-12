@@ -278,12 +278,20 @@ test("html attributes carry the pinned palette, the style and the graph settings
 });
 
 test("graph effects and orb options are validated like every other setting", () => {
-  const { t, issues } = norm({ graph: { style: "immersive", effects: { glow: true, floor: false, bogus: true, flow: "yes" }, orbs: { caption: "below", look: "weird", orbit: false, colour: 1 } } });
-  assert.deepEqual(t.graph?.effects, { glow: true, floor: false });
+  const { t, issues } = norm({ graph: { style: "immersive", effects: { glow: true, lights: false, bogus: true, flow: "yes" }, orbs: { caption: "below", look: "weird", orbit: false, colour: 1 } } });
+  assert.deepEqual(t.graph?.effects, { glow: true, lights: false });
   assert.deepEqual(t.graph?.orbs, { caption: "below", orbit: false });
   const found = issues.map((i) => `${i.level} ${i.path}`);
   for (const expected of ["warn theme.graph.effects.bogus", "error theme.graph.effects.flow", "error theme.graph.orbs.look", "warn theme.graph.orbs.colour"]) assert.ok(found.includes(expected), expected + " in " + found.join(" | "));
   assert.equal(norm({ graph: { effects: [] } }).issues[0].level, "error");
+});
+
+test("an older orb look in a theme is read as what it became; the floor effect is gone and says so", () => {
+  const { t, issues } = norm({ graph: { style: "immersive", orbs: { look: "glossy" }, effects: { floor: true } } });
+  assert.equal(t.graph?.orbs?.look, "quiet");
+  assert.deepEqual(t.graph?.effects, undefined, "floor is not kept");
+  assert.ok(issues.some((i) => i.level === "warn" && i.path === "theme.graph.effects.floor" && /gone/.test(i.message)));
+  assert.ok(!issues.some((i) => i.level === "error"));
 });
 
 test("settings that cannot apply to the chosen style are reported", () => {

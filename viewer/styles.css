@@ -83,15 +83,6 @@ body.fx-panels #detail > .dhead { z-index: 6; }
 
 /* ── "modern": the glow, the flow and the lights ────────────────────── */
 .light { pointer-events: none; }
-/* (the orbs' floor) a receding grid and a soft light behind the graph */
-body.fx-floor #canvas.s-orbs::before { content: ""; position: absolute; inset: 0; pointer-events: none; z-index: 0;
-  background: radial-gradient(60% 50% at 50% 38%, color-mix(in srgb, var(--accent) 16%, transparent), transparent 70%); }
-body.fx-floor #canvas.s-orbs::after { content: ""; position: absolute; left: -20%; right: -20%; bottom: -8%; height: 62%; pointer-events: none; z-index: 0;
-  transform: perspective(520px) rotateX(64deg); transform-origin: 50% 100%;
-  background-image: linear-gradient(color-mix(in srgb, var(--accent) 38%, transparent) 1px, transparent 1px), linear-gradient(90deg, color-mix(in srgb, var(--accent) 38%, transparent) 1px, transparent 1px);
-  background-size: 44px 44px; animation: s-floor 2.4s linear infinite;
-  -webkit-mask-image: linear-gradient(to top, var(--bg) 0%, transparent 85%); mask-image: linear-gradient(to top, var(--bg) 0%, transparent 85%); }
-@keyframes s-floor { to { background-position: 0 44px; } }
 /* the selected component and what it concerns glow */
 body.fx-glow .node.sel { filter: drop-shadow(0 0 6px var(--glow)) drop-shadow(0 0 16px color-mix(in srgb, var(--glow) 60%, transparent)); }
 body.fx-glow .node.ring { filter: drop-shadow(0 0 8px var(--q)); }
@@ -101,52 +92,44 @@ body.fx-glow .edge.hl { filter: drop-shadow(0 0 4px color-mix(in srgb, var(--glo
 body.fx-flow .edge.hl:not(.off) { stroke-dasharray: 3 9; stroke-linecap: round; stroke-width: 2.6; animation: s-flow 1.2s linear infinite; }
 @keyframes s-flow { to { stroke-dashoffset: -24; } }
 
-/* ── "immersive": orbs ─────────────────────────────────────────────── */
-#canvas.s-orbs { overflow: hidden !important; position: relative; cursor: grab; touch-action: none;
-  background: radial-gradient(75% 70% at 50% 42%, color-mix(in srgb, var(--accent) 13%, var(--bg)), var(--bg) 75%); }
+/* ── "immersive": orbs - a tinted disc with a ring in the status colour, quiet slabs, one card for the orb under the pointer ── */
+#canvas.s-orbs { overflow: hidden !important; position: relative; cursor: grab; touch-action: none; background: var(--bg); }
 #canvas.s-orbs.panning { cursor: grabbing; }
 #canvas.s-orbs > #graph { display: none; }       /* the chart stays, hidden: selection, filters and the keyboard still go through its nodes */
-#orbs { position: absolute; inset: 0; display: block; touch-action: none; z-index: 1; }
-.o-stars { position: absolute; inset: 0; pointer-events: none; }
+#orbs { position: absolute; inset: 0; display: block; touch-action: none; z-index: 1; font-family: var(--font); }
 .o-orb { cursor: pointer; outline: none; }
-.o-halo { fill: var(--c); opacity: .13; transition: opacity .28s; }
-.o-body { stroke: color-mix(in srgb, var(--on-color) 28%, transparent); stroke-width: 1; }
-.o-unbuilt { fill-opacity: .35; stroke: var(--muted); stroke-dasharray: 5 4; }
-.o-spec { fill: var(--on-color); opacity: .36; }
-.o-glyph { fill: var(--on-color); text-anchor: middle; opacity: .92; font-weight: 600; pointer-events: none; }
-.o-in { fill: var(--on-color); font-size: 11.5px; font-weight: 650; text-anchor: middle; paint-order: stroke; stroke: rgba(0, 0, 0, .45); stroke-width: 2.2px; stroke-linejoin: round; pointer-events: none; }
-.o-label, .o-name { fill: var(--text); font-weight: 650; paint-order: stroke; stroke: var(--bg); stroke-width: 3px; stroke-linejoin: round; pointer-events: none; }
-.o-label { text-anchor: middle; font-size: 12.5px; }
+.o-body { fill: color-mix(in srgb, var(--c) 15%, var(--panel)); stroke: var(--c); stroke-width: 2; transition: fill .25s, stroke .25s, stroke-width .2s; }
+.o-unbuilt { fill: var(--panel2); stroke-dasharray: 5 4; }
+.look-solid .o-body { fill: color-mix(in srgb, var(--c) 84%, var(--panel)); stroke: color-mix(in srgb, var(--c) 55%, var(--text)); stroke-width: 1; }
+.look-solid .o-unbuilt { fill: var(--panel2); stroke: var(--untouched); }
+.o-glyph { fill: var(--c); text-anchor: middle; font-weight: 600; pointer-events: none; transition: fill .25s; }
+.look-solid .o-glyph { fill: var(--on-color); }
+.o-in { fill: var(--text); font-size: 11.5px; font-weight: 600; text-anchor: middle; pointer-events: none; }
+.o-label, .o-name { fill: var(--text); font-weight: 600; paint-order: stroke; stroke: var(--bg); stroke-width: 3px; stroke-linejoin: round; pointer-events: none; }
+.o-label { text-anchor: middle; font-size: 12px; }
 .o-name { font-size: 13px; }
 .o-sub { fill: var(--muted); font-size: 10.5px; paint-order: stroke; stroke: var(--bg); stroke-width: 3px; stroke-linejoin: round; pointer-events: none; }
 .o-in, .o-name, .o-sub, .o-label { opacity: var(--text-fade, 1); }
-.o-badge.o-bq { fill: var(--q); } .o-badge.o-br { fill: var(--risk); }
-.o-bt { fill: var(--on-color); font-size: 8.6px; font-weight: 700; text-anchor: middle; pointer-events: none; }
-.o-slab { fill: color-mix(in srgb, var(--panel) 34%, transparent); stroke: color-mix(in srgb, var(--accent) 24%, var(--line)); stroke-width: 1; }
+.o-n { font-size: 10px; font-weight: 700; pointer-events: none; }
+.o-n-question { fill: var(--q); } .o-n-risk { fill: var(--risk); }
+.o-slab { fill: color-mix(in srgb, var(--panel) 40%, transparent); stroke: var(--line); stroke-width: 1; }
 .o-lane { fill: var(--muted); font-size: 11px; font-weight: 600; letter-spacing: .12em; text-transform: uppercase; pointer-events: none; }
 .o-edge { fill: none; stroke-width: 1.5; stroke-linecap: round; stroke-linejoin: round; transition: stroke-width .3s; }
 .o-edge.o-planned { stroke-dasharray: 4 5; }
-.o-edge.lit { stroke-width: 2.8; filter: drop-shadow(0 0 5px var(--accent)); }
+.o-edge.lit { stroke-width: 2.8; }
+body.fx-glow .o-edge.lit { filter: drop-shadow(0 0 5px color-mix(in srgb, var(--glow) 80%, transparent)); }
 .o-etype { fill: var(--text); font-size: 11px; font-weight: 600; font-family: var(--mono); text-anchor: middle; paint-order: stroke; stroke: var(--bg); stroke-width: 3.4px; pointer-events: none; }
-.o-dot { fill: var(--on-color); filter: drop-shadow(0 0 5px var(--on-color)); pointer-events: none; }
-/* nothing moves: the orb under the pointer grows and what it is not connected to turns grey */
-.o-grey-body { opacity: 0; transition: opacity .28s; pointer-events: none; }
-.o-orb.o-grey .o-grey-body { opacity: .97; }
-.o-orb.o-grey .o-halo { opacity: 0; }
-.o-orb.o-grey .o-in, .o-orb.o-grey .o-name, .o-orb.o-grey .o-label, .o-orb.o-grey .o-sub, .o-orb.o-grey .o-glyph { opacity: .55; }
-.o-orb:hover .o-halo, .o-orb:focus-visible .o-halo { opacity: .45; }
-.o-orb.o-rel .o-halo { opacity: .3; }
-.o-orb.o-sel .o-halo { opacity: .4; }
-.o-orb.o-sel .o-body { stroke: var(--on-color); stroke-width: 2.4; }
-.look-glass .o-body { fill: color-mix(in srgb, var(--c) 18%, transparent); stroke: var(--c); stroke-width: 2.4; }
-.look-glass .o-spec { opacity: .5; }
-.look-glass .o-glyph { fill: var(--c); }
-.look-glass .o-in { fill: var(--text); stroke: var(--bg); stroke-width: 3px; }
-.look-glass .o-grey-body { fill: color-mix(in srgb, var(--untouched) 14%, transparent); stroke: var(--untouched); stroke-width: 2.4; }
-.look-flat .o-body { fill: var(--c); stroke: color-mix(in srgb, var(--c) 55%, black); stroke-width: 1; }
-.look-flat .o-spec { display: none; }
-.look-flat .o-halo { opacity: .08; }
-.look-flat .o-grey-body { fill: var(--untouched); stroke: none; }
+.o-dot { fill: var(--text); pointer-events: none; }
+/* nothing moves: the orb under the pointer grows and opens its card, and what it is not connected to turns grey (still readable) */
+.o-orb.o-grey { --c: var(--untouched) !important; }
+.o-orb.o-grey .o-in, .o-orb.o-grey .o-name, .o-orb.o-grey .o-sub, .o-orb.o-grey .o-label { opacity: .6; }
+.o-orb:hover .o-body, .o-orb:focus-visible .o-body, .o-orb.o-sel .o-body { stroke-width: 2.8; }
+body.fx-glow .o-orb:hover .o-body, body.fx-glow .o-orb:focus-visible .o-body, body.fx-glow .o-orb.o-sel .o-body { filter: drop-shadow(0 0 7px var(--glow)); }
+.o-card .oc-bg { fill: var(--panel); stroke: var(--line); filter: drop-shadow(0 10px 22px rgba(0, 0, 0, .3)); }
+.oc-title { fill: var(--text); font-size: 14px; font-weight: 650; }
+.oc-sub { fill: var(--muted); font-size: 11.5px; }
+.oc-row { fill: var(--text); font-size: 12px; }
+.oc-path { fill: var(--muted); font-size: 11px; font-family: var(--mono); }
 .o-hint { position: absolute; left: 50%; bottom: 14px; transform: translateX(-50%); z-index: 2; font-size: 12px; color: var(--muted); padding: 3px 12px; border-radius: 999px; white-space: nowrap; pointer-events: none;
   background: color-mix(in srgb, var(--panel) 82%, transparent); border: 1px solid var(--line); opacity: 0; transition: opacity .35s; }
 

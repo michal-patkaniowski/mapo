@@ -115,6 +115,8 @@ interface StyleApi {
   settings: { section: Views["settings"]["addSection"] };
   onState(f: () => void): void;
   openCounts(id: string): { questions: number; risks: number };
+  facts(id: string): { size: { level: number; word: string; lines: number } | null; test: "covered" | "uncovered" | null; drift: string | null; path: string | null; planned: string | null };
+  markIcon(name: string, size?: number, attrs?: Record<string, string | number>): SVGSVGElement;
   zoom(): number;
   canvas: HTMLElement;
   graph: SVGSVGElement;

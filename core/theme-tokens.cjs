@@ -19,8 +19,8 @@ const GRAPH_STYLES = Rules.STYLE_NAMES;
 /** Styles this version can draw. Others are accepted in a theme (so a newer theme file does not break) but fall back to modern. */
 const AVAILABLE_STYLES = Rules.IMPLEMENTED;
 const GRAPH_EFFECTS = Rules.EFFECTS;
-/** Effects of the removed 3D camera: still accepted in a theme, and ignored with a warning. */
-const REMOVED_EFFECTS = ["parallax", "fade", "fly"];
+/** Effects that are gone (the 3D camera's, and the orbs' floor): still accepted in a theme, and ignored with a warning. */
+const REMOVED_EFFECTS = ["parallax", "fade", "fly", "floor"];
 const MODES = ["auto", "light", "dark"];
 const MOTIONS = Rules.MOTIONS;
 
