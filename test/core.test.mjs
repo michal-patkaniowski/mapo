@@ -369,12 +369,15 @@ test("refreshFeature caps embedded diffs and says how much was cut", () => {
   assert.ok(f.omitted > 40);
 });
 
-test("viewer.js is syntactically valid and references no removed helpers", async () => {
+test("every script of the page is syntactically valid and references no removed helpers", async () => {
   const vm = await import("node:vm");
-  const js = fs.readFileSync(new URL("../viewer/viewer.js", import.meta.url), "utf8");
-  assert.doesNotThrow(() => new vm.Script(js));
-  assert.ok(!js.includes("commitRows("));
-  assert.ok(!js.includes("isAbs("));
+  const manifest = JSON.parse(fs.readFileSync(new URL("../viewer/manifest.json", import.meta.url), "utf8"));
+  for (const f of manifest.scripts) {
+    const js = fs.readFileSync(new URL("../" + f, import.meta.url), "utf8");
+    assert.doesNotThrow(() => new vm.Script(js), f);
+    assert.ok(!js.includes("commitRows("), f);
+    assert.ok(!js.includes("isAbs("), f);
+  }
 });
 
 test("local-only detection: pushed commits are true, unpushed are false, and the diff is still embedded", () => {

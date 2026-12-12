@@ -966,7 +966,7 @@
       "name": "renderDetail",
       "kind": "function",
       "group": "viewer",
-      "path": "viewer/viewer.js",
+      "path": "viewer/views/detail.js",
       "symbol": "renderDetail",
       "planned": "new",
       "role": "The Details panel for whatever is selected, under the header with back and forward.",
@@ -977,7 +977,7 @@
       "name": "componentOverview",
       "kind": "function",
       "group": "viewer",
-      "path": "viewer/viewer.js",
+      "path": "viewer/views/detail.js",
       "symbol": "componentOverview",
       "planned": "new",
       "role": "A component's name, status chip, role, location, spec, requirements, questions, risks, flows and relationships.",
@@ -988,7 +988,7 @@
       "name": "codeView",
       "kind": "function",
       "group": "viewer",
-      "path": "viewer/viewer.js",
+      "path": "viewer/views/detail.js",
       "symbol": "codeView",
       "planned": "new",
       "role": "A component's source with the lines the feature wrote marked and who last changed them; markdown is shown formatted.",
@@ -1058,7 +1058,7 @@
       "name": "intro",
       "kind": "function",
       "group": "viewer",
-      "path": "viewer/viewer.js",
+      "path": "viewer/views/detail.js",
       "symbol": "intro",
       "planned": "new",
       "role": "How to read this: the counts and the marks, one line each.",
@@ -1708,6 +1708,15 @@
       "path": "test/state.test.mjs",
       "planned": "new",
       "role": "The selectors on a small model and the store's change notices, without a page."
+    },
+    {
+      "id": "app-context",
+      "name": "page context",
+      "kind": "function",
+      "group": "viewer",
+      "path": "viewer/app.js",
+      "planned": "new",
+      "role": "The page's shared context, made once from the model: the DOM helpers, the indexes and selectors and the store, the words and colours the graph and the details share, and the two places the files meet: views (what each views/ file registers) and actions (what a view may ask the page to do)."
     }
   ],
   "edges": [
@@ -2425,6 +2434,36 @@
       "from": "t-state",
       "to": "state-store",
       "type": "tests"
+    },
+    {
+      "from": "v-render-detail",
+      "to": "app-context",
+      "type": "calls"
+    },
+    {
+      "from": "v-component",
+      "to": "app-context",
+      "type": "calls"
+    },
+    {
+      "from": "v-code",
+      "to": "app-context",
+      "type": "calls"
+    },
+    {
+      "from": "v-intro",
+      "to": "app-context",
+      "type": "calls"
+    },
+    {
+      "from": "app-context",
+      "to": "state-create",
+      "type": "calls"
+    },
+    {
+      "from": "app-context",
+      "to": "state-store",
+      "type": "calls"
     }
   ],
   "requirements": [

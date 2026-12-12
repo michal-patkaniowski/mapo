@@ -69,6 +69,7 @@ Seven small files by job: constants and schema, colour maths, the CSS scanner, n
 
 ### Splitting the viewer
 - **state.cjs** (pure, so it is unit tested; the others are DOM code): one store (`S`, the selection, the flow, the filters, the settings flags) with `get`, `set`, `subscribe`, and the selectors (`openQ`, `coverage`, `highlightSets`, the drift buckets), which are pure functions of the model and the store.
+- **app.js**: the page's shared context, made once (helpers, the model's indexes and selectors, the store, the shared words and colours) and the two places the other files meet: `views` (each views/ file registers what it draws) and `actions` (what a view may ask the page to do: select, jump, record). A view takes what it needs from it, never from another view.
 - **views/**: `graph`, `detail` (component, question, risk, requirement, decision, flow, commit), `tabs`, `settings`, `intro`, `header`. A view is a function from state to DOM; it does not read globals and does not call another view's internals. A view's user actions are events.
 - **events.js**: one dispatcher. Keys (the existing key table), the history trail, panel resizing, the URL hash and clicks all end in the same few events (`select`, `setTab`, `setZoom`, `goTrail`, `toggleFilter`); the dispatcher updates state and asks the affected views to redraw. This replaces the web of direct calls (`select` → `applyState` → `scrollToNode` → `record`).
 - **boot.js**: reads the model, builds the store, registers sections and keys, starts.

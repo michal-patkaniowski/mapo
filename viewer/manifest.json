@@ -17,6 +17,8 @@
     "viewer/styles.js",
     "viewer/spectacular.js",
     "viewer/immersive.js",
+    "viewer/app.js",
+    "viewer/views/detail.js",
     "viewer/viewer.js"
   ]
 }

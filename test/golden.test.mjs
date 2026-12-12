@@ -32,7 +32,7 @@ function modelOf(html) {
 function shellOf(html) {
   const dir = path.join(root, "viewer");
   const own = (d) => fs.readdirSync(path.join(root, d)).filter((f) => /\.(js|cjs|css)$/.test(f)).map((f) => [`${d}/${f}`, fs.readFileSync(path.join(root, d, f), "utf8")]);
-  const parts = [...own("viewer"), ...own("core")];
+  const parts = [...own("viewer"), ...own("viewer/views"), ...own("core")];
   parts.push(["viewer/viewer.css+styles.css", [fs.readFileSync(path.join(dir, "viewer.css"), "utf8"), fs.readFileSync(path.join(dir, "styles.css"), "utf8")].join("\n")]);
   parts.sort((a, b) => b[1].length - a[1].length); // the longest first, so a file inside a joined one is not cut twice
   let out = html.replace(/const MODEL = .*;\r?\n/, "const MODEL = «model»;\n");
