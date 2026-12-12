@@ -1,0 +1,459 @@
+{
+  "schemaVersion": "0.1",
+  "generatedAt": "«time»",
+  "repo": {
+    "head": "51cc62eee60f15fbfb86b0644f2574e8dc7ba690",
+    "headShort": "51cc62ee",
+    "remote": null,
+    "hasRemoteRefs": false,
+    "name": "fixture",
+    "links": {
+      "blob": null,
+      "commit": null
+    }
+  },
+  "commits": [
+    {
+      "sha": "ac2b3aee2c2304d126cc46760b26d5ef5ddcb647",
+      "short": "ac2b3ae",
+      "date": "2020-01-12T12:00:00Z",
+      "author": "Golden",
+      "subject": "feat: the api and a store",
+      "files": [
+        {
+          "status": "M",
+          "path": "src/api.js",
+          "add": 6,
+          "del": 1
+        },
+        {
+          "status": "A",
+          "path": "src/store.js",
+          "add": 4,
+          "del": 0
+        }
+      ],
+      "body": "",
+      "pushed": null,
+      "patch": [
+        {
+          "path": "src/api.js",
+          "status": "M",
+          "add": 6,
+          "del": 1,
+          "diff": "@@ -1,7 +1,12 @@\n export function alpha() {\n-  return 1;\n+  return 2;\n }\n \n+// ---- beta\n+export function beta() {\n+  return 4;\n+}\n+// ---- end of beta\n export function gamma() {\n   return 3;\n }",
+          "omitted": 0
+        },
+        {
+          "path": "src/store.js",
+          "status": "A",
+          "add": 4,
+          "del": 0,
+          "diff": "@@ -0,0 +1,4 @@\n+export const data = {};\n+export function put(k, v) {\n+  data[k] = v;\n+}",
+          "omitted": 0
+        }
+      ]
+    },
+    {
+      "sha": "51cc62eee60f15fbfb86b0644f2574e8dc7ba690",
+      "short": "51cc62e",
+      "date": "2020-01-13T12:00:00Z",
+      "author": "Golden",
+      "subject": "test: the api, and a stray file",
+      "files": [
+        {
+          "status": "M",
+          "path": "docs/ignored/notes.md",
+          "add": 1,
+          "del": 1
+        },
+        {
+          "status": "A",
+          "path": "src/stray.js",
+          "add": 1,
+          "del": 0
+        },
+        {
+          "status": "A",
+          "path": "test/api.test.js",
+          "add": 2,
+          "del": 0
+        }
+      ],
+      "body": "",
+      "pushed": null,
+      "patch": [
+        {
+          "path": "docs/ignored/notes.md",
+          "status": "M",
+          "add": 1,
+          "del": 1,
+          "ignored": true
+        },
+        {
+          "path": "src/stray.js",
+          "status": "A",
+          "add": 1,
+          "del": 0,
+          "diff": "@@ -0,0 +1 @@\n+export const stray = 1;",
+          "omitted": 0
+        },
+        {
+          "path": "test/api.test.js",
+          "status": "A",
+          "add": 2,
+          "del": 0,
+          "diff": "@@ -0,0 +1,2 @@\n+import { alpha } from \"../src/api.js\";\n+alpha();",
+          "omitted": 0
+        }
+      ]
+    }
+  ],
+  "components": {
+    "alpha": {
+      "exists": true,
+      "region": {
+        "start": 1,
+        "end": 3
+      },
+      "symbolFound": true,
+      "lines": 13,
+      "history": [
+        {
+          "sha": "ac2b3aee2c2304d126cc46760b26d5ef5ddcb647",
+          "short": "ac2b3ae",
+          "date": "2020-01-12T12:00:00Z",
+          "author": "Golden",
+          "subject": "feat: the api and a store",
+          "inFeature": true,
+          "pushed": null,
+          "diff": "@@ -1,3 +1,3 @@\n export function alpha() {\n-  return 1;\n+  return 2;\n }",
+          "diffOmitted": 0
+        },
+        {
+          "sha": "fdacfe103353ee908811681a58afed371dcb877f",
+          "short": "fdacfe1",
+          "date": "2020-01-11T12:00:00Z",
+          "author": "Golden",
+          "subject": "baseline",
+          "inFeature": false,
+          "pushed": null,
+          "diff": "@@ -0,0 +1,3 @@\n+export function alpha() {\n+  return 1;\n+}",
+          "diffOmitted": 0
+        }
+      ],
+      "source": {
+        "start": 1,
+        "end": 3,
+        "shown": 3,
+        "total": 3,
+        "truncated": false,
+        "lines": [
+          "export function alpha() {",
+          "  return 2;",
+          "}"
+        ],
+        "blame": [
+          0,
+          1,
+          0
+        ],
+        "shas": [
+          {
+            "sha": "fdacfe103353ee908811681a58afed371dcb877f",
+            "short": "fdacfe1",
+            "subject": "baseline",
+            "date": "2020-01-11T12:00:00Z",
+            "author": "Golden",
+            "inFeature": false,
+            "pushed": null
+          },
+          {
+            "sha": "ac2b3aee2c2304d126cc46760b26d5ef5ddcb647",
+            "short": "ac2b3ae",
+            "subject": "feat: the api and a store",
+            "date": "2020-01-12T12:00:00Z",
+            "author": "Golden",
+            "inFeature": true,
+            "pushed": null
+          }
+        ]
+      },
+      "historyTotal": 2,
+      "featureCommits": [
+        "ac2b3aee2c2304d126cc46760b26d5ef5ddcb647"
+      ],
+      "actual": "modified"
+    },
+    "beta": {
+      "exists": true,
+      "region": {
+        "start": 6,
+        "end": 8
+      },
+      "symbolFound": true,
+      "lines": 13,
+      "history": [
+        {
+          "sha": "ac2b3aee2c2304d126cc46760b26d5ef5ddcb647",
+          "short": "ac2b3ae",
+          "date": "2020-01-12T12:00:00Z",
+          "author": "Golden",
+          "subject": "feat: the api and a store",
+          "inFeature": true,
+          "pushed": null,
+          "diff": "@@ -5,0 +6,3 @@\n+export function beta() {\n+  return 4;\n+}",
+          "diffOmitted": 0
+        }
+      ],
+      "source": {
+        "start": 6,
+        "end": 8,
+        "shown": 8,
+        "total": 3,
+        "truncated": false,
+        "lines": [
+          "export function beta() {",
+          "  return 4;",
+          "}"
+        ],
+        "blame": [
+          0,
+          0,
+          0
+        ],
+        "shas": [
+          {
+            "sha": "ac2b3aee2c2304d126cc46760b26d5ef5ddcb647",
+            "short": "ac2b3ae",
+            "subject": "feat: the api and a store",
+            "date": "2020-01-12T12:00:00Z",
+            "author": "Golden",
+            "inFeature": true,
+            "pushed": null
+          }
+        ]
+      },
+      "historyTotal": 1,
+      "featureCommits": [
+        "ac2b3aee2c2304d126cc46760b26d5ef5ddcb647"
+      ],
+      "actual": "new"
+    },
+    "gamma": {
+      "exists": true,
+      "region": {
+        "start": 10,
+        "end": 12
+      },
+      "symbolFound": true,
+      "lines": 13,
+      "history": [
+        {
+          "sha": "fdacfe103353ee908811681a58afed371dcb877f",
+          "short": "fdacfe1",
+          "date": "2020-01-11T12:00:00Z",
+          "author": "Golden",
+          "subject": "baseline",
+          "inFeature": false,
+          "pushed": null,
+          "diff": "@@ -0,0 +5,3 @@\n+export function gamma() {\n+  return 3;\n+}",
+          "diffOmitted": 0
+        }
+      ],
+      "source": {
+        "start": 10,
+        "end": 12,
+        "shown": 12,
+        "total": 3,
+        "truncated": false,
+        "lines": [
+          "export function gamma() {",
+          "  return 3;",
+          "}"
+        ],
+        "blame": [
+          0,
+          0,
+          0
+        ],
+        "shas": [
+          {
+            "sha": "fdacfe103353ee908811681a58afed371dcb877f",
+            "short": "fdacfe1",
+            "subject": "baseline",
+            "date": "2020-01-11T12:00:00Z",
+            "author": "Golden",
+            "inFeature": false,
+            "pushed": null
+          }
+        ]
+      },
+      "historyTotal": 1,
+      "featureCommits": [],
+      "actual": "untouched"
+    },
+    "store": {
+      "exists": true,
+      "region": null,
+      "symbolFound": null,
+      "lines": 5,
+      "history": [
+        {
+          "sha": "ac2b3aee2c2304d126cc46760b26d5ef5ddcb647",
+          "short": "ac2b3ae",
+          "date": "2020-01-12T12:00:00Z",
+          "author": "Golden",
+          "subject": "feat: the api and a store",
+          "inFeature": true,
+          "pushed": null,
+          "diff": "@@ -0,0 +1,4 @@\n+export const data = {};\n+export function put(k, v) {\n+  data[k] = v;\n+}",
+          "diffOmitted": 0
+        }
+      ],
+      "source": {
+        "start": 1,
+        "end": 4,
+        "shown": 4,
+        "total": 4,
+        "truncated": false,
+        "lines": [
+          "export const data = {};",
+          "export function put(k, v) {",
+          "  data[k] = v;",
+          "}"
+        ],
+        "blame": [
+          0,
+          0,
+          0,
+          0
+        ],
+        "shas": [
+          {
+            "sha": "ac2b3aee2c2304d126cc46760b26d5ef5ddcb647",
+            "short": "ac2b3ae",
+            "subject": "feat: the api and a store",
+            "date": "2020-01-12T12:00:00Z",
+            "author": "Golden",
+            "inFeature": true,
+            "pushed": null
+          }
+        ]
+      },
+      "historyTotal": 1,
+      "featureCommits": [
+        "ac2b3aee2c2304d126cc46760b26d5ef5ddcb647"
+      ],
+      "actual": "new",
+      "add": 4,
+      "del": 0
+    },
+    "cache": {
+      "actual": "unbuilt",
+      "exists": false
+    },
+    "lost": {
+      "exists": false,
+      "region": null,
+      "symbolFound": null,
+      "actual": "missing"
+    },
+    "t-api": {
+      "exists": true,
+      "region": null,
+      "symbolFound": null,
+      "lines": 3,
+      "history": [
+        {
+          "sha": "51cc62eee60f15fbfb86b0644f2574e8dc7ba690",
+          "short": "51cc62e",
+          "date": "2020-01-13T12:00:00Z",
+          "author": "Golden",
+          "subject": "test: the api, and a stray file",
+          "inFeature": true,
+          "pushed": null,
+          "diff": "@@ -0,0 +1,2 @@\n+import { alpha } from \"../src/api.js\";\n+alpha();",
+          "diffOmitted": 0
+        }
+      ],
+      "source": {
+        "start": 1,
+        "end": 2,
+        "shown": 2,
+        "total": 2,
+        "truncated": false,
+        "lines": [
+          "import { alpha } from \"../src/api.js\";",
+          "alpha();"
+        ],
+        "blame": [
+          0,
+          0
+        ],
+        "shas": [
+          {
+            "sha": "51cc62eee60f15fbfb86b0644f2574e8dc7ba690",
+            "short": "51cc62e",
+            "subject": "test: the api, and a stray file",
+            "date": "2020-01-13T12:00:00Z",
+            "author": "Golden",
+            "inFeature": true,
+            "pushed": null
+          }
+        ]
+      },
+      "historyTotal": 1,
+      "featureCommits": [
+        "51cc62eee60f15fbfb86b0644f2574e8dc7ba690"
+      ],
+      "actual": "new",
+      "add": 2,
+      "del": 0
+    }
+  },
+  "unmapped": [
+    {
+      "path": "src/stray.js",
+      "status": "A",
+      "commits": [
+        "51cc62eee60f15fbfb86b0644f2574e8dc7ba690"
+      ],
+      "add": 1,
+      "del": 0
+    }
+  ],
+  "refs": {
+    "alpha#0": {
+      "doc": "docs/spec.md",
+      "external": false,
+      "file": "docs/spec.md",
+      "label": "Why",
+      "status": "ok",
+      "how": "heading",
+      "line": 1,
+      "endLine": 3,
+      "excerpt": "## Why\nBecause requests need answers.",
+      "truncated": false,
+      "hash": "cb6db0552e8f",
+      "stale": false
+    },
+    "R1#0": {
+      "doc": "docs/spec.md",
+      "external": false,
+      "file": "docs/spec.md",
+      "label": "Why",
+      "status": "ok",
+      "how": "heading",
+      "line": 1,
+      "endLine": 3,
+      "excerpt": "## Why\nBecause requests need answers.",
+      "truncated": false,
+      "hash": "cb6db0552e8f",
+      "stale": false
+    }
+  },
+  "warnings": [
+    "lost: path src/lost.js not found at 51cc62ee"
+  ]
+}

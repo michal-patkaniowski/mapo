@@ -1,0 +1,33 @@
+{
+  "about": "The layers of Mapo's code and who may depend on whom (openspec/changes/architecture). Read by test/architecture.test.mjs. A file belongs to exactly one layer (a pattern that starts with ! takes files out of its layer); a new source file in a folder below must be placed here or the test fails. 'known' lists today's violations of the rule, each with the slice that fixes it; the test fails when a listed violation is gone, so the list can only shrink. When the code has moved into the layers' own folders the file patterns here become folder patterns and 'known' is deleted.",
+  "scan": ["bin", "lib", "viewer", "core", "test"],
+  "layers": {
+    "core": ["lib/diff.mjs", "lib/model.mjs", "lib/region.mjs", "lib/validate.mjs", "lib/jsonedit.mjs", "viewer/style-rules.cjs", "core/**"],
+    "adapters": ["lib/git.mjs", "lib/env.mjs", "lib/util.mjs", "lib/adapters/**"],
+    "services": ["lib/refresh.mjs", "lib/commits.mjs", "lib/init.mjs", "lib/refs.mjs", "lib/services/**"],
+    "render": ["lib/theme.mjs", "lib/build.mjs", "lib/render/**"],
+    "commands": ["bin/**", "lib/commands/**"],
+    "viewer": ["viewer/**", "!viewer/style-rules.cjs"],
+    "tests": ["test/**"]
+  },
+  "allowed": {
+    "core": ["core"],
+    "adapters": ["core", "adapters"],
+    "services": ["core", "services"],
+    "render": ["core", "adapters", "render"],
+    "commands": ["core", "adapters", "services", "render", "commands"],
+    "viewer": ["core", "viewer"],
+    "tests": ["core", "adapters", "services", "render", "commands", "viewer", "tests"]
+  },
+  "pure": {
+    "about": "Core must not touch the outside world: no node: module, no process, no document.",
+    "layers": ["core"]
+  },
+  "known": [
+    { "from": "lib/refs.mjs", "to": "lib/util.mjs", "why": "a service reads files through an adapter it imports; it should receive ports (slice D)" },
+    { "from": "lib/refresh.mjs", "to": "lib/git.mjs", "why": "refreshFeature calls git directly; it should receive ports (slice D)" },
+    { "from": "lib/commits.mjs", "to": "lib/git.mjs", "why": "the commit rule calls git directly; it should receive ports (slice D)" },
+    { "from": "lib/init.mjs", "to": "lib/git.mjs", "why": "init calls git directly; it should receive ports (slice D)" },
+    { "from": "lib/init.mjs", "to": "lib/util.mjs", "why": "init reads and writes files through an adapter it imports; it should receive ports (slice D)" }
+  ]
+}

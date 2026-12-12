@@ -1,0 +1,1142 @@
+{
+  "feature": {
+    "schemaVersion": "0.1",
+    "id": "fx",
+    "title": "Fixture feature",
+    "summary": "A small feature used to freeze what the Node side produces.",
+    "status": "implemented",
+    "commits": {
+      "rule": {
+        "range": "main..HEAD"
+      },
+      "items": [
+        {
+          "sha": "ac2b3ae"
+        },
+        {
+          "sha": "51cc62e"
+        }
+      ]
+    },
+    "groups": [
+      {
+        "id": "api",
+        "label": "Api"
+      },
+      {
+        "id": "store",
+        "label": "Store"
+      }
+    ],
+    "requirements": [
+      {
+        "id": "R1",
+        "text": "A request is answered from the store",
+        "refs": [
+          {
+            "doc": "docs/spec.md",
+            "heading": "Why"
+          }
+        ],
+        "satisfiedBy": [
+          "alpha",
+          "store"
+        ],
+        "verifiedBy": [
+          "t-api"
+        ]
+      },
+      {
+        "id": "R2",
+        "text": "Answers are cached",
+        "satisfiedBy": [
+          "cache"
+        ]
+      }
+    ],
+    "questions": [
+      {
+        "id": "Q1",
+        "text": "Should the cache expire?",
+        "status": "open",
+        "affects": [
+          "cache"
+        ]
+      },
+      {
+        "id": "Q2",
+        "text": "Which store?",
+        "status": "resolved",
+        "resolvedBy": "D1",
+        "affects": [
+          "store"
+        ]
+      }
+    ],
+    "risks": [
+      {
+        "id": "K1",
+        "text": "The store may grow without limit",
+        "status": "open",
+        "severity": "medium",
+        "affects": [
+          "store"
+        ]
+      }
+    ],
+    "decisions": [
+      {
+        "id": "D1",
+        "title": "A plain object store",
+        "text": "Simple first.",
+        "rationale": "A plain object is enough until the size says otherwise.",
+        "affects": [
+          "store"
+        ]
+      }
+    ],
+    "flows": [
+      {
+        "id": "F1",
+        "title": "A request",
+        "steps": [
+          {
+            "id": "s1",
+            "component": "alpha",
+            "label": "arrives"
+          },
+          {
+            "id": "s2",
+            "component": "store",
+            "label": "is answered"
+          }
+        ]
+      }
+    ]
+  },
+  "vocabulary": {
+    "$comment": "Default vocabulary. A repo extends/overrides it in <MAPO_DIR>/vocabulary.json (same shape; entries are merged by id). Unknown edge types are allowed with a warning and land in the 'dynamic' dimension. An edge type is { id, dimension, description }; inverse edges are derived, not stored.",
+    "version": "0.1",
+    "dimensions": [
+      {
+        "id": "control_flow",
+        "label": "Control flow",
+        "color": "#4f8cff"
+      },
+      {
+        "id": "data_flow",
+        "label": "Data flow",
+        "color": "#f08c3a"
+      },
+      {
+        "id": "dependency",
+        "label": "Dependency",
+        "color": "#9b6bff"
+      },
+      {
+        "id": "structure",
+        "label": "Structure",
+        "color": "#3fb27f"
+      },
+      {
+        "id": "error_handling",
+        "label": "Error handling",
+        "color": "#d9534f"
+      },
+      {
+        "id": "cross_layer",
+        "label": "Cross-layer",
+        "color": "#17a2b8"
+      },
+      {
+        "id": "traceability",
+        "label": "Traceability",
+        "color": "#c2a000"
+      },
+      {
+        "id": "risk_decision",
+        "label": "Risk / decision",
+        "color": "#e0457b"
+      },
+      {
+        "id": "history",
+        "label": "History",
+        "color": "#8b949e"
+      },
+      {
+        "id": "dynamic",
+        "label": "Unclassified",
+        "color": "#a0a0a0"
+      }
+    ],
+    "nodeTypes": [
+      {
+        "id": "component",
+        "label": "Component"
+      },
+      {
+        "id": "requirement",
+        "label": "Requirement"
+      },
+      {
+        "id": "question",
+        "label": "Open question"
+      },
+      {
+        "id": "risk",
+        "label": "Risk"
+      },
+      {
+        "id": "decision",
+        "label": "Decision"
+      }
+    ],
+    "componentKinds": [
+      {
+        "id": "class",
+        "label": "Class",
+        "glyph": "C"
+      },
+      {
+        "id": "module",
+        "label": "Module / file",
+        "glyph": "M"
+      },
+      {
+        "id": "function",
+        "label": "Function",
+        "glyph": "ƒ"
+      },
+      {
+        "id": "type",
+        "label": "Type / schema",
+        "glyph": "T"
+      },
+      {
+        "id": "tool",
+        "label": "Tool / API",
+        "glyph": "⚙"
+      },
+      {
+        "id": "table",
+        "label": "DB table",
+        "glyph": "▦"
+      },
+      {
+        "id": "config",
+        "label": "Config / flag",
+        "glyph": "⚑"
+      },
+      {
+        "id": "script",
+        "label": "Script",
+        "glyph": "›"
+      },
+      {
+        "id": "test",
+        "label": "Test",
+        "glyph": "✓"
+      },
+      {
+        "id": "doc",
+        "label": "Document",
+        "glyph": "¶"
+      },
+      {
+        "id": "ui",
+        "label": "UI",
+        "glyph": "▢"
+      },
+      {
+        "id": "external",
+        "label": "External system",
+        "glyph": "⇄"
+      },
+      {
+        "id": "concept",
+        "label": "Concept (no code yet)",
+        "glyph": "◌"
+      }
+    ],
+    "edgeTypes": [
+      {
+        "id": "calls",
+        "dimension": "control_flow",
+        "description": "A calls B"
+      },
+      {
+        "id": "returns_to",
+        "dimension": "control_flow",
+        "description": "A returns a value consumed by B"
+      },
+      {
+        "id": "dispatches_to",
+        "dimension": "control_flow",
+        "description": "A selects B at runtime (by name, config or event)"
+      },
+      {
+        "id": "reads",
+        "dimension": "data_flow",
+        "description": "A reads data/state owned or set by B"
+      },
+      {
+        "id": "writes",
+        "dimension": "data_flow",
+        "description": "A writes/mutates data owned by B"
+      },
+      {
+        "id": "passes_to",
+        "dimension": "data_flow",
+        "description": "A passes data as an argument/message to B"
+      },
+      {
+        "id": "imports",
+        "dimension": "dependency",
+        "description": "A imports B"
+      },
+      {
+        "id": "depends_on",
+        "dimension": "dependency",
+        "description": "A depends on B (type, config, contract)"
+      },
+      {
+        "id": "inherits",
+        "dimension": "dependency",
+        "description": "A extends/implements B"
+      },
+      {
+        "id": "contains",
+        "dimension": "structure",
+        "description": "A contains B",
+        "directed": true
+      },
+      {
+        "id": "validates",
+        "dimension": "error_handling",
+        "description": "A validates input/state before B proceeds"
+      },
+      {
+        "id": "throws",
+        "dimension": "error_handling",
+        "description": "A raises an error handled by B"
+      },
+      {
+        "id": "catches",
+        "dimension": "error_handling",
+        "description": "A handles errors raised by B"
+      },
+      {
+        "id": "http_route",
+        "dimension": "cross_layer",
+        "description": "A exposes an endpoint consumed by B"
+      },
+      {
+        "id": "http_request",
+        "dimension": "cross_layer",
+        "description": "A calls an endpoint exposed by B"
+      },
+      {
+        "id": "emits_event",
+        "dimension": "cross_layer",
+        "description": "A emits an event B listens to"
+      },
+      {
+        "id": "handles_event",
+        "dimension": "cross_layer",
+        "description": "A handles an event emitted by B"
+      },
+      {
+        "id": "tests",
+        "dimension": "traceability",
+        "description": "Test A exercises component B"
+      },
+      {
+        "id": "satisfies",
+        "dimension": "traceability",
+        "description": "Component A implements requirement B"
+      },
+      {
+        "id": "verifies",
+        "dimension": "traceability",
+        "description": "Test A verifies requirement B"
+      },
+      {
+        "id": "affects",
+        "dimension": "risk_decision",
+        "description": "Question/risk A concerns component or flow step B"
+      },
+      {
+        "id": "resolved_by",
+        "dimension": "risk_decision",
+        "description": "Question A was settled by decision B"
+      },
+      {
+        "id": "mitigated_by",
+        "dimension": "risk_decision",
+        "description": "Risk A is reduced by component or decision B"
+      },
+      {
+        "id": "blocks",
+        "dimension": "risk_decision",
+        "description": "A must be settled before B can proceed"
+      },
+      {
+        "id": "supersedes",
+        "dimension": "history",
+        "description": "A replaces B"
+      }
+    ]
+  },
+  "components": [
+    {
+      "id": "alpha",
+      "name": "alpha",
+      "kind": "function",
+      "group": "api",
+      "path": "src/api.js",
+      "symbol": "alpha",
+      "planned": "modified",
+      "role": "Answers a request.",
+      "refs": [
+        {
+          "doc": "docs/spec.md",
+          "heading": "Why"
+        }
+      ],
+      "derived": {
+        "exists": true,
+        "region": {
+          "start": 1,
+          "end": 3
+        },
+        "symbolFound": true,
+        "lines": 13,
+        "history": [
+          {
+            "sha": "ac2b3aee2c2304d126cc46760b26d5ef5ddcb647",
+            "short": "ac2b3ae",
+            "date": "2020-01-12T12:00:00Z",
+            "author": "Golden",
+            "subject": "feat: the api and a store",
+            "inFeature": true,
+            "pushed": null,
+            "diff": "@@ -1,3 +1,3 @@\n export function alpha() {\n-  return 1;\n+  return 2;\n }",
+            "diffOmitted": 0
+          },
+          {
+            "sha": "fdacfe103353ee908811681a58afed371dcb877f",
+            "short": "fdacfe1",
+            "date": "2020-01-11T12:00:00Z",
+            "author": "Golden",
+            "subject": "baseline",
+            "inFeature": false,
+            "pushed": null,
+            "diff": "@@ -0,0 +1,3 @@\n+export function alpha() {\n+  return 1;\n+}",
+            "diffOmitted": 0
+          }
+        ],
+        "source": {
+          "start": 1,
+          "end": 3,
+          "shown": 3,
+          "total": 3,
+          "truncated": false,
+          "lines": [
+            "export function alpha() {",
+            "  return 2;",
+            "}"
+          ],
+          "blame": [
+            0,
+            1,
+            0
+          ],
+          "shas": [
+            {
+              "sha": "fdacfe103353ee908811681a58afed371dcb877f",
+              "short": "fdacfe1",
+              "subject": "baseline",
+              "date": "2020-01-11T12:00:00Z",
+              "author": "Golden",
+              "inFeature": false,
+              "pushed": null
+            },
+            {
+              "sha": "ac2b3aee2c2304d126cc46760b26d5ef5ddcb647",
+              "short": "ac2b3ae",
+              "subject": "feat: the api and a store",
+              "date": "2020-01-12T12:00:00Z",
+              "author": "Golden",
+              "inFeature": true,
+              "pushed": null
+            }
+          ]
+        },
+        "historyTotal": 2,
+        "featureCommits": [
+          "ac2b3aee2c2304d126cc46760b26d5ef5ddcb647"
+        ],
+        "actual": "modified"
+      },
+      "drift": "as-planned"
+    },
+    {
+      "id": "beta",
+      "name": "beta",
+      "kind": "function",
+      "group": "api",
+      "path": "src/api.js",
+      "symbol": "beta",
+      "planned": "new",
+      "role": "A second route.",
+      "derived": {
+        "exists": true,
+        "region": {
+          "start": 6,
+          "end": 8
+        },
+        "symbolFound": true,
+        "lines": 13,
+        "history": [
+          {
+            "sha": "ac2b3aee2c2304d126cc46760b26d5ef5ddcb647",
+            "short": "ac2b3ae",
+            "date": "2020-01-12T12:00:00Z",
+            "author": "Golden",
+            "subject": "feat: the api and a store",
+            "inFeature": true,
+            "pushed": null,
+            "diff": "@@ -5,0 +6,3 @@\n+export function beta() {\n+  return 4;\n+}",
+            "diffOmitted": 0
+          }
+        ],
+        "source": {
+          "start": 6,
+          "end": 8,
+          "shown": 8,
+          "total": 3,
+          "truncated": false,
+          "lines": [
+            "export function beta() {",
+            "  return 4;",
+            "}"
+          ],
+          "blame": [
+            0,
+            0,
+            0
+          ],
+          "shas": [
+            {
+              "sha": "ac2b3aee2c2304d126cc46760b26d5ef5ddcb647",
+              "short": "ac2b3ae",
+              "subject": "feat: the api and a store",
+              "date": "2020-01-12T12:00:00Z",
+              "author": "Golden",
+              "inFeature": true,
+              "pushed": null
+            }
+          ]
+        },
+        "historyTotal": 1,
+        "featureCommits": [
+          "ac2b3aee2c2304d126cc46760b26d5ef5ddcb647"
+        ],
+        "actual": "new"
+      },
+      "drift": "as-planned"
+    },
+    {
+      "id": "gamma",
+      "name": "gamma",
+      "kind": "function",
+      "group": "api",
+      "path": "src/api.js",
+      "symbol": "gamma",
+      "planned": "untouched",
+      "derived": {
+        "exists": true,
+        "region": {
+          "start": 10,
+          "end": 12
+        },
+        "symbolFound": true,
+        "lines": 13,
+        "history": [
+          {
+            "sha": "fdacfe103353ee908811681a58afed371dcb877f",
+            "short": "fdacfe1",
+            "date": "2020-01-11T12:00:00Z",
+            "author": "Golden",
+            "subject": "baseline",
+            "inFeature": false,
+            "pushed": null,
+            "diff": "@@ -0,0 +5,3 @@\n+export function gamma() {\n+  return 3;\n+}",
+            "diffOmitted": 0
+          }
+        ],
+        "source": {
+          "start": 10,
+          "end": 12,
+          "shown": 12,
+          "total": 3,
+          "truncated": false,
+          "lines": [
+            "export function gamma() {",
+            "  return 3;",
+            "}"
+          ],
+          "blame": [
+            0,
+            0,
+            0
+          ],
+          "shas": [
+            {
+              "sha": "fdacfe103353ee908811681a58afed371dcb877f",
+              "short": "fdacfe1",
+              "subject": "baseline",
+              "date": "2020-01-11T12:00:00Z",
+              "author": "Golden",
+              "inFeature": false,
+              "pushed": null
+            }
+          ]
+        },
+        "historyTotal": 1,
+        "featureCommits": [],
+        "actual": "untouched"
+      },
+      "drift": "as-planned"
+    },
+    {
+      "id": "store",
+      "name": "store",
+      "kind": "module",
+      "group": "store",
+      "path": "src/store.js",
+      "planned": "new",
+      "role": "Keeps the data.",
+      "derived": {
+        "exists": true,
+        "region": null,
+        "symbolFound": null,
+        "lines": 5,
+        "history": [
+          {
+            "sha": "ac2b3aee2c2304d126cc46760b26d5ef5ddcb647",
+            "short": "ac2b3ae",
+            "date": "2020-01-12T12:00:00Z",
+            "author": "Golden",
+            "subject": "feat: the api and a store",
+            "inFeature": true,
+            "pushed": null,
+            "diff": "@@ -0,0 +1,4 @@\n+export const data = {};\n+export function put(k, v) {\n+  data[k] = v;\n+}",
+            "diffOmitted": 0
+          }
+        ],
+        "source": {
+          "start": 1,
+          "end": 4,
+          "shown": 4,
+          "total": 4,
+          "truncated": false,
+          "lines": [
+            "export const data = {};",
+            "export function put(k, v) {",
+            "  data[k] = v;",
+            "}"
+          ],
+          "blame": [
+            0,
+            0,
+            0,
+            0
+          ],
+          "shas": [
+            {
+              "sha": "ac2b3aee2c2304d126cc46760b26d5ef5ddcb647",
+              "short": "ac2b3ae",
+              "subject": "feat: the api and a store",
+              "date": "2020-01-12T12:00:00Z",
+              "author": "Golden",
+              "inFeature": true,
+              "pushed": null
+            }
+          ]
+        },
+        "historyTotal": 1,
+        "featureCommits": [
+          "ac2b3aee2c2304d126cc46760b26d5ef5ddcb647"
+        ],
+        "actual": "new",
+        "add": 4,
+        "del": 0
+      },
+      "drift": "as-planned"
+    },
+    {
+      "id": "cache",
+      "name": "cache",
+      "kind": "module",
+      "group": "store",
+      "planned": "new",
+      "role": "Not built yet.",
+      "deferred": true,
+      "derived": {
+        "actual": "unbuilt",
+        "exists": false
+      },
+      "drift": "deferred"
+    },
+    {
+      "id": "lost",
+      "name": "lost",
+      "kind": "module",
+      "group": "store",
+      "path": "src/lost.js",
+      "planned": "modified",
+      "role": "A path that does not exist.",
+      "derived": {
+        "exists": false,
+        "region": null,
+        "symbolFound": null,
+        "actual": "missing"
+      },
+      "drift": "path-missing"
+    },
+    {
+      "id": "t-api",
+      "name": "api tests",
+      "kind": "test",
+      "group": "api",
+      "path": "test/api.test.js",
+      "planned": "new",
+      "derived": {
+        "exists": true,
+        "region": null,
+        "symbolFound": null,
+        "lines": 3,
+        "history": [
+          {
+            "sha": "51cc62eee60f15fbfb86b0644f2574e8dc7ba690",
+            "short": "51cc62e",
+            "date": "2020-01-13T12:00:00Z",
+            "author": "Golden",
+            "subject": "test: the api, and a stray file",
+            "inFeature": true,
+            "pushed": null,
+            "diff": "@@ -0,0 +1,2 @@\n+import { alpha } from \"../src/api.js\";\n+alpha();",
+            "diffOmitted": 0
+          }
+        ],
+        "source": {
+          "start": 1,
+          "end": 2,
+          "shown": 2,
+          "total": 2,
+          "truncated": false,
+          "lines": [
+            "import { alpha } from \"../src/api.js\";",
+            "alpha();"
+          ],
+          "blame": [
+            0,
+            0
+          ],
+          "shas": [
+            {
+              "sha": "51cc62eee60f15fbfb86b0644f2574e8dc7ba690",
+              "short": "51cc62e",
+              "subject": "test: the api, and a stray file",
+              "date": "2020-01-13T12:00:00Z",
+              "author": "Golden",
+              "inFeature": true,
+              "pushed": null
+            }
+          ]
+        },
+        "historyTotal": 1,
+        "featureCommits": [
+          "51cc62eee60f15fbfb86b0644f2574e8dc7ba690"
+        ],
+        "actual": "new",
+        "add": 2,
+        "del": 0
+      },
+      "drift": "as-planned"
+    }
+  ],
+  "edges": [
+    {
+      "from": "alpha",
+      "to": "store",
+      "type": "calls",
+      "source": "authored",
+      "dimension": "control_flow",
+      "color": "#4f8cff",
+      "known": true
+    },
+    {
+      "from": "beta",
+      "to": "store",
+      "type": "calls",
+      "source": "authored",
+      "dimension": "control_flow",
+      "color": "#4f8cff",
+      "known": true
+    },
+    {
+      "from": "store",
+      "to": "cache",
+      "type": "reads",
+      "source": "authored",
+      "dimension": "data_flow",
+      "color": "#f08c3a",
+      "known": true
+    },
+    {
+      "from": "alpha",
+      "to": "R1",
+      "type": "satisfies",
+      "source": "authored",
+      "dimension": "traceability",
+      "color": "#c2a000",
+      "known": true
+    },
+    {
+      "from": "store",
+      "to": "R1",
+      "type": "satisfies",
+      "source": "authored",
+      "dimension": "traceability",
+      "color": "#c2a000",
+      "known": true
+    },
+    {
+      "from": "t-api",
+      "to": "R1",
+      "type": "verifies",
+      "source": "authored",
+      "dimension": "traceability",
+      "color": "#c2a000",
+      "known": true
+    },
+    {
+      "from": "cache",
+      "to": "R2",
+      "type": "satisfies",
+      "source": "authored",
+      "dimension": "traceability",
+      "color": "#c2a000",
+      "known": true
+    },
+    {
+      "from": "Q1",
+      "to": "cache",
+      "type": "affects",
+      "source": "authored",
+      "dimension": "risk_decision",
+      "color": "#e0457b",
+      "known": true
+    },
+    {
+      "from": "Q2",
+      "to": "store",
+      "type": "affects",
+      "source": "authored",
+      "dimension": "risk_decision",
+      "color": "#e0457b",
+      "known": true
+    },
+    {
+      "from": "Q2",
+      "to": "D1",
+      "type": "resolved_by",
+      "source": "authored",
+      "dimension": "risk_decision",
+      "color": "#e0457b",
+      "known": true
+    },
+    {
+      "from": "K1",
+      "to": "store",
+      "type": "affects",
+      "source": "authored",
+      "dimension": "risk_decision",
+      "color": "#e0457b",
+      "known": true
+    }
+  ],
+  "requirements": [
+    {
+      "id": "R1",
+      "text": "A request is answered from the store",
+      "refs": [
+        {
+          "doc": "docs/spec.md",
+          "heading": "Why"
+        }
+      ],
+      "satisfiedBy": [
+        "alpha",
+        "store"
+      ],
+      "verifiedBy": [
+        "t-api"
+      ]
+    },
+    {
+      "id": "R2",
+      "text": "Answers are cached",
+      "satisfiedBy": [
+        "cache"
+      ]
+    }
+  ],
+  "questions": [
+    {
+      "id": "Q1",
+      "text": "Should the cache expire?",
+      "status": "open",
+      "affects": [
+        "cache"
+      ]
+    },
+    {
+      "id": "Q2",
+      "text": "Which store?",
+      "status": "resolved",
+      "resolvedBy": "D1",
+      "affects": [
+        "store"
+      ]
+    }
+  ],
+  "risks": [
+    {
+      "id": "K1",
+      "text": "The store may grow without limit",
+      "status": "open",
+      "severity": "medium",
+      "affects": [
+        "store"
+      ]
+    }
+  ],
+  "decisions": [
+    {
+      "id": "D1",
+      "title": "A plain object store",
+      "text": "Simple first.",
+      "rationale": "A plain object is enough until the size says otherwise.",
+      "affects": [
+        "store"
+      ]
+    }
+  ],
+  "flows": [
+    {
+      "id": "F1",
+      "title": "A request",
+      "steps": [
+        {
+          "id": "s1",
+          "component": "alpha",
+          "label": "arrives"
+        },
+        {
+          "id": "s2",
+          "component": "store",
+          "label": "is answered"
+        }
+      ]
+    }
+  ],
+  "groups": [
+    {
+      "id": "api",
+      "label": "Api"
+    },
+    {
+      "id": "store",
+      "label": "Store"
+    }
+  ],
+  "derived": {
+    "commits": [
+      {
+        "sha": "ac2b3aee2c2304d126cc46760b26d5ef5ddcb647",
+        "short": "ac2b3ae",
+        "date": "2020-01-12T12:00:00Z",
+        "author": "Golden",
+        "subject": "feat: the api and a store",
+        "files": [
+          {
+            "status": "M",
+            "path": "src/api.js",
+            "add": 6,
+            "del": 1
+          },
+          {
+            "status": "A",
+            "path": "src/store.js",
+            "add": 4,
+            "del": 0
+          }
+        ],
+        "body": "",
+        "pushed": null,
+        "patch": [
+          {
+            "path": "src/api.js",
+            "status": "M",
+            "add": 6,
+            "del": 1,
+            "diff": "@@ -1,7 +1,12 @@\n export function alpha() {\n-  return 1;\n+  return 2;\n }\n \n+// ---- beta\n+export function beta() {\n+  return 4;\n+}\n+// ---- end of beta\n export function gamma() {\n   return 3;\n }",
+            "omitted": 0
+          },
+          {
+            "path": "src/store.js",
+            "status": "A",
+            "add": 4,
+            "del": 0,
+            "diff": "@@ -0,0 +1,4 @@\n+export const data = {};\n+export function put(k, v) {\n+  data[k] = v;\n+}",
+            "omitted": 0
+          }
+        ]
+      },
+      {
+        "sha": "51cc62eee60f15fbfb86b0644f2574e8dc7ba690",
+        "short": "51cc62e",
+        "date": "2020-01-13T12:00:00Z",
+        "author": "Golden",
+        "subject": "test: the api, and a stray file",
+        "files": [
+          {
+            "status": "M",
+            "path": "docs/ignored/notes.md",
+            "add": 1,
+            "del": 1
+          },
+          {
+            "status": "A",
+            "path": "src/stray.js",
+            "add": 1,
+            "del": 0
+          },
+          {
+            "status": "A",
+            "path": "test/api.test.js",
+            "add": 2,
+            "del": 0
+          }
+        ],
+        "body": "",
+        "pushed": null,
+        "patch": [
+          {
+            "path": "docs/ignored/notes.md",
+            "status": "M",
+            "add": 1,
+            "del": 1,
+            "ignored": true
+          },
+          {
+            "path": "src/stray.js",
+            "status": "A",
+            "add": 1,
+            "del": 0,
+            "diff": "@@ -0,0 +1 @@\n+export const stray = 1;",
+            "omitted": 0
+          },
+          {
+            "path": "test/api.test.js",
+            "status": "A",
+            "add": 2,
+            "del": 0,
+            "diff": "@@ -0,0 +1,2 @@\n+import { alpha } from \"../src/api.js\";\n+alpha();",
+            "omitted": 0
+          }
+        ]
+      }
+    ],
+    "unmapped": [
+      {
+        "path": "src/stray.js",
+        "status": "A",
+        "commits": [
+          "51cc62eee60f15fbfb86b0644f2574e8dc7ba690"
+        ],
+        "add": 1,
+        "del": 0
+      }
+    ],
+    "refs": {
+      "alpha#0": {
+        "doc": "docs/spec.md",
+        "external": false,
+        "file": "docs/spec.md",
+        "label": "Why",
+        "status": "ok",
+        "how": "heading",
+        "line": 1,
+        "endLine": 3,
+        "excerpt": "## Why\nBecause requests need answers.",
+        "truncated": false,
+        "hash": "cb6db0552e8f",
+        "stale": false
+      },
+      "R1#0": {
+        "doc": "docs/spec.md",
+        "external": false,
+        "file": "docs/spec.md",
+        "label": "Why",
+        "status": "ok",
+        "how": "heading",
+        "line": 1,
+        "endLine": 3,
+        "excerpt": "## Why\nBecause requests need answers.",
+        "truncated": false,
+        "hash": "cb6db0552e8f",
+        "stale": false
+      }
+    },
+    "warnings": [
+      "lost: path src/lost.js not found at 51cc62ee"
+    ],
+    "repo": {
+      "head": "51cc62eee60f15fbfb86b0644f2574e8dc7ba690",
+      "headShort": "51cc62ee",
+      "remote": null,
+      "hasRemoteRefs": false,
+      "name": "fixture",
+      "links": {
+        "blob": null,
+        "commit": null
+      }
+    },
+    "generatedAt": "«time»"
+  },
+  "counts": {
+    "components": 7,
+    "byActual": {
+      "modified": 1,
+      "new": 3,
+      "untouched": 1,
+      "unbuilt": 1,
+      "missing": 1
+    },
+    "byDrift": {
+      "as-planned": 5,
+      "deferred": 1,
+      "path-missing": 1
+    },
+    "questionsOpen": 1,
+    "questionsTotal": 2,
+    "risksOpen": 1,
+    "risksTotal": 1,
+    "unmapped": 1,
+    "commits": 2
+  }
+}
