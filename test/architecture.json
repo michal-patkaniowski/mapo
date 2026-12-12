@@ -5,7 +5,7 @@
     "core": ["core/**"],
     "adapters": ["lib/adapters/**"],
     "services": ["lib/services/**"],
-    "render": ["lib/theme.mjs", "lib/build.mjs", "lib/render/**"],
+    "render": ["lib/render/**"],
     "commands": ["bin/**", "lib/commands/**"],
     "viewer": ["viewer/**"],
     "tests": ["test/**"]

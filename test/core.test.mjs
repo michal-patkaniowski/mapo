@@ -16,7 +16,7 @@ import { refreshFeature as refresh } from "../lib/services/refresh.mjs";
 const refreshFeature = ({ feature, env, featureDir }) => refresh(createPorts({ env }), { feature, featureDir });
 import { globToRegex } from "../core/glob.cjs";
 import { scriptSafeJson, toPosix } from "../core/text.cjs";
-import { renderHtml, buildModel, loadVocabulary } from "../lib/build.mjs";
+import { renderHtml, buildModel, loadVocabulary } from "../lib/render/build.mjs";
 import { resolveEnv } from "../lib/adapters/env.mjs";
 
 const tmp = () => fs.mkdtempSync(path.join(os.tmpdir(), "cmx-"));
@@ -202,7 +202,8 @@ test("renderHtml: inlines the model and survives '$&' in the data", () => {
   const model = buildModel({ feature: { id: "f", title: "T $& </script> x" }, vocabulary: vocab, derived: null });
   const html = renderHtml(model);
   assert.ok(html.includes("const MODEL = {"));
-  assert.equal((html.match(/<\/script>/g) || []).length, 13); // exactly the template's script blocks: model, highlighter, markdown, layout, trail, keys, badges, scene, style rules, styles, spectacular, immersive, viewer
+  const scriptCount = JSON.parse(fs.readFileSync(new URL("../viewer/manifest.json", import.meta.url), "utf8")).scripts.length;
+  assert.equal((html.match(/<\/script>/g) || []).length, 1 + scriptCount); // the model, then exactly the scripts the manifest lists
   assert.ok(!html.includes("<" + "!--"), "no HTML comment opener may reach an inlined script");
   assert.ok(!html.includes("/*__MODEL__*/"));
   // no template placeholder of any kind may survive a build (a slot missing from the replacement table would silently drop a script)

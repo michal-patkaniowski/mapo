@@ -7,8 +7,8 @@ import { fileURLToPath } from "node:url";
 import {
   checkGraphSize, isColor, isFontStack, scanCss, normalizeTheme, resolveTheme, renderTheme, contrastRatio, parseColor,
   COLOR_TOKENS, SYNTAX_TOKENS, DEFAULTS, SYNTAX_DEFAULTS, LIMITS, REPO_URL,
-} from "../lib/theme.mjs";
-import { renderHtml, buildModel, loadVocabulary } from "../lib/build.mjs";
+} from "../lib/render/theme/index.mjs";
+import { renderHtml, buildModel, loadVocabulary } from "../lib/render/build.mjs";
 
 import { createRequire } from "node:module";
 const Rules = createRequire(import.meta.url)("../core/style-rules.cjs");

@@ -16,7 +16,7 @@ const defaultBranch = (repo) => branch(portsOf({ repo }), repo);
 const realish = (p) => real(portsOf({}), p);
 import { resolveEnv } from "../lib/adapters/env.mjs";
 import { validateFeature } from "../core/validate.cjs";
-import { loadVocabulary } from "../lib/build.mjs";
+import { loadVocabulary } from "../lib/render/build.mjs";
 
 const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
 const bin = path.join(root, "bin", "mapo.mjs");

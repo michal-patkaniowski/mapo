@@ -1,0 +1,21 @@
+{
+  "about": "The files the built page inlines, in the order they run. A script is one <script> block; the model comes first, then these. A script that is not listed here is not in the page, and test/manifest.test.mjs fails for a script file in viewer/ that is missing. Paths are from the repository root.",
+  "styles": [
+    "viewer/viewer.css",
+    "viewer/styles.css"
+  ],
+  "scripts": [
+    "viewer/highlight.cjs",
+    "viewer/markdown.cjs",
+    "viewer/layout.cjs",
+    "viewer/nav.cjs",
+    "viewer/keys.cjs",
+    "viewer/badges.cjs",
+    "viewer/scene.cjs",
+    "core/style-rules.cjs",
+    "viewer/styles.js",
+    "viewer/spectacular.js",
+    "viewer/immersive.js",
+    "viewer/viewer.js"
+  ]
+}
