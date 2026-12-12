@@ -324,7 +324,8 @@ test("DEFAULTS in theme.mjs equal the palettes in viewer.css", () => {
 
 test("no colour is written in the viewer's scripts, and none in the css outside its palettes", () => {
   const strip = (s) => s.replace(/\/\*[\s\S]*?\*\//g, "").replace(/^\s*\/\/.*$/gm, "");
-  for (const file of ["viewer/viewer.js", "viewer/app.js", "viewer/views/detail.js", "viewer/styles.js", "core/style-rules.cjs"]) {
+  const manifest = JSON.parse(fs.readFileSync(path.join(root, "viewer", "manifest.json"), "utf8"));
+  for (const file of manifest.scripts.filter((f) => !/highlight|markdown/.test(f))) { // every script that draws, so a new view is covered without being listed here
     const js = strip(fs.readFileSync(path.join(root, file), "utf8"));
     assert.deepEqual(js.match(/#[0-9a-fA-F]{3,8}\b|\brgba?\(|\bhsla?\(/g) || [], [], `${file}: move colours to tokens (css custom properties)`);
   }

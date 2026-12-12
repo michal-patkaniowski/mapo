@@ -1,0 +1,117 @@
+/**
+ * The left panel: the tabs (questions, risks, spec, flows, commits, drift) and what each lists. A card selects what it is about.
+ * Reads the page's context (viewer/app.js) and draws; selecting goes through the page's actions.
+ */
+(() => {
+"use strict";
+const A = window.MapoApp;
+const { M, $, h, trunc, S, setState, flows, kindOf, coverage, STATUS_LABEL } = A;
+const { localTag } = A.views.detail;
+// the page moves through these; they are set by viewer.js after this file has run
+const select = (...a) => A.actions.select(...a);
+
+function driftBuckets() {
+  const by = (pred) => M.components.filter((c) => pred(c.drift));
+  const refs = Object.entries(M.derived.refs || {});
+  return {
+    notBuilt: by((d) => d === "not-built"),
+    deferred: by((d) => d === "deferred"),
+    unplanned: by((d) => d === "unplanned" || d === "unplanned-change"),
+    mismatch: by((d) => d === "status-mismatch" || d === "not-changed" || d === "path-missing"),
+    unmapped: M.derived.unmapped || [],
+    stale: refs.filter(([, r]) => r.stale),
+    broken: refs.filter(([, r]) => r.status === "broken" || r.status === "fallback"),
+  };
+}
+
+const TABS = [
+  ["questions", "Questions", () => M.counts.questionsOpen],
+  ["risks", "Risks", () => M.counts.risksOpen],
+  ["spec", "Spec", () => M.requirements.length],
+  ["flows", "Flows", () => M.flows.length],
+  ["commits", "Commits", () => (M.derived.commits || []).length],
+  ["drift", "Drift", () => { const b = driftBuckets(); return b.notBuilt.length + b.unplanned.length + b.mismatch.length + b.unmapped.length + b.stale.length + b.broken.length; }],
+];
+
+function renderTabs() {
+  $("#tabs").replaceChildren(...TABS.map(([id, label, n]) => h("button", {
+    role: "tab", "aria-selected": String(S.tab === id), onclick: () => { setState({ tab: id }); renderTabs(); },
+  }, label, h("span", { class: "n", text: `(${n()})` }))));
+  const panel = $("#tabpanel");
+  const keepScroll = panel.scrollTop;
+  panel.replaceChildren(...({ questions: tabQuestions, risks: tabRisks, spec: tabSpec, flows: tabFlows, commits: tabCommits, drift: tabDrift }[S.tab])());
+  panel.scrollTop = keepScroll;
+}
+
+const isCur = (type, id) => !!(S.sel && S.sel.type === type && S.sel.id === id);
+function card(type, id, head, text, extra, label) {
+  return h("button", { class: "card", "aria-current": String(isCur(type, id)), onclick: () => select(type, id) },
+    h("div", { class: "row" }, h("span", { class: "id", text: label || id }), head), h("div", { class: "txt" }, text), extra);
+}
+
+function tabQuestions() {
+  const order = { open: 0, deferred: 1, resolved: 2 };
+  const list = [...M.questions].sort((a, b) => order[a.status || "open"] - order[b.status || "open"]);
+  const out = [];
+  let last = null;
+  for (const q of list) {
+    const st = q.status || "open";
+    const grp = st === "resolved" ? "Resolved" : "Open";
+    if (grp !== last) { out.push(h("div", { class: "sect", text: grp })); last = grp; }
+    out.push(card("question", q.id, h("span", { class: `tag ${st}`, text: st }), trunc(q.text, 150),
+      h("div", { class: "note", text: `touches ${(q.affects || []).length} item(s)` })));
+  }
+  return out.length ? out : [h("div", { class: "empty", text: "No questions recorded." })];
+}
+function tabRisks() {
+  const sev = { high: 0, medium: 1, low: 2 }, st = { open: 0, mitigated: 1, accepted: 2 };
+  const list = [...M.risks].sort((a, b) => (st[a.status || "open"] - st[b.status || "open"]) || (sev[a.severity || "low"] - sev[b.severity || "low"]));
+  return list.length ? list.map((r) => card("risk", r.id, h("span", {}, h("span", { class: `tag ${r.severity || "low"}`, text: r.severity || "low" }), " ", h("span", { class: `tag ${r.status || "open"}`, text: r.status || "open" })), trunc(r.text, 150))) : [h("div", { class: "empty", text: "No risks recorded." })];
+}
+function tabSpec() {
+  const out = [h("div", { class: "note", text: "“Linked test” means a test is attached to the requirement in feature.json. mapo does not run tests." })];
+  for (const r of M.requirements) {
+    const cv = coverage(r);
+    out.push(card("requirement", r.id, h("span", { class: `tag ${cv.cls}`, text: cv.label }), r.text));
+  }
+  return out;
+}
+function tabFlows() {
+  return M.flows.length ? M.flows.map((f) => card("flow", f.id, h("span", { class: "tag", text: `${f.steps.length} steps` }), f.title, f.summary && h("div", { class: "note", text: f.summary }))) : [h("div", { class: "empty", text: "No flows recorded." })];
+}
+function tabDrift() {
+  const b = driftBuckets();
+  const out = [h("div", { class: "note", text: "Differences between the design (planned) and git (actual)." })];
+  const compList = (title, list, hint) => {
+    out.push(h("div", { class: "sect", text: `${title} (${list.length})` }));
+    if (hint) out.push(h("div", { class: "note", text: hint }));
+    if (!list.length) out.push(h("div", { class: "empty", text: "None." }));
+    for (const c of list) out.push(card("component", c.id, h("span", { class: "tag", text: `${c.planned || "?"} → ${STATUS_LABEL[c.derived.actual] || c.derived.actual}` }), c.name));
+  };
+  compList("Planned, not built", b.notBuilt, "Components the design called for that have no code in the feature's commits.");
+  compList("Deferred", b.deferred, "Consciously postponed.");
+  compList("Built, not in the design", b.unplanned, "Components that appeared during implementation, or existing ones changed that the design said stay untouched.");
+  compList("Different from plan", b.mismatch);
+  out.push(h("div", { class: "sect", text: `Changed by the feature, no component (${b.unmapped.length})` }));
+  if (!b.unmapped.length) out.push(h("div", { class: "empty", text: "None." }));
+  for (const u of b.unmapped) out.push(h("div", { class: "card", style: "cursor:default" }, h("div", { class: "row" }, h("span", { class: "tag", text: u.status }), h("span", { class: "path mono", text: u.path })), h("div", { class: "note", text: `${u.commits.length} commit(s), +${u.add}/−${u.del}` })));
+  out.push(h("div", { class: "sect", text: `Spec references to review (${b.stale.length + b.broken.length})` }));
+  if (!b.stale.length && !b.broken.length) out.push(h("div", { class: "empty", text: "All references resolve and match their pinned text." }));
+  for (const [key, r] of [...b.stale, ...b.broken]) {
+    const owner = key.split("#")[0];
+    out.push(card(kindOf(owner) || "component", owner, h("span", { class: `tag ${r.stale ? "warn" : "bad"}`, text: r.stale ? "changed since pinned" : r.status }), r.label || r.doc));
+  }
+  return out;
+}
+
+
+function tabCommits() {
+  const list = [...(M.derived.commits || [])].sort((a, b) => a.date.localeCompare(b.date));
+  if (!list.length) return [h("div", { class: "empty", text: "No commits listed in feature.json." })];
+  return [h("div", { class: "note", text: "The feature's commits, oldest first." }), ...list.map((k) =>
+    card("commit", k.sha, h("span", {}, localTag(k.pushed), " ", h("span", { class: "tag", text: `${k.files.length} file(s)` })), k.subject,
+      k.note ? h("div", { class: "note", text: k.note }) : null, k.short))];
+}
+
+A.views.tabs = { render: renderTabs };
+})();
