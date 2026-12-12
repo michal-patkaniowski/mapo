@@ -46,13 +46,12 @@ function openMenu() {
 
 /** The row at the top of the details panel: back, forward, the recent list, close. It stays in view while the panel scrolls. */
 function detailHead() {
-  const cur = trail.current();
   return h("div", { class: "dhead" },
     h("button", { class: "icon-btn", "aria-label": "Back to the previous item", title: "Back (Backspace)", disabled: !trail.canBack(), onclick: () => goTrail(-1) }, "←"),
     h("button", { class: "icon-btn", "aria-label": "Forward to the next item", title: "Forward (Shift+Backspace)", disabled: !trail.canForward(), onclick: () => goTrail(1) }, "→"),
     h("button", { id: "recent-btn", class: "icon-btn", "aria-label": "Recent items", "aria-haspopup": "menu", "aria-expanded": "false", title: "Recent items", disabled: !trail.canBack(),
       onclick: (ev) => { ev.stopPropagation(); if (S.menu) closeMenu(); else openMenu(); } }, "▾"),
-    h("span", { class: "dtitle", text: cur ? labelOf(cur.entry) : "" }),
+    h("span", { class: "dspace" }),
     S.sel ? h("button", { class: "icon-btn close", "aria-label": "Close details", title: "Clear the selection (Esc)", onclick: () => select(null) }, "✕") : null);
 }
 

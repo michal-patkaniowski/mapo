@@ -18,7 +18,7 @@ Done in two steps (two pull requests):
 - Selecting a component scrolls the chart so that it is centred in the part of the window that no card covers.
 - On a narrow window (720 px and less) the rail is a bar along the bottom and the cards are sheets across the width.
 
-**Step 2 (next change)**
+**Step 2 (done in the second pull request)**
 - A component's card is placed beside the box it is about (right, left, below or above, whichever has room) and follows it when the chart is moved; the other kinds of card keep to the side with fewer highlighted components.
 - The card's header is the chart's box made large: the status stripe, the name, a larger description and the marks; the file and line (with the GitHub link) move into the Code and History tabs.
 

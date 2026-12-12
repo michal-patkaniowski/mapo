@@ -1,6 +1,6 @@
 // What a reader sees of the chart itself: whole names, the others staying readable, dragging and the wheel instead of scrollbars,
 // the view kept across a reload, and the tab kept from one component to the next.
-import { test, expect, node, detailTab, skipHelp } from "./helpers.mjs";
+import { test, expect, node, open, detailTab, skipHelp } from "./helpers.mjs";
 import { test as plain, expect as expectPlain } from "@playwright/test";
 import fs from "node:fs";
 import os from "node:os";
@@ -92,7 +92,7 @@ test("the tab stays across components: on one component's code, the next opens o
   await node(page, "alpha").click();
   await detailTab(page, "Code").click();
   await expect(page.locator("#detail .code")).toBeVisible();
-  await node(page, "store").click();
+  await open(page, "store");
   await expect(page.locator("#detail h2")).toContainText("store");
   await expect(page.locator("#detail .code, #detail .nocode").first()).toBeVisible();
   expect(await page.evaluate(() => location.hash)).toContain("tab=code");

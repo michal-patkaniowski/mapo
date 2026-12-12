@@ -173,6 +173,43 @@ function testChip(c) {
 }
 
 /**
+ * The header of a component's card, drawn like its box on the chart: the status stripe, the name and the line under it ("kind · status"),
+ * a larger description, and the marks (status against the design, size, tests, what is open on it).
+ * @param {ModelComponent} c
+ * @param {number} openQuestions
+ * @param {number} openRisks
+ * @returns {HTMLElement}
+ */
+function compHeader(c, openQuestions, openRisks) {
+  const actual = c.derived.actual;
+  return h("header", { class: "chead", style: `--stripe:${statusVar(actual)}` },
+    h("div", { class: "ctitle" }, h("span", { class: "kglyph", title: c.kind || "component", "aria-hidden": "true", text: kindGlyph.get(c.kind) || "•" }), h("h2", { text: c.name })),
+    h("div", { class: "csub", text: `${c.kind || "component"} · ${STATUS_LABEL[actual] || actual}` }),
+    c.role ? h("p", { class: "lede", text: c.role }) : null,
+    h("div", { class: "chiprow" }, statusChip(c), sizeChip(c), testChip(c),
+      openQuestions ? markTag("question", "open", `${openQuestions} open question${openQuestions === 1 ? "" : "s"}`) : null,
+      openRisks ? markTag("risk", "high", `${openRisks} open risk${openRisks === 1 ? "" : "s"}`) : null),
+    c.path ? null : h("p", { class: "note", text: "No code yet: this is a planned component." }),
+    c.note ? h("p", { class: "note", text: c.note }) : null);
+}
+
+/**
+ * Where a component is in the code, and how much the feature touched: the line above the code and above the history, with the link to the
+ * file at the commit the page was made from.
+ * @param {ModelComponent} c
+ * @returns {HTMLElement}
+ */
+function locBlock(c) {
+  const d = c.derived;
+  const codeUrl = c.path && links.blob && headSha ? fill(links.blob, { sha: headSha, path: c.path, line: (d.region && d.region.start) || 1 }) : null;
+  const loc = `${c.path}${d.region ? `:${d.region.start}-${d.region.end}` : ""}`;
+  return h("div", { class: "loc" },
+    h("div", { class: "path" }, h("span", { class: "kindword", text: `${c.kind || "component"} · ` }), codeUrl ? h("a", { href: codeUrl, target: "_blank", rel: "noopener", text: loc }) : loc),
+    d.add != null && d.exists ? h("dl", { class: "kv" }, h("dt", { text: "In feature" }), h("dd", { text: `+${d.add} / −${d.del} lines (file), ${(d.featureCommits || []).length} commit(s)` })) :
+      (d.featureCommits ? h("dl", { class: "kv" }, h("dt", { text: "In feature" }), h("dd", { text: `${d.featureCommits.length} commit(s) touching this ${d.region ? "region" : "file"}` })) : null));
+}
+
+/**
  * @param {ModelComponent} c
  * @returns {{ head: Kid[], body: Kid[] }}
  */
@@ -191,18 +228,9 @@ function componentOverview(c) {
   const inFlows = M.flows.filter((f) => f.steps.some((st) => st.component === c.id)).map((f) => f.id);
   const qsHere = affecting(M.questions, c.id), rsHere = affecting(M.risks, c.id);
   const mitigates = M.risks.filter((r) => (r.mitigatedBy || []).includes(c.id)).map((r) => r.id);
-  const codeUrl = c.path && links.blob && headSha ? fill(links.blob, { sha: headSha, path: c.path, line: (d.region && d.region.start) || 1 }) : null;
-  const loc = c.path ? `${c.path}${d.region ? `:${d.region.start}-${d.region.end}` : ""}` : null;
 
-  const head = [
-    h("h2", {}, h("span", { class: "kglyph", title: c.kind || "component", "aria-hidden": "true", text: kindGlyph.get(c.kind) || "•" }), c.name),
-    h("div", { class: "chiprow" }, statusChip(c), sizeChip(c), testChip(c)),
-    h("p", { class: "lede", text: c.role || "" }),
-    loc ? h("div", { class: "path" }, h("span", { class: "kindword", text: `${c.kind || "component"} · ` }), codeUrl ? h("a", { href: codeUrl, target: "_blank", rel: "noopener", text: loc }) : loc) : h("div", { class: "note", text: `${c.kind || "component"} · no code yet: this is a planned component.` }),
-    d.add != null && d.exists ? h("dl", { class: "kv" }, h("dt", { text: "In feature" }), h("dd", { text: `+${d.add} / −${d.del} lines (file), ${(d.featureCommits || []).length} commit(s)` })) :
-      (d.featureCommits ? h("dl", { class: "kv" }, h("dt", { text: "In feature" }), h("dd", { text: `${d.featureCommits.length} commit(s) touching this ${d.region ? "region" : "file"}` })) : null),
-    c.note ? h("p", { class: "note", text: c.note }) : null,
-  ];
+  // the header is the chart's box made large: its stripe, its name, the line under it, then what it is for and its marks
+  const head = [compHeader(c, qsHere.length, rsHere.length)];
   const body = [
     h("h3", { text: "Spec" }), refBlocks(c.id, c.refs, true) || h("div", { class: "note", text: "No spec reference." }),
     h("h3", { text: "Requirements" }),
@@ -226,7 +254,7 @@ function detailComponent(c) {
   const d = c.derived;
   const bar = h("div", { class: "dtabs", role: "tablist" }, [["overview", "Overview"], ["code", "Code"], ["history", `History (${d.historyTotal ?? 0})`]].map(([id, label]) =>
     h("button", { role: "tab", "aria-selected": String(S.dtab === id), onclick: () => { setState({ dtab: id }); record(); renderDetail(); } }, label)));
-  return [...head, bar, ...(S.dtab === "code" ? codeView(c) : S.dtab === "history" ? historyView(c) : body)];
+  return [...head, bar, ...(S.dtab === "code" ? [locBlock(c), ...codeView(c)] : S.dtab === "history" ? [locBlock(c), ...historyView(c)] : body)];
 }
 
 // ───────────────────────── diffs, code, commits ─────────────────────────
@@ -410,7 +438,9 @@ function chipsRow(ids) { return ids.length ? h("div", { class: "chiprow" }, ids.
  * @param {string | undefined} text
  * @returns {Kid[]}
  */
-function entityHead(title, tags, text) { return [h("h2", { text: title }), h("div", { class: "chiprow" }, tags), h("p", { class: "lede", text })]; }
+function entityHead(title, tags, text, tone = "var(--muted)") {
+  return [h("header", { class: "chead", style: `--stripe:${tone}` }, h("div", { class: "ctitle" }, h("h2", { text: title })), h("p", { class: "lede", text }), h("div", { class: "chiprow" }, tags))];
+}
 
 /**
  * @param {import("../../types/data.js").Question} q
@@ -419,7 +449,7 @@ function entityHead(title, tags, text) { return [h("h2", { text: title }), h("di
 function detailQuestion(q) {
   const dec = q.resolvedBy && decs.get(q.resolvedBy);
   return [
-    ...entityHead(q.id, [markTag("question", "question", "question"), markTag(q.status === "resolved" ? "resolved" : q.status === "deferred" ? "deferred" : "question", q.status || "open", q.status || "open"), q.owner && h("span", { class: "tag", text: `owner: ${q.owner}` })], q.text),
+    ...entityHead(q.id, [markTag("question", "question", "question"), markTag(q.status === "resolved" ? "resolved" : q.status === "deferred" ? "deferred" : "question", q.status || "open", q.status || "open"), q.owner && h("span", { class: "tag", text: `owner: ${q.owner}` })], q.text, "var(--q)"),
     h("h3", { text: "Concerns" }), chips(q.affects),
     dec ? [h("h3", { text: "Resolved by" }), chips([dec.id]), h("p", { class: "note", text: dec.rationale || "" })] : null,
     h("h3", { text: "Spec" }), refBlocks(q.id, q.refs, true) || h("div", { class: "note", text: "No spec reference." }),
@@ -431,7 +461,7 @@ function detailQuestion(q) {
  */
 function detailRisk(r) {
   return [
-    ...entityHead(r.id, [markTag("risk", r.severity || "low", r.severity || "low"), h("span", { class: `tag ${r.status || "open"}`, text: r.status || "open" })], r.text),
+    ...entityHead(r.id, [markTag("risk", r.severity || "low", r.severity || "low"), h("span", { class: `tag ${r.status || "open"}`, text: r.status || "open" })], r.text, "var(--risk)"),
     r.mitigation ? [h("h3", { text: "Mitigation" }), h("p", { text: r.mitigation })] : null,
     h("h3", { text: "Concerns" }), chips(r.affects),
     (r.mitigatedBy || []).length ? [h("h3", { text: "Mitigated by" }), chips(r.mitigatedBy)] : null,
