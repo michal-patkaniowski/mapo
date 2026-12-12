@@ -1,10 +1,10 @@
 {
-  "about": "The layers of Mapo's code and who may depend on whom (openspec/changes/architecture). Read by test/architecture.test.mjs. A file belongs to exactly one layer (a pattern that starts with ! takes files out of its layer); a new source file in a folder below must be placed here or the test fails. 'known' lists today's violations of the rule, each with the slice that fixes it; the test fails when a listed violation is gone, so the list can only shrink. When the code has moved into the layers' own folders the file patterns here become folder patterns and 'known' is deleted.",
+  "about": "The layers of Mapo's code and who may depend on whom (openspec/changes/architecture). Read by test/architecture.test.mjs. A file belongs to exactly one layer (a pattern that starts with ! takes files out of its layer); a new source file in a folder below must be placed here or the test fails. There are no known violations. If one has to be accepted for a while, add \"known\": [{ \"from\", \"to\", \"why\" }] with the step that removes it; the test then fails when the listed violation is gone, so the list can only shrink.",
   "scan": ["bin", "lib", "viewer", "core", "test"],
   "layers": {
     "core": ["core/**"],
     "adapters": ["lib/adapters/**"],
-    "services": ["lib/init.mjs", "lib/services/**"],
+    "services": ["lib/services/**"],
     "render": ["lib/theme.mjs", "lib/build.mjs", "lib/render/**"],
     "commands": ["bin/**", "lib/commands/**"],
     "viewer": ["viewer/**"],
@@ -22,8 +22,5 @@
   "pure": {
     "about": "Core must not touch the outside world: no node: module, no process, no document.",
     "layers": ["core"]
-  },
-  "known": [
-    { "from": "lib/init.mjs", "to": "lib/adapters/git.mjs", "why": "init calls git directly; it should receive ports (slice D)" }
-  ]
+  }
 }
