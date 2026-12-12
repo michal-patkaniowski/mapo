@@ -63,5 +63,5 @@ A value that is not a boolean, an unknown key, or a `layout` that is not an obje
 ## Open Questions
 
 - Should `contains` (structure) order too, a container above its members?
-- Should a small mark (such as "calls 3") appear on the box that is a master, for readers who do not know the order means anything? The legend in the "How to read this" panel could say it first.
+- Should a small mark (such as "calls 3") appear on the box that is a master, for readers who skip the panel? "How to read this" already says what the order means while it is on.
 - Should a lane be able to opt out on its own (`groups[].orderByFlow`)?

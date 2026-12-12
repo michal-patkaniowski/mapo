@@ -6,6 +6,7 @@ test("the map opens: title, one node per component, the tabs with their counts, 
   await expect(page.locator("g.node")).toHaveCount(7);
   await expect(page.locator("#tabs button")).toHaveText(["Questions(1)", "Risks(1)", "Spec(2)", "Flows(1)", "Commits(2)", "Drift(2)"]);
   await expect(page.locator("#detail")).toContainText("How to read this");
+  await expect(page.locator("#detail")).toContainText("the callers stand above what they call");
 });
 
 test("selecting a component shows what it is, puts it in the address, and marks it", async ({ page }) => {

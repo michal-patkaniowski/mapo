@@ -58,6 +58,17 @@ The setting `layout.orderByFlow` (a boolean, true when absent) SHALL be read fro
 - **WHEN** `layout.orderByFlow` is not a boolean, or `layout` has another key, or is not an object
 - **THEN** `mapo validate` warns (an error with `--strict`), `mapo build` prints the warning, and the default (on) is used
 
+### Requirement: The opening panel says what the order means
+"How to read this" SHALL say, while the order is on, that callers stand above what they call and which way a line runs, and SHALL say nothing about it while `layout.orderByFlow` is false.
+
+#### Scenario: On
+- **WHEN** a map is opened with the order on
+- **THEN** the opening panel has the sentence about the order
+
+#### Scenario: Off
+- **WHEN** a map is opened with `layout.orderByFlow` false
+- **THEN** the opening panel does not mention it
+
 ### Requirement: The dimensions that control flow implies are named for what they add
 The shipped vocabulary SHALL label the `dependency` dimension "Passive dependency" and the `data_flow` dimension "Passive data flow", and keep their ids.
 

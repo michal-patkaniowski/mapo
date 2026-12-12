@@ -537,6 +537,8 @@ function intro() {
     h("ul", { class: "glance" },
       row(dots, null, "how much of it the feature wrote: small, medium or large (about 20 and 100 lines are the steps)."),
       row(h("span", { class: "tick", text: "✓" }), null, "a requirement it serves has a linked test; a hollow circle means one has not.")),
+    // the order is the author's switch (layout.orderByFlow); when it is off the boxes are in the order the map was written and there is nothing to explain
+    M.layout.orderByFlow ? h("p", { class: "note", text: "In each lane the callers stand above what they call (and what needs something above what it needs); a component with no such link comes last, in the order it was written. A line runs from the one that uses to the one that is used." }) : null,
     h("p", { text: "Click a component to see its spec text, questions, risks, relationships and commit history. Click a question or risk on the left to light up the classes it concerns. Open Flows to step through how data moves." }),
     h("p", { class: "note", text: "Drift = the design (planned) compared with git (actual). Status comes from the feature's commit list, not from tests." }));
 }

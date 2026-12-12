@@ -194,7 +194,7 @@ Boxes in a lane are ordered by who uses whom: the ones that call or depend on th
 { "layout": { "orderByFlow": false } }
 ```
 
-It is on unless you turn it off. `mapo validate` warns about a `layout` it does not understand (an error with `--strict`).
+It is on unless you turn it off; while it is on, the opening "How to read this" panel says what the order means. `mapo validate` warns about a `layout` it does not understand (an error with `--strict`).
 
 ## Theming and branding
 
