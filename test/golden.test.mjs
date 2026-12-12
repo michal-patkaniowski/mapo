@@ -74,7 +74,8 @@ function fixture() {
   put(repo, "package-lock.json", "{}\n");
   commit(repo, "baseline");
   git(repo, "checkout", "-q", "-b", "work");
-  put(repo, "src/api.js", "export function alpha() {\n  return 2;\n}\n\nexport function beta() {\n  return 4;\n}\n\nexport function gamma() {\n  return 3;\n}\n");
+  // the added block starts and ends with lines that exist nowhere else, so every version of git shows the same diff for it
+  put(repo, "src/api.js", "export function alpha() {\n  return 2;\n}\n\n// ---- beta\nexport function beta() {\n  return 4;\n}\n// ---- end of beta\nexport function gamma() {\n  return 3;\n}\n");
   put(repo, "src/store.js", "export const data = {};\nexport function put(k, v) {\n  data[k] = v;\n}\n");
   commit(repo, "feat: the api and a store");
   put(repo, "test/api.test.js", "import { alpha } from \"../src/api.js\";\nalpha();\n");
