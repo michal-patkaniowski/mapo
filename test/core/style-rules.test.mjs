@@ -22,40 +22,49 @@ test("motionAllowed: reduced motion, print and 'off' always stop it; a large map
 });
 
 test("normalizeChoice keeps what is valid and drops everything else, including garbage", () => {
-  assert.deepEqual(R.normalizeChoice({ style: "modern", motion: "off", depth: 40, effects: { cards: false, glow: true, nonsense: true, floor: "yes" }, orbs: { caption: "below", look: "weird", orbit: false, extra: 1 } }),
-    { style: "modern", motion: "off", depth: 40, effects: { cards: false, glow: true }, orbs: { caption: "below", orbit: false } });
+  assert.deepEqual(R.normalizeChoice({ style: "modern", motion: "off", effects: { cards: false, glow: true, nonsense: true, floor: "yes" }, orbs: { caption: "below", look: "weird", orbit: false, extra: 1 } }),
+    { style: "modern", motion: "off", effects: { cards: false, glow: true }, orbs: { caption: "below", orbit: false } });
   for (const bad of [null, undefined, 5, "modern", [], [{ style: "modern" }], { style: "neon", motion: "fast", depth: 101, effects: [], orbs: 3 }]) assert.deepEqual(R.normalizeChoice(bad), {}, JSON.stringify(bad));
-  assert.deepEqual(R.normalizeChoice({ depth: -1 }), {});
-  assert.deepEqual(R.normalizeChoice({ depth: "40" }), {});
+  assert.deepEqual(R.normalizeChoice({ depth: 40, effects: { parallax: true, fade: true, fly: true } }), {}, "the removed camera's settings are dropped");
+  assert.deepEqual(R.normalizeChoice({ style: "flat" }), { style: "flat" }, "an older name is kept: it still means something");
 });
 
-test("resolveGraph: nothing set gives the flat style with nothing on", () => {
+test("resolveGraph: nothing set gives the modern style with its effects on", () => {
   const r = R.resolveGraph({}, null, { components: 10 });
-  assert.equal(r.style, "flat");
-  assert.deepEqual(effectsOn(r), []);
+  assert.equal(r.style, "modern");
+  assert.deepEqual(effectsOn(r), ["cards", "entrance", "flow", "glow", "lights", "panels"]);
   assert.equal(r.picker, true);
-  assert.equal(r.depth, 0);
+  assert.ok(!("depth" in r), "there is no depth any more");
 });
 
-test("resolveGraph: a style brings its own effects; the theme and the reader switch each one", () => {
-  const modern = R.resolveGraph({ style: "modern" }, null);
-  assert.deepEqual(effectsOn(modern), ["cards", "panels"]);
-  const themed = R.resolveGraph({ style: "modern", effects: { cards: false, glow: true } }, null);
-  assert.deepEqual(effectsOn(themed), ["glow", "panels"]);
+test("resolveGraph: the theme and the reader switch each effect", () => {
+  const themed = R.resolveGraph({ style: "modern", effects: { cards: false, lights: false } }, null);
+  assert.deepEqual(effectsOn(themed), ["entrance", "flow", "glow", "panels"]);
   const chosen = R.resolveGraph({ style: "modern", effects: { cards: false } }, { effects: { cards: true, panels: false } });
-  assert.deepEqual(effectsOn(chosen), ["cards"]);
+  assert.deepEqual(effectsOn(chosen), ["cards", "entrance", "flow", "glow", "lights"]);
+});
+
+test("resolveGraph: flat and spectacular are older names for modern; flat starts with every effect off, and the reader can switch one on", () => {
+  assert.equal(R.resolveGraph({ style: "spectacular" }, null).style, "modern");
+  assert.deepEqual(effectsOn(R.resolveGraph({ style: "spectacular" }, null)), ["cards", "entrance", "flow", "glow", "lights", "panels"]);
+  const flat = R.resolveGraph({ style: "flat" }, null);
+  assert.equal(flat.style, "modern");
+  assert.deepEqual(effectsOn(flat), []);
+  assert.deepEqual(effectsOn(R.resolveGraph({ style: "flat" }, { effects: { cards: true } })), ["cards"]);
+  assert.equal(R.resolveGraph({ style: "flat" }, { style: "modern" }).effects.cards, true, "a reader who picks modern gets modern's effects");
+  assert.equal(R.resolveGraph({ style: "modern" }, { style: "flat" }).effects.cards, false, "and one whose stored choice is flat keeps it plain");
 });
 
 test("resolveGraph: the reader's choice wins over the theme, per setting", () => {
-  const r = R.resolveGraph({ style: "flat", motion: "auto" }, { style: "modern", motion: "off" });
+  const r = R.resolveGraph({ style: "immersive", motion: "auto" }, { style: "modern", motion: "off" });
   assert.equal(r.style, "modern");
   assert.equal(r.motion, "off");
   assert.equal(R.resolveGraph({ style: "modern" }, { motion: "off" }).style, "modern");   // a choice that does not mention the style leaves it alone
 });
 
 test("resolveGraph: with the picker off a stored choice is ignored", () => {
-  const r = R.resolveGraph({ style: "flat", picker: false }, { style: "modern" });
-  assert.equal(r.style, "flat");
+  const r = R.resolveGraph({ style: "immersive", picker: false }, { style: "modern" });
+  assert.equal(r.style, "immersive");
   assert.equal(r.picker, false);
 });
 
@@ -64,13 +73,13 @@ test("resolveGraph: a stored value that is not valid, or not drawable here, fall
   assert.equal(R.resolveGraph({ style: "modern" }, "not even an object").style, "modern");
   // a style that exists but is not implemented in this version is not used
   const notYet = R.STYLES.find((s) => !R.IMPLEMENTED.includes(s));
-  if (notYet) assert.equal(R.resolveGraph({ style: notYet }, null).style, "flat");
+  if (notYet) assert.equal(R.resolveGraph({ style: notYet }, null).style, "modern");
 });
 
 test("resolveGraph: without motion, movement and animation effects are off and the others stay", () => {
-  const r = R.resolveGraph({ style: "modern", effects: { parallax: true, flow: true, glow: true } }, null, { reducedMotion: true });
+  const r = R.resolveGraph({ style: "modern", effects: { flow: true, glow: true } }, null, { reducedMotion: true });
   assert.equal(r.moving, false);
-  assert.ok(!r.effects.parallax && !r.effects.flow && !r.effects.entrance && !r.effects.fly && !r.effects.lights);
+  assert.ok(!r.effects.flow && !r.effects.entrance && !r.effects.lights);
   assert.ok(r.effects.glow && r.effects.cards && r.effects.panels);
   assert.equal(r.orbs.orbit, false);
 });
@@ -85,32 +94,10 @@ test("resolveGraph: orb options merge the theme and the choice and ignore bad va
   assert.deepEqual({ caption: r.orbs.caption, look: r.orbs.look, size: r.orbs.size }, { caption: "below", look: "glossy", size: "connections" });
 });
 
-test("effects and settings the style does not use are never switched on for the flat style", () => {
-  const r = R.resolveGraph({ style: "flat", effects: { cards: true }, depth: 50 }, null);
-  assert.deepEqual(effectsOn(r), []);
-  assert.equal(r.depth, 0);
-});
-
-test("spectacular: every effect on, depth 90 unless the theme or the reader says otherwise", () => {
-  const r = R.resolveGraph({ style: "spectacular" }, null, { components: 30 });
-  assert.equal(r.style, "spectacular");
-  assert.deepEqual(effectsOn(r), [...R.EFFECTS].sort());
-  assert.equal(r.depth, 90);
-  assert.equal(R.resolveGraph({ style: "spectacular", depth: 40 }, null).depth, 40);
-  assert.equal(R.resolveGraph({ style: "spectacular", depth: 40 }, { depth: 10 }).depth, 10);
-  assert.equal(R.resolveGraph({ style: "spectacular", depth: 40 }, { depth: 500 }).depth, 40, "an out-of-range stored depth is ignored");
-  assert.equal(R.resolveGraph({ style: "spectacular", depth: 0 }, null).depth, 0);
-});
-
-test("spectacular without motion keeps the static effects and drops camera and animation", () => {
-  const r = R.resolveGraph({ style: "spectacular", motion: "off" }, null, { components: 30 });
-  assert.deepEqual(effectsOn(r), ["cards", "fade", "floor", "glow", "panels"]);
-  assert.equal(r.depth, 90);          // the resting tilt stays; only movement stops
-});
-
-test("a reader can leave out one effect of spectacular and keep the rest", () => {
-  const r = R.resolveGraph({ style: "spectacular" }, { effects: { floor: false } });
-  assert.ok(!r.effects.floor && r.effects.glow && r.effects.parallax && r.effects.lights);
+test("the effects of the removed camera are not effects any more", () => {
+  for (const gone of ["parallax", "fade", "fly"]) assert.ok(!R.EFFECTS.includes(gone), gone);
+  const r = R.resolveGraph({ style: "modern", effects: { parallax: true, fly: true } }, null);
+  assert.ok(!("parallax" in r.effects) && !("fly" in r.effects));
 });
 
 // ── immersive: layout, captions, emphasis, projection ────────────────
@@ -212,7 +199,7 @@ test("immersive is drawable and the limit is the rules' own number", () => {
   assert.ok(R.IMPLEMENTED.includes("immersive"));
   assert.equal(R.resolveGraph({ style: "immersive" }, null, { components: 120 }).style, "immersive");
   const big = R.resolveGraph({ style: "immersive" }, null, { components: 121 });
-  assert.equal(big.style, "flat");
+  assert.equal(big.style, "modern");
   assert.equal(big.sizeLimited, true);
   assert.ok(!big.available.includes("immersive"));
   assert.equal(R.resolveGraph({ style: "modern" }, { style: "immersive" }, { components: 500 }).style, "modern", "a stored choice for a map that is too big is ignored");

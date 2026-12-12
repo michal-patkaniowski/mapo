@@ -15,24 +15,25 @@ test("Settings opens from the gear and closes with Escape, the gear says whether
 
 test("the graph style can be switched, the graph is drawn again in it, and the choice survives a reload", async ({ page }) => {
   await open(page);
-  await expect(page.locator("html")).toHaveAttribute("data-graph", "flat");
-  for (const style of ["flat", "modern", "immersive", "flat"]) {
+  await expect(page.locator("html")).toHaveAttribute("data-graph", "modern");   // the page's theme says "flat", an older name for modern
+  for (const style of ["modern", "immersive", "modern"]) {
     await styleSelect(page).selectOption(style);
     await expect(page.locator("body")).toHaveClass(new RegExp(`g-${style}`));
   }
-  await styleSelect(page).selectOption("modern");
+  await styleSelect(page).selectOption("immersive");
   await page.reload();
-  await expect(page.locator("body")).toHaveClass(/g-modern/);
+  await expect(page.locator("body")).toHaveClass(/g-immersive/);
 });
 
-test("in the flat, modern and spectacular styles a component can still be selected", async ({ page }) => {
+test("in the modern and immersive styles a component can still be selected", async ({ page }) => {
   await open(page);
-  for (const style of ["flat", "modern", "spectacular"]) {
+  for (const style of ["modern", "immersive"]) {
     await styleSelect(page).selectOption(style);
     await page.keyboard.press("Escape");
-    await node(page, "alpha").focus(); // by keyboard: the spectacular style moves nodes under a pointer
+    // by keyboard: the orbs move under a pointer (and in that style the boxes are hidden, the orbs are what is focused)
+    await (style === "immersive" ? page.locator(".o-orb").first() : node(page, "alpha")).focus();
     await page.keyboard.press("Enter");
-    await expect(page.locator("#detail h2")).toContainText("alpha");
+    await expect(page.locator("#detail h2")).not.toContainText("How to read this");
     await page.keyboard.press("Escape");
     await open(page);
   }

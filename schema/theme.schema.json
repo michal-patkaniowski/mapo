@@ -86,7 +86,7 @@
     "graph": {
       "type": "object",
       "additionalProperties": false,
-      "description": "How the graph is drawn. Styles this version cannot draw yet are accepted and fall back to flat with a warning.",
+      "description": "How the graph is drawn. Styles this version cannot draw yet are accepted and fall back to modern with a warning.",
       "properties": {
         "style": {
           "enum": [
@@ -95,7 +95,7 @@
             "spectacular",
             "immersive"
           ],
-          "description": "flat (default), modern (cards), spectacular (depth and motion over the same chart), immersive (orbs)."
+          "description": "modern (default: cards, with effects the reader can switch), immersive (orbs). flat and spectacular are older names that now mean modern (flat: with every effect off); a warning says so."
         },
         "motion": {
           "enum": [
@@ -104,6 +104,7 @@
           ]
         },
         "depth": {
+          "description": "Deprecated and ignored: it belonged to the 3D camera, which is gone.",
           "type": "number",
           "minimum": 0,
           "maximum": 100
@@ -120,6 +121,7 @@
               "type": "boolean"
             },
             "parallax": {
+              "description": "Deprecated and ignored: it belonged to the 3D camera, which is gone.",
               "type": "boolean"
             },
             "entrance": {
@@ -138,9 +140,11 @@
               "type": "boolean"
             },
             "fade": {
+              "description": "Deprecated and ignored: it belonged to the 3D camera, which is gone.",
               "type": "boolean"
             },
             "fly": {
+              "description": "Deprecated and ignored: it belonged to the 3D camera, which is gone.",
               "type": "boolean"
             },
             "panels": {

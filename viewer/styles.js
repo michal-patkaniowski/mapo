@@ -54,25 +54,22 @@
 
   /** @type {Record<string, string>} */
   const EFFECT_LABELS = {
-    cards: "Cards", parallax: "Camera follows the mouse", entrance: "Entrance animation", flow: "Light flowing along the selected component's connections",
-    lights: "Lights travelling on the connections", glow: "Glow on the selection", floor: "Floor grid and light", fade: "Far lanes fade",
-    fly: "Fly to the selected component", panels: "Animate the side panels",
+    cards: "Cards", entrance: "Entrance animation", flow: "Light flowing along the selected component's connections",
+    lights: "Lights travelling on the connections", glow: "Glow on the selection", floor: "Floor grid and light", panels: "Animate the side panels",
   };
   /** @type {Record<string, string>} */
-  const STYLE_LABELS = { flat: "Flat", modern: "Modern (cards)", spectacular: "Spectacular (depth and motion)", immersive: "Immersive (orbs)" };
+  const STYLE_LABELS = { modern: "Modern (cards)", immersive: "Immersive (orbs)" };
   /** @type {Record<string, string>} */
   const ORB_LABELS = { caption: "Caption", look: "Look", size: "Size" };
 
   /** Which effects a style can use at all, so the picker lists only those. */
   /** @type {Record<string, string[]>} */
   const EFFECTS_OF = {
-    flat: [],
-    modern: ["cards", "glow", "panels"],
-    spectacular: Rules.EFFECTS,
+    modern: ["cards", "entrance", "flow", "lights", "glow", "panels"],
     immersive: ["glow", "floor", "entrance", "panels"],
   };
 
-  /** Styles that draw something of their own (spectacular, immersive) register a factory here: name -> (context) => { update(state), stop() }. */
+  /** Styles that draw something of their own (modern: the entrance and the lights; immersive: the orbs) register a factory here: name -> (context) => { update(state), stop() }. */
   /** @type {Record<string, StyleFactory>} */
   const factories = {};
   /**
@@ -102,8 +99,7 @@
     function apply() {
       const before = state;
       state = resolve();
-      const classes = [`g-${state.style}`];
-      if (state.style !== "flat") classes.push("g-rich");
+      const classes = [`g-${state.style}`, "g-rich"];
       if (!state.moving) classes.push("g-still");
       for (const [name, on] of Object.entries(state.effects)) if (on) classes.push(`fx-${name}`);
       for (const c of [...body.classList]) if (/^(g-|fx-)/.test(c)) body.classList.remove(c);
@@ -156,11 +152,6 @@
             cb.disabled = !state.moving && Rules.MOTION_EFFECTS.includes(name);
             cb.addEventListener("change", () => setChoice({ effects: { [name]: cb.checked } }));
             details.append(el("label", { className: "check" }, cb, EFFECT_LABELS[name]));
-          }
-          if (state.style === "spectacular") {
-            const depth = el("input", { type: "range", min: 0, max: 100, step: 5, value: String(state.depth) });
-            depth.addEventListener("change", () => setChoice({ depth: Number(depth.value) }));
-            details.append(el("label", { className: "row" }, "Depth", depth));
           }
           if (state.style === "immersive") for (const [name, spec] of Object.entries(Rules.ORB_OPTIONS)) details.append(selectRow(ORB_LABELS[name], String(/** @type {Record<string, unknown>} */ (state.orbs)[name]), spec.values.map((v) => [v, v]), (v) => setChoice({ orbs: { [name]: v } })));
           details.open = box.dataset.open === "1";

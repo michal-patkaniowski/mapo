@@ -133,8 +133,8 @@ h1 { margin: 0; font-size: 16px; font-weight: 650; white-space: nowrap; overflow
 
 .node { cursor: pointer; outline: none; }
 .node .box { fill: var(--panel); stroke: var(--line); stroke-width: 1; }
-.node:hover .box, .node:focus-visible .box { stroke: var(--accent); }
-.node.sel .box { stroke: var(--accent); stroke-width: 2.5; }
+.node:hover .box, .node:focus-visible .box { stroke: var(--glow); }
+.node.sel .box { stroke: var(--glow); stroke-width: 2.5; }
 .node.ring .box { stroke: var(--q); stroke-width: 2.5; }
 .node.dim { opacity: var(--dim-node); }
 .node.unbuilt .box { stroke-dasharray: 5 4; fill: var(--panel2); }

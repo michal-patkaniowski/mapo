@@ -195,14 +195,14 @@
       "refs": [{ "doc": "openspec/changes/graph-styles/specs/graph-styles/spec.md", "heading": "Requirement: The side panels respond to a change of selection, not to every redraw" }]
     },
     {
-      "id": "spectacular-js", "name": "spectacular.js", "kind": "module", "group": "styles",
-      "path": "viewer/spectacular.js", "planned": "new",
-      "role": "The spectacular style: the chart in layers inside a 3D camera, tilt and parallax, pan, wheel, reset, fly-to, entrance, lights, with every layer scaled to 1 or less; stopping puts the plain chart back.",
+      "id": "spectacular-js", "name": "modern.js (was spectacular.js)", "kind": "module", "group": "styles",
+      "path": "viewer/modern.js", "planned": "new",
+      "role": "Built as the spectacular style (the chart in layers inside a 3D camera); the camera was later removed and what is left, the entrance and the lights, is the modern style's. Stopping takes the lights away.",
       "refs": [{ "doc": "openspec/changes/graph-styles/design.md", "heading": "Spectacular" }]
     },
     {
       "id": "lights", "name": "refreshLights", "kind": "function", "group": "styles",
-      "path": "viewer/spectacular.js", "symbol": "refreshLights", "planned": "new",
+      "path": "viewer/modern.js", "symbol": "refreshLights", "planned": "new",
       "role": "At most 14 small lights travelling along a spread of the connections; flow along the selection is a css rule, so no connection animates until something is selected.",
       "refs": [{ "doc": "openspec/changes/graph-styles/specs/graph-styles/spec.md", "heading": "Requirement: Animation is limited to what is being looked at" }]
     },

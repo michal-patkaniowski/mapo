@@ -16,7 +16,7 @@
     "core/style-rules.cjs",
     "core/lane-order.cjs",
     "viewer/styles.js",
-    "viewer/spectacular.js",
+    "viewer/modern.js",
     "viewer/immersive.js",
     "viewer/app.js",
     "viewer/views/detail.js",

@@ -4,7 +4,7 @@
  * and issues out; nothing here reads a file.
  */
 const Rules = require("./style-rules.cjs");
-const { LIMITS, DEFAULTS, AVAILABLE_STYLES, STYLE_HAS_DEPTH } = require("./theme-tokens.cjs");
+const { LIMITS, DEFAULTS, AVAILABLE_STYLES } = require("./theme-tokens.cjs");
 
 /**
  * @param {unknown} v
@@ -98,11 +98,13 @@ function checkGraph(merged, issues) {
   const g = merged.graph || {};
   /** @param {string} p @param {string} message */
   const warn = (p, message) => issues.push({ level: "warn", path: `theme.graph.${p}`, message });
-  if (g.style && !AVAILABLE_STYLES.includes(g.style)) warn("style", `"${g.style}" is not available in this version of Mapo yet; the flat style is used`);
-  const style = g.style && AVAILABLE_STYLES.includes(g.style) ? g.style : "flat";
-  const named = g.style || "flat";
-  if (g.depth !== undefined && !STYLE_HAS_DEPTH[named]) warn("depth", `the ${named} style has no depth; the setting is ignored`);
-  if (g.effects && Object.keys(g.effects).length && named === "flat") warn("effects", "the flat style has no effects; the settings are ignored");
+  const legacy = g.style ? Rules.LEGACY_STYLES[g.style] : undefined;
+  if (g.style === "flat") warn("style", "\"flat\" is now the modern style with every effect off; name \"modern\" and switch the effects you want (see docs/theming.md)");
+  else if (legacy) warn("style", `"${g.style}" is now the modern style (the 3D camera is gone; the other effects are modern's)`);
+  else if (g.style && !AVAILABLE_STYLES.includes(g.style)) warn("style", `"${g.style}" is not available in this version of Mapo yet; the modern style is used`);
+  const style = legacy || (g.style && AVAILABLE_STYLES.includes(g.style) ? g.style : "modern");
+  const named = style;
+  if (g.depth !== undefined) warn("depth", "depth belonged to the 3D camera, which is gone; the setting is ignored");
   if (g.orbs && Object.keys(g.orbs).length && named !== "immersive") warn("orbs", `orb options only apply to the immersive style, not ${named}; the settings are ignored`);
   return style;
 }
@@ -117,7 +119,7 @@ function checkGraph(merged, issues) {
 function checkGraphSize(merged, componentCount, issues) {
   const g = merged.graph || {};
   if (g.style === "immersive" && componentCount > Rules.LIMITS.immersiveComponents) {
-    issues.push({ level: "warn", path: "theme.graph.style", message: `the immersive style is limited to ${Rules.LIMITS.immersiveComponents} components and this map has ${componentCount}; the flat style is used` });
+    issues.push({ level: "warn", path: "theme.graph.style", message: `the immersive style is limited to ${Rules.LIMITS.immersiveComponents} components and this map has ${componentCount}; the modern style is used` });
   }
 }
 

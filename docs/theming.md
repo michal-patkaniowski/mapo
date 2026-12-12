@@ -29,12 +29,12 @@ feature `theme.css`. A preset file with the name of a shipped one replaces it, s
 |---|---|
 | `light` | starts in the light palette (the reader's toggle still works) |
 | `dark` | starts in the dark palette |
-| `modern` | the cards style with lively side panels (palette follows the system) |
-| `spectacular` | the all-in style: cards, depth, camera, lights, glow, floor, lively panels |
+| `modern` | the default style (palette follows the system) |
+| `spectacular` | the same as `modern` (kept so existing configs work) |
 | `immersive` | the orbs style with its floor, glow, arrival and lively panels |
 | *(none)* | follows the system, as before |
 
-`modern` sets the graph style to `modern` (see `graph` below). `immersive` is the orbs style. Naming a style that a version of Mapo cannot draw is allowed and falls back to the flat style with a warning.
+`modern` sets the graph style to `modern` (see `graph` below). `immersive` is the orbs style. Naming a style that a version of Mapo cannot draw is allowed and falls back to the modern style with a warning.
 
 ## A theme
 
@@ -54,7 +54,7 @@ feature `theme.css`. A preset file with the name of a shipped one replaces it, s
     "dark":  { "accent": "#6bb0ff", "bg": "#0b0f14" }
   },
   "syntax": { "light": { "keyword": "#b3261e" } },
-  "graph": { "style": "flat" }
+  "graph": { "style": "modern" }
 }
 ```
 
@@ -100,8 +100,7 @@ one that contains script is refused.
   "style": "modern",
   "motion": "auto",
   "picker": true,
-  "effects": { "glow": true },
-  "depth": 90,
+  "effects": { "lights": false },
   "orbs": { "caption": "inside", "look": "glossy", "size": "uniform", "orbit": true }
 }
 ```
@@ -110,29 +109,28 @@ one that contains script is refused.
 
 | Style | What it is | Available |
 |---|---|---|
-| `flat` | the plain chart; the default | yes |
-| `modern` | the same chart as cards, with a soft shadow, quieter lanes, coloured pill legend and lively side panels | yes |
-| `spectacular` | `modern` plus depth and motion over the same chart: lanes at different depths, a camera that tilts and follows the mouse, lights, glow, a floor | yes |
+| `modern` | the chart as cards, with a soft shadow, quieter lanes, coloured pill legend, and the effects below; the default | yes |
 | `immersive` | components as orbs in a small 3D space; nothing moves when you interact (see below) | yes |
 
-A style this version cannot draw yet is accepted (so a theme written for a later version does not break) and the flat style is used, with a warning from `validate`.
+A style this version cannot draw yet is accepted (so a theme written for a later version does not break) and the modern style is used, with a warning from `validate`.
 
-**Effects** (`effects`): every effect is a switch of its own. A style turns some on by itself (`modern`: `cards`, `panels`); a theme or the reader can set each one on or off.
+**Older names.** `spectacular` is now `modern` (its 3D camera is gone; every other effect is `modern`'s). `flat` is `modern` with every effect off, which is how it looked; both still work in a theme and in a reader's stored choice, and `mapo validate` says what they mean now. The settings of the camera (`depth`, and the effects `parallax`, `fade` and `fly`) are accepted and ignored, with a warning.
+
+**Effects** (`effects`): every effect is a switch of its own. `modern` turns on `cards`, `entrance`, `flow`, `lights`, `glow` and `panels` by itself; a theme or the reader can set each one on or off.
 
 | Effect | What it does |
 |---|---|
 | `cards` | components drawn as cards |
 | `panels` | the side panels respond when another item is chosen: the blocks of the detail panel arrive one after another with a light sweep (a change of the panel's own tab only fades), code lines reveal in turn, the tab underline draws itself, cards lift on hover, the panels slide in at load and the numbers in "How to read this" count up |
 | `glow` | the selection and what it concerns glow (in `immersive`: a halo around the emphasised orbs) |
-| `parallax` | the camera follows the mouse |
-| `entrance` | the lanes arrive from the back, one after another (also in `immersive`: the orbs) |
+| `entrance` | the lanes arrive one after another, the boxes a little after their lane, then the connections fade in (also in `immersive`: the orbs) |
 | `flow` | light flows along the connections of the selected component (only those: animating every connection costs the frame rate) |
 | `lights` | small lights travel along a spread of the connections, at most 14 |
-| `floor` | a receding grid and a soft light behind the graph (also in `immersive`) |
-| `fade` | far lanes fade |
-| `fly` | choosing a component moves the camera to it |
+| `floor` | (`immersive` only) a receding grid and a soft light behind the graph |
 
-**Depth** (`depth`, 0 to 100, default 90 for `spectacular`): how far apart the lanes are layered and how far the camera rests tilted. At 0 the chart is drawn exactly as `flat` does. The camera can be panned by dragging the background, zoomed with the wheel and reset with a double-click; the toolbar's zoom buttons work as before. Clicks reach the boxes whatever the tilt.
+The glow is white on a dark page and black on a light one (`--glow`, a custom property a `theme.css` may set), never blue: blue is the colour of control flow.
+
+**The chart** has no scrollbars: drag it to move it, turn the wheel (or pinch on a trackpad) to zoom about the pointer; the toolbar's buttons work as before. Where the reader left it is remembered per map.
 
 **Immersive** (`style: "immersive"`): the components are orbs in a small 3D space instead of boxes, drawn from the same data and in the same lane order. Each lane is a glass slab with its title (a long lane wraps into several columns), and the mouse tilts the view a little.
 
@@ -155,7 +153,7 @@ The `immersive` style is not offered for a map with more than **120 components**
 
 **Legend**: in every style each legend item carries the colour of the edge kind it switches (the checkbox included), so none shows the browser's default blue.
 
-Settings that cannot apply to the chosen style (`depth` outside `spectacular`, `orbs` outside `immersive`, `effects` with `flat`) are reported by `mapo validate` and ignored.
+Settings that cannot apply (`orbs` outside `immersive`, the removed `depth`, `parallax`, `fade` and `fly`) are reported by `mapo validate` and ignored.
 
 ## `theme.css`
 
