@@ -1,9 +1,9 @@
 {
   "schemaVersion": "0.1",
-  "generatedAt": "2026-12-12T17:45:47.766Z",
+  "generatedAt": "2026-12-12T17:56:45.009Z",
   "repo": {
-    "head": "6e9e7fbfa57de16311d1b5a5cca5a904d825c4d8",
-    "headShort": "6e9e7fbf",
+    "head": "0100a66d2c16f806a3da32845ba0d98dd22a3bd5",
+    "headShort": "0100a66d",
     "remote": "git@github.com:michal-patkaniowski/mapo.git",
     "hasRemoteRefs": true,
     "name": "mapo",
@@ -7846,7 +7846,7 @@
         }
       ],
       "body": "",
-      "pushed": false,
+      "pushed": true,
       "patch": [
         {
           "path": ".mapo/features/mapo/feature.json",
@@ -7891,6 +7891,142 @@
           "add": 280,
           "del": 0,
           "diff": "@@ -0,0 +1,280 @@\n+/**\n+ * The graph: the drawing of the components, lanes and edges (flat, to be dressed by the graph styles), the toolbar over it (search,\n+ * status filters, zoom), and what paints the selection, the highlight and the filters onto the drawn elements. Keeps the drawing's own state\n+ * (positions, elements, size) and shows it through the object it registers; the page and the graph styles read it from there.\n+ * Reads the page's context (viewer/app.js) and draws; selecting goes through the page's actions.\n+ */\n+(() => {\n+\"use strict\";\n+const A = window.MapoApp;\n+const { M, BG, $, h, s, trunc, fill, S, setState, comp, reqs, qs, rks, decs, flows, stepComp, compsOf, edgesFor, UNBUILT, isBuilt, testState, openQ, openR, dimLabel, kindGlyph, STATUS_LABEL, statusVar, dimCss } = A;\n+// the page moves through these; they are set by viewer.js after this file has run\n+const select = (...a) => A.actions.select(...a);\n+const renderTabs = () => A.views.tabs.render();         // drawn by the other views, which are loaded before this one\n+const renderFlowbar = () => A.views.flowbar.render();\n+\n+const SC = window.MapoScene; // geometry of the graph (viewer/scene.cjs): pure, knows nothing about colours\n+const { W, H, LANE_PAD, edgePath } = SC;\n+let pos = new Map();\n+let SVG_W = 0, SVG_H = 0;\n+let sceneNow = null;\n+const laneEls = [];          // { rect, title } per lane, in scene order\n+const zoomListeners = [];    // the graph styles ask to be told when the drawing's size changes\n+const nodeEls = new Map();\n+const edgeEls = [];\n+let flowG = null;\n+\n+function renderGraph() {\n+  const scene = SC.buildScene(M.components, M.groups);\n+  const lanes = scene.lanes;\n+  pos = scene.nodes;\n+  sceneNow = scene;\n+  SVG_W = scene.width;\n+  SVG_H = scene.height;\n+  const svg = $(\"#graph\");\n+  svg.replaceChildren();\n+  svg.setAttribute(\"viewBox\", `0 0 ${SVG_W} ${SVG_H}`);\n+\n+  const defs = s(\"defs\");\n+  const usedDims = new Set(M.edges.map((e) => e.dimension));\n+  for (const d of usedDims) {\n+    defs.append(s(\"marker\", { id: `ar-${d}`, markerWidth: 8, markerHeight: 8, refX: 7, refY: 4, orient: \"auto\", markerUnits: \"userSpaceOnUse\" },\n+      s(\"path\", { d: \"M0,0 L8,4 L0,8 z\", fill: dimCss(d) })));\n+  }\n+  svg.append(defs);\n+\n+  laneEls.length = 0;\n+  for (const l of lanes) {\n+    const rect = s(\"rect\", { class: \"lane-bg\", x: l.x, y: 4, width: W + LANE_PAD * 2, height: SVG_H - 12, rx: 10 });\n+    const title = s(\"text\", { class: \"lane-title\", x: l.x + LANE_PAD, y: 28 }, l.label);\n+    svg.append(rect, title);\n+    laneEls.push({ rect, title });\n+  }\n+\n+  const gEdges = s(\"g\");\n+  for (const e of M.edges) {\n+    if (!comp.has(e.from) || !comp.has(e.to)) continue;\n+    const a = pos.get(e.from), b = pos.get(e.to);\n+    const planned = !isBuilt(comp.get(e.from)) || !isBuilt(comp.get(e.to));\n+    const p = s(\"path\", {\n+      class: \"edge\" + (planned ? \" planned\" : \"\"), d: edgePath(a, b), stroke: dimCss(e.dimension), \"marker-end\": `url(#ar-${e.dimension})`,\n+    }, s(\"title\", {}, `${e.from} —${e.type}→ ${e.to}${e.note ? `\\n${e.note}` : \"\"}${e.known ? \"\" : \"\\n(edge type not in vocabulary)\"}`));\n+    gEdges.append(p);\n+    edgeEls.push({ el: p, e });\n+  }\n+  svg.append(gEdges);\n+  defs.append(s(\"marker\", { id: \"ar-flow\", markerWidth: 9, markerHeight: 9, refX: 8, refY: 4.5, orient: \"auto\", markerUnits: \"userSpaceOnUse\" },\n+    s(\"path\", { d: \"M0,0 L9,4.5 L0,9 z\", style: \"fill: var(--accent)\" })));\n+  flowG = s(\"g\");\n+  svg.append(flowG);\n+\n+  const gNodes = s(\"g\");\n+  for (const c of M.components) {\n+    const p = pos.get(c.id);\n+    const actual = c.derived.actual;\n+    const dmk = BG.driftMark(c.drift);\n+    const g = s(\"g\", { class: \"node\" + (UNBUILT.has(actual) ? \" unbuilt\" : \"\"), transform: `translate(${p.x},${p.y})`, tabindex: 0, role: \"button\", \"aria-label\": `${c.name}, ${STATUS_LABEL[actual] || actual}${dmk ? `, ${dmk.label}` : \"\"}` });\n+    g.append(s(\"rect\", { class: \"box\", width: W, height: H, rx: 8 }));\n+    g.append(s(\"rect\", { class: \"stripe\", x: 0, y: 0, width: 5, height: H, rx: 2, fill: statusVar(actual) }));\n+    g.append(s(\"text\", { class: \"glyph\", x: 15, y: 23 }, kindGlyph.get(c.kind) || \"•\"));\n+    const nb = (openQ(c.id).length ? 1 : 0) + (openR(c.id).length ? 1 : 0);\n+    g.append(s(\"text\", { class: \"name\", x: 30, y: 23 }, trunc(c.name, nb ? 17 : 24)));\n+    g.append(s(\"text\", { class: \"sub\", x: 30, y: 41 }, trunc(`${c.kind || \"component\"} · ${STATUS_LABEL[actual] || actual}`, 34)));\n+    g.append(s(\"title\", {}, `${c.name}\\n${c.path || \"(no code yet)\"}`));\n+\n+    // top right: what is open on it, as shapes that differ without colour (a bubble for questions, a triangle for risks)\n+    let bx = W - 8;\n+    const flag = (kind, n, label) => {\n+      if (!n) return;\n+      const w = 18 + String(n).length * 7;\n+      bx -= w;\n+      const m = s(\"g\", { class: `mk ${kind}`, transform: `translate(${bx},7)` });\n+      m.append(s(\"path\", { class: \"mk-shape\", d: BG.SHAPES[kind].d }));\n+      m.append(s(\"text\", { class: \"mk-glyph\", x: BG.SHAPES[kind].gx, y: BG.SHAPES[kind].gy }, BG.SHAPES[kind].glyph));\n+      m.append(s(\"text\", { class: \"mk-n\", x: 17, y: 11 }, String(n)));\n+      m.append(s(\"title\", {}, `${n} open ${label}${n === 1 ? \"\" : \"s\"}`));\n+      g.append(m);\n+      bx -= 6;\n+    };\n+    flag(\"question\", openQ(c.id).length, \"question\");\n+    flag(\"risk\", openR(c.id).length, \"risk\");\n+\n+    // bottom row: how much of it the feature wrote, whether a requirement it serves has a test, and where it differs from the design\n+    if (isBuilt(c)) {\n+      const size = BG.sizeOf(BG.changeLines(c.derived));\n+      if (size.level) {\n+        const sg = s(\"g\", { class: \"sz\" });\n+        for (let i = 0; i < 3; i++) sg.append(s(\"circle\", { class: i < size.level ? \"on\" : \"\", cx: 34 + i * 9, cy: 56, r: 2.8 }));\n+        sg.append(s(\"title\", {}, `The feature wrote about ${size.lines} line${size.lines === 1 ? \"\" : \"s\"} here (${size.word} change)`));\n+        g.append(sg);\n+      }\n+      const t = testState.get(c.id);\n+      if (t) {\n+        const tg = s(\"g\", { class: `tm ${t.state}`, transform: \"translate(66,56)\" });\n+        tg.append(t.state === \"covered\" ? s(\"text\", { class: \"tick\", x: 0, y: 4 }, \"✓\") : s(\"circle\", { class: \"notest\", cx: 3, cy: 0, r: 3.2 }));\n+        tg.append(s(\"title\", {}, t.state === \"covered\" ? `Linked test for ${t.covered.join(\", \")}` : `No linked test for ${t.uncovered.join(\", \")}`));\n+        g.append(tg);\n+      }\n+    }\n+    const dm = BG.driftMark(c.drift);\n+    if (dm) {\n+      const dg = s(\"g\", { class: `dm ${dm.tone}`, transform: `translate(${W - 16},54)` });\n+      dg.append(s(\"circle\", { r: 7.5 }));\n+      dg.append(s(\"text\", { class: \"dm-g\", x: 0, y: 4 }, dm.glyph));\n+      dg.append(s(\"title\", {}, `${dm.label}: planned ${c.planned || \"?\"}, git shows ${STATUS_LABEL[actual] || actual}`));\n+      g.append(dg);\n+    }\n+\n+    g.addEventListener(\"click\", () => select(\"component\", c.id));\n+    g.addEventListener(\"keydown\", (ev) => { if (ev.key === \"Enter\" || ev.key === \" \") { ev.preventDefault(); select(\"component\", c.id); } });\n+    gNodes.append(g);\n+    nodeEls.set(c.id, g);\n+  }\n+  svg.append(gNodes);\n+  setZoom(1);\n+}\n+\n+function setZoom(z) {\n+  setState({ zoom: Math.max(0.35, Math.min(2, z)) });\n+  const svg = $(\"#graph\");\n+  svg.setAttribute(\"width\", Math.round(SVG_W * S.zoom));\n+  svg.setAttribute(\"height\", Math.round(SVG_H * S.zoom));\n+  for (const f of zoomListeners) f();\n+}\n+function fit() {\n+  const c = $(\"#canvas\");\n+  // never fit below 0.72: smaller text is unreadable, so the canvas scrolls instead\n+  setZoom(Math.max(0.72, Math.min((c.clientWidth - 8) / SVG_W, (c.clientHeight - 8) / SVG_H, 1.2)));\n+}\n+\n+function renderToolbar() {\n+  const present = [...new Set(M.components.map((c) => c.derived.actual))].filter((a) => STATUS_LABEL[a]);\n+  const order = [\"new\", \"modified\", \"deleted\", \"untouched\", \"unbuilt\", \"missing\"];\n+  $(\"#statusChips\").replaceChildren(...order.filter((a) => present.includes(a)).map((a) => {\n+    const b = h(\"button\", { class: \"chip\", \"aria-pressed\": \"true\", title: \"Show/hide by actual status\" },\n+      h(\"span\", { class: \"dot\", style: `background:${statusVar(a)}` }), STATUS_LABEL[a]);\n+    b.addEventListener(\"click\", () => {\n+      S.statusOff.has(a) ? S.statusOff.delete(a) : S.statusOff.add(a);\n+      b.setAttribute(\"aria-pressed\", String(!S.statusOff.has(a)));\n+      applyState();\n+    });\n+    return b;\n+  }));\n+  $(\"#search\").addEventListener(\"input\", (e) => { setState({ q: e.target.value.trim().toLowerCase() }); applyState(); });\n+  $(\"#onlyOpen\").addEventListener(\"change\", (e) => { setState({ onlyOpen: e.target.checked }); applyState(); });\n+  $(\"#zoomIn\").addEventListener(\"click\", () => setZoom(S.zoom + 0.15));\n+  $(\"#zoomOut\").addEventListener(\"click\", () => setZoom(S.zoom - 0.15));\n+  $(\"#zoomFit\").addEventListener(\"click\", fit);\n+\n+  const dims = [...new Set(M.edges.filter((e) => comp.has(e.from) && comp.has(e.to)).map((e) => e.dimension))];\n+  $(\"#legend\").replaceChildren(h(\"span\", { text: \"Edges:\" }), ...dims.map((d) => {\n+    const cb = h(\"input\", { type: \"checkbox\", checked: true });\n+    cb.addEventListener(\"change\", () => { cb.checked ? S.dimsOff.delete(d) : S.dimsOff.add(d); applyState(); });\n+    const item = h(\"label\", {}, cb, h(\"span\", { class: \"swatch\", style: `background:${dimCss(d)}` }), dimLabel.get(d) || d);\n+    item.style.setProperty(\"--c\", dimCss(d));      // the checkbox, the tick and the border take the colour of what the item switches\n+    return item;\n+  }), h(\"span\", { class: \"note\", text: \"dashed = planned, not built\" }));\n+}\n+\n+function highlightSets() {\n+  const sel = new Set(), ring = new Set(), edgeIds = new Set();\n+  const cur = S.sel;\n+  if (!cur) return { sel, ring, any: false };\n+  const add = (set, ids) => ids.forEach((i) => compsOf(i).forEach((c) => set.add(c)));\n+  const e = edgesFor(cur.id);\n+  switch (cur.type) {\n+    case \"component\": sel.add(cur.id); [...e.out, ...e.in].forEach((x) => { ring.add(x.from); ring.add(x.to); }); break;\n+    case \"question\": case \"risk\": add(ring, (qs.get(cur.id) || rks.get(cur.id)).affects || []); break;\n+    case \"requirement\": add(ring, [...(reqs.get(cur.id).satisfiedBy || []), ...(reqs.get(cur.id).verifiedBy || [])]); break;\n+    case \"decision\": {\n+      const d = decs.get(cur.id);\n+      for (const qid of d.resolves || []) add(ring, qs.get(qid) ? qs.get(qid).affects || [] : []);\n+      for (const q of M.questions) if (q.resolvedBy === d.id) add(ring, q.affects || []);\n+      break;\n+    }\n+    case \"flow\": add(ring, flows.get(cur.id).steps.map((st) => st.component)); break;\n+    case \"commit\": add(ring, M.components.filter((c) => (c.derived.featureCommits || []).includes(cur.id)).map((c) => c.id)); break;\n+    case \"step\": {\n+      const f = flows.get(S.flow);\n+      add(ring, f.steps.map((st) => st.component));\n+      sel.add(stepComp.get(cur.id));\n+      break;\n+    }\n+  }\n+  sel.forEach((c) => ring.delete(c));\n+  return { sel, ring, any: true, edgeIds };\n+}\n+\n+function matchesFilter(c) {\n+  if (S.statusOff.has(c.derived.actual)) return false;\n+  if (S.onlyOpen && openQ(c.id).length === 0) return false;\n+  if (S.q) {\n+    const hay = `${c.id} ${c.name} ${c.path || \"\"} ${c.symbol || \"\"} ${c.role || \"\"}`.toLowerCase();\n+    if (!hay.includes(S.q)) return false;\n+  }\n+  return true;\n+}\n+\n+const stateListeners = [];   // the graph styles ask to be told when the highlight or a filter changes\n+function applyState() {\n+  const hl = highlightSets();\n+  const flow = S.flow ? flows.get(S.flow) : null;\n+  const stepNums = new Map();\n+  if (flow) flow.steps.forEach((st, i) => { const a = stepNums.get(st.component) || []; a.push(i + 1); stepNums.set(st.component, a); });\n+\n+  for (const c of M.components) {\n+    const el = nodeEls.get(c.id);\n+    el.classList.toggle(\"sel\", hl.sel.has(c.id));\n+    el.classList.toggle(\"ring\", hl.ring.has(c.id) && S.sel && S.sel.type !== \"component\");\n+    const dimmed = !matchesFilter(c) || (hl.any && !hl.sel.has(c.id) && !hl.ring.has(c.id));\n+    el.classList.toggle(\"dim\", dimmed);\n+    el.querySelectorAll(\".step, .step-tx\").forEach((n) => n.remove());\n+    const nums = stepNums.get(c.id);\n+    if (nums) {\n+      const label = nums.join(\"·\");\n+      const r = Math.max(10, 4 + label.length * 4);\n+      el.append(s(\"circle\", { class: \"step\", cx: W - 14, cy: H - 4, r }));\n+      el.append(s(\"text\", { class: \"step-tx\", x: W - 14, y: H - 0.5, \"text-anchor\": \"middle\" }, label));\n+    }\n+  }\n+  for (const { el, e } of edgeEls) {\n+    const off = S.dimsOff.has(e.dimension);\n+    el.classList.toggle(\"off\", off);\n+    const touches = hl.any && S.sel.type === \"component\" && (e.from === S.sel.id || e.to === S.sel.id);\n+    el.classList.toggle(\"hl\", !!touches);\n+    el.classList.toggle(\"dim\", hl.any && !touches);\n+  }\n+  flowG.replaceChildren();\n+  if (flow) {\n+    flow.steps.forEach((st, i) => {\n+      const prev = flow.steps[i - 1];\n+      if (!prev || prev.component === st.component) return;\n+      const cur = i === S.step;\n+      flowG.append(s(\"path\", {\n+        d: edgePath(pos.get(prev.component), pos.get(st.component)), fill: \"none\", \"marker-end\": \"url(#ar-flow)\",\n+        style: `stroke: var(--accent); stroke-width: ${cur ? 3.4 : 1.8}; opacity: ${cur ? 1 : 0.55}`, \"stroke-dasharray\": cur ? null : \"6 4\",\n+      }));\n+    });\n+  }\n+  document.getElementById(\"app\").classList.toggle(\"has-sel\", !!S.sel);\n+  renderFlowbar();\n+  renderTabs();\n+  for (const f of stateListeners) f();\n+}\n+\n+\n+function scrollToNode(id) {\n+  const p = pos.get(id), c = $(\"#canvas\");\n+  if (!p) return;\n+  const x = (p.x + W / 2) * S.zoom, y = (p.y + H / 2) * S.zoom;\n+  c.scrollTo({ left: Math.max(0, x - c.clientWidth / 2), top: Math.max(0, y - c.clientHeight / 2), behavior: \"smooth\" });\n+}\n+\n+A.views.graph = {\n+  render: renderGraph, renderToolbar, setZoom, fit, applyState, scrollToNode, highlightSets,\n+  nodeEls, edgeEls, laneEls, zoomListeners, stateListeners,\n+  get pos() { return pos; },                                     // component id -> { x, y }, as laid out\n+  get size() { return { width: SVG_W, height: SVG_H }; },        // the drawing's own size, before zoom\n+  get scene() { return sceneNow; },                              // the scene the drawing was made from (lanes, nodes)\n+};\n+})();",
+          "omitted": 0
+        }
+      ]
+    },
+    {
+      "sha": "0100a66d2c16f806a3da32845ba0d98dd22a3bd5",
+      "short": "0100a66",
+      "date": "2026-12-12T18:56:02+01:00",
+      "author": "Michał Patkaniowski",
+      "subject": "refactor(viewer): the header, the Settings panel and the page layout are their own files (views/header.js, views/settings.js, views/layout.js); the local-storage helper joins the page context; settings and layout ask each other for what they need by name; viewer.js is 204 lines and holds what the events slice will take over - select, the trail, the keys, boot; the browser suite passes unchanged",
+      "files": [
+        {
+          "status": "M",
+          "path": ".mapo/features/mapo/feature.json",
+          "add": 32,
+          "del": 2
+        },
+        {
+          "status": "M",
+          "path": "openspec/changes/architecture/tasks.md",
+          "add": 1,
+          "del": 1
+        },
+        {
+          "status": "M",
+          "path": "test/golden/shell.html",
+          "add": 9,
+          "del": 0
+        },
+        {
+          "status": "M",
+          "path": "viewer/app.js",
+          "add": 8,
+          "del": 1
+        },
+        {
+          "status": "M",
+          "path": "viewer/manifest.json",
+          "add": 3,
+          "del": 0
+        },
+        {
+          "status": "M",
+          "path": "viewer/viewer.js",
+          "add": 5,
+          "del": 269
+        },
+        {
+          "status": "A",
+          "path": "viewer/views/header.js",
+          "add": 21,
+          "del": 0
+        },
+        {
+          "status": "A",
+          "path": "viewer/views/layout.js",
+          "add": 195,
+          "del": 0
+        },
+        {
+          "status": "A",
+          "path": "viewer/views/settings.js",
+          "add": 85,
+          "del": 0
+        }
+      ],
+      "body": "",
+      "pushed": false,
+      "patch": [
+        {
+          "path": ".mapo/features/mapo/feature.json",
+          "status": "M",
+          "add": 32,
+          "del": 2,
+          "ignored": true
+        },
+        {
+          "path": "openspec/changes/architecture/tasks.md",
+          "status": "M",
+          "add": 1,
+          "del": 1,
+          "ignored": true
+        },
+        {
+          "path": "test/golden/shell.html",
+          "status": "M",
+          "add": 9,
+          "del": 0,
+          "ignored": true
+        },
+        {
+          "path": "viewer/app.js",
+          "status": "M",
+          "add": 8,
+          "del": 1,
+          "diff": "@@ -47,8 +47,15 @@ const statusVar = (a) => ({ new: \"var(--new)\", modified: \"var(--modified)\", dele\n // Edge colours come from CSS custom properties (--dim-<id>), written at build time from the vocabulary and the theme; an id that cannot be a property name is drawn in the neutral colour.\n const dimCss = (id) => (/^[A-Za-z][A-Za-z0-9_-]*$/.test(id || \"\") ? `var(--dim-${id}, var(--untouched))` : \"var(--untouched)\");\n \n+// localStorage that never throws: where the page keeps what the reader chose (wrap, layout, theme)\n+const store = {\n+  get(k) { try { return localStorage.getItem(k); } catch (_) { return null; } },\n+  set(k, v) { try { localStorage.setItem(k, v); } catch (_) { /* storage blocked: the setting just does not persist */ } },\n+  del(k) { try { localStorage.removeItem(k); } catch (_) { /* nothing was stored */ } },\n+};\n+\n window.MapoApp = {\n-  M, NS, MDP, HL, BG, $, h, s, trunc, fill, fmtDate,\n+  M, NS, MDP, HL, BG, $, h, s, trunc, fill, fmtDate, store,\n   appState, S, setState, comp, reqs, qs, rks, decs, flows, commitsBySha, stepComp, kindOf, compsOf, edgesFor, UNBUILT, isBuilt, testState,\n   affecting, openQ, openR, coverage, dimLabel, kindGlyph, links, headSha, STATUS_LABEL, statusVar, dimCss,\n   views: {},    // each file in views/ registers what it draws: views.detail = { render, ... }",
+          "omitted": 0
+        },
+        {
+          "path": "viewer/manifest.json",
+          "status": "M",
+          "add": 3,
+          "del": 0,
+          "diff": "@@ -22,6 +22,9 @@\n     \"viewer/views/flowbar.js\",\n     \"viewer/views/tabs.js\",\n     \"viewer/views/graph.js\",\n+    \"viewer/views/header.js\",\n+    \"viewer/views/settings.js\",\n+    \"viewer/views/layout.js\",\n     \"viewer/viewer.js\"\n   ]\n }",
+          "omitted": 0
+        },
+        {
+          "path": "viewer/viewer.js",
+          "status": "M",
+          "add": 5,
+          "del": 269,
+          "diff": "@@ -2,24 +2,17 @@\n \"use strict\";\n // The shared context (helpers, indexes, selectors, the store) is made in viewer/app.js; the details panel is drawn by views/detail.js.\n const A = window.MapoApp;\n-const { M, NS, MDP, HL, BG, $, h, s, trunc, fill, fmtDate, S, setState, comp, reqs, qs, rks, decs, flows, commitsBySha, stepComp, kindOf, compsOf, edgesFor, UNBUILT, isBuilt, testState,\n+const { M, NS, store, MDP, HL, BG, $, h, s, trunc, fill, fmtDate, S, setState, comp, reqs, qs, rks, decs, flows, commitsBySha, stepComp, kindOf, compsOf, edgesFor, UNBUILT, isBuilt, testState,\n   affecting, openQ, openR, coverage, dimLabel, kindGlyph, links, headSha, STATUS_LABEL, statusVar, dimCss } = A;\n const { render: renderDetail } = A.views.detail;\n const { render: renderTabs } = A.views.tabs;\n const { render: renderFlowbar, stepFlow } = A.views.flowbar;\n+const { render: renderHeader } = A.views.header;\n+const { addSection, open: openSettings, close: closeSettings, readingSection, keysSection } = A.views.settings;\n+const { initLayout, setWrap, wrapNote } = A.views.layout;\n const G = A.views.graph;\n const { render: renderGraph, renderToolbar, setZoom, fit, applyState, scrollToNode, highlightSets, nodeEls, edgeEls, laneEls, zoomListeners, stateListeners } = G;\n \n-// ───────────────────────── header ─────────────────────────\n-function renderHeader() {\n-  $(\"#title\").textContent = M.feature.title;\n-  const bits = [M.feature.status, M.feature.spec && M.feature.spec.tool && `spec: ${M.feature.spec.tool}`];\n-  if (headSha) bits.push(`code @ ${headSha.slice(0, 8)}`);\n-  if (M.derived.generatedAt) bits.push(`derived ${fmtDate(M.derived.generatedAt)}`);\n-  $(\"#meta\").textContent = bits.filter(Boolean).join(\"  ·  \");\n-  $(\"#meta\").title = M.feature.summary || \"\";\n-}\n-\n function select(type, id, opts = {}) {\n   if (!type) { setState({ sel: null }); setState({ flow: null }); }\n   else {\n@@ -37,194 +30,6 @@ function select(type, id, opts = {}) {\n }\n function jump(id) { const t = kindOf(id); if (t) select(t, id); }\n \n-// ───────────────────────── resizable detail panel ─────────────────────────\n-const store = {\n-  get(k) { try { return localStorage.getItem(k); } catch (_) { return null; } },\n-  set(k, v) { try { localStorage.setItem(k, v); } catch (_) { /* storage blocked: the setting just does not persist */ } },\n-  del(k) { try { localStorage.removeItem(k); } catch (_) { /* nothing was stored */ } },\n-};\n-\n-function setWrap(on) {\n-  setState({ wrap: on });\n-  store.set(\"mapo-wrap\", on ? \"1\" : \"0\");\n-  $(\"#detail\").classList.toggle(\"wrap\", on);\n-  wrapNote();\n-  for (const sec of sections) if (sec.id === \"reading\" && S.settings) sec.refresh();\n-}\n-/** When lines overflow and wrapping is off, say so once, above the first box that scrolls sideways. */\n-function wrapNote() {\n-  const el = $(\"#detail\");\n-  el.querySelectorAll(\".wrap-note\").forEach((n) => n.remove());\n-  if (S.wrap) return;\n-  const over = [...el.querySelectorAll(\".code, .diff, .md-code\")].find((b) => b.scrollWidth > b.clientWidth + 1);\n-  if (over) over.before(h(\"div\", { class: \"note wrap-note\" }, \"Long lines scroll sideways. \", h(\"button\", { class: \"link\", onclick: () => setWrap(true) }, \"Wrap them (W)\")));\n-}\n-\n-/**\n- * One draggable edge (a panel's handle). The caller says how a pointer position becomes a size and what the keys do;\n- * the sizes themselves are decided by MapoLayout (viewer/layout.cjs).\n- *   o: { axis() -> \"x\" | \"y\", begin() -> origin, fromPointer(x, y, origin) -> size, get() -> size, set(size, persist),\n- *        grow() / shrink() -> the arrow key, min(), max(), onDouble() }\n- */\n-function makeSplitter(el, o) {\n-  el.addEventListener(\"pointerdown\", (e) => {\n-    el.setPointerCapture(e.pointerId);\n-    const flat = o.axis() === \"y\";\n-    document.body.classList.add(\"dragging\");\n-    if (flat) document.body.classList.add(\"dragging-y\");\n-    el.classList.add(\"dragging-this\");\n-    const origin = o.begin();\n-    const move = (ev) => o.set(o.fromPointer(ev.clientX, ev.clientY, origin), false);\n-    const up = () => {\n-      document.body.classList.remove(\"dragging\", \"dragging-y\");\n-      el.classList.remove(\"dragging-this\");\n-      el.removeEventListener(\"pointermove\", move);\n-      el.removeEventListener(\"pointerup\", up);\n-      el.removeEventListener(\"pointercancel\", up);\n-      o.set(o.get(), true);\n-    };\n-    el.addEventListener(\"pointermove\", move);\n-    el.addEventListener(\"pointerup\", up);\n-    el.addEventListener(\"pointercancel\", up);\n-    e.preventDefault();\n-  });\n-  el.addEventListener(\"dblclick\", () => o.onDouble());\n-  el.addEventListener(\"keydown\", (e) => {\n-    const step = e.shiftKey ? 96 : 24;\n-    if (e.key === o.grow()) o.set(o.get() + step, true);\n-    else if (e.key === o.shrink()) o.set(o.get() - step, true);\n-    else if (e.key === \"Home\") o.set(o.min(), true);\n-    else if (e.key === \"End\") o.set(o.max(), true);\n-    else return;\n-    e.preventDefault();\n-  });\n-}\n-\n-/** What Settings needs from the layout: { layout(), setLayout(l), reset(), narrow() }. Set by initLayout. */\n-let workspace = null;\n-\n-/**\n- * Where the two panels are and how big: start-up, the layout choice, dragging, keyboard, double-click, window resize.\n- * Needs the tabs to be rendered. The panels' places are a CSS grid written into custom properties (--grid-*) from the chosen\n- * layout; the narrow layouts in the stylesheet set their own and ignore them.\n- */\n-function initLayout() {\n-  const LAY = window.MapoLayout;\n-  const root = document.documentElement, app = $(\"#app\");\n-  const overlay = () => getComputedStyle($(\"#detail\")).position === \"fixed\";\n-  const phone = () => window.matchMedia(\"(max-width: 720px)\").matches;\n-  const KEYS_ = [\"side\", \"detail\"];\n-  const panel = { side: $(\"#side\"), detail: $(\"#detail\") }, handle = { side: $(\"#split-side\"), detail: $(\"#split-detail\") };\n-  const NAMES = { side: \"Browse\", detail: \"Details\" };\n-  const saved = (k) => parseInt(store.get(k), 10);\n-\n-  let layout = LAY.parseLayout(store.get(\"mapo-layout\"));\n-  const sizes = { side: { w: 0, h: 0 }, detail: { w: 0, h: 0 } };\n-  const ctx = () => ({ viewport: { w: window.innerWidth, h: window.innerHeight }, top: $(\"#top\").offsetHeight, layout, overlay: overlay(), sizes });\n-  const take = (next) => { for (const k of KEYS_) { sizes[k].w = next[k].w; sizes[k].h = next[k].h; } };\n-  const edgeOf = (k) => LAY.effective(ctx())[k];\n-\n-  /** Natural width of the tab bar in one row. */\n-  const tabsWidth = () => {\n-    const bar = $(\"#tabs\");\n-    bar.classList.add(\"measure\");\n-    const width = bar.getBoundingClientRect().width; // fractional, unlike scrollWidth\n-    bar.classList.remove(\"measure\");\n-    return width;\n-  };\n-  const paint = () => {\n-    const c = ctx(), g = LAY.grid(layout);\n-    app.style.setProperty(\"--grid-cols\", g.columns);\n-    app.style.setProperty(\"--grid-rows\", g.rows);\n-    app.style.setProperty(\"--grid-areas\", g.areas);\n-    root.style.setProperty(\"--side-w\", sizes.side.w + \"px\"); root.style.setProperty(\"--side-h\", sizes.side.h + \"px\");\n-    root.style.setProperty(\"--detail-w\", sizes.detail.w + \"px\"); root.style.setProperty(\"--detail-h\", sizes.detail.h + \"px\");\n-    for (const k of KEYS_) {\n-      const d = LAY.dimOf(c, k), axis = d === \"w\" ? \"x\" : \"y\";\n-      panel[k].dataset.edge = layout[k];\n-      const hd = handle[k];\n-      hd.dataset.axis = axis;\n-      hd.setAttribute(\"aria-orientation\", axis === \"x\" ? \"vertical\" : \"horizontal\");\n-      hd.setAttribute(\"aria-label\", `Resize the ${NAMES[k]} panel`);\n-      hd.setAttribute(\"aria-valuenow\", String(sizes[k][d]));\n-      hd.setAttribute(\"aria-valuemin\", String(LAY.minSize(k, c)));\n-      hd.setAttribute(\"aria-valuemax\", String(Math.round(LAY.maxSize(k, c))));\n-      hd.title = `Drag to resize · double-click to ${k === \"side\" && axis === \"x\" ? \"fit the tabs\" : \"reset\"} · arrow keys when focused`;\n-    }\n-  };\n-  const setSize = (k, v, persist) => {\n-    const c = ctx(), d = LAY.dimOf(c, k);\n-    sizes[k][d] = LAY.clampSize(k, v, c);\n-    paint();\n-    if (persist) store.set(`mapo-${k}-${d}`, String(sizes[k][d]));\n-  };\n-  const startSizes = (savedSizes) => LAY.initialSizes({ ...ctx(), viewport: ctx().viewport, saved: savedSizes, tabsWidth: tabsWidth() });\n-\n-  take(startSizes({ side: { w: saved(\"mapo-side-w\"), h: saved(\"mapo-side-h\") }, detail: { w: saved(\"mapo-detail-w\"), h: saved(\"mapo-detail-h\") } }));\n-  paint();\n-\n-  for (const k of KEYS_) {\n-    makeSplitter(handle[k], {\n-      axis: () => (LAY.dimOf(ctx(), k) === \"w\" ? \"x\" : \"y\"),\n-      begin: () => panel[k].getBoundingClientRect(),\n-      fromPointer: (x, y, rect) => LAY.sizeFromPointer(edgeOf(k), rect, x, y),\n-      get: () => sizes[k][LAY.dimOf(ctx(), k)],\n-      set: (v, persist) => setSize(k, v, persist),\n-      grow: () => LAY.growKey(edgeOf(k)), shrink: () => LAY.shrinkKey(edgeOf(k)),\n-      min: () => LAY.minSize(k, ctx()), max: () => LAY.maxSize(k, ctx()),\n-      onDouble: () => { const c = ctx(), axis = LAY.dimOf(c, k) === \"w\" ? \"x\" : \"y\"; setSize(k, LAY.defaultSize(k, axis, tabsWidth(), c), true); },\n-    });\n-  }\n-  const refit = () => { take(LAY.fitSizes(ctx())); paint(); };\n-  window.addEventListener(\"resize\", () => { if (!phone()) refit(); });\n-\n-  workspace = {\n-    layout: () => ({ ...layout }),\n-    narrow: () => overlay() || phone(),\n-    setLayout(next) {\n-      layout = LAY.normalizeLayout(next);\n-      store.set(\"mapo-layout\", LAY.layoutKey(layout));\n-      refit();\n-      window.dispatchEvent(new Event(\"resize\")); // the graph styles measure their canvas on resize\n-    },\n-    reset() {\n-      for (const key of [\"mapo-layout\", \"mapo-side-w\", \"mapo-side-h\", \"mapo-detail-w\", \"mapo-detail-h\"]) store.del(key);\n-      layout = { ...LAY.DEFAULT_LAYOUT };\n-      take(startSizes({}));\n-      paint();\n-      window.dispatchEvent(new Event(\"resize\"));\n-    },\n-  };\n-  addSection(\"layout\", \"Layout\", layoutSection, 5);\n-}\n-\n-/** The Layout section of Settings: the ready-made arrangements as small diagrams drawn from the page's own grid, and a selector for each panel's edge. */\n-function layoutSection() {\n-  if (!workspace) return null;\n-  const LAY = window.MapoLayout;\n-  const cur = workspace.layout();\n-  const apply = (next) => { workspace.setLayout(next); for (const sec of sections) if (sec.id === \"layout\") sec.refresh(); };\n-  const mini = (l) => {\n-    const g = LAY.grid(l, { header: false, tracks: { sideW: \"9px\", detailW: \"9px\", sideH: \"7px\", detailH: \"8px\", handle: \"1px\" } });\n-    return h(\"span\", { class: \"lay-mini\", style: `grid-template-columns:${g.columns};grid-template-rows:${g.rows};grid-template-areas:${g.areas}` },\n-      h(\"i\", { class: \"m-side\", style: \"grid-area:side\" }), h(\"i\", { class: \"m-h\", style: \"grid-area:splits\" }), h(\"i\", { class: \"m-stage\", style: \"grid-area:stage\" }),\n-      h(\"i\", { class: \"m-h\", style: \"grid-area:splitd\" }), h(\"i\", { class: \"m-detail\", style: \"grid-area:detail\" }));\n-  };\n-  const active = LAY.presetOf(cur);\n-  const edgeSelect = (label, key) => {\n-    const sel = h(\"select\", { \"aria-label\": label }, ...LAY.EDGES.map((e) => h(\"option\", { value: e, text: e[0].toUpperCase() + e.slice(1) })));\n-    sel.value = cur[key];\n-    sel.addEventListener(\"change\", () => apply({ ...workspace.layout(), [key]: sel.value }));\n-    return h(\"label\", { class: \"row\" }, label, sel);\n-  };\n-  return [\n-    h(\"div\", { class: \"lay-opts\", role: \"group\", \"aria-label\": \"Arrangements\" }, LAY.PRESETS.map((p) =>\n-      h(\"button\", { class: \"lay-opt\", type: \"button\", \"aria-pressed\": String(active === p.id), onclick: () => apply(p.layout) }, mini(p.layout), p.label))),\n-    edgeSelect(\"Browse\", \"side\"), edgeSelect(\"Details\", \"detail\"),\n-    workspace.narrow() ? h(\"p\", { class: \"note\", text: \"The layout applies to windows wider than 1100 px. This window is narrower, so the standard narrow layout is shown.\" }) : null,\n-  ];\n-}\n-\n // ───────────────────────── the trail: back, forward, and the browser's history ─────────────────────────\n // viewer/nav.cjs decides what a stop is and when there is a new one; this section mirrors it into the browser's history\n // (pushState / replaceState, with the stop's seq as the state) and reads it back through popstate, so the browser's own\n@@ -311,75 +116,6 @@ function detailHead() {\n     S.sel ? h(\"button\", { class: \"icon-btn close\", \"aria-label\": \"Close details\", title: \"Clear the selection (Esc)\", onclick: () => select(null) }, \"✕\") : null);\n }\n \n-// ───────────────────────── settings ─────────────────────────\n-// One panel in the header. Its content is sections (Reading, Graph style, Keyboard...); a section is a function that returns\n-// nodes, so the graph styles add theirs through the same call (api.settings.section) and the viewer knows nothing of their options.\n-const sections = [];\n-function addSection(id, title, build, order = 50) {\n-  const box = h(\"section\", { class: \"set-sec\", id: `set-${id}` });\n-  const sec = {\n-    id, order, box,\n-    /** Draws the section again; false (and nothing drawn) when it has nothing to show. */\n-    refresh() {\n-      const kids = [build(box)].flat(2).filter(Boolean);\n-      box.replaceChildren(h(\"h3\", { text: title }), ...kids);\n-      return kids.length > 0;\n-    },\n-  };\n-  sections.push(sec);\n-  sections.sort((a, b) => a.order - b.order);\n-  if (S.settings) fillSettings();\n-  return sec;\n-}\n-function fillSettings() {\n-  const panel = $(\"#settings-panel\");\n-  const shown = sections.filter((sec) => sec.refresh()).map((sec) => sec.box);\n-  panel.replaceChildren(h(\"h2\", { text: \"Settings\" }), ...shown,\n-    h(\"button\", { class: \"reset\", onclick: resetWorkspace }, \"Reset layout and reading options\"));\n-}\n-function openSettings(sectionId) {\n-  closeMenu();\n-  const panel = $(\"#settings-panel\");\n-  panel.style.top = ($(\"#top\").getBoundingClientRect().bottom + 4) + \"px\";\n-  setState({ settings: true });\n-  panel.hidden = false;\n-  $(\"#settings-btn\").setAttribute(\"aria-expanded\", \"true\");\n-  fillSettings();\n-  panel.focus({ preventScroll: true });\n-  const box = sectionId && $(`#set-${sectionId}`);\n-  if (box) { const d = box.querySelector(\"details\"); if (d) d.open = true; box.scrollIntoView({ block: \"start\" }); }\n-}\n-function closeSettings(refocus) {\n-  if (!S.settings) return;\n-  setState({ settings: false });\n-  $(\"#settings-panel\").hidden = true;\n-  const btn = $(\"#settings-btn\");\n-  btn.setAttribute(\"aria-expanded\", \"false\");\n-  if (refocus) btn.focus();\n-}\n-document.addEventListener(\"mousedown\", (ev) => {\n-  if (S.settings && !ev.target.closest(\"#settings-panel, #settings-btn\")) closeSettings();\n-  if (S.menu && !ev.target.closest(\"#recent, #recent-btn\")) closeMenu();\n-});\n-\n-function checkRow(label, checked, onChange, hint) {\n-  const cb = h(\"input\", { type: \"checkbox\" });\n-  cb.checked = checked;\n-  cb.addEventListener(\"change\", () => onChange(cb.checked));\n-  return h(\"label\", { class: \"check\" }, cb, label, hint ? h(\"kbd\", { text: hint }) : null);\n-}\n-const readingSection = () => checkRow(\"Wrap long lines in code and diffs\", S.wrap, setWrap, \"W\");\n-function keysSection(box) {\n-  const kbds = (keys) => keys.flatMap((k, i) => (i ? [\" + \", h(\"kbd\", { text: k })] : [h(\"kbd\", { text: k })]));\n-  const d = h(\"details\", {}, h(\"summary\", { text: \"Keys the page understands\" }),\n-    h(\"table\", { class: \"keytable\" }, ...KEYS.TABLE.map((r) => h(\"tr\", {}, h(\"td\", {}, ...kbds(r.keys)), h(\"td\", {}, r.label, h(\"div\", { class: \"note\", text: r.where }))))));\n-  d.open = box.dataset.open === \"1\";\n-  d.addEventListener(\"toggle\", () => { box.dataset.open = d.open ? \"1\" : \"0\"; });\n-  return d;\n-}\n-function resetWorkspace() { setWrap(false); if (workspace) workspace.reset(); if (S.settings) fillSettings(); }\n-\n-/** What the focus is on, in the terms keys.cjs asks for. */\n function keyContext(t) {\n   const tag = t && t.tagName;\n   const typing = S.settings || (!!t && (tag === \"TEXTAREA\" || tag === \"SELECT\" || t.isContentEditable === true\n@@ -398,7 +134,7 @@ const run = {\n   help: () => openSettings(\"keys\"),\n };\n \n-Object.assign(A.actions, { select, jump, record, detailHead, wrapNote }); // what views/ may ask of the page (function declarations: already defined)\n+Object.assign(A.actions, { select, jump, record, detailHead, wrapNote, closeMenu }); // what views/ may ask of the page (function declarations: already defined)\n \n // ───────────────────────── boot ─────────────────────────\n function applyTheme(t) {",
+          "omitted": 0
+        },
+        {
+          "path": "viewer/views/header.js",
+          "status": "A",
+          "add": 21,
+          "del": 0,
+          "diff": "@@ -0,0 +1,21 @@\n+/**\n+ * The line at the top of the page: the map's title and where it was made from (status, spec tool, the commit the code was read at, when\n+ * the derived facts were made).\n+ * Reads the page's context (viewer/app.js) and draws.\n+ */\n+(() => {\n+\"use strict\";\n+const A = window.MapoApp;\n+const { M, $, fmtDate, headSha } = A;\n+\n+function renderHeader() {\n+  $(\"#title\").textContent = M.feature.title;\n+  const bits = [M.feature.status, M.feature.spec && M.feature.spec.tool && `spec: ${M.feature.spec.tool}`];\n+  if (headSha) bits.push(`code @ ${headSha.slice(0, 8)}`);\n+  if (M.derived.generatedAt) bits.push(`derived ${fmtDate(M.derived.generatedAt)}`);\n+  $(\"#meta\").textContent = bits.filter(Boolean).join(\"  ·  \");\n+  $(\"#meta\").title = M.feature.summary || \"\";\n+}\n+\n+A.views.header = { render: renderHeader };\n+})();",
+          "omitted": 0
+        },
+        {
+          "path": "viewer/views/layout.js",
+          "status": "A",
+          "add": 195,
+          "del": 0,
+          "diff": "@@ -0,0 +1,195 @@\n+/**\n+ * The arrangement of the page: the two panels (Browse and Details), where each docks, their sizes and splitters, the saved choices,\n+ * the wrap-long-lines switch, and the Layout section of Settings.\n+ * Reads the page's context (viewer/app.js) and draws; Settings and the graph it asks for by name.\n+ */\n+(() => {\n+\"use strict\";\n+const A = window.MapoApp;\n+const { $, h, store, S, setState } = A;\n+const { sections } = A.views.settings;                                     // the settings view is loaded before this one\n+const addSection = (...a) => A.views.settings.addSection(...a); // the settings view is loaded before this one; looked up when called\n+\n+function setWrap(on) {\n+  setState({ wrap: on });\n+  store.set(\"mapo-wrap\", on ? \"1\" : \"0\");\n+  $(\"#detail\").classList.toggle(\"wrap\", on);\n+  wrapNote();\n+  for (const sec of sections) if (sec.id === \"reading\" && S.settings) sec.refresh();\n+}\n+/** When lines overflow and wrapping is off, say so once, above the first box that scrolls sideways. */\n+function wrapNote() {\n+  const el = $(\"#detail\");\n+  el.querySelectorAll(\".wrap-note\").forEach((n) => n.remove());\n+  if (S.wrap) return;\n+  const over = [...el.querySelectorAll(\".code, .diff, .md-code\")].find((b) => b.scrollWidth > b.clientWidth + 1);\n+  if (over) over.before(h(\"div\", { class: \"note wrap-note\" }, \"Long lines scroll sideways. \", h(\"button\", { class: \"link\", onclick: () => setWrap(true) }, \"Wrap them (W)\")));\n+}\n+\n+/**\n+ * One draggable edge (a panel's handle). The caller says how a pointer position becomes a size and what the keys do;\n+ * the sizes themselves are decided by MapoLayout (viewer/layout.cjs).\n+ *   o: { axis() -> \"x\" | \"y\", begin() -> origin, fromPointer(x, y, origin) -> size, get() -> size, set(size, persist),\n+ *        grow() / shrink() -> the arrow key, min(), max(), onDouble() }\n+ */\n+function makeSplitter(el, o) {\n+  el.addEventListener(\"pointerdown\", (e) => {\n+    el.setPointerCapture(e.pointerId);\n+    const flat = o.axis() === \"y\";\n+    document.body.classList.add(\"dragging\");\n+    if (flat) document.body.classList.add(\"dragging-y\");\n+    el.classList.add(\"dragging-this\");\n+    const origin = o.begin();\n+    const move = (ev) => o.set(o.fromPointer(ev.clientX, ev.clientY, origin), false);\n+    const up = () => {\n+      document.body.classList.remove(\"dragging\", \"dragging-y\");\n+      el.classList.remove(\"dragging-this\");\n+      el.removeEventListener(\"pointermove\", move);\n+      el.removeEventListener(\"pointerup\", up);\n+      el.removeEventListener(\"pointercancel\", up);\n+      o.set(o.get(), true);\n+    };\n+    el.addEventListener(\"pointermove\", move);\n+    el.addEventListener(\"pointerup\", up);\n+    el.addEventListener(\"pointercancel\", up);\n+    e.preventDefault();\n+  });\n+  el.addEventListener(\"dblclick\", () => o.onDouble());\n+  el.addEventListener(\"keydown\", (e) => {\n+    const step = e.shiftKey ? 96 : 24;\n+    if (e.key === o.grow()) o.set(o.get() + step, true);\n+    else if (e.key === o.shrink()) o.set(o.get() - step, true);\n+    else if (e.key === \"Home\") o.set(o.min(), true);\n+    else if (e.key === \"End\") o.set(o.max(), true);\n+    else return;\n+    e.preventDefault();\n+  });\n+}\n+\n+/** What Settings needs from the layout: { layout(), setLayout(l), reset(), narrow() }. Set by initLayout. */\n+let workspace = null;\n+\n+/**\n+ * Where the two panels are and how big: start-up, the layout choice, dragging, keyboard, double-click, window resize.\n+ * Needs the tabs to be rendered. The panels' places are a CSS grid written into custom properties (--grid-*) from the chosen\n+ * layout; the narrow layouts in the stylesheet set their own and ignore them.\n+ */\n+function initLayout() {\n+  const LAY = window.MapoLayout;\n+  const root = document.documentElement, app = $(\"#app\");\n+  const overlay = () => getComputedStyle($(\"#detail\")).position === \"fixed\";\n+  const phone = () => window.matchMedia(\"(max-width: 720px)\").matches;\n+  const KEYS_ = [\"side\", \"detail\"];\n+  const panel = { side: $(\"#side\"), detail: $(\"#detail\") }, handle = { side: $(\"#split-side\"), detail: $(\"#split-detail\") };\n+  const NAMES = { side: \"Browse\", detail: \"Details\" };\n+  const saved = (k) => parseInt(store.get(k), 10);\n+\n+  let layout = LAY.parseLayout(store.get(\"mapo-layout\"));\n+  const sizes = { side: { w: 0, h: 0 }, detail: { w: 0, h: 0 } };\n+  const ctx = () => ({ viewport: { w: window.innerWidth, h: window.innerHeight }, top: $(\"#top\").offsetHeight, layout, overlay: overlay(), sizes });\n+  const take = (next) => { for (const k of KEYS_) { sizes[k].w = next[k].w; sizes[k].h = next[k].h; } };\n+  const edgeOf = (k) => LAY.effective(ctx())[k];\n+\n+  /** Natural width of the tab bar in one row. */\n+  const tabsWidth = () => {\n+    const bar = $(\"#tabs\");\n+    bar.classList.add(\"measure\");\n+    const width = bar.getBoundingClientRect().width; // fractional, unlike scrollWidth\n+    bar.classList.remove(\"measure\");\n+    return width;\n+  };\n+  const paint = () => {\n+    const c = ctx(), g = LAY.grid(layout);\n+    app.style.setProperty(\"--grid-cols\", g.columns);\n+    app.style.setProperty(\"--grid-rows\", g.rows);\n+    app.style.setProperty(\"--grid-areas\", g.areas);\n+    root.style.setProperty(\"--side-w\", sizes.side.w + \"px\"); root.style.setProperty(\"--side-h\", sizes.side.h + \"px\");\n+    root.style.setProperty(\"--detail-w\", sizes.detail.w + \"px\"); root.style.setProperty(\"--detail-h\", sizes.detail.h + \"px\");\n+    for (const k of KEYS_) {\n+      const d = LAY.dimOf(c, k), axis = d === \"w\" ? \"x\" : \"y\";\n+      panel[k].dataset.edge = layout[k];\n+      const hd = handle[k];\n+      hd.dataset.axis = axis;\n+      hd.setAttribute(\"aria-orientation\", axis === \"x\" ? \"vertical\" : \"horizontal\");\n+      hd.setAttribute(\"aria-label\", `Resize the ${NAMES[k]} panel`);\n+      hd.setAttribute(\"aria-valuenow\", String(sizes[k][d]));\n+      hd.setAttribute(\"aria-valuemin\", String(LAY.minSize(k, c)));\n+      hd.setAttribute(\"aria-valuemax\", String(Math.round(LAY.maxSize(k, c))));\n+      hd.title = `Drag to resize · double-click to ${k === \"side\" && axis === \"x\" ? \"fit the tabs\" : \"reset\"} · arrow keys when focused`;\n+    }\n+  };\n+  const setSize = (k, v, persist) => {\n+    const c = ctx(), d = LAY.dimOf(c, k);\n+    sizes[k][d] = LAY.clampSize(k, v, c);\n+    paint();\n+    if (persist) store.set(`mapo-${k}-${d}`, String(sizes[k][d]));\n+  };\n+  const startSizes = (savedSizes) => LAY.initialSizes({ ...ctx(), viewport: ctx().viewport, saved: savedSizes, tabsWidth: tabsWidth() });\n+\n+  take(startSizes({ side: { w: saved(\"mapo-side-w\"), h: saved(\"mapo-side-h\") }, detail: { w: saved(\"mapo-detail-w\"), h: saved(\"mapo-detail-h\") } }));\n+  paint();\n+\n+  for (const k of KEYS_) {\n+    makeSplitter(handle[k], {\n+      axis: () => (LAY.dimOf(ctx(), k) === \"w\" ? \"x\" : \"y\"),\n+      begin: () => panel[k].getBoundingClientRect(),\n+      fromPointer: (x, y, rect) => LAY.sizeFromPointer(edgeOf(k), rect, x, y),\n+      get: () => sizes[k][LAY.dimOf(ctx(), k)],\n+      set: (v, persist) => setSize(k, v, persist),\n+      grow: () => LAY.growKey(edgeOf(k)), shrink: () => LAY.shrinkKey(edgeOf(k)),\n+      min: () => LAY.minSize(k, ctx()), max: () => LAY.maxSize(k, ctx()),\n+      onDouble: () => { const c = ctx(), axis = LAY.dimOf(c, k) === \"w\" ? \"x\" : \"y\"; setSize(k, LAY.defaultSize(k, axis, tabsWidth(), c), true); },\n+    });\n+  }\n+  const refit = () => { take(LAY.fitSizes(ctx())); paint(); };\n+  window.addEventListener(\"resize\", () => { if (!phone()) refit(); });\n+\n+  workspace = {\n+    layout: () => ({ ...layout }),\n+    narrow: () => overlay() || phone(),\n+    setLayout(next) {\n+      layout = LAY.normalizeLayout(next);\n+      store.set(\"mapo-layout\", LAY.layoutKey(layout));\n+      refit();\n+      window.dispatchEvent(new Event(\"resize\")); // the graph styles measure their canvas on resize\n+    },\n+    reset() {\n+      for (const key of [\"mapo-layout\", \"mapo-side-w\", \"mapo-side-h\", \"mapo-detail-w\", \"mapo-detail-h\"]) store.del(key);\n+      layout = { ...LAY.DEFAULT_LAYOUT };\n+      take(startSizes({}));\n+      paint();\n+      window.dispatchEvent(new Event(\"resize\"));\n+    },\n+  };\n+  addSection(\"layout\", \"Layout\", layoutSection, 5);\n+}\n+\n+/** The Layout section of Settings: the ready-made arrangements as small diagrams drawn from the page's own grid, and a selector for each panel's edge. */\n+function layoutSection() {\n+  if (!workspace) return null;\n+  const LAY = window.MapoLayout;\n+  const cur = workspace.layout();\n+  const apply = (next) => { workspace.setLayout(next); for (const sec of sections) if (sec.id === \"layout\") sec.refresh(); };\n+  const mini = (l) => {\n+    const g = LAY.grid(l, { header: false, tracks: { sideW: \"9px\", detailW: \"9px\", sideH: \"7px\", detailH: \"8px\", handle: \"1px\" } });\n+    return h(\"span\", { class: \"lay-mini\", style: `grid-template-columns:${g.columns};grid-template-rows:${g.rows};grid-template-areas:${g.areas}` },\n+      h(\"i\", { class: \"m-side\", style: \"grid-area:side\" }), h(\"i\", { class: \"m-h\", style: \"grid-area:splits\" }), h(\"i\", { class: \"m-stage\", style: \"grid-area:stage\" }),\n+      h(\"i\", { class: \"m-h\", style: \"grid-area:splitd\" }), h(\"i\", { class: \"m-detail\", style: \"grid-area:detail\" }));\n+  };\n+  const active = LAY.presetOf(cur);\n+  const edgeSelect = (label, key) => {\n+    const sel = h(\"select\", { \"aria-label\": label }, ...LAY.EDGES.map((e) => h(\"option\", { value: e, text: e[0].toUpperCase() + e.slice(1) })));\n+    sel.value = cur[key];\n+    sel.addEventListener(\"change\", () => apply({ ...workspace.layout(), [key]: sel.value }));\n+    return h(\"label\", { class: \"row\" }, label, sel);\n+  };\n+  return [\n+    h(\"div\", { class: \"lay-opts\", role: \"group\", \"aria-label\": \"Arrangements\" }, LAY.PRESETS.map((p) =>\n+      h(\"button\", { class: \"lay-opt\", type: \"button\", \"aria-pressed\": String(active === p.id), onclick: () => apply(p.layout) }, mini(p.layout), p.label))),\n+    edgeSelect(\"Browse\", \"side\"), edgeSelect(\"Details\", \"detail\"),\n+    workspace.narrow() ? h(\"p\", { class: \"note\", text: \"The layout applies to windows wider than 1100 px. This window is narrower, so the standard narrow layout is shown.\" }) : null,\n+  ];\n+}\n+\n+A.views.layout = { initLayout, setWrap, wrapNote, get workspace() { return workspace; } };\n+})();",
+          "omitted": 0
+        },
+        {
+          "path": "viewer/views/settings.js",
+          "status": "A",
+          "add": 85,
+          "del": 0,
+          "diff": "@@ -0,0 +1,85 @@\n+/**\n+ * The Settings panel: its sections (layout, reading, graph style, keys, anything a graph style adds), opening and closing it, and the\n+ * reset. Other files add a section with addSection(id, title, build, order).\n+ * Reads the page's context (viewer/app.js) and draws; what lives in the layout and the trail it asks for by name.\n+ */\n+(() => {\n+\"use strict\";\n+const A = window.MapoApp;\n+const { $, h, S, setState } = A;\n+// the page moves through these; they are set by viewer.js after this file has run\n+const closeMenu = (...a) => A.actions.closeMenu(...a);\n+const setWrap = (...a) => A.views.layout.setWrap(...a);   // the layout view is loaded after this one; looked up when called\n+const KEYS = window.MapoKeys; // the key table (viewer/keys.cjs): the Keyboard section is drawn from it\n+\n+// One panel in the header. Its content is sections (Reading, Graph style, Keyboard...); a section is a function that returns\n+// nodes, so the graph styles add theirs through the same call (api.settings.section) and the viewer knows nothing of their options.\n+const sections = [];\n+function addSection(id, title, build, order = 50) {\n+  const box = h(\"section\", { class: \"set-sec\", id: `set-${id}` });\n+  const sec = {\n+    id, order, box,\n+    /** Draws the section again; false (and nothing drawn) when it has nothing to show. */\n+    refresh() {\n+      const kids = [build(box)].flat(2).filter(Boolean);\n+      box.replaceChildren(h(\"h3\", { text: title }), ...kids);\n+      return kids.length > 0;\n+    },\n+  };\n+  sections.push(sec);\n+  sections.sort((a, b) => a.order - b.order);\n+  if (S.settings) fillSettings();\n+  return sec;\n+}\n+function fillSettings() {\n+  const panel = $(\"#settings-panel\");\n+  const shown = sections.filter((sec) => sec.refresh()).map((sec) => sec.box);\n+  panel.replaceChildren(h(\"h2\", { text: \"Settings\" }), ...shown,\n+    h(\"button\", { class: \"reset\", onclick: resetWorkspace }, \"Reset layout and reading options\"));\n+}\n+function openSettings(sectionId) {\n+  closeMenu();\n+  const panel = $(\"#settings-panel\");\n+  panel.style.top = ($(\"#top\").getBoundingClientRect().bottom + 4) + \"px\";\n+  setState({ settings: true });\n+  panel.hidden = false;\n+  $(\"#settings-btn\").setAttribute(\"aria-expanded\", \"true\");\n+  fillSettings();\n+  panel.focus({ preventScroll: true });\n+  const box = sectionId && $(`#set-${sectionId}`);\n+  if (box) { const d = box.querySelector(\"details\"); if (d) d.open = true; box.scrollIntoView({ block: \"start\" }); }\n+}\n+function closeSettings(refocus) {\n+  if (!S.settings) return;\n+  setState({ settings: false });\n+  $(\"#settings-panel\").hidden = true;\n+  const btn = $(\"#settings-btn\");\n+  btn.setAttribute(\"aria-expanded\", \"false\");\n+  if (refocus) btn.focus();\n+}\n+document.addEventListener(\"mousedown\", (ev) => {\n+  if (S.settings && !ev.target.closest(\"#settings-panel, #settings-btn\")) closeSettings();\n+  if (S.menu && !ev.target.closest(\"#recent, #recent-btn\")) closeMenu();\n+});\n+\n+function checkRow(label, checked, onChange, hint) {\n+  const cb = h(\"input\", { type: \"checkbox\" });\n+  cb.checked = checked;\n+  cb.addEventListener(\"change\", () => onChange(cb.checked));\n+  return h(\"label\", { class: \"check\" }, cb, label, hint ? h(\"kbd\", { text: hint }) : null);\n+}\n+const readingSection = () => checkRow(\"Wrap long lines in code and diffs\", S.wrap, setWrap, \"W\");\n+function keysSection(box) {\n+  const kbds = (keys) => keys.flatMap((k, i) => (i ? [\" + \", h(\"kbd\", { text: k })] : [h(\"kbd\", { text: k })]));\n+  const d = h(\"details\", {}, h(\"summary\", { text: \"Keys the page understands\" }),\n+    h(\"table\", { class: \"keytable\" }, ...KEYS.TABLE.map((r) => h(\"tr\", {}, h(\"td\", {}, ...kbds(r.keys)), h(\"td\", {}, r.label, h(\"div\", { class: \"note\", text: r.where }))))));\n+  d.open = box.dataset.open === \"1\";\n+  d.addEventListener(\"toggle\", () => { box.dataset.open = d.open ? \"1\" : \"0\"; });\n+  return d;\n+}\n+function resetWorkspace() { setWrap(false); if (A.views.layout.workspace) A.views.layout.workspace.reset(); if (S.settings) fillSettings(); }\n+\n+/** What the focus is on, in the terms keys.cjs asks for. */\n+\n+A.views.settings = { sections, addSection, open: openSettings, close: closeSettings, fill: fillSettings, readingSection, keysSection };\n+})();",
           "omitted": 0
         }
       ]
@@ -12751,11 +12887,11 @@
     "v-select": {
       "exists": true,
       "region": {
-        "start": 23,
-        "end": 37
+        "start": 16,
+        "end": 30
       },
       "symbolFound": true,
-      "lines": 469,
+      "lines": 205,
       "history": [
         {
           "sha": "6dbc81c10f5cf0d59eee74bc74e48f7361e2bf92",
@@ -12803,9 +12939,9 @@
         }
       ],
       "source": {
-        "start": 23,
-        "end": 37,
-        "shown": 37,
+        "start": 16,
+        "end": 30,
+        "shown": 30,
         "total": 15,
         "truncated": false,
         "lines": [
@@ -12897,7 +13033,7 @@
           "author": "Michał Patkaniowski",
           "subject": "refactor(viewer): the graph is its own file - views/graph.js draws the components, lanes and edges, the toolbar over them, and paints the selection, the highlight and the filters onto the drawing; the drawing's positions, elements and size are shown through the object it registers, and the page and the graph styles read them there instead of sharing variables; select stays with the page for the events slice; viewer.js is 468 lines; the browser suite passes unchanged",
           "inFeature": true,
-          "pushed": false,
+          "pushed": true,
           "diff": "@@ -0,0 +27,109 @@\n+function renderGraph() {\n+  const scene = SC.buildScene(M.components, M.groups);\n+  const lanes = scene.lanes;\n+  pos = scene.nodes;\n+  sceneNow = scene;\n+  SVG_W = scene.width;\n+  SVG_H = scene.height;\n+  const svg = $(\"#graph\");\n+  svg.replaceChildren();\n+  svg.setAttribute(\"viewBox\", `0 0 ${SVG_W} ${SVG_H}`);\n+\n+  const defs = s(\"defs\");\n+  const usedDims = new Set(M.edges.map((e) => e.dimension));\n+  for (const d of usedDims) {\n+    defs.append(s(\"marker\", { id: `ar-${d}`, markerWidth: 8, markerHeight: 8, refX: 7, refY: 4, orient: \"auto\", markerUnits: \"userSpaceOnUse\" },\n+      s(\"path\", { d: \"M0,0 L8,4 L0,8 z\", fill: dimCss(d) })));\n+  }\n+  svg.append(defs);\n+\n+  laneEls.length = 0;\n+  for (const l of lanes) {\n+    const rect = s(\"rect\", { class: \"lane-bg\", x: l.x, y: 4, width: W + LANE_PAD * 2, height: SVG_H - 12, rx: 10 });\n+    const title = s(\"text\", { class: \"lane-title\", x: l.x + LANE_PAD, y: 28 }, l.label);\n+    svg.append(rect, title);\n+    laneEls.push({ rect, title });\n+  }\n+\n+  const gEdges = s(\"g\");\n+  for (const e of M.edges) {\n+    if (!comp.has(e.from) || !comp.has(e.to)) continue;\n+    const a = pos.get(e.from), b = pos.get(e.to);\n+    const planned = !isBuilt(comp.get(e.from)) || !isBuilt(comp.get(e.to));\n+    const p = s(\"path\", {\n+      class: \"edge\" + (planned ? \" planned\" : \"\"), d: edgePath(a, b), stroke: dimCss(e.dimension), \"marker-end\": `url(#ar-${e.dimension})`,\n+    }, s(\"title\", {}, `${e.from} —${e.type}→ ${e.to}${e.note ? `\\n${e.note}` : \"\"}${e.known ? \"\" : \"\\n(edge type not in vocabulary)\"}`));\n+    gEdges.append(p);\n+    edgeEls.push({ el: p, e });\n+  }\n+  svg.append(gEdges);\n+  defs.append(s(\"marker\", { id: \"ar-flow\", markerWidth: 9, markerHeight: 9, refX: 8, refY: 4.5, orient: \"auto\", markerUnits: \"userSpaceOnUse\" },\n+    s(\"path\", { d: \"M0,0 L9,4.5 L0,9 z\", style: \"fill: var(--accent)\" })));\n+  flowG = s(\"g\");\n+  svg.append(flowG);\n+\n+  const gNodes = s(\"g\");\n+  for (const c of M.components) {\n+    const p = pos.get(c.id);\n+    const actual = c.derived.actual;\n+    const dmk = BG.driftMark(c.drift);\n+    const g = s(\"g\", { class: \"node\" + (UNBUILT.has(actual) ? \" unbuilt\" : \"\"), transform: `translate(${p.x},${p.y})`, tabindex: 0, role: \"button\", \"aria-label\": `${c.name}, ${STATUS_LABEL[actual] || actual}${dmk ? `, ${dmk.label}` : \"\"}` });\n+    g.append(s(\"rect\", { class: \"box\", width: W, height: H, rx: 8 }));\n+    g.append(s(\"rect\", { class: \"stripe\", x: 0, y: 0, width: 5, height: H, rx: 2, fill: statusVar(actual) }));\n+    g.append(s(\"text\", { class: \"glyph\", x: 15, y: 23 }, kindGlyph.get(c.kind) || \"•\"));\n+    const nb = (openQ(c.id).length ? 1 : 0) + (openR(c.id).length ? 1 : 0);\n+    g.append(s(\"text\", { class: \"name\", x: 30, y: 23 }, trunc(c.name, nb ? 17 : 24)));\n+    g.append(s(\"text\", { class: \"sub\", x: 30, y: 41 }, trunc(`${c.kind || \"component\"} · ${STATUS_LABEL[actual] || actual}`, 34)));\n+    g.append(s(\"title\", {}, `${c.name}\\n${c.path || \"(no code yet)\"}`));\n+\n+    // top right: what is open on it, as shapes that differ without colour (a bubble for questions, a triangle for risks)\n+    let bx = W - 8;\n+    const flag = (kind, n, label) => {\n+      if (!n) return;\n+      const w = 18 + String(n).length * 7;\n+      bx -= w;\n+      const m = s(\"g\", { class: `mk ${kind}`, transform: `translate(${bx},7)` });\n+      m.append(s(\"path\", { class: \"mk-shape\", d: BG.SHAPES[kind].d }));\n+      m.append(s(\"text\", { class: \"mk-glyph\", x: BG.SHAPES[kind].gx, y: BG.SHAPES[kind].gy }, BG.SHAPES[kind].glyph));\n+      m.append(s(\"text\", { class: \"mk-n\", x: 17, y: 11 }, String(n)));\n+      m.append(s(\"title\", {}, `${n} open ${label}${n === 1 ? \"\" : \"s\"}`));\n+      g.append(m);\n+      bx -= 6;\n+    };\n+    flag(\"question\", openQ(c.id).length, \"question\");\n+    flag(\"risk\", openR(c.id).length, \"risk\");\n+\n+    // bottom row: how much of it the feature wrote, whether a requirement it serves has a test, and where it differs from the design\n+    if (isBuilt(c)) {\n+      const size = BG.sizeOf(BG.changeLines(c.derived));\n+      if (size.level) {\n+        const sg = s(\"g\", { class: \"sz\" });\n+        for (let i = 0; i < 3; i++) sg.append(s(\"circle\", { class: i < size.level ? \"on\" : \"\", cx: 34 + i * 9, cy: 56, r: 2.8 }));\n+        sg.append(s(\"title\", {}, `The feature wrote about ${size.lines} line${size.lines === 1 ? \"\" : \"s\"} here (${size.word} change)`));\n+        g.append(sg);\n+      }\n+      const t = testState.get(c.id);\n+      if (t) {\n+        const tg = s(\"g\", { class: `tm ${t.state}`, transform: \"translate(66,56)\" });\n+        tg.append(t.state === \"covered\" ? s(\"text\", { class: \"tick\", x: 0, y: 4 }, \"✓\") : s(\"circle\", { class: \"notest\", cx: 3, cy: 0, r: 3.2 }));\n+        tg.append(s(\"title\", {}, t.state === \"covered\" ? `Linked test for ${t.covered.join(\", \")}` : `No linked test for ${t.uncovered.join(\", \")}`));\n+        g.append(tg);\n+      }\n+    }\n+    const dm = BG.driftMark(c.drift);\n+    if (dm) {\n+      const dg = s(\"g\", { class: `dm ${dm.tone}`, transform: `translate(${W - 16},54)` });\n+      dg.append(s(\"circle\", { r: 7.5 }));\n+      dg.append(s(\"text\", { class: \"dm-g\", x: 0, y: 4 }, dm.glyph));\n+      dg.append(s(\"title\", {}, `${dm.label}: planned ${c.planned || \"?\"}, git shows ${STATUS_LABEL[actual] || actual}`));\n+      g.append(dg);\n+    }\n+\n+    g.addEventListener(\"click\", () => select(\"component\", c.id));\n+    g.addEventListener(\"keydown\", (ev) => { if (ev.key === \"Enter\" || ev.key === \" \") { ev.preventDefault(); select(\"component\", c.id); } });\n+    gNodes.append(g);\n+    nodeEls.set(c.id, g);\n+  }\n+  svg.append(gNodes);\n+  setZoom(1);\n+}",
           "diffOmitted": 0
         }
@@ -13138,7 +13274,7 @@
             "date": "2026-12-12T18:45:06+01:00",
             "author": "Michał Patkaniowski",
             "inFeature": true,
-            "pushed": false
+            "pushed": true
           }
         ]
       },
@@ -13164,7 +13300,7 @@
           "author": "Michał Patkaniowski",
           "subject": "refactor(viewer): the graph is its own file - views/graph.js draws the components, lanes and edges, the toolbar over them, and paints the selection, the highlight and the filters onto the drawing; the drawing's positions, elements and size are shown through the object it registers, and the page and the graph styles read them there instead of sharing variables; select stays with the page for the events slice; viewer.js is 468 lines; the browser suite passes unchanged",
           "inFeature": true,
-          "pushed": false,
+          "pushed": true,
           "diff": "@@ -0,0 +219,45 @@\n+function applyState() {\n+  const hl = highlightSets();\n+  const flow = S.flow ? flows.get(S.flow) : null;\n+  const stepNums = new Map();\n+  if (flow) flow.steps.forEach((st, i) => { const a = stepNums.get(st.component) || []; a.push(i + 1); stepNums.set(st.component, a); });\n+\n+  for (const c of M.components) {\n+    const el = nodeEls.get(c.id);\n+    el.classList.toggle(\"sel\", hl.sel.has(c.id));\n+    el.classList.toggle(\"ring\", hl.ring.has(c.id) && S.sel && S.sel.type !== \"component\");\n+    const dimmed = !matchesFilter(c) || (hl.any && !hl.sel.has(c.id) && !hl.ring.has(c.id));\n+    el.classList.toggle(\"dim\", dimmed);\n+    el.querySelectorAll(\".step, .step-tx\").forEach((n) => n.remove());\n+    const nums = stepNums.get(c.id);\n+    if (nums) {\n+      const label = nums.join(\"·\");\n+      const r = Math.max(10, 4 + label.length * 4);\n+      el.append(s(\"circle\", { class: \"step\", cx: W - 14, cy: H - 4, r }));\n+      el.append(s(\"text\", { class: \"step-tx\", x: W - 14, y: H - 0.5, \"text-anchor\": \"middle\" }, label));\n+    }\n+  }\n+  for (const { el, e } of edgeEls) {\n+    const off = S.dimsOff.has(e.dimension);\n+    el.classList.toggle(\"off\", off);\n+    const touches = hl.any && S.sel.type === \"component\" && (e.from === S.sel.id || e.to === S.sel.id);\n+    el.classList.toggle(\"hl\", !!touches);\n+    el.classList.toggle(\"dim\", hl.any && !touches);\n+  }\n+  flowG.replaceChildren();\n+  if (flow) {\n+    flow.steps.forEach((st, i) => {\n+      const prev = flow.steps[i - 1];\n+      if (!prev || prev.component === st.component) return;\n+      const cur = i === S.step;\n+      flowG.append(s(\"path\", {\n+        d: edgePath(pos.get(prev.component), pos.get(st.component)), fill: \"none\", \"marker-end\": \"url(#ar-flow)\",\n+        style: `stroke: var(--accent); stroke-width: ${cur ? 3.4 : 1.8}; opacity: ${cur ? 1 : 0.55}`, \"stroke-dasharray\": cur ? null : \"6 4\",\n+      }));\n+    });\n+  }\n+  document.getElementById(\"app\").classList.toggle(\"has-sel\", !!S.sel);\n+  renderFlowbar();\n+  renderTabs();\n+  for (const f of stateListeners) f();\n+}",
           "diffOmitted": 0
         }
@@ -13277,7 +13413,7 @@
             "date": "2026-12-12T18:45:06+01:00",
             "author": "Michał Patkaniowski",
             "inFeature": true,
-            "pushed": false
+            "pushed": true
           }
         ]
       },
@@ -13742,50 +13878,28 @@
     "v-layout": {
       "exists": true,
       "region": {
-        "start": 111,
-        "end": 199
+        "start": 77,
+        "end": 165
       },
       "symbolFound": true,
-      "lines": 469,
+      "lines": 196,
       "history": [
         {
-          "sha": "6e036b889b209675b26772cdf08d6607de564a0e",
-          "short": "6e036b8",
-          "date": "2026-12-11T13:43:55+01:00",
+          "sha": "0100a66d2c16f806a3da32845ba0d98dd22a3bd5",
+          "short": "0100a66",
+          "date": "2026-12-12T18:56:02+01:00",
           "author": "Michał Patkaniowski",
-          "subject": "feat(workspace): step C - dockable panels: Browse and Details dock to any edge, the graph takes the rest; six one-click arrangements and two selectors in Settings; panels resize on both axes; the graph keeps a minimum width and height; wide short panels show cards in columns",
+          "subject": "refactor(viewer): the header, the Settings panel and the page layout are their own files (views/header.js, views/settings.js, views/layout.js); the local-storage helper joins the page context; settings and layout ask each other for what they need by name; viewer.js is 204 lines and holds what the events slice will take over - select, the trail, the keys, boot; the browser suite passes unchanged",
           "inFeature": true,
-          "pushed": true,
-          "diff": "@@ -913,32 +925,89 @@\n function initLayout() {\n   const LAY = window.MapoLayout;\n-  const root = document.documentElement;\n+  const root = document.documentElement, app = $(\"#app\");\n   const overlay = () => getComputedStyle($(\"#detail\")).position === \"fixed\";\n   const phone = () => window.matchMedia(\"(max-width: 720px)\").matches;\n-  const w = { side: 0, detail: 0 };\n-  const ctx = () => ({ viewport: window.innerWidth, side: w.side, detail: w.detail, overlay: overlay() });\n-  const sideEl = $(\"#split-side\"), detailEl = $(\"#split-detail\");\n+  const KEYS_ = [\"side\", \"detail\"];\n+  const panel = { side: $(\"#side\"), detail: $(\"#detail\") }, handle = { side: $(\"#split-side\"), detail: $(\"#split-detail\") };\n+  const NAMES = { side: \"Browse\", detail: \"Details\" };\n+  const saved = (k) => parseInt(store.get(k), 10);\n+\n+  let layout = LAY.parseLayout(store.get(\"mapo-layout\"));\n+  const sizes = { side: { w: 0, h: 0 }, detail: { w: 0, h: 0 } };\n+  const ctx = () => ({ viewport: { w: window.innerWidth, h: window.innerHeight }, top: $(\"#top\").offsetHeight, layout, overlay: overlay(), sizes });\n+  const take = (next) => { for (const k of KEYS_) { sizes[k].w = next[k].w; sizes[k].h = next[k].h; } };\n+  const edgeOf = (k) => LAY.effective(ctx())[k];\n \n   /** Natural width of the tab bar in one row. */\n   const tabsWidth = () => {\n     const bar = $(\"#tabs\");\n     bar.classList.add(\"measure\");\n     const width = bar.getBoundingClientRect().width; // fractional, unlike scrollWidth\n     bar.classList.remove(\"measure\");\n     return width;\n   };\n   const paint = () => {\n-    root.style.setProperty(\"--side-w\", w.side + \"px\");\n-    root.style.setProperty(\"--detail-w\", w.detail + \"px\");\n-    const c = ctx(), lim = LAY.limits(c);\n-    sideEl.setAttribute(\"aria-valuenow\", String(w.side)); sideEl.setAttribute(\"aria-valuemin\", String(LAY.MIN_SIDE)); sideEl.setAttribute(\"aria-valuemax\", String(Math.round(lim.sideMax)));\n-    detailEl.setAttribute(\"aria-valuenow\", String(w.detail)); detailEl.setAttribute(\"aria-valuemin\", String(LAY.MIN_DETAIL)); detailEl.setAttribute(\"aria-valuemax\", String(Math.round(lim.detailMax)));\n+    const c = ctx(), g = LAY.grid(layout);\n+    app.style.setProperty(\"--grid-cols\", g.columns);\n+    app.style.setProperty(\"--grid-rows\", g.rows);\n+    app.style.setProperty(\"--grid-areas\", g.areas);\n+    root.style.setProperty(\"--side-w\", sizes.side.w + \"px\"); root.style.setProperty(\"--side-h\", sizes.side.h + \"px\");\n+    root.style.setProperty(\"--detail-w\", sizes.detail.w + \"px\"); root.style.setProperty(\"--detail-h\", sizes.detail.h + \"px\");\n+    for (const k of KEYS_) {\n+      const d = LAY.dimOf(c, k), axis = d === \"w\" ? \"x\" : \"y\";\n+      panel[k].dataset.edge = layout[k];\n+      const hd = handle[k];\n+      hd.dataset.axis = axis;\n+      hd.setAttribute(\"aria-orientation\", axis === \"x\" ? \"vertical\" : \"horizontal\");\n+      hd.setAttribute(\"aria-label\", `Resize the ${NAMES[k]} panel`);\n+      hd.setAttribute(\"aria-valuenow\", String(sizes[k][d]));\n+      hd.setAttribute(\"aria-valuemin\", String(LAY.minSize(k, c)));\n+      hd.setAttribute(\"aria-valuemax\", String(Math.round(LAY.maxSize(k, c))));\n+      hd.title = `Drag to resize · double-click to ${k === \"side\" && axis === \"x\" ? \"fit the tabs\" : \"reset\"} · arrow keys when focused`;\n+    }\n   };\n-  const setSide = (v, persist) => { w.side = LAY.clampSide(v, ctx()); paint(); if (persist) store.set(\"mapo-side-w\", String(w.side)); };\n-  const setDetail = (v, persist) => { w.detail = LAY.clampDetail(v, ctx()); paint(); if (persist) store.set(\"mapo-detail-w\", String(w.detail)); };\n-\n-  const start = LAY.initialWidths({\n-    viewport: window.innerWidth, overlay: overlay(),\n-    savedSide: parseInt(store.get(\"mapo-side-w\"), 10), savedDetail: parseInt(store.get(\"mapo-detail-w\"), 10), tabsWidth: tabsWidth(),\n-  });\n-  w.side = start.side; w.detail = start.detail; paint();\n+  const setSize = (k, v, persist) => {\n+    const c = ctx(), d = LAY.dimOf(c, k);\n+    sizes[k][d] = LAY.clampSize(k, v, c);\n+    paint();\n+    if (persist) store.set(`mapo-${k}-${d}`, String(sizes[k][d]));\n+  };\n+  const startSizes = (savedSizes) => LAY.initialSizes({ ...ctx(), viewport: ctx().viewport, saved: savedSizes, tabsWidth: tabsWidth() });\n+\n+  take(startSizes({ side: { w: saved(\"mapo-side-w\"), h: saved(\"mapo-side-h\") }, detail: { w: saved(\"mapo-detail-w\"), h: saved(\"mapo-detail-h\") } }));\n+  paint();\n+\n+  for (const k of KEYS_) {\n+    makeSplitter(handle[k], {\n+      axis: () => (LAY.dimOf(ctx(), k) === \"w\" ? \"x\" : \"y\"),\n+      begin: () => panel[k].getBoundingClientRect(),\n+      fromPointer: (x, y, rect) => LAY.sizeFromPointer(edgeOf(k), rect, x, y),\n+      get: () => sizes[k][LAY.dimOf(ctx(), k)],\n+      set: (v, persist) => setSize(k, v, persist),\n+      grow: () => LAY.growKey(edgeOf(k)), shrink: () => LAY.shrinkKey(edgeOf(k)),\n+      min: () => LAY.minSize(k, ctx()), max: () => LAY.maxSize(k, ctx()),\n+      onDouble: () => { const c = ctx(), axis = LAY.dimOf(c, k) === \"w\" ? \"x\" : \"y\"; setSize(k, LAY.defaultSize(k, axis, tabsWidth(), c), true); },\n+    });\n+  }\n+  const refit = () => { take(LAY.fitSizes(ctx())); paint(); };\n+  window.addEventListener(\"resize\", () => { if (!phone()) refit(); });\n+\n+  workspace = {\n+    layout: () => ({ ...layout }),\n+    narrow: () => overlay() || phone(),\n+    setLayout(next) {\n+      layout = LAY.normalizeLayout(next);\n+      store.set(\"mapo-layout\", LAY.layoutKey(layout));\n+      refit();\n+      window.dispatchEvent(new Event(\"resize\")); // the graph styles measure their canvas on resize\n+    },\n+    reset() {\n+      for (const key of [\"mapo-layout\", \"mapo-side-w\", \"mapo-side-h\", \"mapo-detail-w\", \"mapo-detail-h\"]) store.del(key);\n+      layout = { ...LAY.DEFAULT_LAYOUT };\n+      take(startSizes({}));\n+      paint();\n+      window.dispatchEvent(new Event(\"resize\"));\n+    },\n+  };\n+  addSection(\"layout\", \"Layout\", layoutSection, 5);\n+}",
-          "diffOmitted": 0
-        },
-        {
-          "sha": "13ba0f2debfa7bfb4bccba9f47bd4f169a1906bd",
-          "short": "13ba0f2",
-          "date": "2026-12-10T18:08:15+01:00",
-          "author": "Michał Patkaniowski",
-          "subject": "feat(viewer): resizable left panel with a shared splitter, tab bar wraps instead of scrolling, double-click fits the tabs, panels share one width rule",
-          "inFeature": true,
-          "pushed": true,
-          "diff": "@@ -883,4 +884,32 @@\n-    if (e.key === \"ArrowLeft\") { apply(width + step, true); e.preventDefault(); }\n-    else if (e.key === \"ArrowRight\") { apply(width - step, true); e.preventDefault(); }\n-    else if (e.key === \"Home\") { apply(MIN, true); e.preventDefault(); }\n-    else if (e.key === \"End\") { apply(maxW(), true); e.preventDefault(); }\n+function initLayout() {\n+  const LAY = window.MapoLayout;\n+  const root = document.documentElement;\n+  const overlay = () => getComputedStyle($(\"#detail\")).position === \"fixed\";\n+  const phone = () => window.matchMedia(\"(max-width: 720px)\").matches;\n+  const w = { side: 0, detail: 0 };\n+  const ctx = () => ({ viewport: window.innerWidth, side: w.side, detail: w.detail, overlay: overlay() });\n+  const sideEl = $(\"#split-side\"), detailEl = $(\"#split-detail\");\n+\n+  /** Natural width of the tab bar in one row. */\n+  const tabsWidth = () => {\n+    const bar = $(\"#tabs\");\n+    bar.classList.add(\"measure\");\n+    const width = bar.getBoundingClientRect().width; // fractional, unlike scrollWidth\n+    bar.classList.remove(\"measure\");\n+    return width;\n+  };\n+  const paint = () => {\n+    root.style.setProperty(\"--side-w\", w.side + \"px\");\n+    root.style.setProperty(\"--detail-w\", w.detail + \"px\");\n+    const c = ctx(), lim = LAY.limits(c);\n+    sideEl.setAttribute(\"aria-valuenow\", String(w.side)); sideEl.setAttribute(\"aria-valuemin\", String(LAY.MIN_SIDE)); sideEl.setAttribute(\"aria-valuemax\", String(Math.round(lim.sideMax)));\n+    detailEl.setAttribute(\"aria-valuenow\", String(w.detail)); detailEl.setAttribute(\"aria-valuemin\", String(LAY.MIN_DETAIL)); detailEl.setAttribute(\"aria-valuemax\", String(Math.round(lim.detailMax)));\n+  };\n+  const setSide = (v, persist) => { w.side = LAY.clampSide(v, ctx()); paint(); if (persist) store.set(\"mapo-side-w\", String(w.side)); };\n+  const setDetail = (v, persist) => { w.detail = LAY.clampDetail(v, ctx()); paint(); if (persist) store.set(\"mapo-detail-w\", String(w.detail)); };\n+\n+  const start = LAY.initialWidths({\n+    viewport: window.innerWidth, overlay: overlay(),\n+    savedSide: parseInt(store.get(\"mapo-side-w\"), 10), savedDetail: parseInt(store.get(\"mapo-detail-w\"), 10), tabsWidth: tabsWidth(),\n+  });\n+  w.side = start.side; w.detail = start.detail; paint();",
-          "diffOmitted": 0
-        },
-        {
-          "sha": "5ab5b90f678132a27368fcc3b1d9c891498922d8",
-          "short": "5ab5b90",
-          "date": "2026-12-10T15:51:46+01:00",
-          "author": "Michał Patkaniowski",
-          "subject": "feat(viewer): resize the detail panel by dragging a splitter (remembered, keyboard, double-click reset) and wrap-lines toggle; drop the widen button",
-          "inFeature": true,
-          "pushed": true,
-          "diff": "@@ -751,0 +802,4 @@\n+    if (e.key === \"ArrowLeft\") { apply(width + step, true); e.preventDefault(); }\n+    else if (e.key === \"ArrowRight\") { apply(width - step, true); e.preventDefault(); }\n+    else if (e.key === \"Home\") { apply(MIN, true); e.preventDefault(); }\n+    else if (e.key === \"End\") { apply(maxW(), true); e.preventDefault(); }",
+          "pushed": false,
+          "diff": "@@ -0,0 +77,89 @@\n+function initLayout() {\n+  const LAY = window.MapoLayout;\n+  const root = document.documentElement, app = $(\"#app\");\n+  const overlay = () => getComputedStyle($(\"#detail\")).position === \"fixed\";\n+  const phone = () => window.matchMedia(\"(max-width: 720px)\").matches;\n+  const KEYS_ = [\"side\", \"detail\"];\n+  const panel = { side: $(\"#side\"), detail: $(\"#detail\") }, handle = { side: $(\"#split-side\"), detail: $(\"#split-detail\") };\n+  const NAMES = { side: \"Browse\", detail: \"Details\" };\n+  const saved = (k) => parseInt(store.get(k), 10);\n+\n+  let layout = LAY.parseLayout(store.get(\"mapo-layout\"));\n+  const sizes = { side: { w: 0, h: 0 }, detail: { w: 0, h: 0 } };\n+  const ctx = () => ({ viewport: { w: window.innerWidth, h: window.innerHeight }, top: $(\"#top\").offsetHeight, layout, overlay: overlay(), sizes });\n+  const take = (next) => { for (const k of KEYS_) { sizes[k].w = next[k].w; sizes[k].h = next[k].h; } };\n+  const edgeOf = (k) => LAY.effective(ctx())[k];\n+\n+  /** Natural width of the tab bar in one row. */\n+  const tabsWidth = () => {\n+    const bar = $(\"#tabs\");\n+    bar.classList.add(\"measure\");\n+    const width = bar.getBoundingClientRect().width; // fractional, unlike scrollWidth\n+    bar.classList.remove(\"measure\");\n+    return width;\n+  };\n+  const paint = () => {\n+    const c = ctx(), g = LAY.grid(layout);\n+    app.style.setProperty(\"--grid-cols\", g.columns);\n+    app.style.setProperty(\"--grid-rows\", g.rows);\n+    app.style.setProperty(\"--grid-areas\", g.areas);\n+    root.style.setProperty(\"--side-w\", sizes.side.w + \"px\"); root.style.setProperty(\"--side-h\", sizes.side.h + \"px\");\n+    root.style.setProperty(\"--detail-w\", sizes.detail.w + \"px\"); root.style.setProperty(\"--detail-h\", sizes.detail.h + \"px\");\n+    for (const k of KEYS_) {\n+      const d = LAY.dimOf(c, k), axis = d === \"w\" ? \"x\" : \"y\";\n+      panel[k].dataset.edge = layout[k];\n+      const hd = handle[k];\n+      hd.dataset.axis = axis;\n+      hd.setAttribute(\"aria-orientation\", axis === \"x\" ? \"vertical\" : \"horizontal\");\n+      hd.setAttribute(\"aria-label\", `Resize the ${NAMES[k]} panel`);\n+      hd.setAttribute(\"aria-valuenow\", String(sizes[k][d]));\n+      hd.setAttribute(\"aria-valuemin\", String(LAY.minSize(k, c)));\n+      hd.setAttribute(\"aria-valuemax\", String(Math.round(LAY.maxSize(k, c))));\n+      hd.title = `Drag to resize · double-click to ${k === \"side\" && axis === \"x\" ? \"fit the tabs\" : \"reset\"} · arrow keys when focused`;\n+    }\n+  };\n+  const setSize = (k, v, persist) => {\n+    const c = ctx(), d = LAY.dimOf(c, k);\n+    sizes[k][d] = LAY.clampSize(k, v, c);\n+    paint();\n+    if (persist) store.set(`mapo-${k}-${d}`, String(sizes[k][d]));\n+  };\n+  const startSizes = (savedSizes) => LAY.initialSizes({ ...ctx(), viewport: ctx().viewport, saved: savedSizes, tabsWidth: tabsWidth() });\n+\n+  take(startSizes({ side: { w: saved(\"mapo-side-w\"), h: saved(\"mapo-side-h\") }, detail: { w: saved(\"mapo-detail-w\"), h: saved(\"mapo-detail-h\") } }));\n+  paint();\n+\n+  for (const k of KEYS_) {\n+    makeSplitter(handle[k], {\n+      axis: () => (LAY.dimOf(ctx(), k) === \"w\" ? \"x\" : \"y\"),\n+      begin: () => panel[k].getBoundingClientRect(),\n+      fromPointer: (x, y, rect) => LAY.sizeFromPointer(edgeOf(k), rect, x, y),\n+      get: () => sizes[k][LAY.dimOf(ctx(), k)],\n+      set: (v, persist) => setSize(k, v, persist),\n+      grow: () => LAY.growKey(edgeOf(k)), shrink: () => LAY.shrinkKey(edgeOf(k)),\n+      min: () => LAY.minSize(k, ctx()), max: () => LAY.maxSize(k, ctx()),\n+      onDouble: () => { const c = ctx(), axis = LAY.dimOf(c, k) === \"w\" ? \"x\" : \"y\"; setSize(k, LAY.defaultSize(k, axis, tabsWidth(), c), true); },\n+    });\n+  }\n+  const refit = () => { take(LAY.fitSizes(ctx())); paint(); };\n+  window.addEventListener(\"resize\", () => { if (!phone()) refit(); });\n+\n+  workspace = {\n+    layout: () => ({ ...layout }),\n+    narrow: () => overlay() || phone(),\n+    setLayout(next) {\n+      layout = LAY.normalizeLayout(next);\n+      store.set(\"mapo-layout\", LAY.layoutKey(layout));\n+      refit();\n+      window.dispatchEvent(new Event(\"resize\")); // the graph styles measure their canvas on resize\n+    },\n+    reset() {\n+      for (const key of [\"mapo-layout\", \"mapo-side-w\", \"mapo-side-h\", \"mapo-detail-w\", \"mapo-detail-h\"]) store.del(key);\n+      layout = { ...LAY.DEFAULT_LAYOUT };\n+      take(startSizes({}));\n+      paint();\n+      window.dispatchEvent(new Event(\"resize\"));\n+    },\n+  };\n+  addSection(\"layout\", \"Layout\", layoutSection, 5);\n+}",
           "diffOmitted": 0
         }
       ],
       "source": {
-        "start": 111,
-        "end": 199,
-        "shown": 199,
+        "start": 77,
+        "end": 165,
+        "shown": 165,
         "total": 89,
         "truncated": false,
         "lines": [
@@ -13882,19 +13996,6 @@
         "blame": [
           0,
           0,
-          1,
-          0,
-          0,
-          1,
-          1,
-          1,
-          1,
-          1,
-          1,
-          1,
-          1,
-          1,
-          1,
           0,
           0,
           0,
@@ -13905,108 +14006,110 @@
           0,
           0,
           0,
-          1,
-          1,
-          1,
-          1,
-          1,
-          1,
-          1,
-          1,
-          1,
-          1,
-          1,
-          1,
-          1,
-          1,
-          1,
-          1,
-          1,
-          1,
           0,
-          1,
-          1,
-          1,
-          1,
-          1,
-          1,
-          1,
-          1,
-          1,
-          1,
-          1,
-          1,
-          1,
-          1,
-          1,
-          1,
-          1,
-          1,
-          1,
-          1,
-          1,
-          1,
-          1,
-          1,
-          1,
-          1,
-          1,
-          1,
-          1,
-          1,
-          1,
-          1,
-          1,
-          1,
-          1,
-          1,
-          1,
-          1,
-          1,
-          1,
-          1,
-          1,
-          1,
-          1,
-          1
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0
         ],
         "shas": [
           {
-            "sha": "13ba0f2debfa7bfb4bccba9f47bd4f169a1906bd",
-            "short": "13ba0f2",
-            "subject": "feat(viewer): resizable left panel with a shared splitter, tab bar wraps instead of scrolling, double-click fits the tabs, panels share one width rule",
-            "date": "2026-12-10T18:08:15+01:00",
+            "sha": "0100a66d2c16f806a3da32845ba0d98dd22a3bd5",
+            "short": "0100a66",
+            "subject": "refactor(viewer): the header, the Settings panel and the page layout are their own files (views/header.js, views/settings.js, views/layout.js); the local-storage helper joins the page context; settings and layout ask each other for what they need by name; viewer.js is 204 lines and holds what the events slice will take over - select, the trail, the keys, boot; the browser suite passes unchanged",
+            "date": "2026-12-12T18:56:02+01:00",
             "author": "Michał Patkaniowski",
             "inFeature": true,
-            "pushed": true
-          },
-          {
-            "sha": "6e036b889b209675b26772cdf08d6607de564a0e",
-            "short": "6e036b8",
-            "subject": "feat(workspace): step C - dockable panels: Browse and Details dock to any edge, the graph takes the rest; six one-click arrangements and two selectors in Settings; panels resize on both axes; the graph keeps a minimum width and height; wide short panels show cards in columns",
-            "date": "2026-12-11T13:43:55+01:00",
-            "author": "Michał Patkaniowski",
-            "inFeature": true,
-            "pushed": true
+            "pushed": false
           }
         ]
       },
-      "historyTotal": 3,
+      "historyTotal": 1,
       "featureCommits": [
-        "6e036b889b209675b26772cdf08d6607de564a0e",
-        "13ba0f2debfa7bfb4bccba9f47bd4f169a1906bd",
-        "5ab5b90f678132a27368fcc3b1d9c891498922d8"
+        "0100a66d2c16f806a3da32845ba0d98dd22a3bd5"
       ],
       "actual": "new"
     },
     "v-record": {
       "exists": true,
       "region": {
-        "start": 256,
-        "end": 263
+        "start": 61,
+        "end": 68
       },
       "symbolFound": true,
-      "lines": 469,
+      "lines": 205,
       "history": [
         {
           "sha": "f6ce322a5b43a776fba795e95eb0cbb023c4c5cb",
@@ -14021,9 +14124,9 @@
         }
       ],
       "source": {
-        "start": 256,
-        "end": 263,
-        "shown": 263,
+        "start": 61,
+        "end": 68,
+        "shown": 68,
         "total": 8,
         "truncated": false,
         "lines": [
@@ -14067,39 +14170,28 @@
     "v-settings": {
       "exists": true,
       "region": {
-        "start": 318,
-        "end": 333
+        "start": 18,
+        "end": 33
       },
       "symbolFound": true,
-      "lines": 469,
+      "lines": 86,
       "history": [
         {
-          "sha": "5e3864e1beb549139c703cfd24977ee9abaaad07",
-          "short": "5e3864e",
-          "date": "2026-12-11T13:28:42+01:00",
+          "sha": "0100a66d2c16f806a3da32845ba0d98dd22a3bd5",
+          "short": "0100a66",
+          "date": "2026-12-12T18:56:02+01:00",
           "author": "Michał Patkaniowski",
-          "subject": "feat(workspace): step B - one Settings panel in the top bar (reading options, the graph style picker as a section, the key list), wrap lines as a setting with a hint where lines overflow, the per-selection chip removed",
+          "subject": "refactor(viewer): the header, the Settings panel and the page layout are their own files (views/header.js, views/settings.js, views/layout.js); the local-storage helper joins the page context; settings and layout ask each other for what they need by name; viewer.js is 204 lines and holds what the events slice will take over - select, the trail, the keys, boot; the browser suite passes unchanged",
           "inFeature": true,
-          "pushed": true,
-          "diff": "@@ -1042,13 +1054,16 @@\n-// ───────────────────────── the keys ─────────────────────────\n-let helpFrom = null;\n-function closeHelp() { const d = $(\"#help\"); if (d) d.remove(); S.help = false; if (helpFrom && helpFrom.focus) helpFrom.focus(); helpFrom = null; }\n-function openHelp() {\n-  closeHelp(); closeMenu();\n-  helpFrom = document.activeElement;\n-  const kbds = (keys) => keys.flatMap((k, i) => (i ? [\" + \", h(\"kbd\", { text: k })] : [h(\"kbd\", { text: k })]));\n-  const close = h(\"button\", { class: \"icon-btn\", \"aria-label\": \"Close the key list\", onclick: closeHelp }, \"✕\");\n-  document.body.append(h(\"div\", { id: \"help\", role: \"dialog\", \"aria-label\": \"Keyboard shortcuts\" },\n-    h(\"div\", { class: \"help-head\" }, h(\"h2\", { text: \"Keyboard\" }), close),\n-    h(\"table\", {}, ...KEYS.TABLE.map((r) => h(\"tr\", {}, h(\"td\", {}, ...kbds(r.keys)), h(\"td\", { text: r.label }), h(\"td\", { class: \"note\", text: r.where }))))));\n-  S.help = true;\n-  close.focus();\n+function addSection(id, title, build, order = 50) {\n+  const box = h(\"section\", { class: \"set-sec\", id: `set-${id}` });\n+  const sec = {\n+    id, order, box,\n+    /** Draws the section again; false (and nothing drawn) when it has nothing to show. */\n+    refresh() {\n+      const kids = [build(box)].flat(2).filter(Boolean);\n+      box.replaceChildren(h(\"h3\", { text: title }), ...kids);\n+      return kids.length > 0;\n+    },\n+  };\n+  sections.push(sec);\n+  sections.sort((a, b) => a.order - b.order);\n+  if (S.settings) fillSettings();\n+  return sec;\n+}",
-          "diffOmitted": 0
-        },
-        {
-          "sha": "f6ce322a5b43a776fba795e95eb0cbb023c4c5cb",
-          "short": "f6ce322",
-          "date": "2026-12-11T13:18:37+01:00",
-          "author": "Michał Patkaniowski",
-          "subject": "feat(workspace): step A - a trail of what was open (browser history, back and forward, recent list), one key table for the handler and the legend, Backspace and arrows for the trail, ? for the key list",
-          "inFeature": true,
-          "pushed": true,
-          "diff": "@@ -951,0 +1042,13 @@\n+// ───────────────────────── the keys ─────────────────────────\n+let helpFrom = null;\n+function closeHelp() { const d = $(\"#help\"); if (d) d.remove(); S.help = false; if (helpFrom && helpFrom.focus) helpFrom.focus(); helpFrom = null; }\n+function openHelp() {\n+  closeHelp(); closeMenu();\n+  helpFrom = document.activeElement;\n+  const kbds = (keys) => keys.flatMap((k, i) => (i ? [\" + \", h(\"kbd\", { text: k })] : [h(\"kbd\", { text: k })]));\n+  const close = h(\"button\", { class: \"icon-btn\", \"aria-label\": \"Close the key list\", onclick: closeHelp }, \"✕\");\n+  document.body.append(h(\"div\", { id: \"help\", role: \"dialog\", \"aria-label\": \"Keyboard shortcuts\" },\n+    h(\"div\", { class: \"help-head\" }, h(\"h2\", { text: \"Keyboard\" }), close),\n+    h(\"table\", {}, ...KEYS.TABLE.map((r) => h(\"tr\", {}, h(\"td\", {}, ...kbds(r.keys)), h(\"td\", { text: r.label }), h(\"td\", { class: \"note\", text: r.where }))))));\n+  S.help = true;\n+  close.focus();",
+          "pushed": false,
+          "diff": "@@ -0,0 +18,16 @@\n+function addSection(id, title, build, order = 50) {\n+  const box = h(\"section\", { class: \"set-sec\", id: `set-${id}` });\n+  const sec = {\n+    id, order, box,\n+    /** Draws the section again; false (and nothing drawn) when it has nothing to show. */\n+    refresh() {\n+      const kids = [build(box)].flat(2).filter(Boolean);\n+      box.replaceChildren(h(\"h3\", { text: title }), ...kids);\n+      return kids.length > 0;\n+    },\n+  };\n+  sections.push(sec);\n+  sections.sort((a, b) => a.order - b.order);\n+  if (S.settings) fillSettings();\n+  return sec;\n+}",
           "diffOmitted": 0
         }
       ],
       "source": {
-        "start": 318,
-        "end": 333,
-        "shown": 333,
+        "start": 18,
+        "end": 33,
+        "shown": 33,
         "total": 16,
         "truncated": false,
         "lines": [
@@ -14140,20 +14232,19 @@
         ],
         "shas": [
           {
-            "sha": "5e3864e1beb549139c703cfd24977ee9abaaad07",
-            "short": "5e3864e",
-            "subject": "feat(workspace): step B - one Settings panel in the top bar (reading options, the graph style picker as a section, the key list), wrap lines as a setting with a hint where lines overflow, the per-selection chip removed",
-            "date": "2026-12-11T13:28:42+01:00",
+            "sha": "0100a66d2c16f806a3da32845ba0d98dd22a3bd5",
+            "short": "0100a66",
+            "subject": "refactor(viewer): the header, the Settings panel and the page layout are their own files (views/header.js, views/settings.js, views/layout.js); the local-storage helper joins the page context; settings and layout ask each other for what they need by name; viewer.js is 204 lines and holds what the events slice will take over - select, the trail, the keys, boot; the browser suite passes unchanged",
+            "date": "2026-12-12T18:56:02+01:00",
             "author": "Michał Patkaniowski",
             "inFeature": true,
-            "pushed": true
+            "pushed": false
           }
         ]
       },
-      "historyTotal": 2,
+      "historyTotal": 1,
       "featureCommits": [
-        "5e3864e1beb549139c703cfd24977ee9abaaad07",
-        "f6ce322a5b43a776fba795e95eb0cbb023c4c5cb"
+        "0100a66d2c16f806a3da32845ba0d98dd22a3bd5"
       ],
       "actual": "new"
     },
@@ -28087,8 +28178,19 @@
       "exists": true,
       "region": null,
       "symbolFound": null,
-      "lines": 28,
+      "lines": 31,
       "history": [
+        {
+          "sha": "0100a66d2c16f806a3da32845ba0d98dd22a3bd5",
+          "short": "0100a66",
+          "date": "2026-12-12T18:56:02+01:00",
+          "author": "Michał Patkaniowski",
+          "subject": "refactor(viewer): the header, the Settings panel and the page layout are their own files (views/header.js, views/settings.js, views/layout.js); the local-storage helper joins the page context; settings and layout ask each other for what they need by name; viewer.js is 204 lines and holds what the events slice will take over - select, the trail, the keys, boot; the browser suite passes unchanged",
+          "inFeature": true,
+          "pushed": false,
+          "diff": "@@ -22,6 +22,9 @@\n     \"viewer/views/flowbar.js\",\n     \"viewer/views/tabs.js\",\n     \"viewer/views/graph.js\",\n+    \"viewer/views/header.js\",\n+    \"viewer/views/settings.js\",\n+    \"viewer/views/layout.js\",\n     \"viewer/viewer.js\"\n   ]\n }",
+          "diffOmitted": 0
+        },
         {
           "sha": "6e9e7fbfa57de16311d1b5a5cca5a904d825c4d8",
           "short": "6e9e7fb",
@@ -28096,7 +28198,7 @@
           "author": "Michał Patkaniowski",
           "subject": "refactor(viewer): the graph is its own file - views/graph.js draws the components, lanes and edges, the toolbar over them, and paints the selection, the highlight and the filters onto the drawing; the drawing's positions, elements and size are shown through the object it registers, and the page and the graph styles read them there instead of sharing variables; select stays with the page for the events slice; viewer.js is 468 lines; the browser suite passes unchanged",
           "inFeature": true,
-          "pushed": false,
+          "pushed": true,
           "diff": "@@ -21,6 +21,7 @@\n     \"viewer/views/detail.js\",\n     \"viewer/views/flowbar.js\",\n     \"viewer/views/tabs.js\",\n+    \"viewer/views/graph.js\",\n     \"viewer/viewer.js\"\n   ]\n }",
           "diffOmitted": 0
         },
@@ -28147,9 +28249,9 @@
       ],
       "source": {
         "start": 1,
-        "end": 27,
-        "shown": 27,
-        "total": 27,
+        "end": 30,
+        "shown": 30,
+        "total": 30,
         "truncated": false,
         "lines": [
           "{",
@@ -28176,6 +28278,9 @@
           "    \"viewer/views/flowbar.js\",",
           "    \"viewer/views/tabs.js\",",
           "    \"viewer/views/graph.js\",",
+          "    \"viewer/views/header.js\",",
+          "    \"viewer/views/settings.js\",",
+          "    \"viewer/views/layout.js\",",
           "    \"viewer/viewer.js\"",
           "  ]",
           "}"
@@ -28205,6 +28310,9 @@
           3,
           3,
           4,
+          5,
+          5,
+          5,
           0,
           0,
           0
@@ -28253,12 +28361,22 @@
             "date": "2026-12-12T18:45:06+01:00",
             "author": "Michał Patkaniowski",
             "inFeature": true,
+            "pushed": true
+          },
+          {
+            "sha": "0100a66d2c16f806a3da32845ba0d98dd22a3bd5",
+            "short": "0100a66",
+            "subject": "refactor(viewer): the header, the Settings panel and the page layout are their own files (views/header.js, views/settings.js, views/layout.js); the local-storage helper joins the page context; settings and layout ask each other for what they need by name; viewer.js is 204 lines and holds what the events slice will take over - select, the trail, the keys, boot; the browser suite passes unchanged",
+            "date": "2026-12-12T18:56:02+01:00",
+            "author": "Michał Patkaniowski",
+            "inFeature": true,
             "pushed": false
           }
         ]
       },
-      "historyTotal": 5,
+      "historyTotal": 6,
       "featureCommits": [
+        "0100a66d2c16f806a3da32845ba0d98dd22a3bd5",
         "6e9e7fbfa57de16311d1b5a5cca5a904d825c4d8",
         "57dc129b7f5e7a0f0b8ca566fe7ea3e3bb7ce69a",
         "871a944f9741e4bbc29d700f555e99d2035597ca",
@@ -28266,7 +28384,7 @@
         "d16f86fc57f4fe447c1b8dd8277f6bac525de174"
       ],
       "actual": "new",
-      "add": 27,
+      "add": 30,
       "del": 0
     },
     "t-manifest": {
@@ -29292,8 +29410,19 @@
       "exists": true,
       "region": null,
       "symbolFound": null,
-      "lines": 58,
+      "lines": 65,
       "history": [
+        {
+          "sha": "0100a66d2c16f806a3da32845ba0d98dd22a3bd5",
+          "short": "0100a66",
+          "date": "2026-12-12T18:56:02+01:00",
+          "author": "Michał Patkaniowski",
+          "subject": "refactor(viewer): the header, the Settings panel and the page layout are their own files (views/header.js, views/settings.js, views/layout.js); the local-storage helper joins the page context; settings and layout ask each other for what they need by name; viewer.js is 204 lines and holds what the events slice will take over - select, the trail, the keys, boot; the browser suite passes unchanged",
+          "inFeature": true,
+          "pushed": false,
+          "diff": "@@ -47,8 +47,15 @@ const statusVar = (a) => ({ new: \"var(--new)\", modified: \"var(--modified)\", dele\n // Edge colours come from CSS custom properties (--dim-<id>), written at build time from the vocabulary and the theme; an id that cannot be a property name is drawn in the neutral colour.\n const dimCss = (id) => (/^[A-Za-z][A-Za-z0-9_-]*$/.test(id || \"\") ? `var(--dim-${id}, var(--untouched))` : \"var(--untouched)\");\n \n+// localStorage that never throws: where the page keeps what the reader chose (wrap, layout, theme)\n+const store = {\n+  get(k) { try { return localStorage.getItem(k); } catch (_) { return null; } },\n+  set(k, v) { try { localStorage.setItem(k, v); } catch (_) { /* storage blocked: the setting just does not persist */ } },\n+  del(k) { try { localStorage.removeItem(k); } catch (_) { /* nothing was stored */ } },\n+};\n+\n window.MapoApp = {\n-  M, NS, MDP, HL, BG, $, h, s, trunc, fill, fmtDate,\n+  M, NS, MDP, HL, BG, $, h, s, trunc, fill, fmtDate, store,\n   appState, S, setState, comp, reqs, qs, rks, decs, flows, commitsBySha, stepComp, kindOf, compsOf, edgesFor, UNBUILT, isBuilt, testState,\n   affecting, openQ, openR, coverage, dimLabel, kindGlyph, links, headSha, STATUS_LABEL, statusVar, dimCss,\n   views: {},    // each file in views/ registers what it draws: views.detail = { render, ... }",
+          "diffOmitted": 0
+        },
         {
           "sha": "871a944f9741e4bbc29d700f555e99d2035597ca",
           "short": "871a944",
@@ -29308,9 +29437,9 @@
       ],
       "source": {
         "start": 1,
-        "end": 57,
-        "shown": 57,
-        "total": 57,
+        "end": 64,
+        "shown": 64,
+        "total": 64,
         "truncated": false,
         "lines": [
           "/**",
@@ -29362,8 +29491,15 @@
           "// Edge colours come from CSS custom properties (--dim-<id>), written at build time from the vocabulary and the theme; an id that cannot be a property name is drawn in the neutral colour.",
           "const dimCss = (id) => (/^[A-Za-z][A-Za-z0-9_-]*$/.test(id || \"\") ? `var(--dim-${id}, var(--untouched))` : \"var(--untouched)\");",
           "",
+          "// localStorage that never throws: where the page keeps what the reader chose (wrap, layout, theme)",
+          "const store = {",
+          "  get(k) { try { return localStorage.getItem(k); } catch (_) { return null; } },",
+          "  set(k, v) { try { localStorage.setItem(k, v); } catch (_) { /* storage blocked: the setting just does not persist */ } },",
+          "  del(k) { try { localStorage.removeItem(k); } catch (_) { /* nothing was stored */ } },",
+          "};",
+          "",
           "window.MapoApp = {",
-          "  M, NS, MDP, HL, BG, $, h, s, trunc, fill, fmtDate,",
+          "  M, NS, MDP, HL, BG, $, h, s, trunc, fill, fmtDate, store,",
           "  appState, S, setState, comp, reqs, qs, rks, decs, flows, commitsBySha, stepComp, kindOf, compsOf, edgesFor, UNBUILT, isBuilt, testState,",
           "  affecting, openQ, openR, coverage, dimLabel, kindGlyph, links, headSha, STATUS_LABEL, statusVar, dimCss,",
           "  views: {},    // each file in views/ registers what it draws: views.detail = { render, ... }",
@@ -29421,8 +29557,15 @@
           0,
           0,
           0,
+          1,
+          1,
+          1,
+          1,
+          1,
+          1,
+          1,
           0,
-          0,
+          1,
           0,
           0,
           0,
@@ -29439,16 +29582,26 @@
             "author": "Michał Patkaniowski",
             "inFeature": true,
             "pushed": true
+          },
+          {
+            "sha": "0100a66d2c16f806a3da32845ba0d98dd22a3bd5",
+            "short": "0100a66",
+            "subject": "refactor(viewer): the header, the Settings panel and the page layout are their own files (views/header.js, views/settings.js, views/layout.js); the local-storage helper joins the page context; settings and layout ask each other for what they need by name; viewer.js is 204 lines and holds what the events slice will take over - select, the trail, the keys, boot; the browser suite passes unchanged",
+            "date": "2026-12-12T18:56:02+01:00",
+            "author": "Michał Patkaniowski",
+            "inFeature": true,
+            "pushed": false
           }
         ]
       },
-      "historyTotal": 1,
+      "historyTotal": 2,
       "featureCommits": [
+        "0100a66d2c16f806a3da32845ba0d98dd22a3bd5",
         "871a944f9741e4bbc29d700f555e99d2035597ca"
       ],
       "actual": "new",
-      "add": 57,
-      "del": 0
+      "add": 65,
+      "del": 1
     },
     "v-tabs": {
       "exists": true,
@@ -29610,7 +29763,7 @@
           "author": "Michał Patkaniowski",
           "subject": "refactor(viewer): the graph is its own file - views/graph.js draws the components, lanes and edges, the toolbar over them, and paints the selection, the highlight and the filters onto the drawing; the drawing's positions, elements and size are shown through the object it registers, and the page and the graph styles read them there instead of sharing variables; select stays with the page for the events slice; viewer.js is 468 lines; the browser suite passes unchanged",
           "inFeature": true,
-          "pushed": false,
+          "pushed": true,
           "diff": "@@ -0,0 +150,28 @@\n+function renderToolbar() {\n+  const present = [...new Set(M.components.map((c) => c.derived.actual))].filter((a) => STATUS_LABEL[a]);\n+  const order = [\"new\", \"modified\", \"deleted\", \"untouched\", \"unbuilt\", \"missing\"];\n+  $(\"#statusChips\").replaceChildren(...order.filter((a) => present.includes(a)).map((a) => {\n+    const b = h(\"button\", { class: \"chip\", \"aria-pressed\": \"true\", title: \"Show/hide by actual status\" },\n+      h(\"span\", { class: \"dot\", style: `background:${statusVar(a)}` }), STATUS_LABEL[a]);\n+    b.addEventListener(\"click\", () => {\n+      S.statusOff.has(a) ? S.statusOff.delete(a) : S.statusOff.add(a);\n+      b.setAttribute(\"aria-pressed\", String(!S.statusOff.has(a)));\n+      applyState();\n+    });\n+    return b;\n+  }));\n+  $(\"#search\").addEventListener(\"input\", (e) => { setState({ q: e.target.value.trim().toLowerCase() }); applyState(); });\n+  $(\"#onlyOpen\").addEventListener(\"change\", (e) => { setState({ onlyOpen: e.target.checked }); applyState(); });\n+  $(\"#zoomIn\").addEventListener(\"click\", () => setZoom(S.zoom + 0.15));\n+  $(\"#zoomOut\").addEventListener(\"click\", () => setZoom(S.zoom - 0.15));\n+  $(\"#zoomFit\").addEventListener(\"click\", fit);\n+\n+  const dims = [...new Set(M.edges.filter((e) => comp.has(e.from) && comp.has(e.to)).map((e) => e.dimension))];\n+  $(\"#legend\").replaceChildren(h(\"span\", { text: \"Edges:\" }), ...dims.map((d) => {\n+    const cb = h(\"input\", { type: \"checkbox\", checked: true });\n+    cb.addEventListener(\"change\", () => { cb.checked ? S.dimsOff.delete(d) : S.dimsOff.add(d); applyState(); });\n+    const item = h(\"label\", {}, cb, h(\"span\", { class: \"swatch\", style: `background:${dimCss(d)}` }), dimLabel.get(d) || d);\n+    item.style.setProperty(\"--c\", dimCss(d));      // the checkbox, the tick and the border take the colour of what the item switches\n+    return item;\n+  }), h(\"span\", { class: \"note\", text: \"dashed = planned, not built\" }));\n+}",
           "diffOmitted": 0
         }
@@ -29689,7 +29842,7 @@
             "date": "2026-12-12T18:45:06+01:00",
             "author": "Michał Patkaniowski",
             "inFeature": true,
-            "pushed": false
+            "pushed": true
           }
         ]
       },
@@ -29712,7 +29865,7 @@
           "author": "Michał Patkaniowski",
           "subject": "refactor(viewer): the graph is its own file - views/graph.js draws the components, lanes and edges, the toolbar over them, and paints the selection, the highlight and the filters onto the drawing; the drawing's positions, elements and size are shown through the object it registers, and the page and the graph styles read them there instead of sharing variables; select stays with the page for the events slice; viewer.js is 468 lines; the browser suite passes unchanged",
           "inFeature": true,
-          "pushed": false,
+          "pushed": true,
           "diff": "@@ -0,0 +1,280 @@\n+/**\n+ * The graph: the drawing of the components, lanes and edges (flat, to be dressed by the graph styles), the toolbar over it (search,\n+ * status filters, zoom), and what paints the selection, the highlight and the filters onto the drawn elements. Keeps the drawing's own state\n+ * (positions, elements, size) and shows it through the object it registers; the page and the graph styles read it from there.\n+ * Reads the page's context (viewer/app.js) and draws; selecting goes through the page's actions.\n+ */\n+(() => {\n+\"use strict\";\n+const A = window.MapoApp;\n+const { M, BG, $, h, s, trunc, fill, S, setState, comp, reqs, qs, rks, decs, flows, stepComp, compsOf, edgesFor, UNBUILT, isBuilt, testState, openQ, openR, dimLabel, kindGlyph, STATUS_LABEL, statusVar, dimCss } = A;\n+// the page moves through these; they are set by viewer.js after this file has run\n+const select = (...a) => A.actions.select(...a);\n+const renderTabs = () => A.views.tabs.render();         // drawn by the other views, which are loaded before this one\n+const renderFlowbar = () => A.views.flowbar.render();\n+\n+const SC = window.MapoScene; // geometry of the graph (viewer/scene.cjs): pure, knows nothing about colours\n+const { W, H, LANE_PAD, edgePath } = SC;\n+let pos = new Map();\n+let SVG_W = 0, SVG_H = 0;\n+let sceneNow = null;\n+const laneEls = [];          // { rect, title } per lane, in scene order\n+const zoomListeners = [];    // the graph styles ask to be told when the drawing's size changes\n+const nodeEls = new Map();\n+const edgeEls = [];\n+let flowG = null;\n+\n+function renderGraph() {\n+  const scene = SC.buildScene(M.components, M.groups);\n+  const lanes = scene.lanes;\n+  pos = scene.nodes;\n+  sceneNow = scene;\n+  SVG_W = scene.width;\n+  SVG_H = scene.height;\n+  const svg = $(\"#graph\");\n+  svg.replaceChildren();\n+  svg.setAttribute(\"viewBox\", `0 0 ${SVG_W} ${SVG_H}`);\n+\n+  const defs = s(\"defs\");\n+  const usedDims = new Set(M.edges.map((e) => e.dimension));\n+  for (const d of usedDims) {\n+    defs.append(s(\"marker\", { id: `ar-${d}`, markerWidth: 8, markerHeight: 8, refX: 7, refY: 4, orient: \"auto\", markerUnits: \"userSpaceOnUse\" },\n+      s(\"path\", { d: \"M0,0 L8,4 L0,8 z\", fill: dimCss(d) })));\n+  }\n+  svg.append(defs);\n+\n+  laneEls.length = 0;\n+  for (const l of lanes) {\n+    const rect = s(\"rect\", { class: \"lane-bg\", x: l.x, y: 4, width: W + LANE_PAD * 2, height: SVG_H - 12, rx: 10 });\n+    const title = s(\"text\", { class: \"lane-title\", x: l.x + LANE_PAD, y: 28 }, l.label);\n+    svg.append(rect, title);\n+    laneEls.push({ rect, title });\n+  }\n+\n+  const gEdges = s(\"g\");\n+  for (const e of M.edges) {\n+    if (!comp.has(e.from) || !comp.has(e.to)) continue;\n+    const a = pos.get(e.from), b = pos.get(e.to);\n+    const planned = !isBuilt(comp.get(e.from)) || !isBuilt(comp.get(e.to));\n+    const p = s(\"path\", {\n+      class: \"edge\" + (planned ? \" planned\" : \"\"), d: edgePath(a, b), stroke: dimCss(e.dimension), \"marker-end\": `url(#ar-${e.dimension})`,\n+    }, s(\"title\", {}, `${e.from} —${e.type}→ ${e.to}${e.note ? `\\n${e.note}` : \"\"}${e.known ? \"\" : \"\\n(edge type not in vocabulary)\"}`));\n+    gEdges.append(p);\n+    edgeEls.push({ el: p, e });\n+  }\n+  svg.append(gEdges);\n+  defs.append(s(\"marker\", { id: \"ar-flow\", markerWidth: 9, markerHeight: 9, refX: 8, refY: 4.5, orient: \"auto\", markerUnits: \"userSpaceOnUse\" },\n+    s(\"path\", { d: \"M0,0 L9,4.5 L0,9 z\", style: \"fill: var(--accent)\" })));\n+  flowG = s(\"g\");\n+  svg.append(flowG);\n+\n+  const gNodes = s(\"g\");\n+  for (const c of M.components) {\n+    const p = pos.get(c.id);\n+    const actual = c.derived.actual;\n+    const dmk = BG.driftMark(c.drift);\n+    const g = s(\"g\", { class: \"node\" + (UNBUILT.has(actual) ? \" unbuilt\" : \"\"), transform: `translate(${p.x},${p.y})`, tabindex: 0, role: \"button\", \"aria-label\": `${c.name}, ${STATUS_LABEL[actual] || actual}${dmk ? `, ${dmk.label}` : \"\"}` });\n+    g.append(s(\"rect\", { class: \"box\", width: W, height: H, rx: 8 }));\n+    g.append(s(\"rect\", { class: \"stripe\", x: 0, y: 0, width: 5, height: H, rx: 2, fill: statusVar(actual) }));\n+    g.append(s(\"text\", { class: \"glyph\", x: 15, y: 23 }, kindGlyph.get(c.kind) || \"•\"));\n+    const nb = (openQ(c.id).length ? 1 : 0) + (openR(c.id).length ? 1 : 0);\n+    g.append(s(\"text\", { class: \"name\", x: 30, y: 23 }, trunc(c.name, nb ? 17 : 24)));\n+    g.append(s(\"text\", { class: \"sub\", x: 30, y: 41 }, trunc(`${c.kind || \"component\"} · ${STATUS_LABEL[actual] || actual}`, 34)));\n+    g.append(s(\"title\", {}, `${c.name}\\n${c.path || \"(no code yet)\"}`));\n+\n+    // top right: what is open on it, as shapes that differ without colour (a bubble for questions, a triangle for risks)\n+    let bx = W - 8;\n+    const flag = (kind, n, label) => {\n+      if (!n) return;\n+      const w = 18 + String(n).length * 7;\n+      bx -= w;\n+      const m = s(\"g\", { class: `mk ${kind}`, transform: `translate(${bx},7)` });\n+      m.append(s(\"path\", { class: \"mk-shape\", d: BG.SHAPES[kind].d }));\n+      m.append(s(\"text\", { class: \"mk-glyph\", x: BG.SHAPES[kind].gx, y: BG.SHAPES[kind].gy }, BG.SHAPES[kind].glyph));\n+      m.append(s(\"text\", { class: \"mk-n\", x: 17, y: 11 }, String(n)));\n+      m.append(s(\"title\", {}, `${n} open ${label}${n === 1 ? \"\" : \"s\"}`));\n+      g.append(m);\n+      bx -= 6;\n+    };\n+    flag(\"question\", openQ(c.id).length, \"question\");\n+    flag(\"risk\", openR(c.id).length, \"risk\");\n+\n+    // bottom row: how much of it the feature wrote, whether a requirement it serves has a test, and where it differs from the design\n+    if (isBuilt(c)) {\n+      const size = BG.sizeOf(BG.changeLines(c.derived));\n+      if (size.level) {\n+        const sg = s(\"g\", { class: \"sz\" });\n+        for (let i = 0; i < 3; i++) sg.append(s(\"circle\", { class: i < size.level ? \"on\" : \"\", cx: 34 + i * 9, cy: 56, r: 2.8 }));\n+        sg.append(s(\"title\", {}, `The feature wrote about ${size.lines} line${size.lines === 1 ? \"\" : \"s\"} here (${size.word} change)`));\n+        g.append(sg);\n+      }\n+      const t = testState.get(c.id);\n+      if (t) {\n+        const tg = s(\"g\", { class: `tm ${t.state}`, transform: \"translate(66,56)\" });\n+        tg.append(t.state === \"covered\" ? s(\"text\", { class: \"tick\", x: 0, y: 4 }, \"✓\") : s(\"circle\", { class: \"notest\", cx: 3, cy: 0, r: 3.2 }));\n+        tg.append(s(\"title\", {}, t.state === \"covered\" ? `Linked test for ${t.covered.join(\", \")}` : `No linked test for ${t.uncovered.join(\", \")}`));\n+        g.append(tg);\n+      }\n+    }\n+    const dm = BG.driftMark(c.drift);\n+    if (dm) {\n+      const dg = s(\"g\", { class: `dm ${dm.tone}`, transform: `translate(${W - 16},54)` });\n+      dg.append(s(\"circle\", { r: 7.5 }));\n+      dg.append(s(\"text\", { class: \"dm-g\", x: 0, y: 4 }, dm.glyph));\n+      dg.append(s(\"title\", {}, `${dm.label}: planned ${c.planned || \"?\"}, git shows ${STATUS_LABEL[actual] || actual}`));\n+      g.append(dg);\n+    }\n+\n+    g.addEventListener(\"click\", () => select(\"component\", c.id));\n+    g.addEventListener(\"keydown\", (ev) => { if (ev.key === \"Enter\" || ev.key === \" \") { ev.preventDefault(); select(\"component\", c.id); } });\n+    gNodes.append(g);\n+    nodeEls.set(c.id, g);\n+  }\n+  svg.append(gNodes);\n+  setZoom(1);\n+}\n+\n+function setZoom(z) {\n+  setState({ zoom: Math.max(0.35, Math.min(2, z)) });\n+  const svg = $(\"#graph\");\n+  svg.setAttribute(\"width\", Math.round(SVG_W * S.zoom));\n+  svg.setAttribute(\"height\", Math.round(SVG_H * S.zoom));\n+  for (const f of zoomListeners) f();\n+}\n+function fit() {\n+  const c = $(\"#canvas\");\n+  // never fit below 0.72: smaller text is unreadable, so the canvas scrolls instead\n+  setZoom(Math.max(0.72, Math.min((c.clientWidth - 8) / SVG_W, (c.clientHeight - 8) / SVG_H, 1.2)));\n+}\n+\n+function renderToolbar() {\n+  const present = [...new Set(M.components.map((c) => c.derived.actual))].filter((a) => STATUS_LABEL[a]);\n+  const order = [\"new\", \"modified\", \"deleted\", \"untouched\", \"unbuilt\", \"missing\"];\n+  $(\"#statusChips\").replaceChildren(...order.filter((a) => present.includes(a)).map((a) => {\n+    const b = h(\"button\", { class: \"chip\", \"aria-pressed\": \"true\", title: \"Show/hide by actual status\" },\n+      h(\"span\", { class: \"dot\", style: `background:${statusVar(a)}` }), STATUS_LABEL[a]);\n+    b.addEventListener(\"click\", () => {\n+      S.statusOff.has(a) ? S.statusOff.delete(a) : S.statusOff.add(a);\n+      b.setAttribute(\"aria-pressed\", String(!S.statusOff.has(a)));\n+      applyState();",
           "diffOmitted": 121
         }
@@ -30295,7 +30448,7 @@
             "date": "2026-12-12T18:45:06+01:00",
             "author": "Michał Patkaniowski",
             "inFeature": true,
-            "pushed": false
+            "pushed": true
           }
         ]
       },
@@ -30306,6 +30459,71 @@
       "actual": "new",
       "add": 280,
       "del": 0
+    },
+    "v-header": {
+      "exists": true,
+      "region": {
+        "start": 11,
+        "end": 18
+      },
+      "symbolFound": true,
+      "lines": 22,
+      "history": [
+        {
+          "sha": "0100a66d2c16f806a3da32845ba0d98dd22a3bd5",
+          "short": "0100a66",
+          "date": "2026-12-12T18:56:02+01:00",
+          "author": "Michał Patkaniowski",
+          "subject": "refactor(viewer): the header, the Settings panel and the page layout are their own files (views/header.js, views/settings.js, views/layout.js); the local-storage helper joins the page context; settings and layout ask each other for what they need by name; viewer.js is 204 lines and holds what the events slice will take over - select, the trail, the keys, boot; the browser suite passes unchanged",
+          "inFeature": true,
+          "pushed": false,
+          "diff": "@@ -0,0 +11,8 @@\n+function renderHeader() {\n+  $(\"#title\").textContent = M.feature.title;\n+  const bits = [M.feature.status, M.feature.spec && M.feature.spec.tool && `spec: ${M.feature.spec.tool}`];\n+  if (headSha) bits.push(`code @ ${headSha.slice(0, 8)}`);\n+  if (M.derived.generatedAt) bits.push(`derived ${fmtDate(M.derived.generatedAt)}`);\n+  $(\"#meta\").textContent = bits.filter(Boolean).join(\"  ·  \");\n+  $(\"#meta\").title = M.feature.summary || \"\";\n+}",
+          "diffOmitted": 0
+        }
+      ],
+      "source": {
+        "start": 11,
+        "end": 18,
+        "shown": 18,
+        "total": 8,
+        "truncated": false,
+        "lines": [
+          "function renderHeader() {",
+          "  $(\"#title\").textContent = M.feature.title;",
+          "  const bits = [M.feature.status, M.feature.spec && M.feature.spec.tool && `spec: ${M.feature.spec.tool}`];",
+          "  if (headSha) bits.push(`code @ ${headSha.slice(0, 8)}`);",
+          "  if (M.derived.generatedAt) bits.push(`derived ${fmtDate(M.derived.generatedAt)}`);",
+          "  $(\"#meta\").textContent = bits.filter(Boolean).join(\"  ·  \");",
+          "  $(\"#meta\").title = M.feature.summary || \"\";",
+          "}"
+        ],
+        "blame": [
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0
+        ],
+        "shas": [
+          {
+            "sha": "0100a66d2c16f806a3da32845ba0d98dd22a3bd5",
+            "short": "0100a66",
+            "subject": "refactor(viewer): the header, the Settings panel and the page layout are their own files (views/header.js, views/settings.js, views/layout.js); the local-storage helper joins the page context; settings and layout ask each other for what they need by name; viewer.js is 204 lines and holds what the events slice will take over - select, the trail, the keys, boot; the browser suite passes unchanged",
+            "date": "2026-12-12T18:56:02+01:00",
+            "author": "Michał Patkaniowski",
+            "inFeature": true,
+            "pushed": false
+          }
+        ]
+      },
+      "historyTotal": 1,
+      "featureCommits": [
+        "0100a66d2c16f806a3da32845ba0d98dd22a3bd5"
+      ],
+      "actual": "new"
     }
   },
   "unmapped": [
