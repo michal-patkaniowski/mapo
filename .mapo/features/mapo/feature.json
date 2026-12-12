@@ -255,6 +255,9 @@
       },
       {
         "sha": "13382ca"
+      },
+      {
+        "sha": "ee0fb37"
       }
     ]
   },
@@ -1917,6 +1920,75 @@
       "path": "tsconfig.tests.json",
       "planned": "new",
       "role": "Type checking of the tests like the code they test; a test helper's untyped parameter is allowed."
+    },
+    {
+      "id": "lane-order",
+      "name": "orderComponents",
+      "kind": "function",
+      "group": "core",
+      "path": "core/lane-order.cjs",
+      "symbol": "orderComponents",
+      "planned": "new",
+      "role": "Orders the boxes of a lane by who uses whom: depth over the edges the vocabulary says order (cycles count as one step), then edges out minus in, then the written order; boxes with no such edge come last in the written order. Pure; the page and Node share it.",
+      "refs": [
+        {
+          "doc": "openspec/changes/lane-order/design.md",
+          "heading": "The rule: depth, then surplus, then written order"
+        }
+      ]
+    },
+    {
+      "id": "layout-resolve",
+      "name": "resolveLayout",
+      "kind": "function",
+      "group": "core",
+      "path": "core/lane-order.cjs",
+      "symbol": "resolveLayout",
+      "planned": "new",
+      "role": "The layout of one map: the default (orderByFlow on), then config.json's layout, then the map's own, key by key; what is not understood is reported and left out.",
+      "refs": [
+        {
+          "doc": "openspec/changes/lane-order/design.md",
+          "heading": "The setting: `layout.orderByFlow`, a boolean, true by default"
+        }
+      ]
+    },
+    {
+      "id": "t-lane-order",
+      "name": "lane-order.test.mjs",
+      "kind": "test",
+      "group": "tests",
+      "path": "test/core/lane-order.test.mjs",
+      "planned": "new",
+      "role": "The order of a lane (callers above callees, depth, surplus, cycles, edges that say nothing) and the layout setting."
+    },
+    {
+      "id": "t-lane-layout",
+      "name": "layout.test.mjs",
+      "kind": "test",
+      "group": "tests",
+      "path": "test/render/layout.test.mjs",
+      "planned": "new",
+      "role": "layout in config.json and feature.json: validate warns, build puts the resolved layout in the model."
+    },
+    {
+      "id": "t-lane-browser",
+      "name": "lane-order.spec.mjs",
+      "kind": "test",
+      "group": "tests",
+      "path": "e2e/lane-order.spec.mjs",
+      "planned": "new",
+      "role": "In a real page the lane shows callers on top, and layout.orderByFlow false in config.json keeps the written order."
+    },
+    {
+      "id": "later-master-mark",
+      "name": "A mark on a master box",
+      "kind": "concept",
+      "group": "later",
+      "planned": "new",
+      "role": "A small mark (\"calls 3\") on the box that is a master, and a line in How to read this, for readers who do not know the order means anything.",
+      "deferred": true,
+      "refs": []
     }
   ],
   "edges": [
@@ -2794,6 +2866,61 @@
       "from": "tsconfig-tests",
       "to": "types",
       "type": "reads"
+    },
+    {
+      "from": "v-render-graph",
+      "to": "lane-order",
+      "type": "calls"
+    },
+    {
+      "from": "check-feature",
+      "to": "layout-resolve",
+      "type": "calls"
+    },
+    {
+      "from": "build-page",
+      "to": "layout-resolve",
+      "type": "calls"
+    },
+    {
+      "from": "lane-order",
+      "to": "vocab-default",
+      "type": "reads"
+    },
+    {
+      "from": "model-build",
+      "to": "layout-resolve",
+      "type": "depends_on"
+    },
+    {
+      "from": "t-lane-order",
+      "to": "lane-order",
+      "type": "tests"
+    },
+    {
+      "from": "t-lane-order",
+      "to": "layout-resolve",
+      "type": "tests"
+    },
+    {
+      "from": "t-lane-layout",
+      "to": "layout-resolve",
+      "type": "tests"
+    },
+    {
+      "from": "t-lane-layout",
+      "to": "build-page",
+      "type": "tests"
+    },
+    {
+      "from": "t-lane-browser",
+      "to": "lane-order",
+      "type": "tests"
+    },
+    {
+      "from": "t-lane-browser",
+      "to": "v-render-graph",
+      "type": "tests"
     }
   ],
   "requirements": [
@@ -3221,6 +3348,27 @@
       "verifiedBy": [
         "t-types"
       ]
+    },
+    {
+      "id": "R-lane-order",
+      "text": "Inside a lane the boxes are ordered by who uses whom, the order comes from the vocabulary and can be turned off in JSON (layout.orderByFlow), not in the page",
+      "refs": [
+        {
+          "doc": "openspec/changes/lane-order/specs/lane-order/spec.md",
+          "heading": "Boxes in a lane are ordered by who uses whom"
+        }
+      ],
+      "satisfiedBy": [
+        "lane-order",
+        "layout-resolve",
+        "vocab-default",
+        "v-render-graph"
+      ],
+      "verifiedBy": [
+        "t-lane-order",
+        "t-lane-layout",
+        "t-lane-browser"
+      ]
     }
   ],
   "flows": [
@@ -3404,6 +3552,21 @@
         "later-work-tab"
       ],
       "refs": []
+    },
+    {
+      "id": "Q-master-mark",
+      "status": "open",
+      "text": "Should a master box carry a small mark (\"calls 3\") and the How to read this panel say what the order means, or is the order enough?",
+      "affects": [
+        "later-master-mark",
+        "v-render-graph"
+      ],
+      "refs": [
+        {
+          "doc": "openspec/changes/lane-order/design.md",
+          "heading": "Open Questions"
+        }
+      ]
     }
   ],
   "risks": [
@@ -3578,6 +3741,18 @@
         {
           "doc": "README.md",
           "heading": "Limits to know about"
+        }
+      ]
+    },
+    {
+      "id": "D-order-not-size",
+      "date": "2026-12-12",
+      "text": "A master function is shown by its place in the lane (callers above callees), not by a larger box.",
+      "rationale": "The dots in a box already mean how much the feature wrote there, the box size is a constant that the scene, the edges and the 3D styles rely on, and an order needs no legend. Control flow implies a dependency, so one rule orders by both; the dependency dimension is labelled passive dependency for what it adds.",
+      "refs": [
+        {
+          "doc": "openspec/changes/lane-order/design.md",
+          "heading": "Order, not size"
         }
       ]
     }
