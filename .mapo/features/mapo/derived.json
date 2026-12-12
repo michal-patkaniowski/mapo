@@ -1,9 +1,9 @@
 {
   "schemaVersion": "0.1",
-  "generatedAt": "2026-12-12T19:37:17.452Z",
+  "generatedAt": "2026-12-12T19:47:57.854Z",
   "repo": {
-    "head": "60955c7000f8560d1b98c080996c6e5270ef9d5c",
-    "headShort": "60955c70",
+    "head": "8816c762412241d7f5e2262d951f9f7e37358c47",
+    "headShort": "8816c762",
     "remote": "git@github.com:michal-patkaniowski/mapo.git",
     "hasRemoteRefs": true,
     "name": "mapo",
@@ -11214,7 +11214,7 @@
         }
       ],
       "body": "",
-      "pushed": false,
+      "pushed": true,
       "patch": [
         {
           "path": "README.md",
@@ -11422,7 +11422,7 @@
         }
       ],
       "body": "",
-      "pushed": false,
+      "pushed": true,
       "patch": [
         {
           "path": "README.md",
@@ -11498,7 +11498,7 @@
         }
       ],
       "body": "",
-      "pushed": false,
+      "pushed": true,
       "patch": [
         {
           "path": "openspec/changes/lane-order/tasks.md",
@@ -11513,6 +11513,114 @@
           "add": 3,
           "del": 2,
           "diff": "@@ -15,7 +15,8 @@ Never write `derived.json`; run `mapo refresh`.\n 3. Fill, in this order:\n    - `groups`: 4-6 swimlanes in data-flow order (e.g. entry, gating, write path, persistence, tests).\n    - `components`: one per class, function, module (file), table, test or document that matters. Give each `id`, `name`, `kind`, `group`, `role` (one sentence: what it does *here*), `planned`, and a real `path` (+ `symbol`, or `region` and `anchor`).\n-   - `edges`: relationships that explain the flow (`calls`, `dispatches_to`, `reads`, `writes`, `passes_to`, `depends_on`, `tests`). Only ones that help someone understand; not every import.\n+   - `edges`: relationships that explain the flow (`calls`, `dispatches_to`, `reads`, `writes`, `passes_to`, `depends_on`, `tests`). Only ones that help someone understand; not every import. The edge goes **from the one that uses to the one that is used** (`from` calls `to`). Write the `calls` between the components of a lane too, not only across lanes: the viewer orders the boxes of each lane by them (callers above callees), so a master that calls three others stands above them, and a map with no such edges shows its lanes in the order you wrote the components. Still write the entry points first among `components`; that order is the tie-break, and the only order if `layout.orderByFlow` is `false`.\n+   - **One pair, one edge.** A call already implies a dependency and a data flow (the arguments and the result), so do not add `imports`, `depends_on` or `passes_to` for a pair that has a `calls` edge. The *passive* dimensions are for what a call does not say: `imports`, `depends_on`, `inherits` (needed, never run: a type, a config, a base class) and `reads`, `writes`, `passes_to` (data that moves outside a call: state read or written, a message passed).\n    - `requirements`, `questions`, `risks`, `decisions`, `flows` (3-10 steps each, each step names a component).\n    - `commits`: either a `rule` (`{ \"range\": \"main..HEAD\" }`, or a `match` on the subject; `mapo refresh` then adds the commits to `items` itself) or `items` listed by hand, with a short `note` where the commit message is not self-explanatory. Prefer the rule when the feature lives on a branch; notes on items stay yours.\n 4. Run `mapo validate`, then `mapo refresh`, read the warnings and the Drift tab, fix, then `mapo build`.\n@@ -29,7 +30,7 @@ Never write `derived.json`; run `mapo refresh`.\n - **Questions** need `affects` (components or flow steps `flowId.stepId`). A `resolved` question needs `resolvedBy` pointing at a decision with a `rationale`.\n - **Risks** have `severity` (low/medium/high), `status` (open/mitigated/accepted), `mitigation`, `affects`.\n - **Ids** are unique across the whole file (components, requirements, questions, risks, decisions, flows).\n-- If an edge type is missing from the vocabulary, add it to `<dir>/vocabulary.json` with a `dimension` instead of using an unknown name.\n+- If an edge type is missing from the vocabulary, add it to `<dir>/vocabulary.json` with a `dimension` instead of using an unknown name. Give it `\"orders\": \"down\"` if its `from` is above its `to` in the structure (A invokes B), `\"up\"` for the reverse (A returns to B); without `orders` it does not affect where boxes stand.\n - If you could not verify something (a status, a root cause), write it as a question, not as a fact.\n \n ## Updating after implementation work",
+          "omitted": 0
+        }
+      ]
+    },
+    {
+      "sha": "8816c762412241d7f5e2262d951f9f7e37358c47",
+      "short": "8816c76",
+      "date": "2026-12-12T20:46:42+01:00",
+      "author": "Michał Patkaniowski",
+      "subject": "feat: How to read this says what the order of a lane means while the order is on (and nothing when layout.orderByFlow is false)",
+      "files": [
+        {
+          "status": "M",
+          "path": "README.md",
+          "add": 1,
+          "del": 1
+        },
+        {
+          "status": "M",
+          "path": "e2e/lane-order.spec.mjs",
+          "add": 3,
+          "del": 0
+        },
+        {
+          "status": "M",
+          "path": "e2e/open-and-select.spec.mjs",
+          "add": 1,
+          "del": 0
+        },
+        {
+          "status": "M",
+          "path": "openspec/changes/lane-order/design.md",
+          "add": 1,
+          "del": 1
+        },
+        {
+          "status": "M",
+          "path": "openspec/changes/lane-order/specs/lane-order/spec.md",
+          "add": 11,
+          "del": 0
+        },
+        {
+          "status": "M",
+          "path": "openspec/changes/lane-order/tasks.md",
+          "add": 2,
+          "del": 1
+        },
+        {
+          "status": "M",
+          "path": "viewer/views/detail.js",
+          "add": 2,
+          "del": 0
+        }
+      ],
+      "body": "",
+      "pushed": false,
+      "patch": [
+        {
+          "path": "README.md",
+          "status": "M",
+          "add": 1,
+          "del": 1,
+          "diff": "@@ -194,7 +194,7 @@ Boxes in a lane are ordered by who uses whom: the ones that call or depend on th\n { \"layout\": { \"orderByFlow\": false } }\n ```\n \n-It is on unless you turn it off. `mapo validate` warns about a `layout` it does not understand (an error with `--strict`).\n+It is on unless you turn it off; while it is on, the opening \"How to read this\" panel says what the order means. `mapo validate` warns about a `layout` it does not understand (an error with `--strict`).\n \n ## Theming and branding",
+          "omitted": 0
+        },
+        {
+          "path": "e2e/lane-order.spec.mjs",
+          "status": "M",
+          "add": 3,
+          "del": 0,
+          "diff": "@@ -33,10 +33,13 @@ test(\"a lane shows callers above what they call, and the unconnected ones last\",\n   await page.goto(build());\n   await expect(page.locator(\"g.node\")).toHaveCount(5);\n   expect(await firstLane(page)).toEqual([\"entry\", \"middle\", \"leaf\", \"lone\"]);\n+  await expect(page.locator(\"#detail\")).toContainText(\"the callers stand above what they call\");\n });\n \n test(\"layout.orderByFlow false in config.json keeps the order the map was written in\", async ({ page }) => {\n   await page.goto(build({ orderByFlow: false }));\n   await expect(page.locator(\"g.node\")).toHaveCount(5);\n   expect(await firstLane(page)).toEqual([\"leaf\", \"lone\", \"middle\", \"entry\"]);\n+  await expect(page.locator(\"#detail\")).toContainText(\"How to read this\");\n+  await expect(page.locator(\"#detail\")).not.toContainText(\"stand above what they call\");\n });",
+          "omitted": 0
+        },
+        {
+          "path": "e2e/open-and-select.spec.mjs",
+          "status": "M",
+          "add": 1,
+          "del": 0,
+          "diff": "@@ -6,6 +6,7 @@ test(\"the map opens: title, one node per component, the tabs with their counts,\n   await expect(page.locator(\"g.node\")).toHaveCount(7);\n   await expect(page.locator(\"#tabs button\")).toHaveText([\"Questions(1)\", \"Risks(1)\", \"Spec(2)\", \"Flows(1)\", \"Commits(2)\", \"Drift(2)\"]);\n   await expect(page.locator(\"#detail\")).toContainText(\"How to read this\");\n+  await expect(page.locator(\"#detail\")).toContainText(\"the callers stand above what they call\");\n });\n \n test(\"selecting a component shows what it is, puts it in the address, and marks it\", async ({ page }) => {",
+          "omitted": 0
+        },
+        {
+          "path": "openspec/changes/lane-order/design.md",
+          "status": "M",
+          "add": 1,
+          "del": 1,
+          "ignored": true
+        },
+        {
+          "path": "openspec/changes/lane-order/specs/lane-order/spec.md",
+          "status": "M",
+          "add": 11,
+          "del": 0,
+          "ignored": true
+        },
+        {
+          "path": "openspec/changes/lane-order/tasks.md",
+          "status": "M",
+          "add": 2,
+          "del": 1,
+          "ignored": true
+        },
+        {
+          "path": "viewer/views/detail.js",
+          "status": "M",
+          "add": 2,
+          "del": 0,
+          "diff": "@@ -537,6 +537,8 @@ function intro() {\n     h(\"ul\", { class: \"glance\" },\n       row(dots, null, \"how much of it the feature wrote: small, medium or large (about 20 and 100 lines are the steps).\"),\n       row(h(\"span\", { class: \"tick\", text: \"✓\" }), null, \"a requirement it serves has a linked test; a hollow circle means one has not.\")),\n+    // the order is the author's switch (layout.orderByFlow); when it is off the boxes are in the order the map was written and there is nothing to explain\n+    M.layout.orderByFlow ? h(\"p\", { class: \"note\", text: \"In each lane the callers stand above what they call (and what needs something above what it needs); a component with no such link comes last, in the order it was written. A line runs from the one that uses to the one that is used.\" }) : null,\n     h(\"p\", { text: \"Click a component to see its spec text, questions, risks, relationships and commit history. Click a question or risk on the left to light up the classes it concerns. Open Flows to step through how data moves.\" }),\n     h(\"p\", { class: \"note\", text: \"Drift = the design (planned) compared with git (actual). Status comes from the feature's commit list, not from tests.\" }));\n }",
           "omitted": 0
         }
       ]
@@ -13969,7 +14077,7 @@
           "author": "Michał Patkaniowski",
           "subject": "feat: the boxes in a lane are ordered by who uses whom - callers above callees (depth over the edges the vocabulary says order, then edges out minus in, then the written order), switched off with layout.orderByFlow false in config.json or feature.json; the dependency dimension is labelled Passive dependency; the design is in openspec/changes/lane-order",
           "inFeature": true,
-          "pushed": false,
+          "pushed": true,
           "diff": "@@ -87,45 +89,46 @@\n-function buildModel({ feature, vocabulary, derived: given }) {\n+function buildModel({ feature, vocabulary, derived: given, layout }) {\n   /** @type {Partial<import(\"../types/index.js\").Derived>} */\n   const derived = given ?? { commits: [], components: {}, unmapped: [], refs: {}, warnings: [], repo: /** @type {import(\"../types/index.js\").Derived[\"repo\"]} */ ({}) }; // no git facts yet\n   const dim = new Map(vocabulary.dimensions.map((d) => [d.id, d]));\n   const etype = new Map(vocabulary.edgeTypes.map((t) => [t.id, t]));\n \n   const edges = expandEdges(feature).map((e) => {\n     const t = etype.get(e.type);\n     const dimension = t ? t.dimension : \"dynamic\";\n     const dm = (dimension !== undefined ? dim.get(dimension) : undefined) ?? dim.get(\"dynamic\");\n     return { ...e, dimension, color: dm && dm.color, known: !!t };\n   });\n \n   const components = (feature.components ?? []).map((c) => {\n     const d = derived.components?.[c.id] ?? { actual: c.path ? \"unknown\" : \"unbuilt\" };\n     return { ...c, derived: d, drift: derivedDrift(c, d) };\n   });\n \n   const counts = {\n     components: components.length,\n     byActual: tally(components.map((c) => c.derived.actual)),\n     byDrift: tally(components.map((c) => c.drift)),\n     questionsOpen: (feature.questions ?? []).filter((q) => q.status !== \"resolved\").length,\n     questionsTotal: (feature.questions ?? []).length,\n     risksOpen: (feature.risks ?? []).filter((r) => r.status === \"open\").length,\n     risksTotal: (feature.risks ?? []).length,\n     unmapped: derived.unmapped?.length ?? 0,\n     commits: derived.commits?.length ?? 0,\n   };\n \n   return {\n     feature: { ...feature, components: undefined, edges: undefined },\n     vocabulary,\n     components,\n     edges,\n     requirements: feature.requirements ?? [],\n     questions: feature.questions ?? [],\n     risks: feature.risks ?? [],\n     decisions: feature.decisions ?? [],\n     flows: feature.flows ?? [],\n     groups: feature.groups ?? [],\n+    layout: layout ?? DEFAULT_LAYOUT,\n     derived: { commits: derived.commits, unmapped: derived.unmapped, refs: derived.refs, warnings: derived.warnings, repo: derived.repo, generatedAt: derived.generatedAt },\n     counts,\n   };\n }",
           "diffOmitted": 0
         },
@@ -14117,7 +14225,7 @@
             "date": "2026-12-12T20:31:18+01:00",
             "author": "Michał Patkaniowski",
             "inFeature": true,
-            "pushed": false
+            "pushed": true
           },
           {
             "sha": "12530907a8861729cdbbe264619c6fca93e033dd",
@@ -17360,7 +17468,7 @@
           "author": "Michał Patkaniowski",
           "subject": "feat: the boxes in a lane are ordered by who uses whom - callers above callees (depth over the edges the vocabulary says order, then edges out minus in, then the written order), switched off with layout.orderByFlow false in config.json or feature.json; the dependency dimension is labelled Passive dependency; the design is in openspec/changes/lane-order",
           "inFeature": true,
-          "pushed": false,
+          "pushed": true,
           "diff": "@@ -35,110 +36,110 @@\n function renderGraph() {\n-  const scene = SC.buildScene(M.components, M.groups);\n+  const scene = SC.buildScene(LO.orderComponents(M.components, M.edges, M.vocabulary.edgeTypes, M.layout.orderByFlow), M.groups);\n   const lanes = scene.lanes;\n   pos = scene.nodes;\n   sceneNow = scene;\n   SVG_W = scene.width;\n   SVG_H = scene.height;\n   const svg = $(\"#graph\");\n   svg.replaceChildren();\n   svg.setAttribute(\"viewBox\", `0 0 ${SVG_W} ${SVG_H}`);\n \n   const defs = s(\"defs\");\n   const usedDims = new Set(M.edges.map((e) => e.dimension));\n   for (const d of usedDims) {\n     defs.append(s(\"marker\", { id: `ar-${d}`, markerWidth: 8, markerHeight: 8, refX: 7, refY: 4, orient: \"auto\", markerUnits: \"userSpaceOnUse\" },\n       s(\"path\", { d: \"M0,0 L8,4 L0,8 z\", fill: dimCss(d) })));\n   }\n   svg.append(defs);\n \n   laneEls.length = 0;\n   for (const l of lanes) {\n     const rect = s(\"rect\", { class: \"lane-bg\", x: l.x, y: 4, width: W + LANE_PAD * 2, height: SVG_H - 12, rx: 10 });\n     const title = s(\"text\", { class: \"lane-title\", x: l.x + LANE_PAD, y: 28 }, l.label);\n     svg.append(rect, title);\n     laneEls.push({ rect, title });\n   }\n \n   const gEdges = s(\"g\");\n   for (const e of M.edges) {\n     if (!comp.has(e.from) || !comp.has(e.to)) continue;\n     const a = /** @type {import(\"../scene.cjs\").Box} */ (pos.get(e.from)), b = /** @type {import(\"../scene.cjs\").Box} */ (pos.get(e.to));\n     const planned = !isBuilt(/** @type {ModelComponent} */ (comp.get(e.from))) || !isBuilt(/** @type {ModelComponent} */ (comp.get(e.to)));\n     const p = s(\"path\", {\n       class: \"edge\" + (planned ? \" planned\" : \"\"), d: edgePath(a, b), stroke: dimCss(e.dimension), \"marker-end\": `url(#ar-${e.dimension})`,\n     }, s(\"title\", {}, `${e.from} —${e.type}→ ${e.to}${e.note ? `\\n${e.note}` : \"\"}${e.known ? \"\" : \"\\n(edge type not in vocabulary)\"}`));\n     gEdges.append(p);\n     edgeEls.push({ el: p, e });\n   }\n   svg.append(gEdges);\n   defs.append(s(\"marker\", { id: \"ar-flow\", markerWidth: 9, markerHeight: 9, refX: 8, refY: 4.5, orient: \"auto\", markerUnits: \"userSpaceOnUse\" },\n     s(\"path\", { d: \"M0,0 L9,4.5 L0,9 z\", style: \"fill: var(--accent)\" })));\n   flowG = s(\"g\");\n   svg.append(flowG);\n \n   const gNodes = s(\"g\");\n   for (const c of M.components) {\n     const p = /** @type {import(\"../scene.cjs\").Box} */ (pos.get(c.id));\n     const actual = c.derived.actual;\n     const dmk = BG.driftMark(c.drift);\n     const g = s(\"g\", { class: \"node\" + (UNBUILT.has(actual) ? \" unbuilt\" : \"\"), transform: `translate(${p.x},${p.y})`, tabindex: 0, role: \"button\", \"aria-label\": `${c.name}, ${STATUS_LABEL[actual] || actual}${dmk ? `, ${dmk.label}` : \"\"}` });\n     g.append(s(\"rect\", { class: \"box\", width: W, height: H, rx: 8 }));\n     g.append(s(\"rect\", { class: \"stripe\", x: 0, y: 0, width: 5, height: H, rx: 2, fill: statusVar(actual) }));\n     g.append(s(\"text\", { class: \"glyph\", x: 15, y: 23 }, kindGlyph.get(c.kind) || \"•\"));\n     const nb = (openQ(c.id).length ? 1 : 0) + (openR(c.id).length ? 1 : 0);\n     g.append(s(\"text\", { class: \"name\", x: 30, y: 23 }, trunc(c.name, nb ? 17 : 24)));\n     g.append(s(\"text\", { class: \"sub\", x: 30, y: 41 }, trunc(`${c.kind || \"component\"} · ${STATUS_LABEL[actual] || actual}`, 34)));\n     g.append(s(\"title\", {}, `${c.name}\\n${c.path || \"(no code yet)\"}`));\n \n     // top right: what is open on it, as shapes that differ without colour (a bubble for questions, a triangle for risks)\n     let bx = W - 8;\n     /** @param {string} kind @param {number} n @param {string} label */\n     const flag = (kind, n, label) => {\n       if (!n) return;\n       const w = 18 + String(n).length * 7;\n       bx -= w;\n       const m = s(\"g\", { class: `mk ${kind}`, transform: `translate(${bx},7)` });\n       m.append(s(\"path\", { class: \"mk-shape\", d: BG.SHAPES[kind].d }));\n       m.append(s(\"text\", { class: \"mk-glyph\", x: BG.SHAPES[kind].gx, y: BG.SHAPES[kind].gy }, BG.SHAPES[kind].glyph));\n       m.append(s(\"text\", { class: \"mk-n\", x: 17, y: 11 }, String(n)));\n       m.append(s(\"title\", {}, `${n} open ${label}${n === 1 ? \"\" : \"s\"}`));\n       g.append(m);\n       bx -= 6;\n     };\n     flag(\"question\", openQ(c.id).length, \"question\");\n     flag(\"risk\", openR(c.id).length, \"risk\");\n \n     // bottom row: how much of it the feature wrote, whether a requirement it serves has a test, and where it differs from the design\n     if (isBuilt(c)) {\n       const size = BG.sizeOf(BG.changeLines(c.derived));\n       if (size.level) {\n         const sg = s(\"g\", { class: \"sz\" });\n         for (let i = 0; i < 3; i++) sg.append(s(\"circle\", { class: i < size.level ? \"on\" : \"\", cx: 34 + i * 9, cy: 56, r: 2.8 }));\n         sg.append(s(\"title\", {}, `The feature wrote about ${size.lines} line${size.lines === 1 ? \"\" : \"s\"} here (${size.word} change)`));\n         g.append(sg);\n       }\n       const t = testState.get(c.id);\n       if (t) {\n         const tg = s(\"g\", { class: `tm ${t.state}`, transform: \"translate(66,56)\" });\n         tg.append(t.state === \"covered\" ? s(\"text\", { class: \"tick\", x: 0, y: 4 }, \"✓\") : s(\"circle\", { class: \"notest\", cx: 3, cy: 0, r: 3.2 }));\n         tg.append(s(\"title\", {}, t.state === \"covered\" ? `Linked test for ${t.covered.join(\", \")}` : `No linked test for ${t.uncovered.join(\", \")}`));\n         g.append(tg);\n       }\n     }\n     const dm = BG.driftMark(c.drift);\n     if (dm) {\n       const dg = s(\"g\", { class: `dm ${dm.tone}`, transform: `translate(${W - 16},54)` });\n       dg.append(s(\"circle\", { r: 7.5 }));\n       dg.append(s(\"text\", { class: \"dm-g\", x: 0, y: 4 }, dm.glyph));\n       dg.append(s(\"title\", {}, `${dm.label}: planned ${c.planned || \"?\"}, git shows ${STATUS_LABEL[actual] || actual}`));\n       g.append(dg);\n     }\n \n     g.addEventListener(\"click\", () => select(\"component\", c.id));\n     g.addEventListener(\"keydown\", (ev) => { if (ev.key === \"Enter\" || ev.key === \" \") { ev.preventDefault(); select(\"component\", c.id); } });\n     gNodes.append(g);\n     nodeEls.set(c.id, g);\n   }\n   svg.append(gNodes);\n   setZoom(1);\n }",
           "diffOmitted": 0
         },
@@ -17634,7 +17742,7 @@
             "date": "2026-12-12T20:31:18+01:00",
             "author": "Michał Patkaniowski",
             "inFeature": true,
-            "pushed": false
+            "pushed": true
           },
           {
             "sha": "6525efcf20bda8085056e6276ab728f1be5ae732",
@@ -17824,7 +17932,7 @@
         "end": 506
       },
       "symbolFound": true,
-      "lines": 546,
+      "lines": 548,
       "history": [
         {
           "sha": "7048b8f45059aa7f002c5b9ef2f00b4d7f7246e7",
@@ -17944,7 +18052,7 @@
         "end": 217
       },
       "symbolFound": true,
-      "lines": 546,
+      "lines": 548,
       "history": [
         {
           "sha": "7048b8f45059aa7f002c5b9ef2f00b4d7f7246e7",
@@ -18092,7 +18200,7 @@
         "end": 353
       },
       "symbolFound": true,
-      "lines": 546,
+      "lines": 548,
       "history": [
         {
           "sha": "7048b8f45059aa7f002c5b9ef2f00b4d7f7246e7",
@@ -18831,11 +18939,22 @@
       "exists": true,
       "region": {
         "start": 508,
-        "end": 542
+        "end": 544
       },
       "symbolFound": true,
-      "lines": 546,
+      "lines": 548,
       "history": [
+        {
+          "sha": "8816c762412241d7f5e2262d951f9f7e37358c47",
+          "short": "8816c76",
+          "date": "2026-12-12T20:46:42+01:00",
+          "author": "Michał Patkaniowski",
+          "subject": "feat: How to read this says what the order of a lane means while the order is on (and nothing when layout.orderByFlow is false)",
+          "inFeature": true,
+          "pushed": false,
+          "diff": "@@ -508,35 +508,37 @@\n function intro() {\n   const by = M.counts.byActual;\n   const unplanned = (M.counts.byDrift.unplanned || 0) + (M.counts.byDrift[\"unplanned-change\"] || 0);\n   /** @param {Kid} mark @param {number | null} n @param {string} text */\n   const row = (mark, n, text) => h(\"li\", {}, mark, h(\"b\", { text: n == null ? \"\" : n }), \" \", text);\n   /** @param {string} color */\n   const dot = (color) => h(\"span\", { class: \"dot\", style: `background:${color}` });\n   /** @param {number} w @param {number} h2 @param {...Kid} kids */\n   const svgIn = (w, h2, ...kids) => { const el = s(\"svg\", { width: w, height: h2, viewBox: `0 0 ${w} ${h2}`, \"aria-hidden\": \"true\" }); el.append(.../** @type {Node[]} */ (kids)); return el; };\n   /** @param {string} kind */\n   const shapeIcon = (kind) => svgIn(14, 14, s(\"g\", { class: `mk ${kind}` }, s(\"path\", { class: \"mk-shape\", d: BG.SHAPES[kind].d }), s(\"text\", { class: \"mk-glyph\", x: BG.SHAPES[kind].gx, y: BG.SHAPES[kind].gy }, BG.SHAPES[kind].glyph)));\n   /** @param {string} drift */\n   const driftIcon = (drift) => { const m = /** @type {import(\"../badges.cjs\").DriftMark} */ (BG.driftMark(drift)); return svgIn(16, 16, s(\"g\", { class: `dm ${m.tone}`, transform: \"translate(8,8)\" }, s(\"circle\", { r: 7.2 }), s(\"text\", { class: \"dm-g\", x: 0, y: 4 }, m.glyph))); };\n   const dots = svgIn(30, 10, ...[0, 1, 2].map((i) => s(\"g\", { class: \"sz\" }, s(\"circle\", { class: i < 2 ? \"on\" : \"\", cx: 4 + i * 9, cy: 5, r: 2.8 }))));\n   const mismatched = (M.counts.byDrift[\"status-mismatch\"] || 0) + (M.counts.byDrift[\"not-changed\"] || 0);\n   return h(\"div\", { class: \"hint\" },\n     h(\"h2\", { text: \"How to read this\" }),\n     h(\"p\", { text: M.feature.summary || \"\" }),\n     h(\"p\", { class: \"note\", text: `${M.counts.components} components in ${new Set(M.components.map((c) => c.group)).size} lanes. What the colours and marks mean, with how many of each:` }),\n     h(\"ul\", { class: \"glance\" },\n       row(dot(statusVar(\"new\")), by.new || 0, \"new: the feature's commits created it (green stripe).\"),\n       row(dot(statusVar(\"modified\")), by.modified || 0, \"modified: it existed and the feature's commits changed it (amber).\"),\n       row(dot(statusVar(\"untouched\")), by.untouched || 0, \"unchanged: context (grey).\"),\n       row(dot(statusVar(\"unbuilt\")), by.unbuilt || 0, \"not built: planned, but no code in the feature's commits yet (dashed box).\"),\n       row(driftIcon(\"unplanned\"), unplanned, \"not in the design: built, but the design did not plan it.\"),\n       row(driftIcon(\"status-mismatch\"), mismatched, \"differs from the plan: the design said one thing, git shows another.\"),\n       row(shapeIcon(\"question\"), M.counts.questionsOpen, \"open questions, with a count on the components they concern.\"),\n       row(shapeIcon(\"risk\"), M.counts.risksOpen, \"open risks, with a count on the components they concern.\")),\n     h(\"p\", { class: \"note\", text: \"On each component:\" }),\n     h(\"ul\", { class: \"glance\" },\n       row(dots, null, \"how much of it the feature wrote: small, medium or large (about 20 and 100 lines are the steps).\"),\n       row(h(\"span\", { class: \"tick\", text: \"✓\" }), null, \"a requirement it serves has a linked test; a hollow circle means one has not.\")),\n+    // the order is the author's switch (layout.orderByFlow); when it is off the boxes are in the order the map was written and there is nothing to explain\n+    M.layout.orderByFlow ? h(\"p\", { class: \"note\", text: \"In each lane the callers stand above what they call (and what needs something above what it needs); a component with no such link comes last, in the order it was written. A line runs from the one that uses to the one that is used.\" }) : null,\n     h(\"p\", { text: \"Click a component to see its spec text, questions, risks, relationships and commit history. Click a question or risk on the left to light up the classes it concerns. Open Flows to step through how data moves.\" }),\n     h(\"p\", { class: \"note\", text: \"Drift = the design (planned) compared with git (actual). Status comes from the feature's commit list, not from tests.\" }));\n }",
+          "diffOmitted": 0
+        },
         {
           "sha": "7048b8f45059aa7f002c5b9ef2f00b4d7f7246e7",
           "short": "7048b8f",
@@ -18861,9 +18980,9 @@
       ],
       "source": {
         "start": 508,
-        "end": 542,
-        "shown": 542,
-        "total": 35,
+        "end": 544,
+        "shown": 544,
+        "total": 37,
         "truncated": false,
         "lines": [
           "function intro() {",
@@ -18898,6 +19017,8 @@
           "    h(\"ul\", { class: \"glance\" },",
           "      row(dots, null, \"how much of it the feature wrote: small, medium or large (about 20 and 100 lines are the steps).\"),",
           "      row(h(\"span\", { class: \"tick\", text: \"✓\" }), null, \"a requirement it serves has a linked test; a hollow circle means one has not.\")),",
+          "    // the order is the author's switch (layout.orderByFlow); when it is off the boxes are in the order the map was written and there is nothing to explain",
+          "    M.layout.orderByFlow ? h(\"p\", { class: \"note\", text: \"In each lane the callers stand above what they call (and what needs something above what it needs); a component with no such link comes last, in the order it was written. A line runs from the one that uses to the one that is used.\" }) : null,",
           "    h(\"p\", { text: \"Click a component to see its spec text, questions, risks, relationships and commit history. Click a question or risk on the left to light up the classes it concerns. Open Flows to step through how data moves.\" }),",
           "    h(\"p\", { class: \"note\", text: \"Drift = the design (planned) compared with git (actual). Status comes from the feature's commit list, not from tests.\" }));",
           "}"
@@ -18935,6 +19056,8 @@
           0,
           0,
           0,
+          2,
+          2,
           0,
           0,
           0
@@ -18957,11 +19080,21 @@
             "author": "Michał Patkaniowski",
             "inFeature": true,
             "pushed": true
+          },
+          {
+            "sha": "8816c762412241d7f5e2262d951f9f7e37358c47",
+            "short": "8816c76",
+            "subject": "feat: How to read this says what the order of a lane means while the order is on (and nothing when layout.orderByFlow is false)",
+            "date": "2026-12-12T20:46:42+01:00",
+            "author": "Michał Patkaniowski",
+            "inFeature": true,
+            "pushed": false
           }
         ]
       },
-      "historyTotal": 2,
+      "historyTotal": 3,
       "featureCommits": [
+        "8816c762412241d7f5e2262d951f9f7e37358c47",
         "7048b8f45059aa7f002c5b9ef2f00b4d7f7246e7",
         "871a944f9741e4bbc29d700f555e99d2035597ca"
       ],
@@ -20727,7 +20860,7 @@
           "author": "Michał Patkaniowski",
           "subject": "feat: the boxes in a lane are ordered by who uses whom - callers above callees (depth over the edges the vocabulary says order, then edges out minus in, then the written order), switched off with layout.orderByFlow false in config.json or feature.json; the dependency dimension is labelled Passive dependency; the design is in openspec/changes/lane-order",
           "inFeature": true,
-          "pushed": false,
+          "pushed": true,
           "diff": "@@ -37,6 +37,7 @@\n     \"groups\": { \"type\": \"array\", \"description\": \"Swimlanes, left to right.\", \"items\": { \"type\": \"object\", \"required\": [\"id\", \"label\"], \"properties\": { \"id\": { \"type\": \"string\" }, \"label\": { \"type\": \"string\" } } } },\n     \"components\": { \"type\": \"array\", \"items\": { \"$ref\": \"#/$defs/component\" } },\n     \"edges\": { \"type\": \"array\", \"items\": { \"$ref\": \"#/$defs/edge\" } },\n+    \"layout\": { \"type\": \"object\", \"description\": \"Where the boxes go, merged over the data folder's layout key by key. Never changes what the map says.\", \"additionalProperties\": false, \"properties\": { \"orderByFlow\": { \"type\": \"boolean\", \"default\": true, \"description\": \"Order the boxes in each lane by who uses whom (callers above callees); false keeps the order of `components`.\" } } },\n     \"theme\": { \"$ref\": \"theme.schema.json\", \"description\": \"Optional look of this map, merged over the data folder's theme. Never changes what the map says.\" },\n     \"requirements\": { \"type\": \"array\", \"items\": { \"$ref\": \"#/$defs/requirement\" } },\n     \"questions\": { \"type\": \"array\", \"items\": { \"$ref\": \"#/$defs/question\" } },",
           "diffOmitted": 0
         },
@@ -21123,7 +21256,7 @@
             "date": "2026-12-12T20:31:18+01:00",
             "author": "Michał Patkaniowski",
             "inFeature": true,
-            "pushed": false
+            "pushed": true
           },
           {
             "sha": "a66de258f11b45448db8b6552baffc70bdf51dea",
@@ -21814,7 +21947,7 @@
           "author": "Michał Patkaniowski",
           "subject": "feat: the data_flow dimension is labelled Passive data flow, like dependency - a call already carries its arguments and result, so the dimension is what moves outside a call; the ids stay",
           "inFeature": true,
-          "pushed": false,
+          "pushed": true,
           "diff": "@@ -3,7 +3,7 @@\n   \"version\": \"0.1\",\n   \"dimensions\": [\n     { \"id\": \"control_flow\",   \"label\": \"Control flow\",   \"color\": \"#4f8cff\" },\n-    { \"id\": \"data_flow\",      \"label\": \"Data flow\",      \"color\": \"#f08c3a\" },\n+    { \"id\": \"data_flow\",      \"label\": \"Passive data flow\", \"color\": \"#f08c3a\" },\n     { \"id\": \"dependency\",     \"label\": \"Passive dependency\", \"color\": \"#9b6bff\" },\n     { \"id\": \"structure\",      \"label\": \"Structure\",      \"color\": \"#3fb27f\" },\n     { \"id\": \"error_handling\", \"label\": \"Error handling\", \"color\": \"#d9534f\" },",
           "diffOmitted": 0
         },
@@ -21825,7 +21958,7 @@
           "author": "Michał Patkaniowski",
           "subject": "feat: the boxes in a lane are ordered by who uses whom - callers above callees (depth over the edges the vocabulary says order, then edges out minus in, then the written order), switched off with layout.orderByFlow false in config.json or feature.json; the dependency dimension is labelled Passive dependency; the design is in openspec/changes/lane-order",
           "inFeature": true,
-          "pushed": false,
+          "pushed": true,
           "diff": "@@ -1,10 +1,10 @@\n {\n-  \"$comment\": \"Default vocabulary. A repo extends/overrides it in <MAPO_DIR>/vocabulary.json (same shape; entries are merged by id). Unknown edge types are allowed with a warning and land in the 'dynamic' dimension. An edge type is { id, dimension, description }; inverse edges are derived, not stored.\",\n+  \"$comment\": \"Default vocabulary. A repo extends/overrides it in <MAPO_DIR>/vocabulary.json (same shape; entries are merged by id). Unknown edge types are allowed with a warning and land in the 'dynamic' dimension. An edge type is { id, dimension, description, orders? }; inverse edges are derived, not stored. 'orders' says who is above whom when a lane is ordered by flow (layout.orderByFlow): 'down' puts the edge's 'from' above its 'to' (A calls B), 'up' the other way round (A returns to B); no 'orders', no say.\",\n   \"version\": \"0.1\",\n   \"dimensions\": [\n     { \"id\": \"control_flow\",   \"label\": \"Control flow\",   \"color\": \"#4f8cff\" },\n     { \"id\": \"data_flow\",      \"label\": \"Data flow\",      \"color\": \"#f08c3a\" },\n-    { \"id\": \"dependency\",     \"label\": \"Dependency\",     \"color\": \"#9b6bff\" },\n+    { \"id\": \"dependency\",     \"label\": \"Passive dependency\", \"color\": \"#9b6bff\" },\n     { \"id\": \"structure\",      \"label\": \"Structure\",      \"color\": \"#3fb27f\" },\n     { \"id\": \"error_handling\", \"label\": \"Error handling\", \"color\": \"#d9534f\" },\n     { \"id\": \"cross_layer\",    \"label\": \"Cross-layer\",    \"color\": \"#17a2b8\" },\n@@ -36,15 +36,15 @@\n     { \"id\": \"concept\",  \"label\": \"Concept (no code yet)\", \"glyph\": \"◌\" }\n   ],\n   \"edgeTypes\": [\n-    { \"id\": \"calls\",         \"dimension\": \"control_flow\",   \"description\": \"A calls B\" },\n-    { \"id\": \"returns_to\",    \"dimension\": \"control_flow\",   \"description\": \"A returns a value consumed by B\" },\n-    { \"id\": \"dispatches_to\", \"dimension\": \"control_flow\",   \"description\": \"A selects B at runtime (by name, config or event)\" },\n+    { \"id\": \"calls\",         \"dimension\": \"control_flow\",   \"description\": \"A calls B\", \"orders\": \"down\" },\n+    { \"id\": \"returns_to\",    \"dimension\": \"control_flow\",   \"description\": \"A returns a value consumed by B\", \"orders\": \"up\" },\n+    { \"id\": \"dispatches_to\", \"dimension\": \"control_flow\",   \"description\": \"A selects B at runtime (by name, config or event)\", \"orders\": \"down\" },\n     { \"id\": \"reads\",         \"dimension\": \"data_flow\",      \"description\": \"A reads data/state owned or set by B\" },\n     { \"id\": \"writes\",        \"dimension\": \"data_flow\",      \"description\": \"A writes/mutates data owned by B\" },\n     { \"id\": \"passes_to\",     \"dimension\": \"data_flow\",      \"description\": \"A passes data as an argument/message to B\" },\n-    { \"id\": \"imports\",       \"dimension\": \"dependency\",     \"description\": \"A imports B\" },\n-    { \"id\": \"depends_on\",    \"dimension\": \"dependency\",     \"description\": \"A depends on B (type, config, contract)\" },\n-    { \"id\": \"inherits\",      \"dimension\": \"dependency\",     \"description\": \"A extends/implements B\" },\n+    { \"id\": \"imports\",       \"dimension\": \"dependency\",     \"description\": \"A imports B\", \"orders\": \"down\" },\n+    { \"id\": \"depends_on\",    \"dimension\": \"dependency\",     \"description\": \"A depends on B (type, config, contract)\", \"orders\": \"down\" },\n+    { \"id\": \"inherits\",      \"dimension\": \"dependency\",     \"description\": \"A extends/implements B\", \"orders\": \"down\" },\n     { \"id\": \"contains\",      \"dimension\": \"structure\",      \"description\": \"A contains B\", \"directed\": true },\n     { \"id\": \"validates\",     \"dimension\": \"error_handling\", \"description\": \"A validates input/state before B proceeds\" },\n     { \"id\": \"throws\",        \"dimension\": \"error_handling\", \"description\": \"A raises an error handled by B\" },",
           "diffOmitted": 0
         },
@@ -22020,7 +22153,7 @@
             "date": "2026-12-12T20:31:18+01:00",
             "author": "Michał Patkaniowski",
             "inFeature": true,
-            "pushed": false
+            "pushed": true
           },
           {
             "sha": "2e540aa82a7f834e9f662c9536dd6d2809f662c7",
@@ -22029,7 +22162,7 @@
             "date": "2026-12-12T20:34:49+01:00",
             "author": "Michał Patkaniowski",
             "inFeature": true,
-            "pushed": false
+            "pushed": true
           },
           {
             "sha": "26c52831ac33fc53aedac63ca1e04087df4a191f",
@@ -22067,7 +22200,7 @@
           "author": "Michał Patkaniowski",
           "subject": "docs: the authoring skill says which way an edge points, to write calls inside a lane too (the viewer orders the boxes by them), one edge per pair (a call already implies a dependency and a data flow), and orders for a custom edge type",
           "inFeature": true,
-          "pushed": false,
+          "pushed": true,
           "diff": "@@ -15,7 +15,8 @@ Never write `derived.json`; run `mapo refresh`.\n 3. Fill, in this order:\n    - `groups`: 4-6 swimlanes in data-flow order (e.g. entry, gating, write path, persistence, tests).\n    - `components`: one per class, function, module (file), table, test or document that matters. Give each `id`, `name`, `kind`, `group`, `role` (one sentence: what it does *here*), `planned`, and a real `path` (+ `symbol`, or `region` and `anchor`).\n-   - `edges`: relationships that explain the flow (`calls`, `dispatches_to`, `reads`, `writes`, `passes_to`, `depends_on`, `tests`). Only ones that help someone understand; not every import.\n+   - `edges`: relationships that explain the flow (`calls`, `dispatches_to`, `reads`, `writes`, `passes_to`, `depends_on`, `tests`). Only ones that help someone understand; not every import. The edge goes **from the one that uses to the one that is used** (`from` calls `to`). Write the `calls` between the components of a lane too, not only across lanes: the viewer orders the boxes of each lane by them (callers above callees), so a master that calls three others stands above them, and a map with no such edges shows its lanes in the order you wrote the components. Still write the entry points first among `components`; that order is the tie-break, and the only order if `layout.orderByFlow` is `false`.\n+   - **One pair, one edge.** A call already implies a dependency and a data flow (the arguments and the result), so do not add `imports`, `depends_on` or `passes_to` for a pair that has a `calls` edge. The *passive* dimensions are for what a call does not say: `imports`, `depends_on`, `inherits` (needed, never run: a type, a config, a base class) and `reads`, `writes`, `passes_to` (data that moves outside a call: state read or written, a message passed).\n    - `requirements`, `questions`, `risks`, `decisions`, `flows` (3-10 steps each, each step names a component).\n    - `commits`: either a `rule` (`{ \"range\": \"main..HEAD\" }`, or a `match` on the subject; `mapo refresh` then adds the commits to `items` itself) or `items` listed by hand, with a short `note` where the commit message is not self-explanatory. Prefer the rule when the feature lives on a branch; notes on items stay yours.\n 4. Run `mapo validate`, then `mapo refresh`, read the warnings and the Drift tab, fix, then `mapo build`.\n@@ -29,7 +30,7 @@ Never write `derived.json`; run `mapo refresh`.\n - **Questions** need `affects` (components or flow steps `flowId.stepId`). A `resolved` question needs `resolvedBy` pointing at a decision with a `rationale`.\n - **Risks** have `severity` (low/medium/high), `status` (open/mitigated/accepted), `mitigation`, `affects`.\n - **Ids** are unique across the whole file (components, requirements, questions, risks, decisions, flows).\n-- If an edge type is missing from the vocabulary, add it to `<dir>/vocabulary.json` with a `dimension` instead of using an unknown name.\n+- If an edge type is missing from the vocabulary, add it to `<dir>/vocabulary.json` with a `dimension` instead of using an unknown name. Give it `\"orders\": \"down\"` if its `from` is above its `to` in the structure (A invokes B), `\"up\"` for the reverse (A returns to B); without `orders` it does not affect where boxes stand.\n - If you could not verify something (a status, a root cause), write it as a question, not as a fact.\n \n ## Updating after implementation work",
           "diffOmitted": 0
         },
@@ -22257,7 +22390,7 @@
             "date": "2026-12-12T20:36:24+01:00",
             "author": "Michał Patkaniowski",
             "inFeature": true,
-            "pushed": false
+            "pushed": true
           },
           {
             "sha": "99434a04fd6b9de882ca0542e5a7e8d336b1ae8e",
@@ -29206,13 +29339,24 @@
       "lines": 241,
       "history": [
         {
+          "sha": "8816c762412241d7f5e2262d951f9f7e37358c47",
+          "short": "8816c76",
+          "date": "2026-12-12T20:46:42+01:00",
+          "author": "Michał Patkaniowski",
+          "subject": "feat: How to read this says what the order of a lane means while the order is on (and nothing when layout.orderByFlow is false)",
+          "inFeature": true,
+          "pushed": false,
+          "diff": "@@ -194,7 +194,7 @@ Boxes in a lane are ordered by who uses whom: the ones that call or depend on th\n { \"layout\": { \"orderByFlow\": false } }\n ```\n \n-It is on unless you turn it off. `mapo validate` warns about a `layout` it does not understand (an error with `--strict`).\n+It is on unless you turn it off; while it is on, the opening \"How to read this\" panel says what the order means. `mapo validate` warns about a `layout` it does not understand (an error with `--strict`).\n \n ## Theming and branding",
+          "diffOmitted": 0
+        },
+        {
           "sha": "2e540aa82a7f834e9f662c9536dd6d2809f662c7",
           "short": "2e540aa",
           "date": "2026-12-12T20:34:49+01:00",
           "author": "Michał Patkaniowski",
           "subject": "feat: the data_flow dimension is labelled Passive data flow, like dependency - a call already carries its arguments and result, so the dimension is what moves outside a call; the ids stay",
           "inFeature": true,
-          "pushed": false,
+          "pushed": true,
           "diff": "@@ -181,10 +181,10 @@ The resolved text is embedded, so reviewers read it next to the component withou\n \n ## Vocabulary (extensible)\n \n-`schema/vocabulary.default.json` defines dimensions (control flow, data flow, passive dependency, traceability, risk/decision, history...), component kinds and edge types.\n+`schema/vocabulary.default.json` defines dimensions (control flow, passive data flow, passive dependency, traceability, risk/decision, history...), component kinds and edge types.\n A repository extends it in `<dir>/vocabulary.json` (entries merge by id). Unknown edge types are accepted with a warning and shown as \"Unclassified\". Inverse edges are derived, not stored.\n \n-Control flow implies a dependency (if A calls B, A needs B), but not the other way round, so the **passive dependency** dimension (`imports`, `depends_on`, `inherits`) holds what A needs from B without running it: a type, a config, a base class.\n+Control flow implies a dependency (if A calls B, A needs B) and a data flow (the arguments and the result), but not the other way round. So the **passive dependency** dimension (`imports`, `depends_on`, `inherits`) holds what A needs from B without running it (a type, a config, a base class), and the **passive data flow** dimension (`reads`, `writes`, `passes_to`) holds the data that moves between A and B outside of a call (state read or written, a message passed). Their ids stay `dependency` and `data_flow`.\n \n ## Order within a lane",
           "diffOmitted": 0
         },
@@ -29223,7 +29367,7 @@
           "author": "Michał Patkaniowski",
           "subject": "feat: the boxes in a lane are ordered by who uses whom - callers above callees (depth over the edges the vocabulary says order, then edges out minus in, then the written order), switched off with layout.orderByFlow false in config.json or feature.json; the dependency dimension is labelled Passive dependency; the design is in openspec/changes/lane-order",
           "inFeature": true,
-          "pushed": false,
+          "pushed": true,
           "diff": "@@ -181,9 +181,21 @@ The resolved text is embedded, so reviewers read it next to the component withou\n \n ## Vocabulary (extensible)\n \n-`schema/vocabulary.default.json` defines dimensions (control flow, data flow, dependency, traceability, risk/decision, history...), component kinds and edge types.\n+`schema/vocabulary.default.json` defines dimensions (control flow, data flow, passive dependency, traceability, risk/decision, history...), component kinds and edge types.\n A repository extends it in `<dir>/vocabulary.json` (entries merge by id). Unknown edge types are accepted with a warning and shown as \"Unclassified\". Inverse edges are derived, not stored.\n \n+Control flow implies a dependency (if A calls B, A needs B), but not the other way round, so the **passive dependency** dimension (`imports`, `depends_on`, `inherits`) holds what A needs from B without running it: a type, a config, a base class.\n+\n+## Order within a lane\n+\n+Boxes in a lane are ordered by who uses whom: the ones that call or depend on the most are on top, the leaves they use are below, and components with no such edge stay in the order they were written in, after those. Which edge types say it is in the vocabulary: `\"orders\": \"down\"` on an edge type puts its `from` above its `to` (`calls`, `dispatches_to`, `imports`, `depends_on`, `inherits`), `\"up\"` the other way round (`returns_to`); a type without `orders` has no say, and your own types can opt in. To keep the order of `components` in feature.json instead, turn it off in `config.json` (every map in the folder) or in a `feature.json` (one map, which wins):\n+\n+```json\n+{ \"layout\": { \"orderByFlow\": false } }\n+```\n+\n+It is on unless you turn it off. `mapo validate` warns about a `layout` it does not understand (an error with `--strict`).\n+\n ## Theming and branding\n \n A `theme` in `config.json` (for every map in the folder) or in a `feature.json` (for one map) changes how maps look: colour tokens for the light and dark palettes (including every status colour and the edge colours), fonts, a logo, favicon and tab title, and a link to your own instructions for using Mapo. Presets `light` and `dark` start the page in that palette; your own presets go in `<dir>/themes/<name>.json`. An optional `theme.css` covers the rest. A theme never changes what a map says, and a page never fetches anything: images are embedded, and values and CSS are checked by `mapo validate` (including contrast). Every page keeps a small \"Powered by Mapo\" line. Maps can also be drawn in other styles (`modern` cards, `spectacular` depth and motion, `immersive` orbs), and readers choose the style in **Settings** (the gear in the top bar, next to the light/dark toggle); the choice is remembered in their browser. See [docs/theming.md](docs/theming.md).",
           "diffOmitted": 0
         },
@@ -29324,17 +29468,6 @@
           "inFeature": true,
           "pushed": true,
           "diff": "@@ -55,6 +55,23 @@ mapo build        # -> .mapo/dist/my-feature.html\n \n `mapo` always works on the folder you run it in: it looks for `.mapo/` there (or the folder named by `--dir` / `MAPO_DIR`).\n \n+### As a thin client (nothing committed to the target repository)\n+\n+Mapo needs no files in the repository it describes except its own data folder, and that folder can stay private to you:\n+\n+```bash\n+npm install -g github:michal-patkaniowski/mapo    # once per machine (option B above)\n+cd path/to/target-repo\n+echo \".mapo/\" >> .git/info/exclude                # or add `.mapo/` to the repo's .gitignore\n+mkdir -p .mapo/features/my-feature                # then feature.json as above\n+mapo all                                          # -> .mapo/dist/my-feature.html\n+```\n+\n+- The repository stays untouched: no dependency, no config, no extra commits. Everything Mapo writes (`feature.json`, `derived.json`, `dist/`) lives in `.mapo/`.\n+- Use `.git/info/exclude` to keep it entirely local, or `.gitignore` to ignore it for everyone. (This repository tracks `.mapo/` and lists it under `ignore` in its `config.json` so that the map's own files are not counted as feature changes; an ignored folder needs no such entry.)\n+- Nothing is shared by default: the maps are yours alone. To share one, send the built `.mapo/dist/<id>.html` (it is self-contained and works offline), or commit `.mapo/features/` after all (ignore only `.mapo/dist/`, as this repository does).\n+- To keep the data folder elsewhere, point at it: `mapo --dir ~/maps/target-repo --repo path/to/target-repo all` (or `MAPO_DIR` / `MAPO_REPO` in a `.env`).\n+\n ## Commands\n \n | Command | What it does |",
-          "diffOmitted": 0
-        },
-        {
-          "sha": "36f8a2b4410f16b15dd62b657f0c03f54d5d2c2d",
-          "short": "36f8a2b",
-          "date": "2026-12-10T23:36:46+01:00",
-          "author": "Michał Patkaniowski",
-          "subject": "feat(styles): step C - the immersive style: orbs in lane slabs, nothing moves on interaction, hover and keyboard focus emphasise and grey the rest, orb options, size limit, preset; layout, captions and emphasis as tested pure functions",
-          "inFeature": true,
-          "pushed": true,
-          "diff": "@@ -130,7 +130,7 @@ A repository extends it in `<dir>/vocabulary.json` (entries merge by id). Unknow\n \n ## Theming and branding\n \n-A `theme` in `config.json` (for every map in the folder) or in a `feature.json` (for one map) changes how maps look: colour tokens for the light and dark palettes (including every status colour and the edge colours), fonts, a logo, favicon and tab title, and a link to your own instructions for using Mapo. Presets `light` and `dark` start the page in that palette; your own presets go in `<dir>/themes/<name>.json`. An optional `theme.css` covers the rest. A theme never changes what a map says, and a page never fetches anything: images are embedded, and values and CSS are checked by `mapo validate` (including contrast). Every page keeps a small \"Powered by Mapo\" line. Maps can also be drawn in other styles (`modern` cards and `spectacular` depth and motion now; `immersive` follows), and readers choose the style from a small gear in the graph's toolbar; the choice is remembered in their browser. See [docs/theming.md](docs/theming.md).\n+A `theme` in `config.json` (for every map in the folder) or in a `feature.json` (for one map) changes how maps look: colour tokens for the light and dark palettes (including every status colour and the edge colours), fonts, a logo, favicon and tab title, and a link to your own instructions for using Mapo. Presets `light` and `dark` start the page in that palette; your own presets go in `<dir>/themes/<name>.json`. An optional `theme.css` covers the rest. A theme never changes what a map says, and a page never fetches anything: images are embedded, and values and CSS are checked by `mapo validate` (including contrast). Every page keeps a small \"Powered by Mapo\" line. Maps can also be drawn in other styles (`modern` cards, `spectacular` depth and motion, `immersive` orbs), and readers choose the style from a small gear in the graph's toolbar; the choice is remembered in their browser. See [docs/theming.md](docs/theming.md).\n \n ## Layout",
           "diffOmitted": 0
         }
       ],
@@ -29541,7 +29674,7 @@
           "{ \"layout\": { \"orderByFlow\": false } }",
           "```",
           "",
-          "It is on unless you turn it off. `mapo validate` warns about a `layout` it does not understand (an error with `--strict`).",
+          "It is on unless you turn it off; while it is on, the opening \"How to read this\" panel says what the order means. `mapo validate` warns about a `layout` it does not understand (an error with `--strict`).",
           "",
           "## Theming and branding",
           "",
@@ -29783,18 +29916,18 @@
           13,
           13,
           13,
-          13,
-          13,
           14,
-          14,
+          13,
           15,
-          14,
-          2,
-          2,
-          2,
+          15,
           16,
-          14,
-          14,
+          15,
+          2,
+          2,
+          2,
+          17,
+          15,
+          15,
           2,
           2,
           0,
@@ -29812,21 +29945,21 @@
           2,
           2,
           2,
-          17,
-          17,
-          17,
+          18,
+          18,
+          18,
           2,
-          18,
-          17,
-          17,
+          19,
           18,
           18,
-          18,
-          18,
-          18,
-          18,
-          18,
-          18
+          19,
+          19,
+          19,
+          19,
+          19,
+          19,
+          19,
+          19
         ],
         "shas": [
           {
@@ -29944,13 +30077,22 @@
             "date": "2026-12-12T20:34:49+01:00",
             "author": "Michał Patkaniowski",
             "inFeature": true,
-            "pushed": false
+            "pushed": true
           },
           {
             "sha": "ee0fb3719eabeb91d8f056b2b99a9a5c54dd8b2b",
             "short": "ee0fb37",
             "subject": "feat: the boxes in a lane are ordered by who uses whom - callers above callees (depth over the edges the vocabulary says order, then edges out minus in, then the written order), switched off with layout.orderByFlow false in config.json or feature.json; the dependency dimension is labelled Passive dependency; the design is in openspec/changes/lane-order",
             "date": "2026-12-12T20:31:18+01:00",
+            "author": "Michał Patkaniowski",
+            "inFeature": true,
+            "pushed": true
+          },
+          {
+            "sha": "8816c762412241d7f5e2262d951f9f7e37358c47",
+            "short": "8816c76",
+            "subject": "feat: How to read this says what the order of a lane means while the order is on (and nothing when layout.orderByFlow is false)",
+            "date": "2026-12-12T20:46:42+01:00",
             "author": "Michał Patkaniowski",
             "inFeature": true,
             "pushed": false
@@ -30002,8 +30144,9 @@
           }
         ]
       },
-      "historyTotal": 24,
+      "historyTotal": 25,
       "featureCommits": [
+        "8816c762412241d7f5e2262d951f9f7e37358c47",
         "2e540aa82a7f834e9f662c9536dd6d2809f662c7",
         "ee0fb3719eabeb91d8f056b2b99a9a5c54dd8b2b",
         "13382ca047ebad152be237a78a2ecefe832d64b4",
@@ -30030,8 +30173,8 @@
         "a83982df855cf8dbe406e57ef45d06c2ad4dfa72"
       ],
       "actual": "new",
-      "add": 296,
-      "del": 56
+      "add": 297,
+      "del": 57
     },
     "theming-doc": {
       "exists": true,
@@ -33577,7 +33720,7 @@
           "author": "Michał Patkaniowski",
           "subject": "feat: the boxes in a lane are ordered by who uses whom - callers above callees (depth over the edges the vocabulary says order, then edges out minus in, then the written order), switched off with layout.orderByFlow false in config.json or feature.json; the dependency dimension is labelled Passive dependency; the design is in openspec/changes/lane-order",
           "inFeature": true,
-          "pushed": false,
+          "pushed": true,
           "diff": "@@ -18,15 +32,16 @@\n export function checkFeature(env, id, { strict = false } = {}) {\n   const p = featurePaths(env, id);\n   const feature = readJson(p.feature);\n   const vocabulary = loadVocabulary(env);\n   const { errors, warnings } = validateFeature(feature, vocabulary, { strict });\n   /** @type {string[]} */\n   const notes = [];\n   const theme = resolveTheme({ env, feature, featureDir: p.dir, vocabulary });\n   checkGraphSize(theme.merged, (feature.components || []).length, theme.issues);\n+  for (const w of layoutOf(env, feature).warnings) (strict ? errors : warnings).push(w);\n   for (const i of theme.issues) {\n     const text = `theme: ${i.path ? `${i.path}: ` : \"\"}${i.message}`;\n     if (i.level === \"error\") errors.push(text); else if (i.level === \"warn\") (strict ? errors : warnings).push(text); else notes.push(text);\n   }\n   return { errors, warnings, notes, presets: theme.presets };\n }",
           "diffOmitted": 0
         },
@@ -33672,7 +33815,7 @@
             "date": "2026-12-12T20:31:18+01:00",
             "author": "Michał Patkaniowski",
             "inFeature": true,
-            "pushed": false
+            "pushed": true
           }
         ]
       },
@@ -33700,7 +33843,7 @@
           "author": "Michał Patkaniowski",
           "subject": "feat: the boxes in a lane are ordered by who uses whom - callers above callees (depth over the edges the vocabulary says order, then edges out minus in, then the written order), switched off with layout.orderByFlow false in config.json or feature.json; the dependency dimension is labelled Passive dependency; the design is in openspec/changes/lane-order",
           "inFeature": true,
-          "pushed": false,
+          "pushed": true,
           "diff": "@@ -41,14 +56,15 @@\n export function buildPage(env, id, { out } = {}) {\n   const p = featurePaths(env, id);\n   const feature = readJson(p.feature);\n   const derived = fs.existsSync(p.derived) ? readJson(p.derived) : null;\n   const vocabulary = loadVocabulary(env);\n-  const model = buildModel({ feature, vocabulary, derived });\n+  const { layout, warnings: layoutWarnings } = layoutOf(env, feature);\n+  const model = buildModel({ feature, vocabulary, derived, layout });\n   const theme = resolveTheme({ env, feature, featureDir: p.dir, vocabulary });\n   checkGraphSize(theme.merged, (feature.components || []).length, theme.issues);\n-  const themeWarnings = theme.issues.filter((i) => i.level !== \"info\").map((i) => `theme: ${i.path ? `${i.path}: ` : \"\"}${i.message}`);\n+  const themeWarnings = [...layoutWarnings, ...theme.issues.filter((i) => i.level !== \"info\").map((i) => `theme: ${i.path ? `${i.path}: ` : \"\"}${i.message}`)];\n   const file = out ? path.resolve(out) : path.join(env.dir, \"dist\", `${id}.html`);\n   fs.mkdirSync(path.dirname(file), { recursive: true });\n   fs.writeFileSync(file, renderHtml(model, { theme }), \"utf8\");\n   return { file, bytes: fs.statSync(file).size, noDerived: !derived, themeWarnings };\n }",
           "diffOmitted": 0
         },
@@ -33773,7 +33916,7 @@
             "date": "2026-12-12T20:31:18+01:00",
             "author": "Michał Patkaniowski",
             "inFeature": true,
-            "pushed": false
+            "pushed": true
           }
         ]
       },
@@ -34082,7 +34225,7 @@
           "author": "Michał Patkaniowski",
           "subject": "feat: the boxes in a lane are ordered by who uses whom - callers above callees (depth over the edges the vocabulary says order, then edges out minus in, then the written order), switched off with layout.orderByFlow false in config.json or feature.json; the dependency dimension is labelled Passive dependency; the design is in openspec/changes/lane-order",
           "inFeature": true,
-          "pushed": false,
+          "pushed": true,
           "diff": "@@ -14,6 +14,7 @@\n     \"viewer/scene.cjs\",\n     \"viewer/state.cjs\",\n     \"core/style-rules.cjs\",\n+    \"core/lane-order.cjs\",\n     \"viewer/styles.js\",\n     \"viewer/spectacular.js\",\n     \"viewer/immersive.js\",",
           "diffOmitted": 0
         },
@@ -34266,7 +34409,7 @@
             "date": "2026-12-12T20:31:18+01:00",
             "author": "Michał Patkaniowski",
             "inFeature": true,
-            "pushed": false
+            "pushed": true
           },
           {
             "sha": "871a944f9741e4bbc29d700f555e99d2035597ca",
@@ -34522,8 +34665,19 @@
       "exists": true,
       "region": null,
       "symbolFound": null,
-      "lines": 62,
+      "lines": 63,
       "history": [
+        {
+          "sha": "8816c762412241d7f5e2262d951f9f7e37358c47",
+          "short": "8816c76",
+          "date": "2026-12-12T20:46:42+01:00",
+          "author": "Michał Patkaniowski",
+          "subject": "feat: How to read this says what the order of a lane means while the order is on (and nothing when layout.orderByFlow is false)",
+          "inFeature": true,
+          "pushed": false,
+          "diff": "@@ -6,6 +6,7 @@ test(\"the map opens: title, one node per component, the tabs with their counts,\n   await expect(page.locator(\"g.node\")).toHaveCount(7);\n   await expect(page.locator(\"#tabs button\")).toHaveText([\"Questions(1)\", \"Risks(1)\", \"Spec(2)\", \"Flows(1)\", \"Commits(2)\", \"Drift(2)\"]);\n   await expect(page.locator(\"#detail\")).toContainText(\"How to read this\");\n+  await expect(page.locator(\"#detail\")).toContainText(\"the callers stand above what they call\");\n });\n \n test(\"selecting a component shows what it is, puts it in the address, and marks it\", async ({ page }) => {",
+          "diffOmitted": 0
+        },
         {
           "sha": "f0b0677a68cf429c8e4ddc0455a081c1fe6a623b",
           "short": "f0b0677",
@@ -34538,9 +34692,9 @@
       ],
       "source": {
         "start": 1,
-        "end": 61,
-        "shown": 61,
-        "total": 61,
+        "end": 62,
+        "shown": 62,
+        "total": 62,
         "truncated": false,
         "lines": [
           "// A reader opens a map and looks at one piece.",
@@ -34551,6 +34705,7 @@
           "  await expect(page.locator(\"g.node\")).toHaveCount(7);",
           "  await expect(page.locator(\"#tabs button\")).toHaveText([\"Questions(1)\", \"Risks(1)\", \"Spec(2)\", \"Flows(1)\", \"Commits(2)\", \"Drift(2)\"]);",
           "  await expect(page.locator(\"#detail\")).toContainText(\"How to read this\");",
+          "  await expect(page.locator(\"#detail\")).toContainText(\"the callers stand above what they call\");",
           "});",
           "",
           "test(\"selecting a component shows what it is, puts it in the address, and marks it\", async ({ page }) => {",
@@ -34614,6 +34769,7 @@
           0,
           0,
           0,
+          1,
           0,
           0,
           0,
@@ -34677,15 +34833,25 @@
             "author": "Michał Patkaniowski",
             "inFeature": true,
             "pushed": true
+          },
+          {
+            "sha": "8816c762412241d7f5e2262d951f9f7e37358c47",
+            "short": "8816c76",
+            "subject": "feat: How to read this says what the order of a lane means while the order is on (and nothing when layout.orderByFlow is false)",
+            "date": "2026-12-12T20:46:42+01:00",
+            "author": "Michał Patkaniowski",
+            "inFeature": true,
+            "pushed": false
           }
         ]
       },
-      "historyTotal": 1,
+      "historyTotal": 2,
       "featureCommits": [
+        "8816c762412241d7f5e2262d951f9f7e37358c47",
         "f0b0677a68cf429c8e4ddc0455a081c1fe6a623b"
       ],
       "actual": "new",
-      "add": 61,
+      "add": 62,
       "del": 0
     },
     "e2e-setup": {
@@ -36192,7 +36358,7 @@
           "author": "Michał Patkaniowski",
           "subject": "feat: the boxes in a lane are ordered by who uses whom - callers above callees (depth over the edges the vocabulary says order, then edges out minus in, then the written order), switched off with layout.orderByFlow false in config.json or feature.json; the dependency dimension is labelled Passive dependency; the design is in openspec/changes/lane-order",
           "inFeature": true,
-          "pushed": false,
+          "pushed": true,
           "diff": "@@ -15,6 +15,7 @@ const renderTabs = () => A.views.tabs.render();         // drawn by the other vi\n const renderFlowbar = () => A.views.flowbar.render();\n \n const SC = window.MapoScene; // geometry of the graph (viewer/scene.cjs): pure, knows nothing about colours\n+const LO = window.MapoLaneOrder; // the order of the boxes in a lane (core/lane-order.cjs): callers above callees unless the map says layout.orderByFlow is false\n const { W, H, LANE_PAD, edgePath } = SC;\n /** @type {Map<string, import(\"../scene.cjs\").Box>} */\n let pos = new Map();\n@@ -33,7 +34,7 @@ const edgeEls = [];\n let flowG; // made by the first render\n \n function renderGraph() {\n-  const scene = SC.buildScene(M.components, M.groups);\n+  const scene = SC.buildScene(LO.orderComponents(M.components, M.edges, M.vocabulary.edgeTypes, M.layout.orderByFlow), M.groups);\n   const lanes = scene.lanes;\n   pos = scene.nodes;\n   sceneNow = scene;",
           "diffOmitted": 0
         },
@@ -36859,7 +37025,7 @@
             "date": "2026-12-12T20:31:18+01:00",
             "author": "Michał Patkaniowski",
             "inFeature": true,
-            "pushed": false
+            "pushed": true
           }
         ]
       },
@@ -37300,7 +37466,7 @@
           "author": "Michał Patkaniowski",
           "subject": "feat: the boxes in a lane are ordered by who uses whom - callers above callees (depth over the edges the vocabulary says order, then edges out minus in, then the written order), switched off with layout.orderByFlow false in config.json or feature.json; the dependency dimension is labelled Passive dependency; the design is in openspec/changes/lane-order",
           "inFeature": true,
-          "pushed": false,
+          "pushed": true,
           "diff": "@@ -16,6 +16,8 @@ export interface Config {\n   maxSourceLines?: number;\n   links?: LinkTemplates;\n   theme?: ThemeInput;\n+  /** How the folder's maps are laid out (core/lane-order.cjs); a map's own `layout` wins key by key. */\n+  layout?: Partial<Layout>;\n }\n \n /** Where the data folder and the repository are, and the config (see resolveEnv). */\n@@ -57,6 +59,8 @@ export interface Decision { id: string; text: string; rationale?: string; date?:\n export interface FlowStep { id: string; component: string; label?: string; data?: string; refs?: Ref[] }\n export interface Flow { id: string; title: string; summary?: string; steps: FlowStep[] }\n export interface Group { id: string; label: string }\n+/** What decides where the boxes are, as opposed to how they look (a theme). */\n+export interface Layout { orderByFlow: boolean }\n export interface CommitRule { range?: string; match?: string; exclude?: string[]; limit?: number }\n export interface CommitItem { sha: string; note?: string }\n export interface CommitsSpec { head?: string; rule?: CommitRule; items?: CommitItem[] }\n@@ -78,11 +82,12 @@ export interface Feature {\n   decisions?: Decision[];\n   flows?: Flow[];\n   theme?: ThemeInput;\n+  layout?: Partial<Layout>;\n }\n \n export interface Vocabulary {\n   dimensions: { id: string; label?: string; color?: string }[];\n-  edgeTypes: { id: string; dimension?: string; label?: string; description?: string }[];\n+  edgeTypes: { id: string; dimension?: string; label?: string; description?: string; orders?: \"down\" | \"up\" }[];\n   nodeTypes?: { id: string }[];\n   componentKinds: { id: string; glyph?: string }[];\n   [key: string]: unknown;\n@@ -155,6 +160,7 @@ export interface Model {\n   decisions: Decision[];\n   flows: Flow[];\n   groups: Group[];\n+  layout: Layout;\n   derived: Partial<Pick<Derived, \"commits\" | \"unmapped\" | \"refs\" | \"warnings\" | \"repo\" | \"generatedAt\">>;\n   counts: ModelCounts;\n }",
           "diffOmitted": 0
         },
@@ -37816,7 +37982,7 @@
             "date": "2026-12-12T20:31:18+01:00",
             "author": "Michał Patkaniowski",
             "inFeature": true,
-            "pushed": false
+            "pushed": true
           },
           {
             "sha": "67665528d62c358758cd674f1d9dd440329c216a",
@@ -38285,7 +38451,7 @@
           "author": "Michał Patkaniowski",
           "subject": "feat: the boxes in a lane are ordered by who uses whom - callers above callees (depth over the edges the vocabulary says order, then edges out minus in, then the written order), switched off with layout.orderByFlow false in config.json or feature.json; the dependency dimension is labelled Passive dependency; the design is in openspec/changes/lane-order",
           "inFeature": true,
-          "pushed": false,
+          "pushed": true,
           "diff": "@@ -138,6 +138,7 @@ interface Window {\n   MapoBadges: typeof import(\"../viewer/badges.cjs\");\n   MapoHighlight: typeof import(\"../viewer/highlight.cjs\");\n   MapoKeys: typeof import(\"../viewer/keys.cjs\");\n+  MapoLaneOrder: typeof import(\"../core/lane-order.cjs\");\n   MapoLayout: typeof import(\"../viewer/layout.cjs\");\n   MapoMarkdown: typeof import(\"../viewer/markdown.cjs\");\n   MapoNav: typeof import(\"../viewer/nav.cjs\");",
           "diffOmitted": 0
         },
@@ -38699,7 +38865,7 @@
             "date": "2026-12-12T20:31:18+01:00",
             "author": "Michał Patkaniowski",
             "inFeature": true,
-            "pushed": false
+            "pushed": true
           },
           {
             "sha": "c2eed0c5d3ae9cc74406ff8ee2e9e8e20fea1e98",
@@ -38891,7 +39057,7 @@
           "author": "Michał Patkaniowski",
           "subject": "feat: the boxes in a lane are ordered by who uses whom - callers above callees (depth over the edges the vocabulary says order, then edges out minus in, then the written order), switched off with layout.orderByFlow false in config.json or feature.json; the dependency dimension is labelled Passive dependency; the design is in openspec/changes/lane-order",
           "inFeature": true,
-          "pushed": false,
+          "pushed": true,
           "diff": "@@ -0,0 +91,49 @@\n+function orderComponents(components, edges, edgeTypes, byFlow = DEFAULT_LAYOUT.orderByFlow) {\n+  if (!byFlow) return components.slice();\n+  const direction = new Map(edgeTypes.filter((t) => t.orders === \"down\" || t.orders === \"up\").map((t) => [t.id, t.orders]));\n+  const position = new Map(components.map((c, i) => [c.id, i]));\n+  /** @type {Map<string, Set<string>>} */ const below = new Map();   // above -> the ones it uses\n+  /** @type {Map<string, number>} */ const out = new Map();\n+  /** @type {Map<string, number>} */ const into = new Map();\n+  for (const e of edges) {\n+    const d = direction.get(e.type);\n+    if (!d) continue;\n+    const [above, under] = d === \"down\" ? [e.from, e.to] : [e.to, e.from];\n+    if (above === under || !position.has(above) || !position.has(under)) continue; // an edge to a requirement, a question..., or to itself\n+    const set = below.get(above) ?? below.set(above, new Set()).get(above);\n+    if (!set || set.has(under)) continue;                       // the same pair twice (a call and an import) counts once\n+    set.add(under);\n+    out.set(above, (out.get(above) ?? 0) + 1);\n+    into.set(under, (into.get(under) ?? 0) + 1);\n+  }\n+\n+  // depth: the groups come from `cycles` sinks first, so walking them backwards visits every group after the ones above it\n+  const groups = cycles(components.map((c) => c.id), below);\n+  /** @type {Map<string, number>} */ const group = new Map();\n+  groups.forEach((g, i) => g.forEach((id) => group.set(id, i)));\n+  const depth = new Array(groups.length).fill(0);\n+  for (let i = groups.length - 1; i >= 0; i--) {\n+    for (const id of groups[i]) {\n+      for (const w of below.get(id) ?? []) {\n+        const j = /** @type {number} */ (group.get(w));\n+        if (j !== i) depth[j] = Math.max(depth[j], depth[i] + 1);\n+      }\n+    }\n+  }\n+\n+  /** @param {string} id */\n+  const connected = (id) => (out.get(id) ?? 0) + (into.get(id) ?? 0) > 0;\n+  /** @param {string} id */\n+  const surplus = (id) => (out.get(id) ?? 0) - (into.get(id) ?? 0);\n+  return components.slice().sort((a, b) => {\n+    const ca = connected(a.id), cb = connected(b.id);\n+    if (ca !== cb) return ca ? -1 : 1;\n+    if (ca) {\n+      const d = depth[/** @type {number} */ (group.get(a.id))] - depth[/** @type {number} */ (group.get(b.id))];\n+      if (d) return d;\n+      const s = surplus(b.id) - surplus(a.id);\n+      if (s) return s;\n+    }\n+    return /** @type {number} */ (position.get(a.id)) - /** @type {number} */ (position.get(b.id));\n+  });\n+}",
           "diffOmitted": 0
         }
@@ -39012,7 +39178,7 @@
             "date": "2026-12-12T20:31:18+01:00",
             "author": "Michał Patkaniowski",
             "inFeature": true,
-            "pushed": false
+            "pushed": true
           }
         ]
       },
@@ -39038,7 +39204,7 @@
           "author": "Michał Patkaniowski",
           "subject": "feat: the boxes in a lane are ordered by who uses whom - callers above callees (depth over the edges the vocabulary says order, then edges out minus in, then the written order), switched off with layout.orderByFlow false in config.json or feature.json; the dependency dimension is labelled Passive dependency; the design is in openspec/changes/lane-order",
           "inFeature": true,
-          "pushed": false,
+          "pushed": true,
           "diff": "@@ -0,0 +46,3 @@\n+function resolveLayout(folder, feature, add) {\n+  return { ...DEFAULT_LAYOUT, ...normalizeLayout(folder, \"layout\", add), ...normalizeLayout(feature, \"feature layout\", add) };\n+}",
           "diffOmitted": 0
         }
@@ -39067,7 +39233,7 @@
             "date": "2026-12-12T20:31:18+01:00",
             "author": "Michał Patkaniowski",
             "inFeature": true,
-            "pushed": false
+            "pushed": true
           }
         ]
       },
@@ -39090,7 +39256,7 @@
           "author": "Michał Patkaniowski",
           "subject": "feat: the boxes in a lane are ordered by who uses whom - callers above callees (depth over the edges the vocabulary says order, then edges out minus in, then the written order), switched off with layout.orderByFlow false in config.json or feature.json; the dependency dimension is labelled Passive dependency; the design is in openspec/changes/lane-order",
           "inFeature": true,
-          "pushed": false,
+          "pushed": true,
           "diff": "@@ -0,0 +1,112 @@\n+// The order of the boxes in a lane (core/lane-order.cjs): callers above callees, and the layout setting that turns it off.\n+import { test } from \"node:test\";\n+import assert from \"node:assert/strict\";\n+import { createRequire } from \"node:module\";\n+import { buildModel } from \"../../core/model.cjs\";\n+import { loadVocabulary } from \"../../lib/render/build.mjs\";\n+\n+const require = createRequire(import.meta.url);\n+const { orderComponents, resolveLayout, normalizeLayout, DEFAULT_LAYOUT } = require(\"../../core/lane-order.cjs\");\n+\n+const types = [\n+  { id: \"calls\", orders: \"down\" }, { id: \"imports\", orders: \"down\" }, { id: \"returns_to\", orders: \"up\" },\n+  { id: \"reads\" }, // says nothing about who is above\n+];\n+const comps = (...ids) => ids.map((id) => ({ id }));\n+const edge = (from, to, type = \"calls\") => ({ from, to, type });\n+const ids = (list) => list.map((c) => c.id);\n+\n+test(\"a caller comes before what it calls, however the map was written\", () => {\n+  const out = orderComponents(comps(\"leaf\", \"mid\", \"top\"), [edge(\"top\", \"mid\"), edge(\"mid\", \"leaf\")], types);\n+  assert.deepEqual(ids(out), [\"top\", \"mid\", \"leaf\"]);\n+});\n+\n+test(\"depth is the longest chain above a box, not the number of its callers\", () => {\n+  // top calls a and b; a calls b: b is below a although both are called by top\n+  const out = orderComponents(comps(\"b\", \"a\", \"top\"), [edge(\"top\", \"a\"), edge(\"top\", \"b\"), edge(\"a\", \"b\")], types);\n+  assert.deepEqual(ids(out), [\"top\", \"a\", \"b\"]);\n+});\n+\n+test(\"at the same depth, the box with more going out than coming in is first\", () => {\n+  // r1 and r2 are roots (r1 calls two, r2 one); x is under both, y under x\n+  const out = orderComponents(comps(\"x\", \"y\", \"r2\", \"r1\"), [edge(\"r1\", \"x\"), edge(\"r2\", \"x\"), edge(\"x\", \"y\"), edge(\"r1\", \"y\")], types);\n+  assert.deepEqual(ids(out), [\"r1\", \"r2\", \"x\", \"y\"]);\n+});\n+\n+test(\"returns_to is the call the other way round, so its target is above\", () => {\n+  assert.deepEqual(ids(orderComponents(comps(\"b\", \"a\"), [edge(\"a\", \"b\", \"returns_to\")], types)), [\"b\", \"a\"]);\n+});\n+\n+test(\"a dependency counts like a call, and the same pair twice counts once\", () => {\n+  const out = orderComponents(comps(\"lib\", \"app\"), [edge(\"app\", \"lib\", \"imports\"), edge(\"app\", \"lib\", \"calls\")], types);\n+  assert.deepEqual(ids(out), [\"app\", \"lib\"]);\n+});\n+\n+test(\"an edge type without `orders`, an edge to something that is not a component, and an edge to itself say nothing\", () => {\n+  const out = orderComponents(comps(\"b\", \"a\"), [edge(\"a\", \"b\", \"reads\"), edge(\"a\", \"R1\"), edge(\"a\", \"a\")], types);\n+  assert.deepEqual(ids(out), [\"b\", \"a\"]);\n+});\n+\n+test(\"components with no edge that orders stay in the written order, after the connected ones\", () => {\n+  const out = orderComponents(comps(\"lone2\", \"callee\", \"lone1\", \"caller\"), [edge(\"caller\", \"callee\")], types);\n+  assert.deepEqual(ids(out), [\"caller\", \"callee\", \"lone2\", \"lone1\"]);\n+});\n+\n+test(\"a cycle is one step, so the boxes in it do not loop the ordering\", () => {\n+  const out = orderComponents(comps(\"end\", \"p\", \"q\", \"start\"), [edge(\"start\", \"p\"), edge(\"p\", \"q\"), edge(\"q\", \"p\"), edge(\"q\", \"end\")], types);\n+  assert.deepEqual([out[0].id, out[3].id], [\"start\", \"end\"]);   // the two in the cycle share a depth, so they sit together between\n+  assert.deepEqual(ids(out.slice(1, 3)).sort(), [\"p\", \"q\"]);\n+});\n+\n+test(\"a long chain of calls is ordered\", () => {\n+  const n = 3000, list = comps(...Array.from({ length: n }, (_, i) => `n${i}`));\n+  const edges = list.slice(1).map((c, i) => edge(`n${i}`, c.id));\n+  const out = orderComponents(list.slice().reverse(), edges, types);\n+  assert.deepEqual([out[0].id, out[n - 1].id], [\"n0\", `n${n - 1}`]);\n+});\n+\n+test(\"the model's own order is not touched, and the result is the same every time\", () => {\n+  const input = comps(\"b\", \"a\"), before = ids(input);\n+  const once = orderComponents(input, [edge(\"a\", \"b\")], types);\n+  assert.deepEqual(ids(input), before);\n+  assert.deepEqual(ids(once), ids(orderComponents(input, [edge(\"a\", \"b\")], types)));\n+});\n+\n+test(\"orderByFlow false keeps the written order\", () => {\n+  assert.deepEqual(ids(orderComponents(comps(\"leaf\", \"top\"), [edge(\"top\", \"leaf\")], types, false)), [\"leaf\", \"top\"]);\n+});\n+\n+// ── the setting ──\n+const collect = () => { const found = []; return { found, add: (level, path, message) => found.push(`${level} ${path}: ${message}`) }; };\n+\n+test(\"layout: on unless a map says otherwise, a map's own key wins over the folder's\", () => {\n+  const c = collect();\n+  assert.deepEqual(resolveLayout(undefined, undefined, c.add), { orderByFlow: true });\n+  assert.deepEqual(DEFAULT_LAYOUT, { orderByFlow: true });\n+  assert.deepEqual(resolveLayout({ orderByFlow: false }, undefined, c.add), { orderByFlow: false });\n+  assert.deepEqual(resolveLayout({ orderByFlow: false }, { orderByFlow: true }, c.add), { orderByFlow: true });\n+  assert.deepEqual(c.found, []);\n+});\n+\n+test(\"layout: what is not understood is reported and ignored\", () => {\n+  const c = collect();\n+  assert.deepEqual(resolveLayout({ orderByFlow: \"yes\", lanes: 3 }, \"no\", c.add), { orderByFlow: true });\n+  assert.deepEqual(c.found, [\n+    \"warn layout.lanes: is not a layout setting (known: orderByFlow)\",\n+    'warn layout.orderByFlow: must be true or false, not \"yes\"',\n+    'warn feature layout: must be an object, like { \"orderByFlow\": true }',\n+  ]);\n+  assert.deepEqual(normalizeLayout(null, \"layout\", collect().add), {});\n+});\n+\n+test(\"the model carries the layout it was given, and the default without one\", () => {\n+  const vocabulary = { dimensions: [], edgeTypes: [], componentKinds: [] };\n+  assert.deepEqual(buildModel({ feature: { id: \"f\", title: \"T\" }, vocabulary, derived: null }).layout, { orderByFlow: true });\n+  assert.deepEqual(buildModel({ feature: { id: \"f\", title: \"T\" }, vocabulary, derived: null, layout: { orderByFlow: false } }).layout, { orderByFlow: false });\n+});\n+\n+test(\"the shipped vocabulary says who is above whom for calls and dependencies, and for nothing else\", () => {\n+  const v = loadVocabulary({ dir: \"/nowhere\" });\n+  const orders = Object.fromEntries(v.edgeTypes.filter((t) => t.orders).map((t) => [t.id, t.orders]));\n+  assert.deepEqual(orders, { calls: \"down\", returns_to: \"up\", dispatches_to: \"down\", imports: \"down\", depends_on: \"down\", inherits: \"down\" });\n+});",
           "diffOmitted": 0
         }
@@ -39337,7 +39503,7 @@
             "date": "2026-12-12T20:31:18+01:00",
             "author": "Michał Patkaniowski",
             "inFeature": true,
-            "pushed": false
+            "pushed": true
           }
         ]
       },
@@ -39362,7 +39528,7 @@
           "author": "Michał Patkaniowski",
           "subject": "feat: the boxes in a lane are ordered by who uses whom - callers above callees (depth over the edges the vocabulary says order, then edges out minus in, then the written order), switched off with layout.orderByFlow false in config.json or feature.json; the dependency dimension is labelled Passive dependency; the design is in openspec/changes/lane-order",
           "inFeature": true,
-          "pushed": false,
+          "pushed": true,
           "diff": "@@ -0,0 +1,46 @@\n+// `layout` in config.json and in feature.json: checked by `mapo validate`, applied by `mapo build` (lib/render/pipeline.mjs).\n+import { test } from \"node:test\";\n+import assert from \"node:assert/strict\";\n+import fs from \"node:fs\";\n+import os from \"node:os\";\n+import path from \"node:path\";\n+import { checkFeature, buildPage } from \"../../lib/render/pipeline.mjs\";\n+\n+/** A data folder with one map; returns the environment the pipeline reads. */\n+function setup(config, featureLayout) {\n+  const dir = fs.mkdtempSync(path.join(os.tmpdir(), \"mapo-layout-\"));\n+  const featureDir = path.join(dir, \"features\", \"f\");\n+  fs.mkdirSync(featureDir, { recursive: true });\n+  const feature = {\n+    id: \"f\", title: \"F\", groups: [{ id: \"g\", label: \"G\" }],\n+    components: [{ id: \"leaf\", name: \"leaf\", group: \"g\", planned: \"new\" }, { id: \"top\", name: \"top\", group: \"g\", planned: \"new\" }],\n+    edges: [{ from: \"top\", to: \"leaf\", type: \"calls\" }],\n+  };\n+  if (featureLayout !== undefined) feature.layout = featureLayout;\n+  fs.writeFileSync(path.join(featureDir, \"feature.json\"), JSON.stringify(feature));\n+  return { cwd: dir, dir, repo: dir, config, featuresDir: path.join(dir, \"features\") };\n+}\n+const modelOf = (file) => JSON.parse(String(/const MODEL = (.*);\\r?\\n/.exec(fs.readFileSync(file, \"utf8\"))?.[1]));\n+const layoutOf = (env) => { const out = path.join(env.dir, \"out.html\"); buildPage(env, \"f\", { out }); return modelOf(out).layout; };\n+\n+test(\"validate: a layout that is not understood is a warning, an error under --strict\", () => {\n+  const env = setup({ layout: { orderByFlow: \"sometimes\" } });\n+  const loose = checkFeature(env, \"f\");\n+  assert.deepEqual(loose.errors, []);\n+  assert.deepEqual(loose.warnings, ['layout.orderByFlow: must be true or false, not \"sometimes\"']);\n+  assert.deepEqual(checkFeature(env, \"f\", { strict: true }).errors, ['layout.orderByFlow: must be true or false, not \"sometimes\"']);\n+  assert.deepEqual(checkFeature(setup({}), \"f\").warnings, []);\n+});\n+\n+test(\"build: the page's model has the layout: on by default, off from config.json, and the map's own key wins\", () => {\n+  assert.deepEqual(layoutOf(setup({})), { orderByFlow: true });\n+  assert.deepEqual(layoutOf(setup({ layout: { orderByFlow: false } })), { orderByFlow: false });\n+  assert.deepEqual(layoutOf(setup({ layout: { orderByFlow: false } }, { orderByFlow: true })), { orderByFlow: true });\n+});\n+\n+test(\"build: a layout that is not understood is reported and the default is used\", () => {\n+  const env = setup({ layout: { orderByFlow: 3 } });\n+  const r = buildPage(env, \"f\", { out: path.join(env.dir, \"out.html\") });\n+  assert.deepEqual(r.themeWarnings, [\"layout.orderByFlow: must be true or false, not 3\"]);\n+  assert.deepEqual(layoutOf(setup({ layout: { orderByFlow: 3 } })), { orderByFlow: true });\n+});",
           "diffOmitted": 0
         }
@@ -39477,7 +39643,7 @@
             "date": "2026-12-12T20:31:18+01:00",
             "author": "Michał Patkaniowski",
             "inFeature": true,
-            "pushed": false
+            "pushed": true
           }
         ]
       },
@@ -39493,8 +39659,19 @@
       "exists": true,
       "region": null,
       "symbolFound": null,
-      "lines": 43,
+      "lines": 46,
       "history": [
+        {
+          "sha": "8816c762412241d7f5e2262d951f9f7e37358c47",
+          "short": "8816c76",
+          "date": "2026-12-12T20:46:42+01:00",
+          "author": "Michał Patkaniowski",
+          "subject": "feat: How to read this says what the order of a lane means while the order is on (and nothing when layout.orderByFlow is false)",
+          "inFeature": true,
+          "pushed": false,
+          "diff": "@@ -33,10 +33,13 @@ test(\"a lane shows callers above what they call, and the unconnected ones last\",\n   await page.goto(build());\n   await expect(page.locator(\"g.node\")).toHaveCount(5);\n   expect(await firstLane(page)).toEqual([\"entry\", \"middle\", \"leaf\", \"lone\"]);\n+  await expect(page.locator(\"#detail\")).toContainText(\"the callers stand above what they call\");\n });\n \n test(\"layout.orderByFlow false in config.json keeps the order the map was written in\", async ({ page }) => {\n   await page.goto(build({ orderByFlow: false }));\n   await expect(page.locator(\"g.node\")).toHaveCount(5);\n   expect(await firstLane(page)).toEqual([\"leaf\", \"lone\", \"middle\", \"entry\"]);\n+  await expect(page.locator(\"#detail\")).toContainText(\"How to read this\");\n+  await expect(page.locator(\"#detail\")).not.toContainText(\"stand above what they call\");\n });",
+          "diffOmitted": 0
+        },
         {
           "sha": "ee0fb3719eabeb91d8f056b2b99a9a5c54dd8b2b",
           "short": "ee0fb37",
@@ -39502,16 +39679,16 @@
           "author": "Michał Patkaniowski",
           "subject": "feat: the boxes in a lane are ordered by who uses whom - callers above callees (depth over the edges the vocabulary says order, then edges out minus in, then the written order), switched off with layout.orderByFlow false in config.json or feature.json; the dependency dimension is labelled Passive dependency; the design is in openspec/changes/lane-order",
           "inFeature": true,
-          "pushed": false,
+          "pushed": true,
           "diff": "@@ -0,0 +1,42 @@\n+// A reader sees the boxes of a lane with the callers on top, unless the map says layout.orderByFlow is false (config.json or feature.json).\n+import { test, expect } from \"@playwright/test\";\n+import fs from \"node:fs\";\n+import os from \"node:os\";\n+import path from \"node:path\";\n+import { execFileSync } from \"node:child_process\";\n+import { fileURLToPath, pathToFileURL } from \"node:url\";\n+\n+const bin = path.join(path.dirname(fileURLToPath(import.meta.url)), \"..\", \"bin\", \"mapo.mjs\");\n+\n+/** Builds a map whose components are written bottom-up (the callee first) and returns the page's address. */\n+function build(layout) {\n+  const dir = fs.mkdtempSync(path.join(os.tmpdir(), \"mapo-e2e-order-\"));\n+  const data = path.join(dir, \".mapo\");\n+  fs.mkdirSync(path.join(data, \"features\", \"o\"), { recursive: true });\n+  fs.writeFileSync(path.join(data, \"config.json\"), JSON.stringify({ repo: \"..\", theme: { graph: { style: \"flat\" } }, ...(layout ? { layout } : {}) }));\n+  const c = (id, group) => ({ id, name: id, kind: \"function\", group, planned: \"new\", role: id });\n+  fs.writeFileSync(path.join(data, \"features\", \"o\", \"feature.json\"), JSON.stringify({\n+    id: \"o\", title: \"Order\", groups: [{ id: \"g\", label: \"G\" }, { id: \"h\", label: \"H\" }],\n+    components: [c(\"leaf\", \"g\"), c(\"lone\", \"g\"), c(\"middle\", \"g\"), c(\"entry\", \"g\"), c(\"other\", \"h\")],\n+    edges: [{ from: \"entry\", to: \"middle\", type: \"calls\" }, { from: \"middle\", to: \"leaf\", type: \"calls\" }],\n+  }));\n+  execFileSync(\"node\", [bin, \"--dir\", data, \"--repo\", dir, \"build\", \"o\"], { cwd: dir, stdio: \"pipe\" });\n+  return pathToFileURL(path.join(data, \"dist\", \"o.html\")).href;\n+}\n+\n+/** The names of the boxes of the first lane, top to bottom. */\n+const firstLane = (page) => page.locator(\"g.node\").evaluateAll((nodes) =>\n+  nodes.map((n) => ({ y: Number(/translate\\(([\\d.]+),([\\d.]+)\\)/.exec(n.getAttribute(\"transform\") ?? \"\")?.[2]), x: Number(/translate\\(([\\d.]+)/.exec(n.getAttribute(\"transform\") ?? \"\")?.[1]), name: n.querySelector(\".name\")?.textContent ?? \"\" }))\n+    .filter((b, _, all) => b.x === Math.min(...all.map((a) => a.x))).sort((a, b) => a.y - b.y).map((b) => b.name));\n+\n+test(\"a lane shows callers above what they call, and the unconnected ones last\", async ({ page }) => {\n+  await page.goto(build());\n+  await expect(page.locator(\"g.node\")).toHaveCount(5);\n+  expect(await firstLane(page)).toEqual([\"entry\", \"middle\", \"leaf\", \"lone\"]);\n+});\n+\n+test(\"layout.orderByFlow false in config.json keeps the order the map was written in\", async ({ page }) => {\n+  await page.goto(build({ orderByFlow: false }));\n+  await expect(page.locator(\"g.node\")).toHaveCount(5);\n+  expect(await firstLane(page)).toEqual([\"leaf\", \"lone\", \"middle\", \"entry\"]);\n+});",
           "diffOmitted": 0
         }
       ],
       "source": {
         "start": 1,
-        "end": 42,
-        "shown": 42,
-        "total": 42,
+        "end": 45,
+        "shown": 45,
+        "total": 45,
         "truncated": false,
         "lines": [
           "// A reader sees the boxes of a lane with the callers on top, unless the map says layout.orderByFlow is false (config.json or feature.json).",
@@ -39549,12 +39726,15 @@
           "  await page.goto(build());",
           "  await expect(page.locator(\"g.node\")).toHaveCount(5);",
           "  expect(await firstLane(page)).toEqual([\"entry\", \"middle\", \"leaf\", \"lone\"]);",
+          "  await expect(page.locator(\"#detail\")).toContainText(\"the callers stand above what they call\");",
           "});",
           "",
           "test(\"layout.orderByFlow false in config.json keeps the order the map was written in\", async ({ page }) => {",
           "  await page.goto(build({ orderByFlow: false }));",
           "  await expect(page.locator(\"g.node\")).toHaveCount(5);",
           "  expect(await firstLane(page)).toEqual([\"leaf\", \"lone\", \"middle\", \"entry\"]);",
+          "  await expect(page.locator(\"#detail\")).toContainText(\"How to read this\");",
+          "  await expect(page.locator(\"#detail\")).not.toContainText(\"stand above what they call\");",
           "});"
         ],
         "blame": [
@@ -39593,12 +39773,15 @@
           0,
           0,
           0,
+          1,
           0,
           0,
           0,
           0,
           0,
           0,
+          1,
+          1,
           0
         ],
         "shas": [
@@ -39609,16 +39792,26 @@
             "date": "2026-12-12T20:31:18+01:00",
             "author": "Michał Patkaniowski",
             "inFeature": true,
+            "pushed": true
+          },
+          {
+            "sha": "8816c762412241d7f5e2262d951f9f7e37358c47",
+            "short": "8816c76",
+            "subject": "feat: How to read this says what the order of a lane means while the order is on (and nothing when layout.orderByFlow is false)",
+            "date": "2026-12-12T20:46:42+01:00",
+            "author": "Michał Patkaniowski",
+            "inFeature": true,
             "pushed": false
           }
         ]
       },
-      "historyTotal": 1,
+      "historyTotal": 2,
       "featureCommits": [
+        "8816c762412241d7f5e2262d951f9f7e37358c47",
         "ee0fb3719eabeb91d8f056b2b99a9a5c54dd8b2b"
       ],
       "actual": "new",
-      "add": 42,
+      "add": 45,
       "del": 0
     },
     "later-master-mark": {
@@ -41527,9 +41720,9 @@
       "how": "heading",
       "line": 63,
       "endLine": 68,
-      "excerpt": "## Open Questions\n\n- Should `contains` (structure) order too, a container above its members?\n- Should a small mark (such as \"calls 3\") appear on the box that is a master, for readers who do not know the order means anything? The legend in the \"How to read this\" panel could say it first.\n- Should a lane be able to opt out on its own (`groups[].orderByFlow`)?",
+      "excerpt": "## Open Questions\n\n- Should `contains` (structure) order too, a container above its members?\n- Should a small mark (such as \"calls 3\") appear on the box that is a master, for readers who skip the panel? \"How to read this\" already says what the order means while it is on.\n- Should a lane be able to opt out on its own (`groups[].orderByFlow`)?",
       "truncated": false,
-      "hash": "22857ab8dbb5",
+      "hash": "43521cb83c57",
       "stale": false
     },
     "D-git-and-text#0": {

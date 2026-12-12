@@ -264,6 +264,9 @@
       },
       {
         "sha": "60955c7"
+      },
+      {
+        "sha": "8816c76"
       }
     ]
   },
@@ -1992,7 +1995,7 @@
       "kind": "concept",
       "group": "later",
       "planned": "new",
-      "role": "A small mark (\"calls 3\") on the box that is a master, and a line in How to read this, for readers who do not know the order means anything.",
+      "role": "A small mark (\"calls 3\") on the box that is a master, for readers who skip How to read this.",
       "deferred": true,
       "refs": []
     }
@@ -3562,7 +3565,7 @@
     {
       "id": "Q-master-mark",
       "status": "open",
-      "text": "Should a master box carry a small mark (\"calls 3\") and the How to read this panel say what the order means, or is the order enough?",
+      "text": "Should a master box also carry a small mark (\"calls 3\"), for readers who skip How to read this (which says what the order means), or is the order enough?",
       "affects": [
         "later-master-mark",
         "v-render-graph"
