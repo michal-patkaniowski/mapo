@@ -64,6 +64,7 @@ const edgesFor = (id) => edgesOf.get(id) || { out: [], in: [] };
 
 const UNBUILT = new Set(["unbuilt", "missing"]);
 const isBuilt = (c) => !UNBUILT.has(c.derived.actual);
+const testState = window.MapoBadges.testMarks(M.requirements, (id) => !!comp.get(id) && isBuilt(comp.get(id))); // which components have a linked test
 const affecting = (list, compId) => list.filter((x) => (x.affects || []).some((t) => compsOf(t).includes(compId)));
 const openQ = (compId) => affecting(M.questions, compId).filter((q) => q.status !== "resolved");
 const openR = (compId) => affecting(M.risks, compId).filter((r) => r.status === "open");
@@ -76,16 +77,6 @@ function coverage(r) {
   return { label: "has linked test", cls: "ok" };
 }
 
-const DRIFT = {
-  "as-planned": null,
-  "not-built": { label: "NOT BUILT", color: "var(--risk)" },
-  deferred: { label: "DEFERRED", color: "var(--muted)" },
-  unplanned: { label: "NOT IN DESIGN", color: "var(--q)" },
-  "unplanned-change": { label: "UNPLANNED CHANGE", color: "var(--q)" },
-  "status-mismatch": { label: "DIFFERS FROM PLAN", color: "var(--warn)" },
-  "not-changed": { label: "PLANNED, UNCHANGED", color: "var(--warn)" },
-  "path-missing": { label: "PATH NOT FOUND", color: "var(--risk)" },
-};
 const STATUS_LABEL = { new: "new", modified: "modified", deleted: "deleted", untouched: "unchanged", unbuilt: "not built", missing: "path missing", unknown: "unknown" };
 const statusVar = (a) => ({ new: "var(--new)", modified: "var(--modified)", deleted: "var(--deleted)", missing: "var(--missing)", untouched: "var(--untouched)" }[a] || "var(--unbuilt)");
 // Edge colours come from CSS custom properties (--dim-<id>), written at build time from the vocabulary and the theme; an id that cannot be a property name is drawn in the neutral colour.
@@ -109,6 +100,7 @@ function renderHeader() {
 }
 
 // ───────────────────────── graph ─────────────────────────
+const BG = window.MapoBadges; // what the marks mean (viewer/badges.cjs)
 const SC = window.MapoScene; // geometry of the graph (viewer/scene.cjs): pure, knows nothing about colours
 const { W, H, LANE_PAD, edgePath } = SC;
 let pos = new Map();
@@ -168,32 +160,58 @@ function renderGraph() {
   for (const c of M.components) {
     const p = pos.get(c.id);
     const actual = c.derived.actual;
-    const g = s("g", { class: "node" + (UNBUILT.has(actual) ? " unbuilt" : ""), transform: `translate(${p.x},${p.y})`, tabindex: 0, role: "button", "aria-label": `${c.name}, ${STATUS_LABEL[actual] || actual}` });
+    const dmk = BG.driftMark(c.drift);
+    const g = s("g", { class: "node" + (UNBUILT.has(actual) ? " unbuilt" : ""), transform: `translate(${p.x},${p.y})`, tabindex: 0, role: "button", "aria-label": `${c.name}, ${STATUS_LABEL[actual] || actual}${dmk ? `, ${dmk.label}` : ""}` });
     g.append(s("rect", { class: "box", width: W, height: H, rx: 8 }));
     g.append(s("rect", { class: "stripe", x: 0, y: 0, width: 5, height: H, rx: 2, fill: statusVar(actual) }));
     g.append(s("text", { class: "glyph", x: 15, y: 23 }, kindGlyph.get(c.kind) || "•"));
     const nb = (openQ(c.id).length ? 1 : 0) + (openR(c.id).length ? 1 : 0);
     g.append(s("text", { class: "name", x: 30, y: 23 }, trunc(c.name, nb ? 17 : 24)));
-    const drift = DRIFT[c.drift];
-    const sub = c.drift === "as-planned" || c.drift === "deferred" || c.drift === "not-built"
-      ? `${c.kind || "component"} · ${STATUS_LABEL[actual] || actual}`
-      : `${c.kind || "component"} · planned ${c.planned || "?"} → ${STATUS_LABEL[actual] || actual}`;
-    g.append(s("text", { class: "sub", x: 30, y: 41 }, trunc(sub, 34)));
-    if (drift) g.append(s("text", { class: "drift", x: 30, y: 58, fill: drift.color }, drift.label));
+    g.append(s("text", { class: "sub", x: 30, y: 41 }, trunc(`${c.kind || "component"} · ${STATUS_LABEL[actual] || actual}`, 34)));
     g.append(s("title", {}, `${c.name}\n${c.path || "(no code yet)"}`));
 
+    // top right: what is open on it, as shapes that differ without colour (a bubble for questions, a triangle for risks)
     let bx = W - 8;
-    const badge = (n, color, glyph) => {
+    const flag = (kind, n, label) => {
       if (!n) return;
-      const w = 26;
+      const w = 18 + String(n).length * 7;
       bx -= w;
-      g.append(s("rect", { class: "badge-bg", x: bx, y: 6, width: w, height: 16, rx: 8, fill: color }));
-      g.append(s("text", { class: "badge-tx", x: bx + w / 2, y: 17.5, "text-anchor": "middle" }, `${glyph}${n}`));
-      bx -= 4;
+      const m = s("g", { class: `mk ${kind}`, transform: `translate(${bx},7)` });
+      m.append(s("path", { class: "mk-shape", d: BG.SHAPES[kind].d }));
+      m.append(s("text", { class: "mk-glyph", x: BG.SHAPES[kind].gx, y: BG.SHAPES[kind].gy }, BG.SHAPES[kind].glyph));
+      m.append(s("text", { class: "mk-n", x: 17, y: 11 }, String(n)));
+      m.append(s("title", {}, `${n} open ${label}${n === 1 ? "" : "s"}`));
+      g.append(m);
+      bx -= 6;
     };
-    const oq = openQ(c.id).length, orr = openR(c.id).length;
-    badge(oq, "var(--q)", "?");
-    badge(orr, "var(--risk)", "!");
+    flag("question", openQ(c.id).length, "question");
+    flag("risk", openR(c.id).length, "risk");
+
+    // bottom row: how much of it the feature wrote, whether a requirement it serves has a test, and where it differs from the design
+    if (isBuilt(c)) {
+      const size = BG.sizeOf(BG.changeLines(c.derived));
+      if (size.level) {
+        const sg = s("g", { class: "sz" });
+        for (let i = 0; i < 3; i++) sg.append(s("circle", { class: i < size.level ? "on" : "", cx: 34 + i * 9, cy: 56, r: 2.8 }));
+        sg.append(s("title", {}, `The feature wrote about ${size.lines} line${size.lines === 1 ? "" : "s"} here (${size.word} change)`));
+        g.append(sg);
+      }
+      const t = testState.get(c.id);
+      if (t) {
+        const tg = s("g", { class: `tm ${t.state}`, transform: "translate(66,56)" });
+        tg.append(t.state === "covered" ? s("text", { class: "tick", x: 0, y: 4 }, "✓") : s("circle", { class: "notest", cx: 3, cy: 0, r: 3.2 }));
+        tg.append(s("title", {}, t.state === "covered" ? `Linked test for ${t.covered.join(", ")}` : `No linked test for ${t.uncovered.join(", ")}`));
+        g.append(tg);
+      }
+    }
+    const dm = BG.driftMark(c.drift);
+    if (dm) {
+      const dg = s("g", { class: `dm ${dm.tone}`, transform: `translate(${W - 16},54)` });
+      dg.append(s("circle", { r: 7.5 }));
+      dg.append(s("text", { class: "dm-g", x: 0, y: 4 }, dm.glyph));
+      dg.append(s("title", {}, `${dm.label}: planned ${c.planned || "?"}, git shows ${STATUS_LABEL[actual] || actual}`));
+      g.append(dg);
+    }
 
     g.addEventListener("click", () => select("component", c.id));
     g.addEventListener("keydown", (ev) => { if (ev.key === "Enter" || ev.key === " ") { ev.preventDefault(); select("component", c.id); } });
@@ -556,6 +574,28 @@ function refBlocks(ownerKey, refs, openFirst) {
   });
 }
 
+// the chips under a component's name: what git shows against what the design said, how much of it the feature wrote, whether it has a test
+const TONE_COLOR = { q: "var(--q)", warn: "var(--warn)", risk: "var(--risk)", muted: "var(--muted)" };
+function statusChip(c) {
+  const st = BG.statusLine({ planned: c.planned, actual: c.derived.actual, drift: c.drift, deferred: c.deferred });
+  const color = st.tone === "plan" ? statusVar(c.derived.actual) : TONE_COLOR[st.tone];
+  return h("span", { class: "tag status", style: `color:${color};border-color:${color}`, title: st.detail, text: st.text });
+}
+function sizeChip(c) {
+  if (!isBuilt(c)) return null;
+  const size = BG.sizeOf(BG.changeLines(c.derived));
+  if (!size.level) return null;
+  return h("span", { class: "tag size", title: `The feature wrote about ${size.lines} line${size.lines === 1 ? "" : "s"} here` },
+    h("span", { class: "dots", "aria-hidden": "true", text: "●".repeat(size.level) + "○".repeat(3 - size.level) }), ` ${size.word} change`);
+}
+function testChip(c) {
+  const t = testState.get(c.id);
+  if (!t) return null;
+  return t.state === "covered"
+    ? h("span", { class: "tag ok", title: `Linked tests for ${t.covered.join(", ")}`, text: "✓ has a linked test" })
+    : h("span", { class: "tag warn", title: `No linked test for ${t.uncovered.join(", ")}`, text: "○ no linked test" });
+}
+
 function componentOverview(c) {
   const d = c.derived;
   const e = edgesFor(c.id);
@@ -570,19 +610,14 @@ function componentOverview(c) {
   const inFlows = M.flows.filter((f) => f.steps.some((st) => st.component === c.id)).map((f) => f.id);
   const qsHere = affecting(M.questions, c.id), rsHere = affecting(M.risks, c.id);
   const mitigates = M.risks.filter((r) => (r.mitigatedBy || []).includes(c.id)).map((r) => r.id);
-  const drift = DRIFT[c.drift];
   const codeUrl = c.path && links.blob && headSha ? fill(links.blob, { sha: headSha, path: c.path, line: (d.region && d.region.start) || 1 }) : null;
   const loc = c.path ? `${c.path}${d.region ? `:${d.region.start}-${d.region.end}` : ""}` : null;
 
   const head = [
-    h("h2", { text: c.name }),
-    h("div", { class: "chiprow" },
-      h("span", { class: "tag", text: c.kind || "component" }),
-      h("span", { class: "tag", style: `color:${statusVar(d.actual)};border-color:${statusVar(d.actual)}`, text: `actual: ${STATUS_LABEL[d.actual] || d.actual}` }),
-      h("span", { class: "tag", text: `planned: ${c.planned || "?"}${c.deferred ? " (deferred)" : ""}` }),
-      drift && h("span", { class: "tag", style: `color:${drift.color};border-color:${drift.color}`, text: drift.label.toLowerCase() })),
+    h("h2", {}, h("span", { class: "kglyph", title: c.kind || "component", "aria-hidden": "true", text: kindGlyph.get(c.kind) || "•" }), c.name),
+    h("div", { class: "chiprow" }, statusChip(c), sizeChip(c), testChip(c)),
     h("p", { class: "lede", text: c.role || "" }),
-    loc ? h("div", { class: "path" }, codeUrl ? h("a", { href: codeUrl, target: "_blank", rel: "noopener", text: loc }) : loc) : h("div", { class: "note", text: "No code yet — this is a planned component." }),
+    loc ? h("div", { class: "path" }, h("span", { class: "kindword", text: `${c.kind || "component"} · ` }), codeUrl ? h("a", { href: codeUrl, target: "_blank", rel: "noopener", text: loc }) : loc) : h("div", { class: "note", text: `${c.kind || "component"} · no code yet: this is a planned component.` }),
     d.add != null && d.exists ? h("dl", { class: "kv" }, h("dt", { text: "In feature" }), h("dd", { text: `+${d.add} / −${d.del} lines (file), ${(d.featureCommits || []).length} commit(s)` })) :
       (d.featureCommits ? h("dl", { class: "kv" }, h("dt", { text: "In feature" }), h("dd", { text: `${d.featureCommits.length} commit(s) touching this ${d.region ? "region" : "file"}` })) : null),
     c.note ? h("p", { class: "note", text: c.note }) : null,
@@ -825,8 +860,13 @@ function renderDetail() {
 function intro() {
   const by = M.counts.byActual;
   const unplanned = (M.counts.byDrift.unplanned || 0) + (M.counts.byDrift["unplanned-change"] || 0);
-  const row = (mark, n, text) => h("li", {}, mark, h("b", { text: n }), " ", text);
+  const row = (mark, n, text) => h("li", {}, mark, h("b", { text: n == null ? "" : n }), " ", text);
   const dot = (color) => h("span", { class: "dot", style: `background:${color}` });
+  const svgIn = (w, h2, ...kids) => { const el = s("svg", { width: w, height: h2, viewBox: `0 0 ${w} ${h2}`, "aria-hidden": "true" }); el.append(...kids); return el; };
+  const shapeIcon = (kind) => svgIn(14, 14, s("g", { class: `mk ${kind}` }, s("path", { class: "mk-shape", d: BG.SHAPES[kind].d }), s("text", { class: "mk-glyph", x: BG.SHAPES[kind].gx, y: BG.SHAPES[kind].gy }, BG.SHAPES[kind].glyph)));
+  const driftIcon = (drift) => { const m = BG.driftMark(drift); return svgIn(16, 16, s("g", { class: `dm ${m.tone}`, transform: "translate(8,8)" }, s("circle", { r: 7.2 }), s("text", { class: "dm-g", x: 0, y: 4 }, m.glyph))); };
+  const dots = svgIn(30, 10, ...[0, 1, 2].map((i) => s("g", { class: "sz" }, s("circle", { class: i < 2 ? "on" : "", cx: 4 + i * 9, cy: 5, r: 2.8 }))));
+  const mismatched = (M.counts.byDrift["status-mismatch"] || 0) + (M.counts.byDrift["not-changed"] || 0);
   return h("div", { class: "hint" },
     h("h2", { text: "How to read this" }),
     h("p", { text: M.feature.summary || "" }),
@@ -836,9 +876,14 @@ function intro() {
       row(dot(statusVar("modified")), by.modified || 0, "modified: it existed and the feature's commits changed it (amber)."),
       row(dot(statusVar("untouched")), by.untouched || 0, "unchanged: context (grey)."),
       row(dot(statusVar("unbuilt")), by.unbuilt || 0, "not built: planned, but no code in the feature's commits yet (dashed box)."),
-      row(dot("var(--q)"), unplanned, "not in the design: built, but the design did not plan it."),
-      row(h("span", { class: "mk q", text: "?" }), M.counts.questionsOpen, "open questions, shown as ?n on the components they concern."),
-      row(h("span", { class: "mk r", text: "!" }), M.counts.risksOpen, "open risks, shown as !n on the components they concern.")),
+      row(driftIcon("unplanned"), unplanned, "not in the design: built, but the design did not plan it."),
+      row(driftIcon("status-mismatch"), mismatched, "differs from the plan: the design said one thing, git shows another."),
+      row(shapeIcon("question"), M.counts.questionsOpen, "open questions, with a count on the components they concern."),
+      row(shapeIcon("risk"), M.counts.risksOpen, "open risks, with a count on the components they concern.")),
+    h("p", { class: "note", text: "On each component:" }),
+    h("ul", { class: "glance" },
+      row(dots, null, "how much of it the feature wrote: small, medium or large (about 20 and 100 lines are the steps)."),
+      row(h("span", { class: "tick", text: "✓" }), null, "a requirement it serves has a linked test; a hollow circle means one has not.")),
     h("p", { text: "Click a component to see its spec text, questions, risks, relationships and commit history. Click a question or risk on the left to light up the classes it concerns. Open Flows to step through how data moves." }),
     h("p", { class: "note", text: "Drift = the design (planned) compared with git (actual). Status comes from the feature's commit list, not from tests." }));
 }

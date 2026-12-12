@@ -140,9 +140,6 @@ h1 { margin: 0; font-size: 16px; font-weight: 650; white-space: nowrap; overflow
 .node .name { font-size: 13.5px; font-weight: 600; fill: var(--text); }
 .node .sub { font-size: 11px; fill: var(--muted); }
 .node .glyph { font-size: 12px; fill: var(--muted); }
-.node .badge-bg { stroke: none; }
-.node .badge-tx { font-size: 10px; font-weight: 700; fill: var(--on-color); }
-.node .drift { font-size: 10.5px; font-weight: 600; }
 .node .step { fill: var(--accent); stroke: var(--panel); stroke-width: 2; }
 .node .step-tx { font-size: 10px; font-weight: 700; fill: var(--on-color); }
 
@@ -208,10 +205,8 @@ details > summary { cursor: pointer; padding: 2px 0; }
 .glance li { display: flex; align-items: baseline; gap: 8px; padding: 3px 0; border-top: 1px solid var(--line); }
 .glance li:first-child { border-top: 0; }
 .glance li > :first-child { flex: none; align-self: center; }
+.glance svg, .glance span.tick { flex: none; }
 .glance b { flex: none; min-width: 2ch; text-align: right; color: var(--text); font-weight: 650; font-variant-numeric: tabular-nums; }
-.glance .mk { width: 14px; text-align: center; font-weight: 700; font-size: 12px; }
-.glance .mk.q { color: var(--q); }
-.glance .mk.r { color: var(--risk); }
 
 @media (max-width: 1100px) {
   #app { grid-template-columns: var(--side-w) 7px minmax(0, 1fr); grid-template-rows: auto minmax(0, 1fr); grid-template-areas: "top top top" "side splits stage"; }
@@ -354,3 +349,23 @@ details.hist.other { opacity: .72; }
 details.hist summary .sha { font-family: var(--mono); font-size: 12px; color: var(--muted); }
 
 @media (prefers-reduced-motion: reduce) { * { transition: none !important; } }
+
+/* the marks on a component (shapes that differ without colour) and the same marks in the legend */
+.mk.question .mk-shape { fill: var(--q); }
+.mk.risk .mk-shape { fill: var(--risk); }
+.mk-glyph { font-size: 9px; font-weight: 800; fill: var(--on-color); text-anchor: middle; pointer-events: none; }
+.mk-n { font-size: 11px; font-weight: 700; fill: var(--text); }
+.sz circle { fill: none; stroke: var(--muted); stroke-width: 1; }
+.sz circle.on { fill: var(--muted); }
+.tick { fill: var(--ok); font-size: 13px; font-weight: 700; }
+span.tick { color: var(--ok); fill: none; font-size: 13px; }
+.notest { fill: none; stroke: var(--warn); stroke-width: 1.5; }
+.dm circle { fill: var(--panel); stroke-width: 1.5; }
+.dm-g { font-size: 11px; font-weight: 700; text-anchor: middle; }
+.dm.q circle { stroke: var(--q); } .dm.q .dm-g { fill: var(--q); }
+.dm.warn circle { stroke: var(--warn); } .dm.warn .dm-g { fill: var(--warn); }
+.dm.risk circle { stroke: var(--risk); } .dm.risk .dm-g { fill: var(--risk); }
+.tag.status { font-weight: 600; }
+.tag.size .dots { letter-spacing: 1px; font-size: 10px; }
+#detail h2 .kglyph { color: var(--muted); font-weight: 400; margin-right: 8px; }
+.path .kindword { color: var(--muted); font-family: var(--font); }

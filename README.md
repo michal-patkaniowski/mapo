@@ -9,6 +9,7 @@ open offline.
 
 - **Components** (classes, functions, tables, tests, planned-but-unbuilt ideas) in swimlanes, coloured by what git says happened to them.
 - **Open questions, risks, decisions and requirements** attached to the exact components they concern.
+- **Marks you can read at a glance**: a bubble and a triangle for open questions and risks (shapes, so they work without colour), three dots for how much of a component the feature wrote, a tick when a requirement it serves has a linked test, and a symbol where git differs from the design (`+` not in the design, `≠` differs from the plan). "How to read this" in the page explains them with counts.
 - **Flows** you can step through, with the data crossing each hop.
 - **Drift**: the design (planned) compared with git (actual).
 - **Code and diffs inside the page**, syntax highlighted: each component's source with the lines the feature wrote marked, every commit's diff, the history of a function scoped to that function. Works logged out, offline, and for commits that are not pushed yet.

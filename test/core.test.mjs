@@ -197,7 +197,7 @@ test("renderHtml: inlines the model and survives '$&' in the data", () => {
   const model = buildModel({ feature: { id: "f", title: "T $& </script> x" }, vocabulary: vocab, derived: null });
   const html = renderHtml(model);
   assert.ok(html.includes("const MODEL = {"));
-  assert.equal((html.match(/<\/script>/g) || []).length, 12); // exactly the template's script blocks: model, highlighter, markdown, layout, trail, keys, scene, style rules, styles, spectacular, immersive, viewer
+  assert.equal((html.match(/<\/script>/g) || []).length, 13); // exactly the template's script blocks: model, highlighter, markdown, layout, trail, keys, badges, scene, style rules, styles, spectacular, immersive, viewer
   assert.ok(!html.includes("<" + "!--"), "no HTML comment opener may reach an inlined script");
   assert.ok(!html.includes("/*__MODEL__*/"));
   // no template placeholder of any kind may survive a build (a slot missing from the replacement table would silently drop a script)
