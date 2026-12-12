@@ -246,6 +246,9 @@
       },
       {
         "sha": "c2eed0c"
+      },
+      {
+        "sha": "555ccd8"
       }
     ]
   },
@@ -1851,9 +1854,9 @@
       "name": "the data types",
       "kind": "module",
       "group": "core",
-      "path": "types/index.d.ts",
+      "path": "types/data.d.ts",
       "planned": "new",
-      "role": "The shapes of what Mapo works with - a feature, what git says, the derived layer, the model, the ports - as types the JSDoc of core, adapters and services refers to."
+      "role": "The shapes of what Mapo works with - a feature, what git says, the derived layer, the model - as types the JSDoc of core, adapters, services and the page refers to. Nothing here refers to Node."
     },
     {
       "id": "tsconfig",
@@ -1862,7 +1865,7 @@
       "group": "docs",
       "path": "tsconfig.json",
       "planned": "new",
-      "role": "Strict type checking of core, adapters and services (checkJs, noEmit); tsconfig.loose.json does the rest of the Node side. Nothing is compiled."
+      "role": "Strict type checking of the whole Node side (checkJs, noEmit); tsconfig.viewer.json does the page with the browser's globals, tsconfig.tests.json the tests. Nothing is compiled."
     },
     {
       "id": "t-types",
@@ -1872,6 +1875,42 @@
       "path": "test/types.test.mjs",
       "planned": "new",
       "role": "Every property the types name for something authored in feature.json is in the schema."
+    },
+    {
+      "id": "types-ports",
+      "name": "the ports and command types",
+      "kind": "module",
+      "group": "services",
+      "path": "types/ports.d.ts",
+      "planned": "new",
+      "role": "What only the Node side has: the commands' context and the ports a service receives."
+    },
+    {
+      "id": "types-viewer",
+      "name": "the page's global types",
+      "kind": "module",
+      "group": "viewer",
+      "path": "types/viewer.d.ts",
+      "planned": "new",
+      "role": "What the page's scripts share: the model, the context in app.js, the views and actions registered on it, and the door the graph styles are given."
+    },
+    {
+      "id": "tsconfig-viewer",
+      "name": "type-check configuration of the page",
+      "kind": "config",
+      "group": "docs",
+      "path": "tsconfig.viewer.json",
+      "planned": "new",
+      "role": "Strict type checking of viewer/ with the browser's globals instead of Node's."
+    },
+    {
+      "id": "tsconfig-tests",
+      "name": "type-check configuration of the tests",
+      "kind": "config",
+      "group": "docs",
+      "path": "tsconfig.tests.json",
+      "planned": "new",
+      "role": "Type checking of the tests like the code they test; a test helper's untyped parameter is allowed."
     }
   ],
   "edges": [
@@ -2734,6 +2773,21 @@
       "from": "tsconfig",
       "to": "types",
       "type": "reads"
+    },
+    {
+      "from": "tsconfig-viewer",
+      "to": "types-viewer",
+      "type": "reads"
+    },
+    {
+      "from": "tsconfig-viewer",
+      "to": "types",
+      "type": "reads"
+    },
+    {
+      "from": "tsconfig-tests",
+      "to": "types",
+      "type": "reads"
     }
   ],
   "requirements": [
@@ -3143,7 +3197,7 @@
     },
     {
       "id": "R-types",
-      "text": "The data the code works with is typed, and a type check fails CI",
+      "text": "All the code is typed - the Node side, the page and the tests - and a type check fails CI",
       "refs": [
         {
           "doc": "openspec/changes/architecture/design.md",
@@ -3152,7 +3206,11 @@
       ],
       "satisfiedBy": [
         "types",
-        "tsconfig"
+        "tsconfig",
+        "types-ports",
+        "types-viewer",
+        "tsconfig-viewer",
+        "tsconfig-tests"
       ],
       "verifiedBy": [
         "t-types"

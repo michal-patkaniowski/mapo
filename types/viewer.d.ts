@@ -5,7 +5,7 @@
 declare const MODEL: import("./data.js").Model;
 
 /** The CommonJS the build wraps around a module (lib/render/build.mjs asGlobal). */
-declare const module: { exports: any };
+declare const module: { exports: any }; // whatever the module exports: its own file is checked, and window.MapoXxx is typed from it
 
 // ── building the page's DOM (viewer/app.js h and s) ──────────────────────────
 /** A child of an element: a node, text, a number, nothing (null, undefined, false are skipped), or a list of those. */
