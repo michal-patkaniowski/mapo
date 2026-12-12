@@ -17,9 +17,10 @@ test("manifest: every listed file exists, none is listed twice", () => {
 });
 
 test("manifest: every script and style file in viewer/ is listed, so a new one cannot be forgotten", () => {
-  const files = fs.readdirSync(path.join(root, "viewer"));
-  const scripts = files.filter((f) => /\.(js|cjs)$/.test(f)).map((f) => `viewer/${f}`);
-  const styles = files.filter((f) => f.endsWith(".css")).map((f) => `viewer/${f}`);
+  const walk = (dir) => fs.readdirSync(path.join(root, dir), { withFileTypes: true }).flatMap((d) => (d.isDirectory() ? walk(`${dir}/${d.name}`) : [`${dir}/${d.name}`]));
+  const files = walk("viewer");
+  const scripts = files.filter((f) => /\.(js|cjs)$/.test(f));
+  const styles = files.filter((f) => f.endsWith(".css"));
   assert.deepEqual(scripts.filter((f) => !manifest.scripts.includes(f)), [], "a script in viewer/ that the page would not load: add it to viewer/manifest.json");
   assert.deepEqual(styles.filter((f) => !manifest.styles.includes(f)), [], "a stylesheet in viewer/ that the page would not load: add it to viewer/manifest.json");
 });
