@@ -33,7 +33,8 @@ function boot() {
   G.applyState();
   V.layout.initLayout(); // after the tabs exist: their width decides the sidebar's default
   V.detail.render();
-  G.fit();
+  G.initView();
+  if (!G.restoreView()) G.fit();
   A.events.start();
 }
 boot();

@@ -31,7 +31,7 @@ function select(type, id, opts = {}) {
     if (type === "step") { flow = String(id).split(".")[0]; step = /** @type {import("./../types/data.js").Flow} */ (flows.get(flow)).steps.findIndex((st) => `${flow}.${st.id}` === id); }
     if (type !== "flow" && type !== "step") flow = opts.keepFlow ? S.flow : null;
     let dtab = S.dtab;
-    if (type === "component" && !(S.sel && S.sel.type === "component" && S.sel.id === id)) dtab = "overview";
+    // the tab (overview, code, history) stays across components: the reader on one component's code opens the next component on its code
     if (opts.dtab) dtab = opts.dtab;
     patch = { flow, step, dtab, sel: { type, id: /** @type {string} */ (id), comp: opts.comp } };
   }

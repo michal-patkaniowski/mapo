@@ -97,10 +97,10 @@ body.fx-floor #canvas.s-camera::after, body.fx-floor #canvas.s-orbs::after { con
   -webkit-mask-image: linear-gradient(to top, var(--bg) 0%, transparent 85%); mask-image: linear-gradient(to top, var(--bg) 0%, transparent 85%); }
 @keyframes s-floor { to { background-position: 0 44px; } }
 /* the selected component and what it concerns glow */
-body.fx-glow .node.sel { filter: drop-shadow(0 0 7px var(--accent)) drop-shadow(0 0 20px var(--accent)); }
+body.fx-glow .node.sel { filter: drop-shadow(0 0 6px var(--glow)) drop-shadow(0 0 16px color-mix(in srgb, var(--glow) 60%, transparent)); }
 body.fx-glow .node.ring { filter: drop-shadow(0 0 8px var(--q)); }
-body.fx-glow .node:hover { filter: drop-shadow(0 0 8px color-mix(in srgb, var(--accent) 75%, transparent)); }
-body.fx-glow .edge.hl { filter: drop-shadow(0 0 4px var(--accent)); }
+body.fx-glow .node:hover { filter: drop-shadow(0 0 8px color-mix(in srgb, var(--glow) 70%, transparent)); }
+body.fx-glow .edge.hl { filter: drop-shadow(0 0 4px color-mix(in srgb, var(--glow) 80%, transparent)); }
 /* flow only along the connections of what is selected: animating all of them repaints the whole layer every frame (60 down to 14 fps on 41 edges) */
 body.fx-flow .edge.hl:not(.off) { stroke-dasharray: 3 9; stroke-linecap: round; stroke-width: 2.6; animation: s-flow 1.2s linear infinite; }
 @keyframes s-flow { to { stroke-dashoffset: -24; } }

@@ -59,7 +59,7 @@ interface Views {
   };
   layout: { initLayout(): void; setWrap(on: boolean): void; wrapNote(): void; readonly workspace: Workspace | null };
   graph: {
-    render(): void; renderToolbar(): void; setZoom(z: number): void; fit(): void; applyState(): void; scrollToNode(id: string): void;
+    render(): void; renderToolbar(): void; setZoom(z: number): void; fit(): void; restoreView(): boolean; initView(): void; applyState(): void; scrollToNode(id: string): void;
     highlightSets(): Lit;
     nodeEls: Map<string, SVGGElement>;
     edgeEls: { el: SVGPathElement; e: ModelEdge }[];
