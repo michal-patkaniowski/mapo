@@ -37,7 +37,8 @@ jobs:
   # the required `ci` check until it has run stable for a while (openspec/changes/architecture).
   browser:
     name: browser tests
-    runs-on: ubuntu-latest
+    # pinned: Playwright installs its browser's system libraries only for the Ubuntu versions it knows (not yet for ubuntu-latest)
+    runs-on: ubuntu-24.04
     steps:
       - uses: actions/checkout@v4
         with:
