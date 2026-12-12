@@ -195,3 +195,73 @@ test("pinRefs: every reference gets the hash of what it points at now, and the c
   assert.ok(feature.components[0].refs[0].hash && feature.requirements[0].refs[0].hash);
   assert.equal(feature.components[0].refs[1].hash, undefined);
 });
+
+// ── init and pin ─────────────────────────────────────────────────────
+import path from "node:path";
+import { planInit, applyInit } from "../lib/services/init.mjs";
+import { pin } from "../lib/services/pin.mjs";
+
+const R = path.resolve("/r");
+/** A repository as git would describe it: where its top is, the files it tracks, its branches. */
+const initGit = ({ files = [], branch = "feat", locals = ["main"], gitPath = ".git/info/exclude" } = {}) => ({
+  git: (repo, args) => {
+    const a = args.join(" ");
+    if (a === "rev-parse --show-toplevel") return `${R}\n`;
+    if (a === "ls-files") return files.join("\n") + "\n";
+    if (a.startsWith("symbolic-ref")) return null;
+    if (a.startsWith("rev-parse --verify --quiet refs/heads/")) return locals.includes(a.split("/").pop()) ? "sha\n" : null;
+    if (a === "branch --show-current") return `${branch}\n`;
+    if (a === "rev-parse --git-path info/exclude") return `${gitPath}\n`;
+    throw new Error(`not faked: git ${a}`);
+  },
+});
+const initPorts = (opts = {}, files = { [path.join(R, "README.md")]: "x" }) =>
+  fakePorts({ git: initGit(opts), files, env: { cwd: R, repo: R, dir: path.join(R, ".mapo"), config: {}, featuresDir: path.join(R, ".mapo", "features") } });
+
+test("planInit on fakes: the ignore list comes from the tracked files, the starter feature carries the commit rule, .gitignore gets the dist line", () => {
+  const ports = initPorts({ files: ["src/a.js", "package-lock.json", "openspec/changes/x/proposal.md", ".env", ".env.example"] });
+  const plan = planInit(ports, { featureId: "my-feature" });
+  assert.deepEqual(plan.ignore.map((d) => d.pattern), [".mapo/**", "openspec/**", "**/package-lock.json", "**/.env"]);
+  assert.deepEqual(JSON.parse(plan.files[0].text), { repo: "..", ignore: plan.ignore.map((d) => d.pattern) });
+  const feature = JSON.parse(plan.files[1].text);
+  assert.deepEqual([feature.id, feature.title, feature.commits.rule], ["my-feature", "My feature", { range: "main..HEAD" }]);
+  assert.deepEqual(plan.appendLines.map((l) => [path.basename(l.file), l.line, l.present]), [[".gitignore", ".mapo/dist/", false]]);
+  assert.throws(() => planInit(ports, { featureId: "Bad Id" }), /not a usable feature id/);
+});
+
+test("planInit on fakes: private mode ignores the whole folder in the exclude file and names no file of the repository", () => {
+  const plan = planInit(initPorts({ gitPath: ".git/info/exclude" }), { mode: "private" });
+  assert.deepEqual(plan.appendLines.map((l) => [l.file.endsWith(path.join(".git", "info", "exclude")), l.line]), [[true, ".mapo/"]]);
+});
+
+test("applyInit on a fake disk: writes the config, the features folder and the ignore line; a second run keeps everything; a dry run writes nothing", () => {
+  const ports = initPorts({ files: ["src/a.js"] });
+  const before = ports.fs.files.size;
+  const dry = applyInit(ports, planInit(ports, { featureId: "foo" }), { dryRun: true });
+  assert.ok(dry.every((l) => /^would/.test(l)), dry.join("\n"));
+  assert.equal(ports.fs.files.size, before, "a dry run writes nothing");
+
+  const said = applyInit(ports, planInit(ports, { featureId: "foo" }));
+  assert.ok(said.some((l) => /^wrote\s+.*config\.json/.test(l)) && said.some((l) => /^wrote\s+.*feature\.json/.test(l)) && said.some((l) => /added\s+\.mapo\/dist\/ to/.test(l)), said.join("\n"));
+  assert.ok(ports.fs.exists(path.join(R, ".mapo", "features")));
+  assert.equal(ports.fs.readText(path.join(R, ".gitignore")), ".mapo/dist/\n");
+
+  const again = applyInit(ports, planInit(ports, { featureId: "foo" }));
+  assert.ok(again.every((l) => /^kept/.test(l)), again.join("\n"));
+  assert.equal(ports.fs.readText(path.join(R, ".gitignore")), ".mapo/dist/\n", "the line is not added twice");
+});
+
+test("applyInit on a fake disk: a line is added after the text that is already in the ignore file, on its own line", () => {
+  const ports = initPorts({}, { [path.join(R, ".gitignore")]: "node_modules" });
+  applyInit(ports, planInit(ports, {}));
+  assert.equal(ports.fs.readText(path.join(R, ".gitignore")), "node_modules\n.mapo/dist/\n");
+});
+
+test("pin on a fake disk: every reference gets its hash, feature.json is written back, and the count comes back", () => {
+  const features = path.join(R, ".mapo", "features");
+  const feature = { id: "f", components: [{ id: "c", refs: [{ doc: "d.md", heading: "A" }] }] };
+  const ports = fakePorts({ files: { [path.join(R, "d.md")]: "# A\nalpha\n", [path.join(features, "f", "feature.json")]: JSON.stringify(feature) }, env: { repo: R, featuresDir: features } });
+  assert.equal(pin(ports, { id: "f" }), 1);
+  const back = ports.fs.readJson(path.join(features, "f", "feature.json"));
+  assert.ok(back.components[0].refs[0].hash);
+});

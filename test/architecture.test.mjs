@@ -114,7 +114,7 @@ test("architecture: every source file is in exactly one layer", () => {
 test("architecture: dependencies go down only, apart from the listed ones", () => {
   const files = Object.fromEntries(config.scan.flatMap(walk).map((f) => [f, fs.readFileSync(path.join(root, f), "utf8")]));
   const r = check(files, config);
-  const known = new Map(config.known.map((k) => [key(k), k]));
+  const known = new Map((config.known ?? []).map((k) => [key(k), k]));
   const found = new Set(r.violations.map(key));
   const fresh = r.violations.filter((v) => !known.has(key(v)));
   assert.deepEqual(fresh.map((v) => `${key(v)} (${v.fromLayer} may not use ${v.toLayer})`), [], "a new upward dependency");

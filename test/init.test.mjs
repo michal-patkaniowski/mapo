@@ -5,7 +5,15 @@ import os from "node:os";
 import path from "node:path";
 import { execFileSync } from "node:child_process";
 import { fileURLToPath } from "node:url";
-import { applyInit, defaultBranch, detectIgnore, planInit } from "../lib/init.mjs";
+import { applyInit as apply, defaultBranch as branch, planInit as plan, realish as real } from "../lib/services/init.mjs";
+import { detectIgnore } from "../core/ignore.cjs";
+import { createPorts } from "../lib/adapters/ports.mjs";
+// these tests run the service on real repositories and folders, through the real ports
+const portsOf = (env) => createPorts({ env: { cwd: process.cwd(), ...env } });
+const planInit = ({ env, ...input }) => plan(portsOf(env), input);
+const applyInit = (p, opts) => apply(portsOf({}), p, opts);
+const defaultBranch = (repo) => branch(portsOf({ repo }), repo);
+const realish = (p) => real(portsOf({}), p);
 import { resolveEnv } from "../lib/adapters/env.mjs";
 import { validateFeature } from "../core/validate.cjs";
 import { loadVocabulary } from "../lib/build.mjs";

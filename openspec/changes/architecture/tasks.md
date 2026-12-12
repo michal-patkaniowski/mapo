@@ -15,9 +15,9 @@
 
 ## 4. D: services and commands
 - [x] 4.1 Refresh service in steps: `commit-set.mjs` (the commits), `components.mjs` (each component), `core/derive.cjs` (the rules that need no git), `refresh.mjs` (puts them together); one `ports` object
-- [ ] 4.2 The commit rule is inside the refresh service (done in D1, with `applyCommitRule`); init, validate, pin as services (D2)
-- [ ] 4.3 `bin/mapo.mjs` is a dispatcher; one file per command in `lib/commands/`
-- [ ] 4.4 Tests of the steps with fakes; the real-git tests stay as contract tests
+- [x] 4.2 The commit rule inside the refresh service (D1); init, pin as services taking ports; validate and build as use cases of the render side (`lib/render/pipeline.mjs`)
+- [x] 4.3 `bin/mapo.mjs` is three lines; one file per command in `lib/commands/`, an `index.mjs` that dispatches
+- [x] 4.4 Tests of the steps, init and pin with fakes (`test/services.test.mjs`); the real-git tests stay as contract tests through `createPorts`
 
 ## 4b. T: types
 - [ ] 4b.1 `types/` with the data model (`Feature`, `Derived`, `Model`, `Theme`, `Component`...) and `Ports` as `.d.ts`, checked against the JSON schemas by a test

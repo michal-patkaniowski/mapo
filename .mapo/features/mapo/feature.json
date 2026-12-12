@@ -237,10 +237,10 @@
       "name": "main",
       "kind": "function",
       "group": "commands",
-      "path": "bin/mapo.mjs",
+      "path": "lib/commands/index.mjs",
       "symbol": "main",
       "planned": "new",
-      "role": "Reads the command and the options, finds the data folder and the repository (flags, then environment, then .env), and runs the command on each feature.",
+      "role": "Reads the command and the options, finds the data folder and the repository (flags, then environment, then .env), builds the ports, and runs the command on each feature; bin/mapo.mjs only calls it.",
       "refs": [
         {
           "doc": "README.md",
@@ -250,13 +250,13 @@
     },
     {
       "id": "cli-validate",
-      "name": "doValidate",
+      "name": "validate command",
       "kind": "function",
       "group": "commands",
-      "path": "bin/mapo.mjs",
-      "symbol": "doValidate",
+      "path": "lib/commands/validate.mjs",
+      "symbol": "run",
       "planned": "new",
-      "role": "Checks a feature's structure and its theme and prints warnings and errors; --strict makes warnings errors, for CI.",
+      "role": "Prints the warnings and errors of a feature and its theme; --strict makes warnings errors, for CI.",
       "refs": [
         {
           "doc": "README.md",
@@ -282,11 +282,11 @@
     },
     {
       "id": "cli-refresh",
-      "name": "doRefresh",
+      "name": "refresh command",
       "kind": "function",
       "group": "commands",
-      "path": "bin/mapo.mjs",
-      "symbol": "doRefresh",
+      "path": "lib/commands/refresh.mjs",
+      "symbol": "run",
       "planned": "new",
       "role": "Runs the refresh service and prints what happened: the rule's warnings and additions, the number of commits, the derived layer's warnings, where it wrote.",
       "refs": [
@@ -298,13 +298,13 @@
     },
     {
       "id": "cli-build",
-      "name": "doBuild",
+      "name": "build command",
       "kind": "function",
       "group": "commands",
-      "path": "bin/mapo.mjs",
-      "symbol": "doBuild",
+      "path": "lib/commands/build.mjs",
+      "symbol": "run",
       "planned": "new",
-      "role": "Builds the model from feature.json and derived.json, resolves the theme and writes the one self-contained HTML file.",
+      "role": "Writes the self-contained page and says where and how big.",
       "refs": [
         {
           "doc": "README.md",
@@ -314,11 +314,11 @@
     },
     {
       "id": "cli-init",
-      "name": "doInit",
+      "name": "init command",
       "kind": "function",
       "group": "commands",
-      "path": "bin/mapo.mjs",
-      "symbol": "doInit",
+      "path": "lib/commands/init.mjs",
+      "symbol": "run",
       "planned": "new",
       "role": "Plans and applies init, then says what was written, what was kept, what it found to ignore and why, and what to do next.",
       "refs": [
@@ -712,8 +712,8 @@
       "id": "init-detect",
       "name": "detectIgnore",
       "kind": "function",
-      "group": "services",
-      "path": "lib/init.mjs",
+      "group": "core",
+      "path": "core/ignore.cjs",
       "symbol": "detectIgnore",
       "planned": "new",
       "role": "From the files git tracks, the ignore patterns a repository needs (its own map, spec folders, lockfiles, generated files, secrets), each with a count and a reason.",
@@ -729,7 +729,7 @@
       "name": "planInit",
       "kind": "function",
       "group": "services",
-      "path": "lib/init.mjs",
+      "path": "lib/services/init.mjs",
       "symbol": "planInit",
       "planned": "new",
       "role": "Decides what init will do without doing it: the config, the starter feature, the git ignore line; compares real paths so a symlink or short name does not fool it.",
@@ -745,7 +745,7 @@
       "name": "applyInit",
       "kind": "function",
       "group": "services",
-      "path": "lib/init.mjs",
+      "path": "lib/services/init.mjs",
       "symbol": "applyInit",
       "planned": "new",
       "role": "Writes what was planned and never overwrites; a dry run writes nothing.",
@@ -1511,29 +1511,79 @@
       "planned": "new",
       "role": "The pure rules of the derived layer.",
       "group": "tests"
+    },
+    {
+      "id": "cli-pin",
+      "name": "pin command",
+      "kind": "function",
+      "path": "lib/commands/pin.mjs",
+      "symbol": "run",
+      "planned": "new",
+      "role": "Pins the references of a feature and says how many.",
+      "group": "commands"
+    },
+    {
+      "id": "cli-all",
+      "name": "all command",
+      "kind": "function",
+      "path": "lib/commands/all.mjs",
+      "symbol": "run",
+      "planned": "new",
+      "role": "Validate, then refresh, then build; stops for a feature whose validation fails.",
+      "group": "commands"
+    },
+    {
+      "id": "cli-list",
+      "name": "list command",
+      "kind": "function",
+      "path": "lib/commands/list.mjs",
+      "symbol": "run",
+      "planned": "new",
+      "role": "Lists the features in the data folder.",
+      "group": "commands"
+    },
+    {
+      "id": "cli-args",
+      "name": "parseArgs",
+      "kind": "function",
+      "path": "lib/commands/args.mjs",
+      "symbol": "parseArgs",
+      "planned": "new",
+      "role": "The options and the help text.",
+      "group": "commands"
+    },
+    {
+      "id": "pin-service",
+      "name": "pin",
+      "kind": "function",
+      "path": "lib/services/pin.mjs",
+      "symbol": "pin",
+      "planned": "new",
+      "role": "Writes the current hash of every spec reference into feature.json and says how many.",
+      "group": "services"
+    },
+    {
+      "id": "check-feature",
+      "name": "checkFeature",
+      "kind": "function",
+      "path": "lib/render/pipeline.mjs",
+      "symbol": "checkFeature",
+      "planned": "new",
+      "role": "Checks a feature's structure and its theme; returns the errors, warnings, notes and presets, prints nothing.",
+      "group": "render"
+    },
+    {
+      "id": "build-page",
+      "name": "buildPage",
+      "kind": "function",
+      "path": "lib/render/pipeline.mjs",
+      "symbol": "buildPage",
+      "planned": "new",
+      "role": "Builds the model and the theme and writes the page; returns where and how big.",
+      "group": "render"
     }
   ],
   "edges": [
-    {
-      "from": "cli-main",
-      "to": "cli-validate",
-      "type": "calls"
-    },
-    {
-      "from": "cli-main",
-      "to": "cli-refresh",
-      "type": "calls"
-    },
-    {
-      "from": "cli-main",
-      "to": "cli-build",
-      "type": "calls"
-    },
-    {
-      "from": "cli-main",
-      "to": "cli-init",
-      "type": "calls"
-    },
     {
       "from": "cli-main",
       "to": "env-resolve",
@@ -1542,26 +1592,6 @@
     {
       "from": "cli-refresh",
       "to": "refresh-feature",
-      "type": "calls"
-    },
-    {
-      "from": "cli-validate",
-      "to": "validate-feature",
-      "type": "calls"
-    },
-    {
-      "from": "cli-build",
-      "to": "model-build",
-      "type": "calls"
-    },
-    {
-      "from": "cli-build",
-      "to": "theme-resolve",
-      "type": "calls"
-    },
-    {
-      "from": "cli-build",
-      "to": "render-html",
       "type": "calls"
     },
     {
@@ -1682,11 +1712,6 @@
     {
       "from": "load-vocab",
       "to": "merge-vocab",
-      "type": "calls"
-    },
-    {
-      "from": "cli-build",
-      "to": "load-vocab",
       "type": "calls"
     },
     {
@@ -2037,6 +2062,121 @@
     {
       "from": "t-derive",
       "to": "derive-rules",
+      "type": "tests"
+    },
+    {
+      "from": "cli-main",
+      "to": "cli-validate",
+      "type": "calls"
+    },
+    {
+      "from": "cli-main",
+      "to": "cli-refresh",
+      "type": "calls"
+    },
+    {
+      "from": "cli-main",
+      "to": "cli-build",
+      "type": "calls"
+    },
+    {
+      "from": "cli-main",
+      "to": "cli-init",
+      "type": "calls"
+    },
+    {
+      "from": "cli-main",
+      "to": "cli-pin",
+      "type": "calls"
+    },
+    {
+      "from": "cli-main",
+      "to": "cli-all",
+      "type": "calls"
+    },
+    {
+      "from": "cli-main",
+      "to": "cli-list",
+      "type": "calls"
+    },
+    {
+      "from": "cli-main",
+      "to": "cli-args",
+      "type": "calls"
+    },
+    {
+      "from": "cli-all",
+      "to": "cli-validate",
+      "type": "calls"
+    },
+    {
+      "from": "cli-all",
+      "to": "cli-refresh",
+      "type": "calls"
+    },
+    {
+      "from": "cli-all",
+      "to": "cli-build",
+      "type": "calls"
+    },
+    {
+      "from": "cli-pin",
+      "to": "pin-service",
+      "type": "calls"
+    },
+    {
+      "from": "cli-validate",
+      "to": "check-feature",
+      "type": "calls"
+    },
+    {
+      "from": "check-feature",
+      "to": "validate-feature",
+      "type": "calls"
+    },
+    {
+      "from": "cli-build",
+      "to": "build-page",
+      "type": "calls"
+    },
+    {
+      "from": "build-page",
+      "to": "model-build",
+      "type": "calls"
+    },
+    {
+      "from": "build-page",
+      "to": "theme-resolve",
+      "type": "calls"
+    },
+    {
+      "from": "build-page",
+      "to": "render-html",
+      "type": "calls"
+    },
+    {
+      "from": "build-page",
+      "to": "load-vocab",
+      "type": "calls"
+    },
+    {
+      "from": "check-feature",
+      "to": "theme-resolve",
+      "type": "calls"
+    },
+    {
+      "from": "t-services",
+      "to": "pin-service",
+      "type": "tests"
+    },
+    {
+      "from": "t-services",
+      "to": "init-plan",
+      "type": "tests"
+    },
+    {
+      "from": "t-services",
+      "to": "init-apply",
       "type": "tests"
     }
   ],
