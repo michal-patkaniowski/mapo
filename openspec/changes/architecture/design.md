@@ -1,0 +1,95 @@
+## Context
+
+Mapo is a compiler from two inputs (authored `feature.json`, derived facts read from git) to one self-contained HTML page, plus the viewer that runs in that page. It has no runtime dependencies, no build step for the viewer (scripts are inlined into the page through `/*__SLOT__*/` placeholders), and runs on Node 18, 20 and 22 on Ubuntu and Windows. These constraints are what make it easy to adopt, and the refactor keeps them.
+
+The layers below are chosen for this shape (a pipeline and a page), not copied from a web-service template: there is no "events" backend and no database. "Events" are real, but they live in the viewer.
+
+## Goals / Non-Goals
+
+- Goals: places for new code to go (a service, a command, a view); logic that can be tested without git or a browser; an architecture that a test enforces instead of a document that is read once; no change that a user can see.
+- Non-Goals: new features; TypeScript, a bundler, or any runtime dependency; changing the file formats, commands or look of the page; rewriting working modules for style.
+
+## Decisions
+
+### The layers and the rule
+
+```
+core        pure: no fs, no git, no process, no window or document. Node and the browser both load it.
+adapters    the only code that touches the outside: git, the file system, env and config.
+services    use cases: refresh, init, validate, pin, commit rule. Take adapters as arguments.
+commands    thin: parse arguments, call a service, print, set the exit code. No logic.
+render      the build side: theme (resolve, normalise, render CSS) and build (assemble the page from the manifest).
+viewer      the browser side: state, views, events, boot. Uses core only.
+tests       mirror the layers.
+```
+
+Allowed dependencies:
+
+| from \ to | core | adapters | services | render | viewer parts |
+|---|---|---|---|---|---|
+| core | yes | no | no | no | no |
+| adapters | yes | yes | no | no | no |
+| services | yes | by argument | yes | no | no |
+| render | yes | yes | no | yes | reads viewer files as data |
+| commands | yes | yes | yes | yes | no |
+| viewer/views | yes | no | no | no | state, other views |
+| viewer/state | yes | no | no | no | no |
+| viewer/events | yes | no | no | no | state, views |
+
+"By argument" means a service never imports an adapter; the command (or a test) passes in one `ports` object (`{ git, fs, env, log }`), and every service has the signature `service(ports, input)`. That is what makes a fake possible. `render` may read the viewer's files because it assembles the page, but only as text, through the manifest.
+
+### Where the folders go
+`core/` holds `.cjs` files in the UMD form the viewer's pure modules already use (`window.MapoX` in the page, `require` in Node), so both sides share one copy. Today's `viewer/*.cjs` that are not about the page (`style-rules`, `layout` rules, and so on) move or stay according to who uses them; a module used by Node and the page is core, a module only the page uses stays in `viewer/`. `lib/` is split into `lib/adapters`, `lib/services`, `lib/commands`, `lib/render`. The viewer keeps its folder and gains `state.js`, `events.js`, `boot.js` and `views/`.
+Rejected: one `src/` tree with `src/node` and `src/browser` (moves every file for no gain), and keeping `lib/` flat with naming conventions (that is today).
+
+### One test enforces the rule
+`test/architecture.test.mjs` finds every `import ... from`, `import()`, and `require()` with a literal path in the layered folders, maps each file to a layer by its path, and fails on a dependency the table forbids. Files that are not covered by a layer fail too (a new file must be placed). Today's violations are listed in `test/architecture.known.json` with a reason each; the test also fails when a listed violation no longer exists, so the list can only shrink and is deleted when empty.
+Rejected: a lint rule (adds a dependency), a document only (nothing enforces it), and a check against the map (the map is judgment and may be out of date; the test reads the code).
+
+### A golden test freezes behaviour first
+A deterministic fixture: a repository the test builds with fixed author, committer and dates, a few commits, a feature using most of the data model (commit rule, ignore, regions, references, a theme). The test runs `refresh` and `build` and compares `derived.json` and the HTML with files checked in. Times (`generatedAt`) and the package version are replaced by fixed text before comparing. The first slice adds it and records the current output; no later slice may change those files except by a reviewed, explained edit. A diff means the refactor changed behaviour, which is a bug.
+The golden test covers the Node side exactly. It covers the page only as text (the same HTML in, the same HTML out), which proves the build but not that the viewer still behaves; see the next section.
+
+### The viewer needs a browser to be tested
+Splitting `viewer.js` cannot be checked by text comparison. The repository has no browser dependency, and the runtime must stay free of dependencies. Decision: a `test/browser/` suite that drives the built page with Playwright as a **devDependency**, runs in its own CI job (not in `npm test`, so the published package and the main test run stay dependency-free and fast), and checks what a reader does: open a map, select a component, switch tabs, step a flow, open settings, go back through the trail, press the keys, switch a style. It is written *before* the viewer slices, against the current viewer, and has to pass unchanged after each. If that job is too slow or flaky it is a risk (below), not a reason to skip it.
+Rejected: jsdom (it does not do layout, and the viewer's panel and graph code depends on measured sizes), and testing by eye (what we did so far; it does not scale to three slices).
+
+### Splitting refresh
+`refreshFeature` becomes a service with explicit steps, each a function that takes what it needs: resolve the commit set (the rule and the listed commits), read facts per commit (info, body, patch, pushed), derive each component (actual status, history, blame), find unmapped files, resolve references. Each step takes a `git` adapter and a `fs` adapter in an object; tests give it fakes that return canned answers, so the logic (caps, ignore, drift inputs, warnings) is tested without a repository. The real-git tests that exist stay, as contract tests that the adapter does what the fakes pretend.
+The commit rule moves into the refresh service (it runs first, as today); the command no longer knows it exists.
+
+### Splitting theme
+Seven small files by job: constants and schema, colour maths, the CSS scanner, normalising, resolving (reads files), rendering (CSS text), and a thin index that keeps `import ... from "./theme.mjs"` working for the callers that exist. The largest risk is in the scanner and renderer, which have the most tests (`theme.test.mjs`, 338 lines), so these move first and the tests do not change.
+
+### A manifest instead of four edits
+`viewer/manifest.json` lists the page's script files in order, each with the slot it fills (or none: the build generates one `<script>` block per entry). The build reads it; the tests that count script blocks and list slots read it too. Adding a viewer script is one line. A test fails if a file in `viewer/` that is a script is not in the manifest, or the reverse.
+
+### Splitting the viewer
+- **state.js**: one store (`S`, the selection, the flow, the filters, the settings flags) with `get`, `set`, `subscribe`, and the selectors (`openQ`, `coverage`, `highlightSets`, the drift buckets), which are pure functions of the model and the store.
+- **views/**: `graph`, `detail` (component, question, risk, requirement, decision, flow, commit), `tabs`, `settings`, `intro`, `header`. A view is a function from state to DOM; it does not read globals and does not call another view's internals. A view's user actions are events.
+- **events.js**: one dispatcher. Keys (the existing key table), the history trail, panel resizing, the URL hash and clicks all end in the same few events (`select`, `setTab`, `setZoom`, `goTrail`, `toggleFilter`); the dispatcher updates state and asks the affected views to redraw. This replaces the web of direct calls (`select` → `applyState` → `scrollToNode` → `record`).
+- **boot.js**: reads the model, builds the store, registers sections and keys, starts.
+Styles (`immersive.js`, `spectacular.js`, `styles.js`) keep their own files and the existing scene contract.
+Rejected: a framework (breaks the no-dependency, one-file rule), a virtual DOM or reactive library (the page is small and redraws are cheap), and splitting by file size alone (that moves the knot without untying it).
+
+### Order
+A guard first (golden, architecture test, map groups), no code moves. B core extraction. C adapters. D services and commands. E render (theme, manifest). Then the browser suite, then the viewer in three slices (state, views, events). Last, tests regrouped. The Node side before the viewer, because it is smaller, the golden test covers it fully, and it settles where core lives, which the viewer then uses.
+
+### The map shows it
+The groups of `.mapo/features/mapo/feature.json` become the layers (core, adapters, services, commands, render, viewer-state, viewer-views, viewer-events, tests), each component placed in its target layer from the start. In the first slice most components sit in the wrong place; their drift is the plan. As slices land the map is regenerated and the drift closes. The architecture test and the map say the same thing from two sides: one from the code, one from judgment.
+
+## Risks / Trade-offs
+
+- **A refactor changes behaviour by accident.** Mitigation: the golden test, the browser suite before the viewer slices, small PRs that each keep CI green, no feature work in between.
+- **Moving files makes the history harder to follow.** Mitigation: moves and edits in separate commits (`git mv` first, content after), so `git log --follow` and blame keep working, and Mapo's own region history keeps its anchors (components are anchored by symbol, and are moved in the map in the same PR).
+- **The browser suite is slow or flaky in CI.** Mitigation: its own job, not a required check until it has been stable; the checks are few and about what a reader does, not pixels.
+- **Too many layers for a small project.** Mitigation: the layers are folders and one test, not frameworks; a layer with a single file is allowed. If a layer proves empty (adapters may be only three files) it stays, because the rule is what matters.
+- **A refactor with no feature stalls the roadmap.** Mitigation: it is sliced so each PR is small and useful alone (the guard and the manifest pay off at once), and notes and review are cheaper afterwards.
+
+## Open Questions
+
+None open. Settled in review:
+
+- `core/` stays `.cjs` (loadable from the page and from Node with no build). ESM with a bundling step is not pursued.
+- The browser driver is Playwright (`@playwright/test` or `playwright` as a devDependency), not puppeteer-core: the maintainer knows it, and it installs its own browser in CI.
+- Services receive one `ports` object (`{ git, fs, env, log }`) everywhere, not separate adapter arguments, so every service has the same signature `service(ports, input)` and one fake `ports` serves every test.
