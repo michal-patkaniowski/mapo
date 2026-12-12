@@ -68,6 +68,7 @@ Status: `[ ]` open, `[x]` done.
 - [ ] Better highlighting: more languages, regex literals, heredocs; or an opt-in vendored highlighter
 - [ ] Timeline scrubber: how the map changed between the design PR and the implementation PRs (diff two versions of feature.json/derived.json)
 - [ ] Edge routing around nodes, lane collapse, better layout for 50+ components, minimap
+- [x] Boxes in a lane ordered by who uses whom (callers above callees), switched off with `layout.orderByFlow: false` in config.json or feature.json (OpenSpec change `lane-order`); the dependency dimension is labelled "Passive dependency"
 - [ ] Epic view: aggregate several features into one map (builds on the work-items item below)
 - [ ] **The wider picture: epics, tickets and pull requests next to the map.** The left panel shows the map's own questions, risks, spec and commits, but a feature rarely stands alone: an epic spans several tickets and pull requests that depend on each other, and a map made for one small task should still show where that task sits. Refinement:
   - a **Work** tab in the left panel (and a count chip in the header): a tree of the epic, its tickets and its pull requests, each with title, status, owner and a link, plus dependency arrows between them (blocked by, follows, shares a branch). The current map's own ticket and pull requests are highlighted so a reader sees "this task, inside that epic, next to those PRs";

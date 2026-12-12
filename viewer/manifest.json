@@ -14,6 +14,7 @@
     "viewer/scene.cjs",
     "viewer/state.cjs",
     "core/style-rules.cjs",
+    "core/lane-order.cjs",
     "viewer/styles.js",
     "viewer/spectacular.js",
     "viewer/immersive.js",

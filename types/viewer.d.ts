@@ -138,6 +138,7 @@ interface Window {
   MapoBadges: typeof import("../viewer/badges.cjs");
   MapoHighlight: typeof import("../viewer/highlight.cjs");
   MapoKeys: typeof import("../viewer/keys.cjs");
+  MapoLaneOrder: typeof import("../core/lane-order.cjs");
   MapoLayout: typeof import("../viewer/layout.cjs");
   MapoMarkdown: typeof import("../viewer/markdown.cjs");
   MapoNav: typeof import("../viewer/nav.cjs");
