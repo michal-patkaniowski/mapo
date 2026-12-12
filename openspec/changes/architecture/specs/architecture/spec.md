@@ -23,7 +23,7 @@ Modules in core SHALL NOT use the file system, git, child processes, `process`, 
 - **THEN** both get the same functions and neither needs anything from its environment
 
 ### Requirement: Services receive their adapters
-A service SHALL receive git and file access as arguments and SHALL NOT import an adapter, so that a test can pass fakes.
+A service SHALL receive git and file access in one `ports` object and SHALL NOT import an adapter, so that a test can pass fakes.
 
 #### Scenario: Refresh with a fake
 - **WHEN** the refresh steps are run with a fake git that returns canned commits

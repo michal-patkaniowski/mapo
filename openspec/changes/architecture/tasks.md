@@ -14,7 +14,7 @@
 - [ ] 3.2 A fake git and a fake fs for tests
 
 ## 4. D: services and commands
-- [ ] 4.1 Refresh service in steps (commit set, facts per commit, components, unmapped, references), adapters by argument
+- [ ] 4.1 Refresh service in steps (commit set, facts per commit, components, unmapped, references), one `ports` object
 - [ ] 4.2 The commit rule inside the refresh service; init, validate, pin as services
 - [ ] 4.3 `bin/mapo.mjs` is a dispatcher; one file per command in `lib/commands/`
 - [ ] 4.4 Tests of the steps with fakes; the real-git tests stay as contract tests
@@ -24,7 +24,7 @@
 - [ ] 5.2 `viewer/manifest.json`; the build and the two script tests read it; a test for files not in it
 
 ## 6. F: the browser suite
-- [ ] 6.1 `test/browser/` with `puppeteer-core` as a devDependency, its own CI job (not required at first)
+- [ ] 6.1 `test/browser/` with Playwright as a devDependency, its own CI job (not required at first)
 - [ ] 6.2 The reader's actions listed in the spec, written against the current viewer and passing
 
 ## 7. G to I: the viewer
@@ -39,4 +39,3 @@
 
 ## 9. Later (not in this change)
 - [ ] 9.1 Notes, review, findings, the CI check, built on services and the store
-- [ ] 9.2 `core/` as ESM with a bundling step, if the open question says so

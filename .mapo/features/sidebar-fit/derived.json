@@ -1,6 +1,6 @@
 {
   "schemaVersion": "0.1",
-  "generatedAt": "2026-12-10T18:22:50.928Z",
+  "generatedAt": "2026-12-11T15:30:51.488Z",
   "repo": {
     "head": "4b2311e63032f701d2d73ba701d0b081c8233589",
     "headShort": "4b2311e6",
@@ -4495,10 +4495,10 @@
       "status": "ok",
       "how": "heading",
       "line": 34,
-      "endLine": 45,
-      "excerpt": "### Requirement: The graph area keeps a usable size\nThe viewer SHALL keep the graph at least a minimum width however the two panels are dragged, and SHALL shrink a panel\nbefore it lets the graph disappear.\n\n#### Scenario: Both panels dragged wide\n- **WHEN** the reader drags both panels to their largest widths\n- **THEN** the graph area is still at least its minimum width\n\n#### Scenario: Window shrinks\n- **WHEN** the browser window becomes narrower than the panels' saved widths allow\n- **THEN** the panels are reduced so that the graph keeps its minimum width",
+      "endLine": 46,
+      "excerpt": "### Requirement: The graph area keeps a usable size\n<!-- Generalised by the `workspace` change (workspace-layout): the same rule holds on both axes, with a minimum graph height as well as width. -->\nThe viewer SHALL keep the graph at least a minimum width however the two panels are dragged, and SHALL shrink a panel\nbefore it lets the graph disappear.\n\n#### Scenario: Both panels dragged wide\n- **WHEN** the reader drags both panels to their largest widths\n- **THEN** the graph area is still at least its minimum width\n\n#### Scenario: Window shrinks\n- **WHEN** the browser window becomes narrower than the panels' saved widths allow\n- **THEN** the panels are reduced so that the graph keeps its minimum width",
       "truncated": false,
-      "hash": "3c2f42a1609a",
+      "hash": "6de9c1573600",
       "stale": false
     },
     "Q-shared-widths#0": {

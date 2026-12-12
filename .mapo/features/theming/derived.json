@@ -1,6 +1,6 @@
 {
   "schemaVersion": "0.1",
-  "generatedAt": "2026-12-10T19:11:37.373Z",
+  "generatedAt": "2026-12-11T15:31:00.246Z",
   "repo": {
     "head": "a66de258f11b45448db8b6552baffc70bdf51dea",
     "headShort": "a66de258",
@@ -7522,9 +7522,9 @@
       "how": "heading",
       "line": 110,
       "endLine": 134,
-      "excerpt": "### Requirement: Readers can choose the graph style\nMapo SHALL show, when more than one graph style is available, a picker for the graph style and for motion, SHALL use the\nowner's `graph.style` and `graph.motion` as the defaults, SHALL remember the reader's choice in the browser and let it win over\nthe default, and SHALL NOT show the picker when `graph.picker` is false.\n\n#### Scenario: A reader picks a style\n- **WHEN** the reader chooses `modern` in the picker on a map whose owner set `flat`\n- **THEN** the graph is redrawn in `modern`, the data and the positions are unchanged, and the choice is still in effect on the next visit\n\n#### Scenario: Back to the owner's default\n- **WHEN** the reader chooses \"map default\"\n- **THEN** the stored choice is removed and the owner's style is used\n\n#### Scenario: A stored value that is not a style\n- **WHEN** the stored value names a style that does not exist\n- **THEN** it is ignored and the owner's style is used\n\n#### Scenario: Picker switched off\n- **WHEN** `graph.picker` is false\n- **THEN** no picker is shown and a stored choice is not applied\n\n#### Scenario: One style available\n- **WHEN** only the flat style exists in this version\n- **THEN** no picker is shown",
+      "excerpt": "### Requirement: Readers can choose the graph style\nMapo SHALL show, when more than one graph style is available, a picker (a section of the Settings panel in the header) for the graph style and for motion, SHALL use the\nowner's `graph.style` and `graph.motion` as the defaults, SHALL remember the reader's choice in the browser and let it win over\nthe default, and SHALL NOT show the picker when `graph.picker` is false.\n\n#### Scenario: A reader picks a style\n- **WHEN** the reader chooses `modern` in the picker on a map whose owner set `flat`\n- **THEN** the graph is redrawn in `modern`, the data and the positions are unchanged, and the choice is still in effect on the next visit\n\n#### Scenario: Back to the owner's default\n- **WHEN** the reader chooses \"map default\"\n- **THEN** the stored choice is removed and the owner's style is used\n\n#### Scenario: A stored value that is not a style\n- **WHEN** the stored value names a style that does not exist\n- **THEN** it is ignored and the owner's style is used\n\n#### Scenario: Picker switched off\n- **WHEN** `graph.picker` is false\n- **THEN** no picker section is shown in Settings and a stored choice is not applied\n\n#### Scenario: One style available\n- **WHEN** only the flat style exists in this version\n- **THEN** no picker is shown",
       "truncated": false,
-      "hash": "babcdd8f9f1e",
+      "hash": "7c87ad85ee93",
       "stale": false
     },
     "R-spectacular#0": {
@@ -7592,9 +7592,9 @@
       "how": "heading",
       "line": 172,
       "endLine": 192,
-      "excerpt": "### Requirement: The brand is configurable\nMapo SHALL show the configured logo in place of the built-in mark, SHALL use the configured favicon (or the logo when it is an\nimage), SHALL build the browser tab title from the feature title and the brand name, and SHALL show a link to the owner's usage\ninstructions when `brand.helpUrl` is set.\n\n#### Scenario: Logo and favicon\n- **WHEN** `brand.logo` points to an SVG file and `brand.favicon` is not set\n- **THEN** the header shows the image and the tab icon is the same image\n\n#### Scenario: Tab title\n- **WHEN** `brand.name` is \"Acme maps\" and the feature is \"Checkout\"\n- **THEN** the tab title is \"Checkout · Acme maps\", and without a name it is \"Checkout\"\n\n#### Scenario: Help link\n- **WHEN** `brand.helpUrl` is an `https` URL and `brand.helpLabel` is \"How we use these maps\"\n- **THEN** the foot of the left panel shows that label as a link beside the powered-by line\n\n#### Scenario: A help link that is not http or https\n- **WHEN** `brand.helpUrl` is `javascript:alert(1)`\n- **THEN** validation reports an error and no link is shown",
+      "excerpt": "### Requirement: The brand is configurable\nMapo SHALL show the configured logo in place of the built-in mark, SHALL use the configured favicon (or the logo when it is an\nimage), SHALL build the browser tab title from the feature title and the brand name, and SHALL show a link to the owner's usage\ninstructions when `brand.helpUrl` is set.\n\n#### Scenario: Logo and favicon\n- **WHEN** `brand.logo` points to an SVG file and `brand.favicon` is not set\n- **THEN** the header shows the image and the tab icon is the same image\n\n#### Scenario: Tab title\n- **WHEN** `brand.name` is \"Acme maps\" and the feature is \"Checkout\"\n- **THEN** the tab title is \"Checkout · Acme maps\", and without a name it is \"Checkout\"\n\n#### Scenario: Help link\n- **WHEN** `brand.helpUrl` is an `https` URL and `brand.helpLabel` is \"How we use these maps\"\n- **THEN** the top bar shows that label as a link beside the powered-by line\n\n#### Scenario: A help link that is not http or https\n- **WHEN** `brand.helpUrl` is `javascript:alert(1)`\n- **THEN** validation reports an error and no link is shown",
       "truncated": false,
-      "hash": "4006671fe9f8",
+      "hash": "2bc204d4ef6b",
       "stale": false
     },
     "R-powered#0": {
@@ -7732,9 +7732,9 @@
       "how": "heading",
       "line": 162,
       "endLine": 167,
-      "excerpt": "### \"Powered by Mapo\" is fixed\nA quiet line at the foot of the left panel: \"Powered by Mapo\", linking to the project, followed by the owner's help link when\nthere is one. Its wording and target are not configurable, and there is no setting to remove it. The project is MIT licensed,\nso anyone can change their own copy of the code and `theme.css` can hide it; the design does not pretend otherwise, it just\ndoes not make that a config option.",
+      "excerpt": "### \"Powered by Mapo\" is fixed\nA quiet line in the top bar (it was at the foot of the left panel until the `workspace` change let that panel move): \"Powered by Mapo\", linking to the project, followed by the owner's help link when\nthere is one. Its wording and target are not configurable, and there is no setting to remove it. The project is MIT licensed,\nso anyone can change their own copy of the code and `theme.css` can hide it; the design does not pretend otherwise, it just\ndoes not make that a config option.",
       "truncated": false,
-      "hash": "7646f7ba8fd7",
+      "hash": "9a0b14add3c7",
       "stale": false
     },
     "D-missing-token#0": {

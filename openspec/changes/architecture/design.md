@@ -36,7 +36,7 @@ Allowed dependencies:
 | viewer/state | yes | no | no | no | no |
 | viewer/events | yes | no | no | no | state, views |
 
-"By argument" means a service never imports an adapter; the command (or a test) passes one in. That is what makes a fake possible. `render` may read the viewer's files because it assembles the page, but only as text, through the manifest.
+"By argument" means a service never imports an adapter; the command (or a test) passes in one `ports` object (`{ git, fs, env, log }`), and every service has the signature `service(ports, input)`. That is what makes a fake possible. `render` may read the viewer's files because it assembles the page, but only as text, through the manifest.
 
 ### Where the folders go
 `core/` holds `.cjs` files in the UMD form the viewer's pure modules already use (`window.MapoX` in the page, `require` in Node), so both sides share one copy. Today's `viewer/*.cjs` that are not about the page (`style-rules`, `layout` rules, and so on) move or stay according to who uses them; a module used by Node and the page is core, a module only the page uses stays in `viewer/`. `lib/` is split into `lib/adapters`, `lib/services`, `lib/commands`, `lib/render`. The viewer keeps its folder and gains `state.js`, `events.js`, `boot.js` and `views/`.
@@ -51,7 +51,7 @@ A deterministic fixture: a repository the test builds with fixed author, committ
 The golden test covers the Node side exactly. It covers the page only as text (the same HTML in, the same HTML out), which proves the build but not that the viewer still behaves; see the next section.
 
 ### The viewer needs a browser to be tested
-Splitting `viewer.js` cannot be checked by text comparison. The repository has no browser dependency, and the runtime must stay free of dependencies. Decision: a `test/browser/` suite that drives the built page with `puppeteer-core` as a **devDependency**, runs in its own CI job (not in `npm test`, so the published package and the main test run stay dependency-free and fast), and checks what a reader does: open a map, select a component, switch tabs, step a flow, open settings, go back through the trail, press the keys, switch a style. It is written *before* the viewer slices, against the current viewer, and has to pass unchanged after each. If that job is too slow or flaky it is a risk (below), not a reason to skip it.
+Splitting `viewer.js` cannot be checked by text comparison. The repository has no browser dependency, and the runtime must stay free of dependencies. Decision: a `test/browser/` suite that drives the built page with Playwright as a **devDependency**, runs in its own CI job (not in `npm test`, so the published package and the main test run stay dependency-free and fast), and checks what a reader does: open a map, select a component, switch tabs, step a flow, open settings, go back through the trail, press the keys, switch a style. It is written *before* the viewer slices, against the current viewer, and has to pass unchanged after each. If that job is too slow or flaky it is a risk (below), not a reason to skip it.
 Rejected: jsdom (it does not do layout, and the viewer's panel and graph code depends on measured sizes), and testing by eye (what we did so far; it does not scale to three slices).
 
 ### Splitting refresh
@@ -88,6 +88,8 @@ The groups of `.mapo/features/mapo/feature.json` become the layers (core, adapte
 
 ## Open Questions
 
-- Does `core/` stay `.cjs` (loadable from the page and from Node with no build) or become ESM with a tiny bundling step in `mapo build`? The first keeps the rule "no build step"; the second would let the viewer use modules.
-- Is `puppeteer-core` the right browser driver (needs a Chrome path in CI, Ubuntu has one; Windows has Edge), or is Playwright's smaller install worth a second look?
-- Is "adapters injected by argument" too heavy for `init` (a small service that mostly shells to git), or should services receive one `ports` object everywhere for uniformity?
+None open. Settled in review:
+
+- `core/` stays `.cjs` (loadable from the page and from Node with no build). ESM with a bundling step is not pursued.
+- The browser driver is Playwright (`@playwright/test` or `playwright` as a devDependency), not puppeteer-core: the maintainer knows it, and it installs its own browser in CI.
+- Services receive one `ports` object (`{ git, fs, env, log }`) everywhere, not separate adapter arguments, so every service has the same signature `service(ports, input)` and one fake `ports` serves every test.
