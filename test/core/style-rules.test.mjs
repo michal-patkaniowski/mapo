@@ -91,11 +91,21 @@ test("resolveGraph: a large map turns motion off on auto but not when the theme 
 
 test("resolveGraph: orb options merge the theme and the choice and ignore bad values", () => {
   const r = R.resolveGraph({ orbs: { caption: "below", look: "bogus" } }, { orbs: { size: "connections" } });
-  assert.deepEqual({ caption: r.orbs.caption, look: r.orbs.look, size: r.orbs.size }, { caption: "below", look: "glossy", size: "connections" });
+  assert.deepEqual({ caption: r.orbs.caption, look: r.orbs.look, size: r.orbs.size }, { caption: "below", look: "quiet", size: "connections" });
+  assert.equal(R.resolveGraph({}, null).orbs.caption, "below", "the caption is below the orb unless said otherwise");
+  assert.equal(R.resolveGraph({ orbs: { look: "solid" } }, null).orbs.look, "solid");
+});
+
+test("orb looks: the older names are read as what they became, in a theme and in a stored choice", () => {
+  assert.deepEqual(["glossy", "glass", "flat", "quiet", "solid", "weird", undefined].map((v) => R.orbValue("look", v)), ["quiet", "quiet", "solid", "quiet", "solid", undefined, undefined]);
+  assert.equal(R.orbValue("caption", "glossy"), undefined, "an alias belongs to its own option");
+  assert.equal(R.resolveGraph({ orbs: { look: "glossy" } }, null).orbs.look, "quiet");
+  assert.equal(R.resolveGraph({ orbs: { look: "quiet" } }, { orbs: { look: "flat" } }).orbs.look, "solid");
+  assert.deepEqual(R.normalizeChoice({ orbs: { look: "glass" } }), { orbs: { look: "quiet" } });
 });
 
 test("the effects of the removed camera are not effects any more", () => {
-  for (const gone of ["parallax", "fade", "fly"]) assert.ok(!R.EFFECTS.includes(gone), gone);
+  for (const gone of ["parallax", "fade", "fly", "floor"]) assert.ok(!R.EFFECTS.includes(gone), gone);
   const r = R.resolveGraph({ style: "modern", effects: { parallax: true, fly: true } }, null);
   assert.ok(!("parallax" in r.effects) && !("fly" in r.effects));
 });
@@ -197,13 +207,13 @@ test("project: the point at the centre looks at the middle of the stage; nearer 
 
 test("immersive is drawable and the limit is the rules' own number", () => {
   assert.ok(R.IMPLEMENTED.includes("immersive"));
-  assert.equal(R.resolveGraph({ style: "immersive" }, null, { components: 120 }).style, "immersive");
-  const big = R.resolveGraph({ style: "immersive" }, null, { components: 121 });
+  assert.equal(R.resolveGraph({ style: "immersive" }, null, { components: 200 }).style, "immersive");
+  const big = R.resolveGraph({ style: "immersive" }, null, { components: 201 });
   assert.equal(big.style, "modern");
   assert.equal(big.sizeLimited, true);
   assert.ok(!big.available.includes("immersive"));
   assert.equal(R.resolveGraph({ style: "modern" }, { style: "immersive" }, { components: 500 }).style, "modern", "a stored choice for a map that is too big is ignored");
-  assert.deepEqual(effectsOn(R.resolveGraph({ style: "immersive" }, null, { components: 30 })), ["entrance", "glow", "floor", "panels"].sort());
+  assert.deepEqual(effectsOn(R.resolveGraph({ style: "immersive" }, null, { components: 30 })), ["entrance", "glow", "panels"].sort());
 });
 
 test("the rules file knows nothing about the page: no document, window, storage or colours", () => {

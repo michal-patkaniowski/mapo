@@ -1,12 +1,14 @@
 /**
  * The "immersive" graph style: the components as orbs in a small 3D space instead of boxes.
  *
- * Same data and the same lanes in the same order as the chart; only the drawing differs. Lanes stand as glass slabs at different
- * depths and each component is an orb with its caption inside, below or beside it. The mouse tilts the view a little.
+ * Same data and the same lanes in the same order as the chart; only the drawing differs. Lanes stand as quiet slabs at different
+ * depths and each component is an orb: a tinted disc with a ring in its status colour, the kind's glyph in it, the name below it (inside
+ * or beside are options) and the same marks as the chart for what is open on it. The mouse tilts the view a little.
  *
- * NOTHING MOVES when the reader interacts. Hover an orb (or give it keyboard focus): it grows, the orbs it is connected to keep their
- * colour, every other orb turns grey, and its connections light up and are named. Choose it: the same emphasis stays until the
- * selection is cleared. The orbs only move when the page opens, when they arrive from the back.
+ * NOTHING MOVES when the reader interacts. Hover an orb (or give it keyboard focus): it grows well beyond the others and opens a small
+ * card with what the chart's box says (the line under the name, how much the feature wrote, tests, how it differs from the design, what
+ * is open on it); the orbs it is connected to keep their colour, every other orb turns grey, and its connections light up and are named.
+ * Choose it: the emphasis stays until the selection is cleared. The orbs only move when the page opens, when they arrive from the back.
  *
  * Layout, captions, which orbs are emphasised and the projection are pure functions in style-rules.cjs (unit tested). This file draws
  * them and listens. Selection, filters and the legend stay with the chart's own nodes and edges, reached through the interface the
@@ -69,12 +71,11 @@
     let gLights;
     /** @type {SVGGElement} */
     let gOrbs;
+    /** The card of the orb under the pointer: drawn on top, in screen units, so its text is the same size wherever the orb is in depth. @type {SVGGElement} */
+    let gCard;
+    let cardFor = "";
     /** @type {HTMLDivElement | null} */
     let hint = null;
-    /** @type {HTMLCanvasElement | null} */
-    let stars = null;
-    /** @type {CanvasRenderingContext2D | null} */
-    let starCtx = null;
     /** @type {EdgeEl[]} */
     const edgeEls = [];
     /** @type {SVGCircleElement[]} */
@@ -92,7 +93,6 @@
     let drag = null;
     /** @type {{ selected: Picked | null, sel: Set<string>, ring: Set<string>, filtered: Set<string> | null }} */
     let selection = { selected: null, sel: new Set(), ring: new Set(), filtered: null };
-    const starField = Array.from({ length: 110 }, () => ({ x: Math.random(), y: Math.random(), d: Math.random(), tw: Math.random() * 6 }));
 
     /** @param {GraphState} s */
     const optionsKey = (s) => `${s.orbs.caption}|${s.orbs.look}|${s.orbs.size}`;
@@ -126,11 +126,7 @@
     /** @param {Orb} o */
     function drawOrb(o) {
       const g = make("g", { class: "o-orb", tabindex: 0, role: "button", "aria-label": `${o.c.name}, ${STATUS_LABEL[o.status]}`, style: `--c: var(${STATUS_VAR[o.status]})` });
-      g.append(make("title", {}, `${o.c.name}\n${o.c.kind || "component"} · ${STATUS_LABEL[o.status]}\n${o.c.path || "(no code yet)"}`));
-      g.append(make("circle", { class: "o-halo", r: o.r * 1.3 }));
-      g.append(make("circle", { class: "o-body" + (o.status === "unbuilt" ? " o-unbuilt" : ""), r: o.r, fill: `url(#rg-${o.status})` }));
-      g.append(make("circle", { class: "o-grey-body", r: o.r, fill: "url(#rg-unbuilt)" }));
-      g.append(make("ellipse", { class: "o-spec", cx: -o.r * 0.3, cy: -o.r * 0.42, rx: o.r * 0.42, ry: o.r * 0.22 }));
+      g.append(make("circle", { class: "o-body" + (o.status === "unbuilt" ? " o-unbuilt" : ""), r: o.r }));
       /** @param {string} cls @param {Record<string, string | number>} attrs @param {string} content */
       const text = (cls, attrs, content) => { const t = make("text", { class: cls, ...attrs }); t.textContent = content; g.append(t); };
       const glyph = glyphOf.get(o.c.kind) || "•";
@@ -142,13 +138,14 @@
         if (st.orbs.caption === "beside") {
           text("o-name", { x: o.r + 11, y: -1 }, shorten(o.c.name, 24));
           text("o-sub", { x: o.r + 11, y: 13 }, `${o.c.kind || "component"} · ${STATUS_LABEL[o.status]}`);
-        } else text("o-label", { y: o.r + 15 }, shorten(o.c.name, 22));
+        } else Rules.nameLines(o.c.name, 17, 2).forEach((line, i) => text("o-label", { y: o.r + 16 + i * 14 }, line));
       }
-      let bx = o.r * 0.78;
-      for (const [n, cls, mark] of /** @type {[number, string, string][]} */ ([[o.questions, "o-bq", "?"], [o.risks, "o-br", "!"]])) if (n) {
-        g.append(make("circle", { class: "o-badge " + cls, cx: bx, cy: -o.r * 0.78, r: 8.5 }));
-        const t = make("text", { class: "o-bt", x: bx, y: -o.r * 0.78 + 3.4 }); t.textContent = `${mark}${n}`; g.append(t);
-        bx -= 19;
+      // what is open on it: the chart's own icons (a circle with ? for questions, a triangle with ! for risks), the count when there is more than one
+      let bx = o.r * 0.42;
+      for (const [n, mark] of /** @type {[number, string][]} */ ([[o.questions, "question"], [o.risks, "risk"]])) if (n) {
+        g.append(api.markIcon(mark, 13, { x: bx, y: -o.r - 10 }));
+        if (n > 1) { const t = make("text", { class: "o-n o-n-" + mark, x: bx + 15, y: -o.r + 0.5 }); t.textContent = String(n); g.append(t); }
+        bx -= n > 1 ? 28 : 18;
       }
       const choose = () => api.select("component", o.id);
       g.addEventListener("click", choose);
@@ -160,19 +157,62 @@
       o.g = g; gOrbs.append(g);
     }
 
+    /** The size of the card that is drawn (see buildCard). */
+    let cardBox = { w: 0, h: 0 };
+    /**
+     * The card of an orb: what the chart's box says (the line under the name, how much the feature wrote, whether it has a linked test, how it differs
+     * from the design, what is open on it, where its code is), with the chart's own marks. Built once for each orb it is shown for.
+     * @param {Orb} o
+     */
+    function buildCard(o) {
+      const BG = window.MapoBadges, f = api.facts(o.id);
+      const W = 244;
+      let y = 26;
+      const g = make("g");
+      g.append(make("rect", { class: "oc-bg", rx: 12, width: W, height: 0 }));
+      /** @param {string} cls @param {number} x @param {number} yy @param {string} s */
+      const text = (cls, x, yy, s) => { const e = make("text", { class: cls, x, y: yy }); e.textContent = s; g.append(e); };
+      text("oc-title", 14, y, shorten(o.c.name, 30));
+      y += 16; text("oc-sub", 14, y, `${o.c.kind || "component"} · ${STATUS_LABEL[o.status]}`);
+      /** @param {Node | null} icon @param {string} label */
+      const row = (icon, label) => { y += 22; if (icon) g.append(icon); text("oc-row", 38, y, label); };
+      y += 4;
+      if (f.size && f.size.level) {
+        const dots = make("g", { class: "sz" });
+        for (let i = 0; i < 3; i++) dots.append(make("circle", { class: i < f.size.level ? "on" : "", cx: 17 + i * 8, cy: 0, r: 2.6 }));
+        y += 22; dots.setAttribute("transform", `translate(0,${y - 4})`); g.append(dots);
+        text("oc-row", 46, y, `${f.size.word} change · ${f.size.lines} line${f.size.lines === 1 ? "" : "s"}`);
+      }
+      if (f.test) row(api.markIcon(f.test === "covered" ? "tested" : "untested", 14, { x: 14, y: y + 10 }), f.test === "covered" ? "has a linked test" : "no linked test");
+      const drift = f.drift ? BG.driftMark(f.drift) : null;
+      if (drift) row(api.markIcon(f.drift || "", 14, { x: 14, y: y + 10 }), drift.label);
+      if (o.questions) row(api.markIcon("question", 14, { x: 14, y: y + 10 }), `${o.questions} open question${o.questions === 1 ? "" : "s"}`);
+      if (o.risks) row(api.markIcon("risk", 14, { x: 14, y: y + 10 }), `${o.risks} open risk${o.risks === 1 ? "" : "s"}`);
+      y += 24; text("oc-path", 14, y, shorten(f.path || "no code yet", 36));
+      y += 12;
+      /** @type {SVGRectElement} */ (g.firstElementChild).setAttribute("height", String(y));
+      gCard.replaceChildren(g);
+      cardBox = { w: W, h: y };
+    }
+    /** Shows the card beside the orb that has the pointer or the keyboard focus, and takes it away when none has. @param {string | null} hot @param {Projected | null} p */
+    function showCard(hot, p) {
+      const o = hot ? byId.get(hot) : null;
+      if (!o || !p) { if (cardFor) { gCard.replaceChildren(); cardFor = ""; } return; }
+      if (cardFor !== o.id) { buildCard(o); cardFor = o.id; }
+      const rad = o.r * p.f * cam.k * cam.uz * o.scale;
+      let x = p.x + rad + 14;
+      if (x + cardBox.w > view.w - 8) x = p.x - rad - 14 - cardBox.w;
+      x = clamp(x, 8, view.w - cardBox.w - 8);
+      const y = clamp(p.y - cardBox.h / 2, 8, view.h - cardBox.h - 8);
+      gCard.setAttribute("transform", `translate(${x.toFixed(1)},${y.toFixed(1)})`);
+    }
+
     function build() {
       view = { w: canvas.clientWidth, h: canvas.clientHeight }; cam.fit = fitZoom();
       svg = make("svg", { id: "orbs", class: `look-${st.orbs.look} cap-${st.orbs.caption}`, width: view.w, height: view.h, role: "group", "aria-label": "Component graph as orbs" });
-      const defs = make("defs");
-      for (const [status, v] of Object.entries(STATUS_VAR)) {
-        defs.append(make("radialGradient", { id: `rg-${status}`, cx: "36%", cy: "30%", r: "78%" },
-          make("stop", { offset: "0", style: `stop-color: color-mix(in srgb, var(${v}) 45%, white)` }),
-          make("stop", { offset: ".5", style: `stop-color: var(${v})` }),
-          make("stop", { offset: "1", style: `stop-color: color-mix(in srgb, var(${v}) 52%, black)` })));
-      }
-      svg.append(defs);
-      gSlabs = make("g"); gEdges = make("g"); gLights = make("g"); gOrbs = make("g");
-      svg.append(gSlabs, gEdges, gLights, gOrbs);
+      gSlabs = make("g"); gEdges = make("g"); gLights = make("g"); gOrbs = make("g"); gCard = make("g", { class: "o-card", "pointer-events": "none" });
+      svg.append(gSlabs, gEdges, gLights, gOrbs, gCard);
+      cardFor = "";
       slabEls.length = 0;
       for (const b of slabs) {
         const path = make("path", { class: "o-slab" }), title = make("text", { class: "o-lane" }); title.textContent = b.title;
@@ -190,7 +230,6 @@
       for (let i = 0; i < MAX_LIGHTS; i++) { const d = make("circle", { class: "o-dot", r: 3.2 }); d.style.display = "none"; gLights.append(d); lightEls.push(d); }
       canvas.append(svg);
       hint = document.createElement("div"); hint.className = "o-hint"; hint.textContent = "Hover an orb to see what it connects to · click to open it · Esc to clear"; canvas.append(hint);
-      stars = document.createElement("canvas"); stars.className = "o-stars"; stars.width = view.w; stars.height = view.h; starCtx = stars.getContext("2d"); canvas.prepend(stars);
       const board = svg; // (the const keeps the svg that was just made for the handlers below)
       on(board, "pointerdown", (e) => { if (/** @type {Element} */ (e.target).closest(".o-orb") || e.button !== 0) return; drag = { x: e.clientX, y: e.clientY, tx: cam.tx, ty: cam.ty }; board.setPointerCapture(e.pointerId); canvas.classList.add("panning"); });
       on(board, "pointermove", (e) => {
@@ -203,7 +242,7 @@
       on(board, "wheel", (e) => { e.preventDefault(); cam.uz = clamp(cam.uz * Math.exp(-e.deltaY * 0.0012), 0.3, 3); }, { passive: false });
       on(board, "dblclick", (e) => { if (!(/** @type {Element} */ (e.target)).closest(".o-orb")) { cam.tx = 0; cam.ty = 0; cam.uz = 1; } });
     }
-    function teardown() { for (const e of [svg, stars, hint]) if (e) e.remove(); svg = stars = hint = null; }
+    function teardown() { for (const e of [svg, hint]) if (e) e.remove(); svg = hint = null; }
 
     // ── what the chart says is selected ─────────────────────────────────
     function readSelection() {
@@ -225,16 +264,19 @@
       lastDraw = now;
       const moving = st.moving, emph = Rules.emphasisOf({ hover: hovered || focused, ...selection }, api.edges, orbs.map((o) => o.id));
       const resting = !emph && !drag;
-      cam.goalYaw = moving ? cam.mx * 0.2 + (st.orbs.orbit && resting ? Math.sin(now / 5200) * 0.07 : 0) : 0;
-      cam.goalPitch = 0.2 - (moving ? cam.my * 0.09 + (st.orbs.orbit && resting ? Math.cos(now / 7000) * 0.025 : 0) : 0);
+      if (hovered || focused) { cam.goalYaw = cam.yaw; cam.goalPitch = cam.pitch; }      // the view holds still while an orb is looked at: it must not slide out from under the pointer
+      else {
+        cam.goalYaw = moving ? cam.mx * 0.2 + (st.orbs.orbit && resting ? Math.sin(now / 5200) * 0.07 : 0) : 0;
+        cam.goalPitch = 0.2 - (moving ? cam.my * 0.09 + (st.orbs.orbit && resting ? Math.cos(now / 7000) * 0.025 : 0) : 0);
+      }
       cam.yaw += (cam.goalYaw - cam.yaw) * 0.06; cam.pitch += (cam.goalPitch - cam.pitch) * 0.06;
       cam.k = cam.fit;        // a change of the stage's size (the side panel settling, a resized window) is applied at once: the orbs must not glide
 
       const entering = st.effects.entrance && now - t0 <= 2600;
       for (const o of orbs) {
         const inSet = !emph || emph.set.has(o.id);
-        o.tScale = !emph ? 1 : o.id === emph.focus ? 1.42 : inSet ? 1.12 : 0.94;
-        o.tAlpha = !emph || inSet ? 1 : 0.62;
+        o.tScale = !emph ? 1 : o.id === emph.focus ? (o.id === (hovered || focused) ? 1.75 : 1.4) : inSet ? 1.12 : 0.94;
+        o.tAlpha = !emph || inSet ? 1 : 0.55;
         const live = !entering || now - t0 > o.lane * 160 + (o.base.y + 800) * 0.1;      // at the start the orbs arrive from the back, lane by lane; after that they never move
         const arrive = st.effects.entrance && moving ? (live ? 0.1 : 0) : 1;
         for (const k of /** @type {("x" | "y" | "z")[]} */ (["x", "y", "z"])) o.pos[k] += (o.base[k] - o.pos[k]) * arrive;
@@ -261,8 +303,8 @@
       if (key !== lastOrder && !focused) { order.forEach((o, i) => { const here = gOrbs.children[i]; if (here !== o.g) gOrbs.insertBefore(/** @type {SVGGElement} */ (o.g), here || null); }); lastOrder = key; }
       for (const o of orbs) {
         const g = /** @type {SVGGElement} */ (o.g); // drawn by build()
-        const p = P(o.id), sc = p.f * cam.k * cam.uz * o.scale, fog = clamp(1 - Math.max(0, -p.z) / 1500, 0.35, 1), a = p.behind ? 0 : clamp(o.alpha * fog, 0, 1);
-        const transform = `translate(${p.x.toFixed(1)},${p.y.toFixed(1)}) scale(${sc.toFixed(3)})`, opacity = a.toFixed(2), fade = clamp((sc - 0.4) * 2.4, 0, 1).toFixed(2);
+        const p = P(o.id), sc = p.f * cam.k * cam.uz * o.scale, fog = clamp(1 - Math.max(0, -p.z) / 2600, 0.74, 1), a = p.behind ? 0 : clamp(o.alpha * fog, 0, 1);
+        const transform = `translate(${p.x.toFixed(1)},${p.y.toFixed(1)}) scale(${sc.toFixed(3)})`, opacity = a.toFixed(2), fade = clamp((sc - 0.3) * 5, 0, 1).toFixed(2);
         if (transform !== o.lastTransform) { g.setAttribute("transform", transform); o.lastTransform = transform; }
         if (opacity !== o.lastOpacity) { g.style.opacity = opacity; g.style.pointerEvents = a < 0.08 ? "none" : ""; o.lastOpacity = opacity; }
         if (fade !== o.lastFade) { g.style.setProperty("--text-fade", fade); o.lastFade = fade; }
@@ -272,6 +314,9 @@
           o.lastMark = mark;
         }
       }
+
+      const hot = hovered || focused;
+      showCard(hot && emph ? hot : null, hot ? at.get(hot) || null : null);
 
       let used = 0;
       for (const ed of edgeEls) {
@@ -300,25 +345,7 @@
       }
       for (; used < lightEls.length; used++) lightEls[used].style.display = "none";
       /** @type {HTMLDivElement} */ (hint).style.opacity = emph || now - t0 < 4000 ? "0" : "0.75";
-      drawStars(now, moving);
     }
-    let starColour = "gray", frames = 0;
-    /** @param {number} now @param {boolean} moving */
-    function drawStars(now, moving) {
-      const sky = /** @type {CanvasRenderingContext2D} */ (starCtx); // made with the canvas
-      if (frames++ % 90 === 0) starColour = getComputedStyle(document.documentElement).getPropertyValue("--muted").trim() || "gray";      // (a theme toggle changes it)
-      sky.clearRect(0, 0, view.w, view.h);
-      sky.fillStyle = starColour;
-      for (const s of starField) {
-        const par = 0.3 + s.d * 1.6;
-        const x = (((s.x * view.w - cam.yaw * 520 * par + cam.tx * 0.1 * par) % view.w) + view.w) % view.w;
-        const y = (((s.y * view.h + cam.pitch * 320 * par + cam.ty * 0.1 * par) % view.h) + view.h) % view.h;
-        sky.globalAlpha = (0.12 + 0.26 * s.d) * (moving ? 0.75 + 0.25 * Math.sin(now / 900 + s.tw) : 0.9);
-        sky.fillRect(x, y, 0.8 + s.d * 1.4, 0.8 + s.d * 1.4);
-      }
-      sky.globalAlpha = 1;
-    }
-
     // ── starting, changing options, stopping ─────────────────────────────
     function start() {
       canvas.classList.add("s-orbs");        // first: it removes the flat chart's scrollbar, which changes the stage's width
@@ -335,7 +362,7 @@
       if (!svg) start();
       else if (optionsKey(st) !== builtKey) { cancelAnimationFrame(raf); teardown(); start(); }      // an orb option changed: start again with it
     }
-    const resizing = new ResizeObserver(() => { if (!alive || !svg) return; view = { w: canvas.clientWidth, h: canvas.clientHeight }; cam.fit = fitZoom(); svg.setAttribute("width", String(view.w)); svg.setAttribute("height", String(view.h)); if (stars) { stars.width = view.w; stars.height = view.h; } });
+    const resizing = new ResizeObserver(() => { if (!alive || !svg) return; view = { w: canvas.clientWidth, h: canvas.clientHeight }; cam.fit = fitZoom(); svg.setAttribute("width", String(view.w)); svg.setAttribute("height", String(view.h)); });
     resizing.observe(canvas);
     function stop() {
       alive = false; abort.abort(); resizing.disconnect(); if (raf) cancelAnimationFrame(raf);

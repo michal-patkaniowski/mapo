@@ -20,25 +20,41 @@ const IMPLEMENTED = ["modern", "immersive"];
 const LEGACY_STYLES = { flat: "modern", spectacular: "modern" };
 const STYLE_NAMES = [...STYLES, ...Object.keys(LEGACY_STYLES)];
 
-/** Effects that a style switches on by itself. A theme or the reader can switch each one on or off. (`floor` is the orbs' only.) */
-const EFFECTS = ["cards", "entrance", "flow", "lights", "glow", "floor", "panels"];
+/** Effects that a style switches on by itself. A theme or the reader can switch each one on or off. */
+const EFFECTS = ["cards", "entrance", "flow", "lights", "glow", "panels"];
 /** @type {Record<string, string[]>} */
 const STYLE_EFFECTS = {
   modern: ["cards", "entrance", "flow", "lights", "glow", "panels"],
-  immersive: ["panels", "glow", "floor", "entrance"],
+  immersive: ["panels", "glow", "entrance"],
 };
 /** Effects that are an animation, and so are off whenever motion is not allowed. */
 const MOTION_EFFECTS = ["entrance", "flow", "lights"];
 
 /** @type {Record<string, { values: string[], default: string }>} */
 const ORB_OPTIONS = {
-  caption: { values: ["inside", "below", "beside"], default: "inside" },
-  look: { values: ["glossy", "glass", "flat"], default: "glossy" },
+  caption: { values: ["inside", "below", "beside"], default: "below" },
+  look: { values: ["quiet", "solid"], default: "quiet" },
   size: { values: ["uniform", "connections"], default: "uniform" },
 };
+/** Values older versions had, still accepted and read as what they became: the glossy and glass balls are `quiet`, the flat discs `solid`. */
+/** @type {Record<string, Record<string, string>>} */
+const ORB_ALIASES = { look: { glossy: "quiet", glass: "quiet", flat: "solid" } };
 const MOTIONS = ["auto", "off"];
 
-const LIMITS = { motionComponents: 150, immersiveComponents: 120 };
+/**
+ * The value an orb option means: itself when it is one of the allowed ones, what an older value became, else undefined.
+ * @param {string} name  the option: caption, look or size
+ * @param {unknown} v
+ * @returns {string | undefined}
+ */
+function orbValue(name, v) {
+  const spec = ORB_OPTIONS[name];
+  if (!spec || typeof v !== "string") return undefined;
+  if (spec.values.includes(v)) return v;
+  return (ORB_ALIASES[name] || {})[v];
+}
+
+const LIMITS = { motionComponents: 150, immersiveComponents: 200 };
 
 /** @typedef {{ style?: string, motion?: string, effects?: Record<string, boolean>, orbs?: Record<string, string | boolean> }} GraphChoice */
 
@@ -67,7 +83,7 @@ function normalizeChoice(raw) {
   if (isObject(raw.orbs)) {
     /** @type {Record<string, string | boolean>} */
     const orbs = {};
-    for (const [name, spec] of Object.entries(ORB_OPTIONS)) { const v = oneOf(raw.orbs[name], spec.values); if (v) orbs[name] = v; }
+    for (const name of Object.keys(ORB_OPTIONS)) { const v = orbValue(name, raw.orbs[name]); if (v) orbs[name] = v; }
     if (typeof raw.orbs.orbit === "boolean") orbs.orbit = raw.orbs.orbit;
     if (Object.keys(orbs).length) out.orbs = orbs;
   }
@@ -121,7 +137,7 @@ function resolveGraph(theme, choice, env = {}) {
   /** @type {{ caption: string, look: string, size: string, orbit: boolean }} */
   const orbs = { caption: ORB_OPTIONS.caption.default, look: ORB_OPTIONS.look.default, size: ORB_OPTIONS.size.default, orbit: true };
   for (const source of /** @type {Record<string, unknown>[]} */ ([isObject(t.orbs) ? t.orbs : {}, c.orbs || {}])) {
-    for (const [name, spec] of Object.entries(ORB_OPTIONS)) { const v = oneOf(source[name], spec.values); if (v) /** @type {Record<string, unknown>} */ (orbs)[name] = v; }
+    for (const name of Object.keys(ORB_OPTIONS)) { const v = orbValue(name, source[name]); if (v) /** @type {Record<string, unknown>} */ (orbs)[name] = v; }
     if (typeof source.orbit === "boolean") orbs.orbit = source.orbit;
   }
   if (!moving) orbs.orbit = false;
@@ -234,4 +250,4 @@ function project(cam, view, X, Y, Z, perspective) {
   return { x: view.w / 2 + (cam.tx || 0) + x1 * f * cam.k * cam.uz, y: view.h / 2 + (cam.ty || 0) + y2 * f * cam.k * cam.uz, f, z: z2, behind: z2 > P - 90 };
 }
 
-module.exports = { ORB_GRID, orbLayout, nameLines, neighbours, emphasisOf, project, STYLES, IMPLEMENTED, LEGACY_STYLES, STYLE_NAMES, EFFECTS, STYLE_EFFECTS, MOTION_EFFECTS, ORB_OPTIONS, MOTIONS, LIMITS, normalizeChoice, motionAllowed, resolveGraph };
+module.exports = { ORB_GRID, orbLayout, nameLines, neighbours, emphasisOf, project, STYLES, IMPLEMENTED, LEGACY_STYLES, STYLE_NAMES, EFFECTS, STYLE_EFFECTS, MOTION_EFFECTS, ORB_OPTIONS, ORB_ALIASES, orbValue, MOTIONS, LIMITS, normalizeChoice, motionAllowed, resolveGraph };

@@ -31,7 +31,7 @@ feature `theme.css`. A preset file with the name of a shipped one replaces it, s
 | `dark` | starts in the dark palette |
 | `modern` | the default style (palette follows the system) |
 | `spectacular` | the same as `modern` (kept so existing configs work) |
-| `immersive` | the orbs style with its floor, glow, arrival and lively panels |
+| `immersive` | the orbs style with its glow, arrival and lively panels |
 | *(none)* | follows the system, as before |
 
 `modern` sets the graph style to `modern` (see `graph` below). `immersive` is the orbs style. Naming a style that a version of Mapo cannot draw is allowed and falls back to the modern style with a warning.
@@ -101,7 +101,7 @@ one that contains script is refused.
   "motion": "auto",
   "picker": true,
   "effects": { "lights": false },
-  "orbs": { "caption": "inside", "look": "glossy", "size": "uniform", "orbit": true }
+  "orbs": { "caption": "below", "look": "quiet", "size": "uniform", "orbit": true }
 }
 ```
 
@@ -114,7 +114,7 @@ one that contains script is refused.
 
 A style this version cannot draw yet is accepted (so a theme written for a later version does not break) and the modern style is used, with a warning from `validate`.
 
-**Older names.** `spectacular` is now `modern` (its 3D camera is gone; every other effect is `modern`'s). `flat` is `modern` with every effect off, which is how it looked; both still work in a theme and in a reader's stored choice, and `mapo validate` says what they mean now. The settings of the camera (`depth`, and the effects `parallax`, `fade` and `fly`) are accepted and ignored, with a warning.
+**Older names.** `spectacular` is now `modern` (its 3D camera is gone; every other effect is `modern`'s). `flat` is `modern` with every effect off, which is how it looked; both still work in a theme and in a reader's stored choice, and `mapo validate` says what they mean now. The settings of the camera (`depth`, and the effects `parallax`, `fade` and `fly`) and the orbs' `floor` effect are accepted and ignored, with a warning.
 
 **Effects** (`effects`): every effect is a switch of its own. `modern` turns on `cards`, `entrance`, `flow`, `lights`, `glow` and `panels` by itself; a theme or the reader can set each one on or off.
 
@@ -126,26 +126,25 @@ A style this version cannot draw yet is accepted (so a theme written for a later
 | `entrance` | the lanes arrive one after another, the boxes a little after their lane, then the connections fade in (also in `immersive`: the orbs) |
 | `flow` | light flows along the connections of the selected component (only those: animating every connection costs the frame rate) |
 | `lights` | small lights travel along a spread of the connections, at most 14 |
-| `floor` | (`immersive` only) a receding grid and a soft light behind the graph |
 
 The glow is white on a dark page and black on a light one (`--glow`, a custom property a `theme.css` may set), never blue: blue is the colour of control flow.
 
 **The chart** has no scrollbars: drag it to move it, turn the wheel (or pinch on a trackpad) to zoom about the pointer; the toolbar's buttons work as before. Where the reader left it is remembered per map.
 
-**Immersive** (`style: "immersive"`): the components are orbs in a small 3D space instead of boxes, drawn from the same data and in the same lane order. Each lane is a glass slab with its title (a long lane wraps into several columns), and the mouse tilts the view a little.
+**Immersive** (`style: "immersive"`): the components are orbs in a small 3D space instead of boxes, drawn from the same data and in the same lane order. Each component is a quiet disc: a tinted fill with a ring in its status colour, the kind's glyph in it, the name below it, and the chart's own marks (the circle with `?` and the triangle with `!`, with a count above one) for what is open on it. Each lane is a faint slab with its title (a long lane wraps into several columns), and the mouse tilts the view a little.
 
-Nothing moves when you interact. Hover an orb, or give it keyboard focus: it grows, the orbs it is connected to keep their colour, every other orb turns grey, and its connections light up and are named by their type (`calls`, `reads`, ...). Choose it (click, or Enter on the keyboard) and the same emphasis stays until you clear the selection with Escape; hovering another orb meanwhile shows that orb's neighbourhood, and leaving it returns to the selection. Choosing a question, risk, flow or commit emphasises the components it concerns. The orbs only move when the page opens, when they arrive from the back. The legend and the toolbar's zoom buttons work as usual.
+Nothing moves when you interact. Hover an orb, or give it keyboard focus: it grows well beyond the others and opens a **card** beside it with what the chart's box says (the line under the name, how much the feature wrote, whether it has a linked test, how it differs from the design, how many questions and risks are open, where its code is); the orbs it is connected to keep their colour, every other orb turns grey (but stays readable), and its connections light up and are named by their type (`calls`, `reads`, ...). Choose it (click, or Enter on the keyboard) and the same emphasis stays until you clear the selection with Escape; hovering another orb meanwhile shows that orb's neighbourhood, and leaving it returns to the selection. Choosing a question, risk, flow or commit emphasises the components it concerns. The orbs only move when the page opens, when they arrive from the back. The legend and the toolbar's zoom buttons work as usual.
 
 Options (`orbs`, all also in the picker's Details; changing one redraws the orbs):
 
 | Option | Values | Notes |
 |---|---|---|
-| `caption` | `inside` (default), `below`, `beside` | `inside` breaks a name into up to three short lines at camelCase, dots and dashes; `beside` is too small at the zoom a whole map needs |
-| `look` | `glossy` (default), `glass`, `flat` | glossy balls, outlined glass, plain discs |
+| `caption` | `below` (default), `inside`, `beside` | `below` breaks a name into up to two short lines at camelCase, dots and dashes; `inside` puts up to three in the disc; `beside` is too small at the zoom a whole map needs |
+| `look` | `quiet` (default), `solid` | a tinted disc with a ring, or a plain coloured disc. `glossy` and `glass` (older names) mean `quiet`, `flat` means `solid` |
 | `size` | `uniform` (default), `connections` | by connections gives more connected components larger orbs; uneven, so not the default |
 | `orbit` | `true` (default), `false` | a slow idle sway of the view; always off when nothing may move |
 
-The `immersive` style is not offered for a map with more than **120 components**: orbs are repositioned in the browser every frame, and a canvas renderer for big maps is a later step. `mapo validate` and `mapo build` warn, the page is drawn in the chart's own style, and the picker says why.
+The `immersive` style is not offered for a map with more than **200 components**: orbs are repositioned in the browser every frame, and a canvas renderer for big maps is a later step. `mapo validate` and `mapo build` warn, the page is drawn in the chart's own style, and the picker says why.
 
 **Motion** (`motion`): `auto` or `off`. Nothing animates or moves the camera when the reader's system asks for reduced motion, when printing, when `motion` is `off`, or, on `auto`, when the map has more than 150 components. Effects that are only motion are then off; the rest still draw.
 
@@ -153,7 +152,7 @@ The `immersive` style is not offered for a map with more than **120 components**
 
 **Legend**: in every style each legend item carries the colour of the edge kind it switches (the checkbox included), so none shows the browser's default blue.
 
-Settings that cannot apply (`orbs` outside `immersive`, the removed `depth`, `parallax`, `fade` and `fly`) are reported by `mapo validate` and ignored.
+Settings that cannot apply (`orbs` outside `immersive`, the removed `depth`, `parallax`, `fade`, `fly` and `floor`) are reported by `mapo validate` and ignored.
 
 ## `theme.css`
 

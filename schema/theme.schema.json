@@ -115,7 +115,7 @@
         "effects": {
           "type": "object",
           "additionalProperties": false,
-          "description": "Switch each effect on or off, whatever the style turns on by itself.",
+          "description": "Switch each effect on or off, whatever the style turns on by itself. parallax, fade, fly and floor are gone and ignored.",
           "properties": {
             "cards": {
               "type": "boolean"
@@ -137,6 +137,7 @@
               "type": "boolean"
             },
             "floor": {
+              "description": "Deprecated and ignored: the orbs no longer have a floor.",
               "type": "boolean"
             },
             "fade": {
@@ -165,7 +166,10 @@
               ]
             },
             "look": {
+              "description": "quiet (default): a tinted disc with a ring; solid: a plain coloured disc. glossy and glass are older names for quiet, flat for solid.",
               "enum": [
+                "quiet",
+                "solid",
                 "glossy",
                 "glass",
                 "flat"
