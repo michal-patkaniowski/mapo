@@ -4,7 +4,7 @@
   "layers": {
     "core": ["core/**"],
     "adapters": ["lib/adapters/**"],
-    "services": ["lib/refresh.mjs", "lib/commits.mjs", "lib/init.mjs", "lib/refs.mjs", "lib/services/**"],
+    "services": ["lib/init.mjs", "lib/services/**"],
     "render": ["lib/theme.mjs", "lib/build.mjs", "lib/render/**"],
     "commands": ["bin/**", "lib/commands/**"],
     "viewer": ["viewer/**"],
@@ -24,9 +24,6 @@
     "layers": ["core"]
   },
   "known": [
-    { "from": "lib/refs.mjs", "to": "lib/adapters/fs.mjs", "why": "a service reads files through an adapter it imports; it should receive ports (slice D)" },
-    { "from": "lib/refresh.mjs", "to": "lib/adapters/git.mjs", "why": "refreshFeature calls git directly; it should receive ports (slice D)" },
-    { "from": "lib/commits.mjs", "to": "lib/adapters/git.mjs", "why": "the commit rule calls git directly; it should receive ports (slice D)" },
     { "from": "lib/init.mjs", "to": "lib/adapters/git.mjs", "why": "init calls git directly; it should receive ports (slice D)" }
   ]
 }

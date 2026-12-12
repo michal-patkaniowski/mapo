@@ -14,8 +14,8 @@
 - [x] 3.2 `test/fakes.mjs` (a git that answers only what it is told, a file system in memory, a collected log) and `test/ports.test.mjs` (the fakes have exactly the real functions; the fake file system agrees with the real one on a story)
 
 ## 4. D: services and commands
-- [ ] 4.1 Refresh service in steps (commit set, facts per commit, components, unmapped, references), one `ports` object
-- [ ] 4.2 The commit rule inside the refresh service; init, validate, pin as services
+- [x] 4.1 Refresh service in steps: `commit-set.mjs` (the commits), `components.mjs` (each component), `core/derive.cjs` (the rules that need no git), `refresh.mjs` (puts them together); one `ports` object
+- [ ] 4.2 The commit rule is inside the refresh service (done in D1, with `applyCommitRule`); init, validate, pin as services (D2)
 - [ ] 4.3 `bin/mapo.mjs` is a dispatcher; one file per command in `lib/commands/`
 - [ ] 4.4 Tests of the steps with fakes; the real-git tests stay as contract tests
 

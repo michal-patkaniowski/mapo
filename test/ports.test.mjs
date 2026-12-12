@@ -27,7 +27,7 @@ test("ports: the real file functions include the interface's, and the fake has e
 test("ports: createPorts gives the services git, files, a hash, the env and a log, and cannot be changed", () => {
   const log = () => {};
   const p = createPorts({ env: { repo: "/r" }, log });
-  assert.deepEqual(Object.keys(p).sort(), ["env", "fs", "git", "hash", "log"]);
+  assert.deepEqual(Object.keys(p).sort(), ["env", "featurePaths", "fs", "git", "hash", "log"]);
   assert.equal(p.log, log);
   assert.equal(p.hash("a"), realFs.sha1("a"));
   assert.ok(Object.isFrozen(p) && Object.isFrozen(p.git) && Object.isFrozen(p.fs));

@@ -6,10 +6,14 @@ import path from "node:path";
 import { execFileSync } from "node:child_process";
 
 import { findRegion } from "../core/region.cjs";
-import { resolveRef } from "../lib/refs.mjs";
+import { resolveRef as resolve } from "../lib/services/refs.mjs";
+import { createPorts } from "../lib/adapters/ports.mjs";
+// these tests run the services on real files and repositories, through the real ports
+const resolveRef = (ref, ctx) => resolve(createPorts({ env: { repo: ctx.repo, config: {} } }), ref, ctx);
 import { validateFeature } from "../core/validate.cjs";
 import { driftOf, expandEdges, mergeVocabulary } from "../core/model.cjs";
-import { refreshFeature } from "../lib/refresh.mjs";
+import { refreshFeature as refresh } from "../lib/services/refresh.mjs";
+const refreshFeature = ({ feature, env, featureDir }) => refresh(createPorts({ env }), { feature, featureDir });
 import { globToRegex } from "../core/glob.cjs";
 import { scriptSafeJson, toPosix } from "../core/text.cjs";
 import { renderHtml, buildModel, loadVocabulary } from "../lib/build.mjs";
