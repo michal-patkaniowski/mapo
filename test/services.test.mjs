@@ -7,7 +7,7 @@ import { deriveComponents } from "../lib/services/components.mjs";
 import { resolveCommitRule, applyCommitRule } from "../lib/services/commit-rule.mjs";
 import { resolveRef, pinRefs } from "../lib/services/refs.mjs";
 import { settingsOf } from "../core/derive.cjs";
-import { fakePorts } from "./fakes.mjs";
+import { fakePorts, partial } from "./fakes.mjs";
 
 const A = "a".repeat(40), B = "b".repeat(40), C = "c".repeat(40);
 const info = (sha, date, files, subject = `commit ${sha[0]}`) => ({ sha, short: sha.slice(0, 7), date, author: "t", subject, files });
@@ -28,7 +28,7 @@ test("readFeatureCommits: oldest first, pushed from the remote, ignored files li
   const ports = fakePorts({ git: GIT, env: { repo: "/r", config: { ignore: ["docs/**"] } } });
   const settings = settingsOf(ports.env.config);
   const feature = { commits: { items: [{ sha: B }, { sha: "dead", note: "x" }, { sha: A, note: "first" }] } };
-  const r = readFeatureCommits(ports, { feature, settings, pushedOf: (s) => s === A });
+  const r = readFeatureCommits(ports, { feature: partial(feature), settings, pushedOf: (s) => s === A });
   assert.deepEqual(r.commits.map((c) => [c.sha[0], c.pushed, c.note]), [["a", true, "first"], ["b", false, undefined]]);
   assert.deepEqual(r.warnings, ["commit dead not found in /r"]);
   assert.deepEqual(r.commits[0].patch.map((p) => [p.path, p.ignored ?? false, p.status]), [["src/a.js", false, "A"], ["docs/n.md", true, "M"]]);
@@ -58,22 +58,22 @@ test("deriveComponents: new, modified, untouched, unbuilt, missing and deleted, 
     { id: "gone", path: "src/gone.js" },
     { id: "same", path: "src/old.js" },
   ] };
-  const r = deriveComponents(ports, { feature, head: C, commits, featureShas: new Set([A, B]), settings: settingsOf({}), pushedOf: () => null });
+  const r = deriveComponents(ports, { feature: partial(feature), head: C, commits: partial(commits), featureShas: new Set([A, B]), settings: settingsOf({}), pushedOf: () => null });
   const actual = Object.fromEntries(Object.entries(r.components).map(([k, v]) => [k, v.actual]));
   assert.deepEqual(actual, { one: "new", file: "new", plan: "unbuilt", wrong: "missing", gone: "deleted", same: "untouched" });
   assert.deepEqual(r.warnings, [`wrong: path src/nope.js not found at ${C.slice(0, 8)}`]);
   assert.deepEqual([...r.claimedPaths].sort(), ["src/a.js", "src/gone.js", "src/nope.js", "src/old.js"]);
   assert.equal(r.components.one.symbolFound, true);
-  assert.deepEqual(r.components.one.source.shas.map((s) => s.short), [B.slice(0, 7), A.slice(0, 7)]);
-  assert.deepEqual(r.components.one.source.blame, [0, 0, 1]);
-  assert.equal(r.components.one.history[0].inFeature, true);
+  assert.deepEqual(r.components.one.source?.shas.map((s) => s.short), [B.slice(0, 7), A.slice(0, 7)]);
+  assert.deepEqual(r.components.one.source?.blame, [0, 0, 1]);
+  assert.equal(r.components.one.history?.[0].inFeature, true);
   assert.equal(r.components.file.add, 2, "one line added by each of the two feature commits");
 });
 
 test("deriveComponents: a symbol that is not in the file falls back to the file's history, with a warning", () => {
   const git = { ...GIT, showFile: () => "nothing here\n", fileHistory: () => history([B]), historyWithDiff: () => [], blameLines: () => [], commitHeader: () => ({}) };
   const ports = fakePorts({ git, env: { repo: "/r", config: {} } });
-  const r = deriveComponents(ports, { feature: { components: [{ id: "x", path: "p.js", symbol: "missingFn" }] }, head: C, commits: [], featureShas: new Set(), settings: settingsOf({}), pushedOf: () => null });
+  const r = deriveComponents(ports, { feature: partial({ components: [{ id: "x", path: "p.js", symbol: "missingFn" }] }), head: C, commits: [], featureShas: new Set(), settings: settingsOf({}), pushedOf: () => null });
   assert.equal(r.components.x.symbolFound, false);
   assert.deepEqual(r.warnings, ['x: symbol "missingFn" not found in p.js; falling back to file-level history']);
   assert.equal(r.components.x.actual, "untouched");
@@ -89,7 +89,7 @@ test("refreshFeature: the whole derived layer from fakes - head, remote links, u
   const files = { "/r/docs/spec.md": "## Why\nbecause\n" };
   const ports = fakePorts({ git, files, env: { repo: "/r", config: { ignore: ["docs/**"] } } });
   const feature = { id: "f", commits: { items: [{ sha: A }, { sha: B }] }, components: [{ id: "one", path: "src/a.js", symbol: "one" }], requirements: [{ id: "R", refs: [{ doc: "docs/spec.md", heading: "Why" }, { doc: "docs/none.md", heading: "x" }] }] };
-  const d = refreshFeature(ports, { feature, featureDir: "/r/.mapo/features/f" });
+  const d = refreshFeature(ports, { feature: partial(feature), featureDir: "/r/.mapo/features/f" });
   assert.equal(d.repo.head, C);
   assert.equal(d.repo.name, "r");
   assert.deepEqual(d.repo.links, { blob: "https://github.com/o/r/blob/{sha}/{path}#L{line}", commit: "https://github.com/o/r/commit/{sha}" });
@@ -103,7 +103,7 @@ test("refreshFeature: the whole derived layer from fakes - head, remote links, u
 
 test("refreshFeature: a head git cannot resolve is an error that names the repository", () => {
   const ports = fakePorts({ git: { ...GIT, resolveSha: () => null }, env: { repo: "/r", config: {} } });
-  assert.throws(() => refreshFeature(ports, { feature: {}, featureDir: "/f" }), /Cannot resolve head commit in \/r/);
+  assert.throws(() => refreshFeature(ports, { feature: partial({}), featureDir: "/f" }), /Cannot resolve head commit in \/r/);
 });
 
 // ── the commit rule ──────────────────────────────────────────────────
@@ -121,21 +121,21 @@ const RULE_GIT = {
 test("commit rule: by match, a commit that touches only ignored files is skipped, commits already listed are not added again", () => {
   const ports = fakePorts({ git: RULE_GIT, env: { repo: "/r", config: { ignore: ["docs/**"] } } });
   const feature = { commits: { rule: { range: "main..HEAD" }, items: [{ sha: A }] } };
-  const r = resolveCommitRule(ports, { feature });
+  const r = resolveCommitRule(ports, { feature: partial(feature) });
   assert.deepEqual(r.added.map((c) => c.sha), [C]);
-  const m = resolveCommitRule(ports, { feature: { commits: { rule: { range: "x..y", match: "^feat" }, items: [] } } });
+  const m = resolveCommitRule(ports, { feature: partial({ commits: { rule: { range: "x..y", match: "^feat" }, items: [] } }) });
   assert.deepEqual(m.added.map((c) => c.sha), [A, C]);
 });
 
 test("commit rule: exclude, limit, and bad rules are warnings, never a crash", () => {
   const ports = fakePorts({ git: RULE_GIT, env: { repo: "/r", config: {} } });
-  const rule = (r) => resolveCommitRule(ports, { feature: { commits: { rule: r, items: [] } } });
+  const rule = (r) => resolveCommitRule(ports, { feature: partial({ commits: { rule: r, items: [] } }) });
   assert.deepEqual(rule({ range: "x..y", exclude: [A.slice(0, 7)] }).added.map((c) => c.sha), [B, C]);
   assert.match(rule({ range: "x..y", limit: 2 }).warnings[0], /matched 3 new commits, more than the limit of 2/);
   assert.match(rule({ match: "(" }).warnings[0], /not a valid regular expression/);
   assert.match(rule({}).warnings[0], /needs a "range" or a "match"/);
   const noLog = fakePorts({ git: { ...RULE_GIT, commitLog: () => null }, env: { repo: "/r", config: {} } });
-  assert.match(resolveCommitRule(noLog, { feature: { commits: { rule: { range: "nope..HEAD" }, items: [] } } }).warnings[0], /git cannot read the range "nope..HEAD"/);
+  assert.match(resolveCommitRule(noLog, { feature: partial({ commits: { rule: { range: "nope..HEAD" }, items: [] } }) }).warnings[0], /git cannot read the range "nope..HEAD"/);
 });
 
 const FEATURE_TEXT = `{\n  "id": "f",\n  "commits": {\n    "rule": { "range": "main..HEAD" },\n    "items": [\n      { "sha": "aaaaaaa" }\n    ]\n  }\n}\n`;
@@ -143,22 +143,22 @@ const FEATURE_TEXT = `{\n  "id": "f",\n  "commits": {\n    "rule": { "range": "m
 test("applyCommitRule: writes the commits it found into feature.json as a targeted edit and into the feature in memory", () => {
   const ports = fakePorts({ git: RULE_GIT, files: { "/f/feature.json": FEATURE_TEXT }, env: { repo: "/r", config: { ignore: ["docs/**"] } } });
   const feature = JSON.parse(FEATURE_TEXT);
-  const r = applyCommitRule(ports, { feature, file: "/f/feature.json" });
+  const r = applyCommitRule(ports, { feature: partial(feature), file: "/f/feature.json" });
   assert.deepEqual(r.added.map((c) => c.short), [C.slice(0, 7)]);
   assert.equal(ports.fs.readText("/f/feature.json"), FEATURE_TEXT.replace(`{ "sha": "aaaaaaa" }\n`, `{ "sha": "aaaaaaa" },\n      { "sha": "${C.slice(0, 7)}" }\n`));
   assert.deepEqual(feature.commits.items.map((i) => i.sha), ["aaaaaaa", C.slice(0, 7)]);
   // a second run finds nothing new
-  assert.deepEqual(applyCommitRule(ports, { feature, file: "/f/feature.json" }).added, []);
+  assert.deepEqual(applyCommitRule(ports, { feature: partial(feature), file: "/f/feature.json" }).added, []);
 });
 
 test("applyCommitRule: if the edit cannot be made safely the file is left alone and the commits are handed back", () => {
   const odd = `{\n  "commits": { "rule": { "range": "x..y" }, "items": "not an array" }\n}\n`;
   const ports = fakePorts({ git: RULE_GIT, files: { "/f/feature.json": odd }, env: { repo: "/r", config: {} } });
   const feature = { commits: { rule: { range: "x..y" }, items: [] } };
-  const r = applyCommitRule(ports, { feature, file: "/f/feature.json" });
+  const r = applyCommitRule(ports, { feature: partial(feature), file: "/f/feature.json" });
   assert.equal(r.couldNotWrite, true);
   assert.deepEqual(r.added, []);
-  assert.equal(r.pending.length, 3);
+  assert.equal(r.pending?.length, 3);
   assert.equal(ports.fs.readText("/f/feature.json"), odd);
 });
 
@@ -191,7 +191,7 @@ test("resolveRef on a fake disk: heading, broken, stale after the text changes, 
 test("pinRefs: every reference gets the hash of what it points at now, and the count comes back", () => {
   const ports = fakePorts({ files: { "/r/d.md": "# A\nalpha\n" }, env: { repo: "/r" } });
   const feature = { components: [{ id: "c", refs: [{ doc: "d.md", heading: "A" }, { doc: "d.md", heading: "Nope" }] }], requirements: [{ id: "R", refs: [{ doc: "d.md", heading: "A" }] }] };
-  assert.equal(pinRefs(ports, { feature, featureDir: "/f" }), 2);
+  assert.equal(pinRefs(ports, { feature: partial(feature), featureDir: "/f" }), 2);
   assert.ok(feature.components[0].refs[0].hash && feature.requirements[0].refs[0].hash);
   assert.equal(feature.components[0].refs[1].hash, undefined);
 });

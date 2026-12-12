@@ -55,7 +55,7 @@ test("detectIgnore: the patterns it writes really match the files they were foun
   const files = ["package-lock.json", "web/package-lock.json", "a/b/c.snap", "a/__snapshots__/x.txt", "build/out.js", "vendor/lib/x.php", "keys/id_rsa", "keys/id_rsa.pub"];
   for (const d of detectIgnore(files, {})) assert.ok(files.some((f) => globToRegex(d.pattern).test(f)), d.pattern);
   assert.ok(patterns(files, {}).includes("**/package-lock.json"));
-  assert.equal(detectIgnore(files, {}).find((d) => d.pattern === "**/package-lock.json").count, 2, "root and nested");
+  assert.equal(detectIgnore(files, {}).find((d) => d.pattern === "**/package-lock.json")?.count, 2, "root and nested");
 });
 
 // ── against real repositories ─────────────────────────────────────────

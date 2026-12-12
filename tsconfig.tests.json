@@ -1,0 +1,20 @@
+{
+  "//": "The tests, checked like the code they test: strict, but a helper's untyped parameter is not an error (a test passes whatever it is testing). `npm run typecheck`.",
+  "extends": "./tsconfig.json",
+  "compilerOptions": {
+    "lib": [
+      "ES2022",
+      "DOM"
+    ],
+    "noImplicitAny": false
+  },
+  "include": [
+    "types/**/*.d.ts",
+    "test/**/*.mjs",
+    "e2e/**/*.mjs",
+    "playwright.config.mjs"
+  ],
+  "exclude": [
+    "types/viewer.d.ts"
+  ]
+}

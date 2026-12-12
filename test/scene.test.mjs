@@ -17,8 +17,8 @@ test("buildScene: components go to their lane, rows stack, empty lanes vanish, s
   assert.deepEqual(sc.lanes.map((l) => [l.id, l.items]), [["a", ["c1", "c2"]], ["b", ["c3"]], ["__other", ["c4", "c5"]]]);
   const first = sc.nodes.get("c1"), second = sc.nodes.get("c2");
   assert.deepEqual(first, { x: 16 + 12, y: 50, lane: 0 });
-  assert.equal(second.y - first.y, S.H + S.ROW_GAP);
-  assert.equal(sc.nodes.get("c3").x - first.x, S.W + 2 * S.LANE_PAD + S.LANE_GAP);
+  assert.equal(Number(second?.y) - first.y, S.H + S.ROW_GAP);
+  assert.equal(Number(sc.nodes.get("c3")?.x) - first.x, S.W + 2 * S.LANE_PAD + S.LANE_GAP);
 });
 
 test("buildScene: size covers the lanes plus a margin on each side", () => {

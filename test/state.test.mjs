@@ -1,6 +1,7 @@
 // What the page knows about a model and what the reader has chosen, without a page (viewer/state.cjs).
 import { test } from "node:test";
 import assert from "node:assert/strict";
+import { defined, partial } from "./fakes.mjs";
 import { createRequire } from "node:module";
 import { buildModel } from "../core/model.cjs";
 
@@ -28,7 +29,7 @@ const derived = {
   commits: [{ sha: "c0ffee" }], components: { a: { actual: "new" }, b: { actual: "modified" }, t: { actual: "new" }, later: { actual: "unbuilt" } },
   unmapped: [], refs: {}, warnings: [], repo: { head: "abc123", links: { commit: "https://x/{sha}" } },
 };
-const model = buildModel({ feature, vocabulary, derived });
+const model = buildModel({ feature: partial(feature), vocabulary, derived: partial(derived) });
 const S = State.create(model, { testMarks: Badges.testMarks });
 
 test("kindOf: what an id names, in a fixed order, and null for nothing", () => {
@@ -57,15 +58,15 @@ test("openQ and openR: the open ones that concern a component, also through a fl
 });
 
 test("isBuilt and coverage: a requirement is not built, built without a test, or built with one", () => {
-  assert.equal(S.isBuilt(S.comp.get("a")), true);
-  assert.equal(S.isBuilt(S.comp.get("later")), false);
-  assert.deepEqual(S.coverage(S.reqs.get("R1")), { label: "has linked test", cls: "ok" });
-  assert.deepEqual(S.coverage(S.reqs.get("R2")), { label: "no linked test", cls: "warn" });
-  assert.deepEqual(S.coverage(S.reqs.get("R3")), { label: "not built", cls: "bad" });
+  assert.equal(S.isBuilt(defined(S.comp.get("a"))), true);
+  assert.equal(S.isBuilt(defined(S.comp.get("later"))), false);
+  assert.deepEqual(S.coverage(defined(S.reqs.get("R1"))), { label: "has linked test", cls: "ok" });
+  assert.deepEqual(S.coverage(defined(S.reqs.get("R2"))), { label: "no linked test", cls: "warn" });
+  assert.deepEqual(S.coverage(defined(S.reqs.get("R3"))), { label: "not built", cls: "bad" });
 });
 
 test("testState: the marks come from the badge rules, and nothing without them", () => {
-  assert.equal(S.testState.get("a").state, "uncovered", "a serves R1 (tested) and R2 (not)");
+  assert.equal(S.testState.get("a")?.state, "uncovered", "a serves R1 (tested) and R2 (not)");
   assert.ok(!S.testState.has("t"), "a test serves no requirement");
   assert.equal(State.create(model).testState.size, 0, "no rule given: no marks");
 });
@@ -106,7 +107,7 @@ test("store.set: a state read after a set sees it at once, and a new object alwa
   let calls = 0;
   store.subscribe(() => calls++);
   store.set({ sel: { type: "component", id: "a" } });
-  assert.equal(store.state.sel.id, "a");
+  assert.equal(store.state.sel?.id, "a");
   store.set({ sel: { type: "component", id: "a" } });
   assert.equal(calls, 2);
 });

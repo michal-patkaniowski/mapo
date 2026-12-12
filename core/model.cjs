@@ -68,7 +68,7 @@ const BUILT = new Set(["new", "modified", "deleted"]);
  * planned (from the design) vs actual (from git) -> a drift label the viewer can filter on.
  * @param {string} planned
  * @param {string} actual
- * @param {boolean | undefined} deferred
+ * @param {boolean} [deferred]
  * @returns {string}
  */
 function driftOf(planned, actual, deferred) {

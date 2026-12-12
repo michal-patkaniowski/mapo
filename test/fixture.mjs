@@ -7,13 +7,20 @@ import path from "node:path";
 import { execFileSync } from "node:child_process";
 
 let tick = 0;
+/**
+ * @param {string} cwd
+ * @param {...string} args
+ * @returns {string}
+ */
 function git(cwd, ...args) {
   const when = `2020-01-${String(10 + tick).padStart(2, "0")}T12:00:00Z`;
   return execFileSync("git", ["-c", "user.name=Golden", "-c", "user.email=golden@example.com", "-c", "commit.gpgsign=false", ...args], {
     cwd, encoding: "utf8", env: { ...process.env, GIT_AUTHOR_DATE: when, GIT_COMMITTER_DATE: when },
   }).trim();
 }
+/** @param {string} cwd @param {string} msg */
 const commit = (cwd, msg) => { tick++; git(cwd, "add", "-A"); git(cwd, "commit", "-qm", msg); };
+/** @param {string} repo @param {string} file @param {string} text */
 const put = (repo, file, text) => { fs.mkdirSync(path.dirname(path.join(repo, file)), { recursive: true }); fs.writeFileSync(path.join(repo, file), text); };
 
 export const FEATURE = {
@@ -48,6 +55,7 @@ export const FEATURE = {
   flows: [{ id: "F1", title: "A request", steps: [{ id: "s1", component: "alpha", label: "arrives" }, { id: "s2", component: "store", label: "is answered" }] }],
 };
 
+/** @returns {string} the repository's path */
 export function fixture() {
   const parent = fs.mkdtempSync(path.join(os.tmpdir(), "mapo-golden-"));
   const repo = path.join(parent, "fixture"); // the folder's name is part of derived.json, so it is fixed

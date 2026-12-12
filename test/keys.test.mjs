@@ -13,7 +13,7 @@ const press = (key, mods = {}) => ({ key, shiftKey: false, altKey: false, ctrlKe
 
 test("every row that has an action resolves to it, in the context it names", () => {
   for (const row of K.TABLE.filter((r) => r.action)) {
-    const ev = press(row.match.key, { shiftKey: !!row.match.shift, altKey: !!row.match.alt });
+    const ev = press(row.match?.key, { shiftKey: !!row.match?.shift, altKey: !!row.match?.alt });
     const ctx = { flow: row.when && row.when.flow, overlay: row.when && row.when.overlay };
     assert.equal(K.resolve(ev, ctx), row.action, `${row.keys.join("+")} -> ${row.action}`);
   }
@@ -28,7 +28,7 @@ test("every row has what the legend needs", () => {
   for (const row of K.TABLE) {
     assert.ok(Array.isArray(row.keys) && row.keys.length, "keys");
     assert.ok(row.label && row.where, "label and where");
-    assert.ok(Boolean(row.action) + Boolean(row.native) + Boolean(row.local) === 1, "exactly one of action, native, local");
+    assert.ok([row.action, row.native, row.local].filter(Boolean).length === 1, "exactly one of action, native, local");
   }
 });
 

@@ -3,10 +3,11 @@ import { test as base, expect } from "@playwright/test";
 /** A page opened on the fixture map that fails the test on any script error or console error. */
 export const test = base.extend({
   page: async ({ page }, use) => {
+    /** @type {string[]} */
     const problems = [];
     page.on("pageerror", (e) => problems.push(`pageerror: ${e.message}`));
     page.on("console", (m) => { if (m.type() === "error") problems.push(`console.error: ${m.text()}`); });
-    await page.goto(process.env.MAPO_E2E_PAGE);
+    await page.goto(/** @type {string} */ (process.env.MAPO_E2E_PAGE)); // set by e2e/global-setup.mjs
     await expect(page.locator("g.node").first()).toBeVisible();
     await use(page);
     expect(problems, "the page reported errors").toEqual([]);
@@ -14,9 +15,17 @@ export const test = base.extend({
 });
 export { expect };
 
+/** @typedef {import("@playwright/test").Page} Page */
+
+/** @param {Page} page @param {string} name */
 export const node = (page, name) => page.locator("g.node", { hasText: name }).first();
+/** @param {Page} page */
 export const hash = (page) => page.evaluate(() => location.hash);
+/** @param {Page} page @param {string} name */
 export const tab = (page, name) => page.locator("#tabs button", { hasText: name });
+/** @param {Page} page @param {string} name */
 export const detailTab = (page, name) => page.locator("#detail .dtabs button", { hasText: name });
+/** @param {Page} page */
 export const back = (page) => page.getByRole("button", { name: "Back to the previous item" });
+/** @param {Page} page */
 export const forward = (page) => page.getByRole("button", { name: "Forward to the next item" });

@@ -132,12 +132,12 @@ function fitSide({ tabsWidth, viewport, detail, overlay, border = 1, slack = 1 }
 
 /**
  * Widths at page load: what was saved, else the fitted sidebar and the default detail width, then fitted to the window.
- * @param {{ viewport: number, overlay?: boolean, savedSide: number, savedDetail: number, tabsWidth: number }} input
+ * @param {{ viewport: number, overlay?: boolean, savedSide?: number, savedDetail?: number, tabsWidth: number }} input
  * @returns {{ side: number, detail: number }}
  */
 function initialWidths({ viewport, overlay, savedSide, savedDetail, tabsWidth }) {
-  const detail = savedDetail > 0 ? savedDetail : DEFAULT_DETAIL;
-  const side = savedSide > 0 ? savedSide : fitSide({ tabsWidth, viewport, detail, overlay });
+  const detail = savedDetail !== undefined && savedDetail > 0 ? savedDetail : DEFAULT_DETAIL;
+  const side = savedSide !== undefined && savedSide > 0 ? savedSide : fitSide({ tabsWidth, viewport, detail, overlay });
   return fitToViewport({ viewport, side, detail, overlay });
 }
 
