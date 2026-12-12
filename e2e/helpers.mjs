@@ -1,8 +1,14 @@
 import { test as base, expect } from "@playwright/test";
 
+/** The first visit shows "How to read this" by itself; most tests are about something else, so they say it has been seen. @param {import("@playwright/test").Page} page */
+export async function skipHelp(page) {
+  await page.addInitScript(() => { try { localStorage.setItem("mapo-help-seen", "1"); } catch (_) { /* no storage: the dialog opens */ } });
+}
+
 /** A page opened on the fixture map that fails the test on any script error or console error. */
 export const test = base.extend({
   page: async ({ page }, use) => {
+    await skipHelp(page);
     /** @type {string[]} */
     const problems = [];
     page.on("pageerror", (e) => problems.push(`pageerror: ${e.message}`));

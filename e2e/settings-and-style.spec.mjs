@@ -1,4 +1,4 @@
-// Settings: layout, reading, the graph style, the light/dark switch.
+// Settings: reading, the graph style, the light/dark switch.
 import { test, expect, node } from "./helpers.mjs";
 
 const open = async (page) => { await page.locator("#settings-btn").click(); await expect(page.locator("#settings-panel")).toBeVisible(); };
@@ -33,20 +33,10 @@ test("in the modern and immersive styles a component can still be selected", asy
     // by keyboard: the orbs move under a pointer (and in that style the boxes are hidden, the orbs are what is focused)
     await (style === "immersive" ? page.locator(".o-orb").first() : node(page, "alpha")).focus();
     await page.keyboard.press("Enter");
-    await expect(page.locator("#detail h2")).not.toContainText("How to read this");
+    await expect(page.locator("#detail h2")).toBeVisible();
     await page.keyboard.press("Escape");
     await open(page);
   }
-});
-
-test("the dock choices move the panels: Details on the left puts it before the graph, Reset brings it back", async ({ page }) => {
-  const x = (sel) => page.locator(sel).evaluate((e) => e.getBoundingClientRect().left);
-  await open(page);
-  const before = await x("#detail");
-  await page.locator("#settings-panel select").nth(1).selectOption("left");
-  expect(await x("#detail")).toBeLessThan(before);
-  await page.getByRole("button", { name: "Reset layout and reading options" }).click();
-  expect(Math.abs((await x("#detail")) - before)).toBeLessThan(2);
 });
 
 test("W wraps long lines in code and diffs, and the Settings checkbox follows", async ({ page }) => {

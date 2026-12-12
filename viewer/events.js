@@ -118,24 +118,24 @@ function keyContext(t) {
   const tag = t && t.tagName;
   const typing = S.settings || (!!t && (tag === "TEXTAREA" || tag === "SELECT" || t.isContentEditable === true
     || (tag === "INPUT" && !/^(checkbox|radio|button|submit)$/.test(/** @type {HTMLInputElement} */ (t).type)) || !!(t.closest && t.closest('[role="dialog"]'))));
-  return { typing, splitter: !!(t && t.getAttribute && t.getAttribute("role") === "separator"), flow: !!S.flow, overlay: S.settings || S.menu };
+  return { typing, flow: !!S.flow, overlay: S.settings || S.menu };
 }
 /** What each action in the key table does (keys.cjs lists the actions; a test checks that every one has a handler here). */
 /** @type {Record<string, () => void>} */
 const run = {
   closeOverlay: () => { if (S.menu) V.trail.closeMenu(); else V.settings.close(true); },
-  deselect: () => select(null),
+  deselect: () => { if (S.sel) select(null); else V.tabs.closeFlyout(); },
   stepPrev: () => V.flowbar.stepFlow(-1),
   stepNext: () => V.flowbar.stepFlow(1),
   back: () => goTrail(-1),
   forward: () => goTrail(1),
-  wrap: () => V.layout.setWrap(!S.wrap),
+  wrap: () => V.reading.setWrap(!S.wrap),
   search: () => { const el = /** @type {HTMLInputElement} */ ($("#search")); el.focus(); el.select(); },
   help: () => V.settings.open("keys"),
 };
 
 // what the views may ask of the page
-Object.assign(A.actions, { select, jump, record, goTrail, detailHead: V.trail.detailHead, closeMenu: V.trail.closeMenu, wrapNote: V.layout.wrapNote });
+Object.assign(A.actions, { select, jump, record, goTrail, detailHead: V.trail.detailHead, closeMenu: V.trail.closeMenu, wrapNote: V.reading.wrapNote });
 
 /** Listens for keys and for the browser's history, and shows where the page was opened: the trail saved for this tab and map, or the address. */
 function start() {

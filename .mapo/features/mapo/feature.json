@@ -860,38 +860,6 @@
       "refs": []
     },
     {
-      "id": "layout-grid",
-      "name": "grid",
-      "kind": "function",
-      "group": "viewer",
-      "path": "viewer/layout.cjs",
-      "symbol": "grid",
-      "planned": "new",
-      "role": "The CSS grid for a layout: Details wrapped around the graph, then Browse, with a handle between a panel and what it wraps.",
-      "refs": [
-        {
-          "doc": "README.md",
-          "heading": "Layout"
-        }
-      ]
-    },
-    {
-      "id": "layout-fit",
-      "name": "fitOn",
-      "kind": "function",
-      "group": "viewer",
-      "path": "viewer/layout.cjs",
-      "symbol": "fitOn",
-      "planned": "new",
-      "role": "Brings the panels on one axis inside the window; the graph never shrinks first.",
-      "refs": [
-        {
-          "doc": "README.md",
-          "heading": "Layout"
-        }
-      ]
-    },
-    {
       "id": "badges-status",
       "name": "statusLine",
       "kind": "function",
@@ -1076,22 +1044,6 @@
       ]
     },
     {
-      "id": "v-layout",
-      "name": "initLayout",
-      "kind": "function",
-      "group": "viewer",
-      "path": "viewer/views/layout.js",
-      "symbol": "initLayout",
-      "planned": "new",
-      "role": "Places Browse and Details on the chosen edges, wires the splitters, and refits on resize.",
-      "refs": [
-        {
-          "doc": "README.md",
-          "heading": "Layout"
-        }
-      ]
-    },
-    {
       "id": "v-record",
       "name": "record",
       "kind": "function",
@@ -1266,26 +1218,6 @@
       "path": "test/core/style-rules.test.mjs",
       "planned": "new",
       "role": "The resolution order of graph settings, motion rules, the orb layout invariants, emphasis.",
-      "refs": []
-    },
-    {
-      "id": "t-layout",
-      "name": "layout.test.mjs",
-      "kind": "test",
-      "group": "tests",
-      "path": "test/viewer/layout.test.mjs",
-      "planned": "new",
-      "role": "The width rules for the two panels.",
-      "refs": []
-    },
-    {
-      "id": "t-dock",
-      "name": "dock.test.mjs",
-      "kind": "test",
-      "group": "tests",
-      "path": "test/viewer/dock.test.mjs",
-      "planned": "new",
-      "role": "All sixteen layouts, limits on both axes, property tests that the graph keeps its minimum.",
       "refs": []
     },
     {
@@ -1786,7 +1718,17 @@
       "path": "viewer/views/tabs.js",
       "symbol": "renderTabs",
       "planned": "new",
-      "role": "The left panel's tabs (questions, risks, spec, flows, commits, drift) and what each lists; a card selects what it is about."
+      "role": "The rail (one button for each of questions, risks, spec, flows, commits, drift, with its count) and the list a button opens as a card over the chart; a card in the list selects what it is about."
+    },
+    {
+      "id": "v-help",
+      "name": "open (help)",
+      "kind": "function",
+      "group": "viewer",
+      "path": "viewer/views/help.js",
+      "symbol": "open",
+      "planned": "new",
+      "role": "How to read this as the page's one dialog: opened from the ? button or the title, and by itself once on the first visit."
     },
     {
       "id": "v-flowbar",
@@ -1999,6 +1941,15 @@
       "role": "In a real page: a long name is shown whole, the others stay readable, dragging pans and the wheel zooms, the view is kept across a reload, the tab stays from one component to the next, and with no theme the map is modern with its effects on."
     },
     {
+      "id": "t-rail-browser",
+      "name": "rail-and-cards.spec.mjs",
+      "kind": "test",
+      "group": "tests",
+      "path": "e2e/rail-and-cards.spec.mjs",
+      "planned": "new",
+      "role": "In a real page: the rail opens and closes a list over the chart, the card is there only while something is selected, Esc closes the card and then the list, the rail expands and remembers it, the help dialog opens from the button and the title and by itself once, and a selected box is centred in what the cards leave free."
+    },
+    {
       "id": "later-master-mark",
       "name": "A mark on a master box",
       "kind": "concept",
@@ -2007,6 +1958,16 @@
       "role": "A small mark (\"calls 3\") on the box that is a master, for readers who skip How to read this.",
       "deferred": true,
       "refs": []
+    },
+    {
+      "id": "v-reading",
+      "name": "setWrap",
+      "kind": "function",
+      "group": "viewer",
+      "path": "viewer/views/reading.js",
+      "symbol": "setWrap",
+      "planned": "new",
+      "role": "The wrap-long-lines switch (a setting, also the W key) and the note that offers it when a line overflows."
     }
   ],
   "edges": [
@@ -2196,21 +2157,6 @@
       "type": "depends_on"
     },
     {
-      "from": "v-layout",
-      "to": "layout-grid",
-      "type": "calls"
-    },
-    {
-      "from": "v-layout",
-      "to": "layout-fit",
-      "type": "calls"
-    },
-    {
-      "from": "v-layout",
-      "to": "v-settings",
-      "type": "calls"
-    },
-    {
       "from": "v-code",
       "to": "hl-highlight",
       "type": "calls"
@@ -2318,16 +2264,6 @@
     {
       "from": "t-style",
       "to": "orb-layout",
-      "type": "tests"
-    },
-    {
-      "from": "t-layout",
-      "to": "layout-fit",
-      "type": "tests"
-    },
-    {
-      "from": "t-dock",
-      "to": "layout-grid",
       "type": "tests"
     },
     {
@@ -2807,16 +2743,6 @@
     },
     {
       "from": "v-settings",
-      "to": "v-layout",
-      "type": "calls"
-    },
-    {
-      "from": "v-settings",
-      "to": "app-context",
-      "type": "calls"
-    },
-    {
-      "from": "v-layout",
       "to": "app-context",
       "type": "calls"
     },
@@ -2939,6 +2865,22 @@
       "from": "t-lane-browser",
       "to": "v-render-graph",
       "type": "tests"
+    },
+    {
+      "from": "v-tabs",
+      "to": "app-context",
+      "type": "calls"
+    },
+    {
+      "from": "v-help",
+      "to": "v-render-detail",
+      "type": "calls",
+      "note": "draws the introduction"
+    },
+    {
+      "from": "v-settings",
+      "to": "v-reading",
+      "type": "calls"
     }
   ],
   "requirements": [
@@ -3147,21 +3089,20 @@
     },
     {
       "id": "R-layout",
-      "text": "The reader chooses where Browse, the graph and Details go, and the graph keeps a usable size",
+      "text": "The graph has the whole window: the lists open from a rail as cards over it, the details of what is selected are a card, and How to read this is a dialog",
       "refs": [
         {
-          "doc": "README.md",
-          "heading": "Layout"
+          "doc": "openspec/changes/overlay-layout/proposal.md",
+          "heading": "What Changes"
         }
       ],
       "satisfiedBy": [
-        "layout-grid",
-        "layout-fit",
-        "v-layout"
+        "v-tabs",
+        "v-help",
+        "v-render-detail"
       ],
       "verifiedBy": [
-        "t-dock",
-        "t-layout"
+        "t-rail-browser"
       ]
     },
     {
@@ -3509,7 +3450,6 @@
       "text": "Everything in the viewer is checked by browser scripts that live outside the repository (several hundred checks across the features, in headless Chrome). Should a smoke test in CI run them without adding a dependency to the project?",
       "affects": [
         "v-select",
-        "v-layout",
         "spectacular",
         "immersive"
       ],
@@ -3613,7 +3553,6 @@
       "affects": [
         "spectacular",
         "immersive",
-        "v-layout",
         "v-record"
       ],
       "mitigatedBy": [],

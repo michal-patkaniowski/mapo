@@ -1,5 +1,5 @@
 /**
- * The Settings panel: its sections (layout, reading, graph style, keys, anything a graph style adds), opening and closing it, and the
+ * The Settings panel: its sections (reading, graph style, keys, anything a graph style adds), opening and closing it, and the
  * reset. Other files add a section with addSection(id, title, build, order).
  * Reads the page's context (viewer/app.js) and draws; what lives in the layout and the trail it asks for by name.
  */
@@ -10,8 +10,8 @@ const { $, h, S, setState } = A;
 // the page moves through these; they are set by viewer.js after this file has run
 /** @type {Actions["closeMenu"]} */
 const closeMenu = (...a) => A.actions.closeMenu(...a);
-/** @type {Views["layout"]["setWrap"]} */
-const setWrap = (...a) => A.views.layout.setWrap(...a);   // the layout view is loaded after this one; looked up when called
+/** @type {Views["reading"]["setWrap"]} */
+const setWrap = (...a) => A.views.reading.setWrap(...a);   // the reading view is loaded after this one; looked up when called
 const KEYS = window.MapoKeys; // the key table (viewer/keys.cjs): the Keyboard section is drawn from it
 
 // One panel in the header. Its content is sections (Reading, Graph style, Keyboard...); a section is a function that returns
@@ -46,7 +46,7 @@ function fillSettings() {
   const panel = $("#settings-panel");
   const shown = sections.filter((sec) => sec.refresh()).map((sec) => sec.box);
   panel.replaceChildren(h("h2", { text: "Settings" }), ...shown,
-    h("button", { class: "reset", onclick: resetWorkspace }, "Reset layout and reading options"));
+    h("button", { class: "reset", onclick: resetReading }, "Reset reading options"));
 }
 /** @param {string} [sectionId] */
 function openSettings(sectionId) {
@@ -104,7 +104,7 @@ function keysSection(box) {
   d.addEventListener("toggle", () => { box.dataset.open = d.open ? "1" : "0"; });
   return d;
 }
-function resetWorkspace() { setWrap(false); if (A.views.layout.workspace) A.views.layout.workspace.reset(); if (S.settings) fillSettings(); }
+function resetReading() { setWrap(false); if (S.settings) fillSettings(); }
 
 A.views.settings = { sections, addSection, open: openSettings, close: closeSettings, fill: fillSettings, readingSection, keysSection };
 })();

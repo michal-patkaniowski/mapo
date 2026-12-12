@@ -3,7 +3,7 @@
  * names; the key legend is drawn from the same TABLE, so the two cannot drift apart. Pure (no DOM), so it is unit tested.
  *
  * A row with an `action` is matched by resolve(). A row without one is listed in the legend only: the browser does it
- * (Alt+Left), or the element has it (Enter on a graph node, the arrows on a splitter).
+ * (Alt+Left), or the element has it (Enter on a graph node).
  *
  * Works in the browser (window.MapoKeys) and in node (require).
  */
@@ -11,7 +11,7 @@
 
 /** @typedef {{ action?: string, match?: { key: string, shift?: boolean | "any", alt?: boolean }, when?: { flow?: boolean, overlay?: boolean }, anyFocus?: boolean, native?: boolean, local?: boolean, keys: string[], label: string, where: string }} KeyRow */
 /** @typedef {{ key: string, shiftKey?: boolean, altKey?: boolean, ctrlKey?: boolean, metaKey?: boolean, repeat?: boolean, defaultPrevented?: boolean }} KeyPress the part of a KeyboardEvent that is read */
-/** @typedef {{ typing?: boolean, splitter?: boolean, flow?: boolean, overlay?: boolean }} KeyContext */
+/** @typedef {{ typing?: boolean, flow?: boolean, overlay?: boolean }} KeyContext */
 
 /**
  * match: { key, shift?, alt? }  shift and alt default to "must not be held"; shift: "any" ignores it.
@@ -21,8 +21,8 @@
  * @type {KeyRow[]}
  */
 const TABLE = [
-  { action: "closeOverlay", match: { key: "Escape" }, when: { overlay: true }, anyFocus: true, keys: ["Esc"], label: "Close the open list or Settings", where: "when one is open" },
-  { action: "deselect", match: { key: "Escape" }, when: { overlay: false }, keys: ["Esc"], label: "Clear the selection (Back brings it back)", where: "anywhere outside a text box" },
+  { action: "closeOverlay", match: { key: "Escape" }, when: { overlay: true }, anyFocus: true, keys: ["Esc"], label: "Close Settings or the recent list", where: "when one is open" },
+  { action: "deselect", match: { key: "Escape" }, when: { overlay: false }, keys: ["Esc"], label: "Close the card (clear the selection; Back brings it back), then the open list", where: "anywhere outside a text box" },
   { action: "stepPrev", match: { key: "ArrowLeft" }, when: { flow: true }, keys: ["←"], label: "Previous step of the flow", where: "while a flow is open" },
   { action: "stepNext", match: { key: "ArrowRight" }, when: { flow: true }, keys: ["→"], label: "Next step of the flow", where: "while a flow is open" },
   { action: "back", match: { key: "ArrowLeft" }, when: { flow: false }, keys: ["←"], label: "Back to the previous item", where: "when no flow is open" },
@@ -34,9 +34,8 @@ const TABLE = [
   { action: "wrap", match: { key: "w", shift: "any" }, keys: ["W"], label: "Wrap or unwrap long lines in code and diffs", where: "outside a text box" },
   { action: "search", match: { key: "/" }, keys: ["/"], label: "Go to the search box", where: "outside a text box" },
   { action: "help", match: { key: "?", shift: "any" }, keys: ["?"], label: "Open the key list (in Settings)", where: "outside a text box" },
-  { local: true, keys: ["Tab"], label: "Move between graph nodes, panels and controls", where: "everywhere" },
+  { local: true, keys: ["Tab"], label: "Move between graph nodes, the rail and controls", where: "everywhere" },
   { local: true, keys: ["Enter", "Space"], label: "Open the focused component", where: "on a graph node" },
-  { local: true, keys: ["← → ↑ ↓"], label: "Resize the panel; Shift for bigger steps, Home and End for the smallest and largest", where: "on a panel's edge" },
 ];
 
 /** @type {string[]} */
@@ -69,7 +68,7 @@ function matches(row, ev, ctx) {
 
 /**
  * Which action a key press means, or null. ev: { key, shiftKey, altKey, ctrlKey, metaKey, repeat, defaultPrevented }.
- * ctx: { typing: the focus is in a text box, a select, a slider or a dialog; splitter: it is on a panel's edge;
+ * ctx: { typing: the focus is in a text box, a select, a slider or a dialog;
  *        flow: a flow is open; overlay: the key legend or the recent list is open }.
  * @param {KeyPress} ev
  * @param {KeyContext} [ctx]
@@ -81,7 +80,6 @@ function resolve(ev, ctx = {}) {
   for (const row of TABLE) {
     if (!row.action || !matches(row, ev, ctx)) continue;
     if (ctx.typing && !row.anyFocus) return null;
-    if (ctx.splitter && /^Arrow/.test(ev.key)) return null; // the edge has them
     return row.action;
   }
   return null;

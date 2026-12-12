@@ -484,7 +484,7 @@ function renderDetail() {
   const cur = S.sel;
   /** @type {Kid[]} */
   let kids = [];
-  if (!cur) kids = [intro()];
+  if (!cur) { setState({ menu: false }); el.replaceChildren(); return; }      // nothing selected: no card (How to read this is the help dialog)
   else if (cur.type === "component") kids = detailComponent(/** @type {ModelComponent} */ (comp.get(cur.id))); // the selection names something that is in the model
   else if (cur.type === "question") kids = detailQuestion(/** @type {import("../../types/data.js").Question} */ (qs.get(cur.id)));
   else if (cur.type === "risk") kids = detailRisk(/** @type {import("../../types/data.js").Risk} */ (rks.get(cur.id)));
@@ -538,9 +538,9 @@ function intro() {
       row(markIcon("untested", 16), null, "a requirement it serves has no linked test yet.")),
     // the order is the author's switch (layout.orderByFlow); when it is off the boxes are in the order the map was written and there is nothing to explain
     M.layout.orderByFlow ? h("p", { class: "note", text: "In each lane the callers stand above what they call (and what needs something above what it needs); a component with no such link comes last, in the order it was written. A line runs from the one that uses to the one that is used." }) : null,
-    h("p", { text: "Click a component to see its spec text, questions, risks, relationships and commit history. Click a question or risk on the left to light up the classes it concerns. Open Flows to step through how data moves." }),
+    h("p", { text: "Click a component to see its spec text, questions, risks, relationships and commit history. Open Questions or Risks in the bar on the left and click one to light up the components it concerns. Open Flows to step through how data moves." }),
     h("p", { class: "note", text: "Drift = the design (planned) compared with git (actual). Status comes from the feature's commit list, not from tests." }));
 }
 
-A.views.detail = { render: renderDetail, chip, statusChip, localTag };
+A.views.detail = { render: renderDetail, chip, statusChip, localTag, intro };
 })();

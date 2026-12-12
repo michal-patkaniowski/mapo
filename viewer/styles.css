@@ -1,4 +1,4 @@
-/* Graph styles: the legend, the style picker, the cards of the "modern" look, its glow and flow, and the motion of the side panels.
+/* Graph styles: the legend, the style picker, the cards of the "modern" look, its glow and flow, and the motion of the rail and the cards over the chart.
  * styles.js puts classes on <body>:
  *   g-<style>     the style in force (g-modern, g-immersive)                             g-rich   every style (the richer legend and toolbar)
  *   fx-<effect>   an effect that is on (fx-cards, fx-panels, ...)                        g-still  nothing may move
@@ -47,7 +47,7 @@ body.fx-cards .node.sel .box { stroke-width: 2; }
 body.fx-cards .edge { stroke-width: 1.8; }
 body.fx-cards .edge.hl { stroke-width: 2.6; }
 
-/* ── the side panels: motion when another item is chosen ─────────────── */
+/* ── the rail and the cards: motion when another item is chosen ─────────────── */
 @keyframes s-rise { from { opacity: 0; transform: translateY(12px); filter: blur(4px); } to { opacity: 1; transform: none; filter: none; } }
 @keyframes s-line { from { opacity: 0; transform: translateX(-8px); } to { opacity: 1; transform: none; } }
 @keyframes s-fade { from { opacity: 0; } to { opacity: 1; } }
@@ -57,8 +57,10 @@ body.fx-cards .edge.hl { stroke-width: 2.6; }
 @keyframes s-scan { 0% { transform: translateY(-110%); } 100% { transform: translateY(var(--sweep, 700px)); } }
 @keyframes s-tab { from { transform: scaleX(0); } to { transform: scaleX(1); } }
 body.fx-panels.s-boot #top { animation: s-from-top .6s cubic-bezier(.2, .8, .2, 1) both; }
-body.fx-panels.s-boot #side { animation: s-from-left .7s cubic-bezier(.2, .8, .2, 1) .1s both; }
-body.fx-panels.s-boot #detail { animation: s-from-right .7s cubic-bezier(.2, .8, .2, 1) .15s both; }
+body.fx-panels.s-boot #rail { animation: s-from-left .7s cubic-bezier(.2, .8, .2, 1) .1s both; }
+/* a card arrives when it is opened (it is hidden, not redrawn, in between) */
+body.fx-panels #app.has-sel #detail { animation: s-from-right .38s cubic-bezier(.2, .8, .2, 1) both; }
+body.fx-panels #flyout:not([hidden]) { animation: s-from-left .3s cubic-bezier(.2, .8, .2, 1) both; }
 /* styles.js numbers the children of the panels (--i) so each arrives a little after the one before */
 body.fx-panels #detail:not(.same-item) > :not(.dhead), body.fx-panels #tabpanel:not(.same-item) > * { animation: s-rise .44s cubic-bezier(.2, .8, .2, 1) both; animation-delay: calc(var(--i, 0) * 42ms); }
 body.fx-panels #detail:not(.same-item) .cl, body.fx-panels #detail:not(.same-item) .dl { animation: s-line .32s ease-out both; animation-delay: calc(120ms + var(--i, 0) * 12ms); }
@@ -67,8 +69,8 @@ body.fx-panels #detail.same-item > :not(.dhead) { animation: s-fade .2s ease-out
 body.fx-panels .card { transition: transform .18s, box-shadow .18s, border-color .18s, background .18s; }
 body.fx-panels .card:hover { transform: translateY(-2px); box-shadow: var(--shadow); }
 body.fx-panels .card[aria-current="true"] { border-color: var(--accent); box-shadow: 0 0 0 1px var(--accent), 0 6px 18px color-mix(in srgb, var(--accent) 22%, transparent); }
-body.fx-panels #tabs button, body.fx-panels .dtabs button { position: relative; transition: color .2s, background .2s; border-bottom-color: transparent !important; }
-body.fx-panels #tabs button[aria-selected="true"]::after, body.fx-panels .dtabs button[aria-selected="true"]::after { content: ""; position: absolute; left: 0; right: 0; bottom: -2px; height: 2px; background: var(--accent); transform-origin: 0 50%; animation: s-tab .3s ease-out both; box-shadow: 0 0 8px var(--accent); }
+body.fx-panels .dtabs button { position: relative; transition: color .2s, background .2s; border-bottom-color: transparent !important; }
+body.fx-panels .dtabs button[aria-selected="true"]::after { content: ""; position: absolute; left: 0; right: 0; bottom: -2px; height: 2px; background: var(--accent); transform-origin: 0 50%; animation: s-tab .3s ease-out both; box-shadow: 0 0 8px var(--accent); }
 body.fx-panels.s-boot #legend > *, body.fx-panels.s-boot #statusChips > * { animation: s-rise .5s cubic-bezier(.2, .8, .2, 1) both; animation-delay: calc(250ms + var(--i, 0) * 55ms); }
 /* a light sweep over the detail panel when another item is chosen */
 #sweep { position: fixed; pointer-events: none; overflow: hidden; z-index: 25; display: none; }

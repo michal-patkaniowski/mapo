@@ -121,7 +121,7 @@ A style this version cannot draw yet is accepted (so a theme written for a later
 | Effect | What it does |
 |---|---|
 | `cards` | components drawn as cards |
-| `panels` | the side panels respond when another item is chosen: the blocks of the detail panel arrive one after another with a light sweep (a change of the panel's own tab only fades), code lines reveal in turn, the tab underline draws itself, cards lift on hover, the panels slide in at load and the numbers in "How to read this" count up |
+| `panels` | the rail and the cards respond: the blocks of the details card arrive one after another with a light sweep (a change of the card's own tab only fades), code lines reveal in turn, the tab underline draws itself, cards in a list lift on hover, the rail slides in at load and a card slides in when it opens |
 | `glow` | the selection and what it concerns glow (in `immersive`: a halo around the emphasised orbs) |
 | `entrance` | the lanes arrive one after another, the boxes a little after their lane, then the connections fade in (also in `immersive`: the orbs) |
 | `flow` | light flows along the connections of the selected component (only those: animating every connection costs the frame rate) |

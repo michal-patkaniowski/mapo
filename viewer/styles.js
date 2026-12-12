@@ -1,7 +1,6 @@
 /**
  * Graph styles in the browser: works out which style and effects are in force (the theme's settings, then the reader's remembered
- * choice, through the pure rules in style-rules.cjs), puts the matching classes on <body>, offers the picker (a section of the viewer's Settings panel), and gives the side
- * panels their motion.
+ * choice, through the pure rules in style-rules.cjs), puts the matching classes on <body>, offers the picker (a section of the viewer's Settings panel), and gives the rail, the list and the card over the chart their motion.
  *
  * It gets everything it needs from the viewer through one object (see `start`), and reads nothing else from the page.
  * Everything it writes into the page is built with textContent; nothing here is ever HTML from data.
@@ -55,7 +54,7 @@
   /** @type {Record<string, string>} */
   const EFFECT_LABELS = {
     cards: "Cards", entrance: "Entrance animation", flow: "Light flowing along the selected component's connections",
-    lights: "Lights travelling on the connections", glow: "Glow on the selection", floor: "Floor grid and light", panels: "Animate the side panels",
+    lights: "Lights travelling on the connections", glow: "Glow on the selection", floor: "Floor grid and light", panels: "Animate the rail and the cards",
   };
   /** @type {Record<string, string>} */
   const STYLE_LABELS = { modern: "Modern (cards)", immersive: "Immersive (orbs)" };
@@ -165,7 +164,7 @@
       return { refresh: () => section.refresh() };
     }
 
-    // ── side panels: motion only when another item is chosen ─────────────
+    // ── the rail and the cards: motion only when another item is chosen ─────────────
     function panelMotion() {
       const detail = /** @type {HTMLElement} */ (document.getElementById("detail")), tabpanel = /** @type {HTMLElement} */ (document.getElementById("tabpanel"));
       const sweep = el("div", { id: "sweep" }); body.append(sweep);
@@ -189,17 +188,9 @@
       new MutationObserver(() => { const k = tabKey(); tabpanel.classList.toggle("same-item", k === lastTab); lastTab = k; number(tabpanel); }).observe(tabpanel, { childList: true });
       number(tabpanel);
       /** @type {NodeListOf<HTMLElement>} */ (document.querySelectorAll("#legend > *, #statusChips > *")).forEach((c, i) => c.style.setProperty("--i", String(Math.min(i, 12))));
-      // the panels slide in once at load, and the numbers in "How to read this" count up
+      // the rail and the toolbar arrive once at load
       if (body.classList.contains("fx-panels") && state.moving) {
         body.classList.add("s-boot"); setTimeout(() => body.classList.remove("s-boot"), 1400);
-        document.querySelectorAll(".glance b").forEach((b) => {
-          const n = parseInt(b.textContent, 10);
-          if (!(n > 0) || String(n) !== b.textContent.trim()) return;
-          const t0 = performance.now();
-          /** @param {number} t */
-          const tick = (t) => { const p = Math.min(1, (t - t0) / 900); b.textContent = String(Math.round(n * (1 - Math.pow(1 - p, 3)))); if (p < 1) requestAnimationFrame(tick); else b.textContent = String(n); };
-          b.textContent = "0"; requestAnimationFrame(tick);
-        });
       }
     }
 

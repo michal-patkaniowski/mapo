@@ -53,7 +53,7 @@ Status: `[ ]` open, `[x]` done.
 
 ## Viewer
 - [x] Resizable left panel; the tab bar wraps instead of scrolling; double-click fits the tabs; both panels share one width rule (OpenSpec change `sidebar-fit`)
-- [ ] Collapse the left panel to a thin strip (left out of `sidebar-fit` on purpose)
+- [x] Collapse the left panel to a thin strip: the left panel became a rail with a list card over the chart, and the right panel a card (OpenSpec change `overlay-layout`; the docking and the splitters of `sidebar-fit` and `workspace` are gone)
 - [x] **The reader's workspace** (OpenSpec change `workspace`; built in three steps: the trail and keys, Settings, layout). Found by using real maps; refinement:
   - **Layout**: the left panel (renamed *Browse*) and the right panel (*Details*) each dock to any window edge and the graph takes the rest: three columns (today), mirrored, Details below or above the graph with Browse kept full height, three rows, Browse as a top bar. Six one-click diagrams plus two selectors reach all 16 combinations; each panel keeps a width and a height; narrow windows keep today's responsive layouts.
   - **A trail of what was open**: every different component, question, risk, flow or commit pushes a browser-history entry (steps of one flow and tab switches only replace it), so Back, Forward, Alt+arrows and the mouse side buttons work; back and forward buttons and a recent-items list in the Details header; reload restores the whole trail and the Details tab.
