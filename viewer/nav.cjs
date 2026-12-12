@@ -1,6 +1,6 @@
 /**
  * The trail: what the reader had open, in order, so the page can go back and forward through it. Pure (no DOM, no
- * history API), so the rules can be unit tested; viewer.js mirrors every change into the browser's history and reads
+ * history API), so the rules can be unit tested; events.js mirrors every change into the browser's history and reads
  * it back through `popstate`.
  *
  * An entry is { type, id, dtab, comp, scroll }: the thing (type and id; type null is "nothing selected"), which tab of

@@ -945,7 +945,7 @@
       "name": "select",
       "kind": "function",
       "group": "viewer",
-      "path": "viewer/viewer.js",
+      "path": "viewer/events.js",
       "symbol": "select",
       "planned": "new",
       "role": "Opening something: sets what is selected and records a stop in the trail.",
@@ -1048,7 +1048,7 @@
       "name": "record",
       "kind": "function",
       "group": "viewer",
-      "path": "viewer/viewer.js",
+      "path": "viewer/events.js",
       "symbol": "record",
       "planned": "new",
       "role": "Writes each stop into the browser's history, so Back, Forward and a reload work.",
@@ -1778,6 +1778,46 @@
       "symbol": "renderHeader",
       "planned": "new",
       "role": "The line at the top: the map's title, its status and spec tool, the commit the code was read at and when the facts were derived."
+    },
+    {
+      "id": "v-trail",
+      "name": "detailHead",
+      "kind": "function",
+      "group": "viewer",
+      "path": "viewer/views/trail.js",
+      "symbol": "detailHead",
+      "planned": "new",
+      "role": "The row at the top of the details panel: Back, Forward, the recent list and close; drawn from the trail, which the events change."
+    },
+    {
+      "id": "v-keys-run",
+      "name": "key handlers",
+      "kind": "function",
+      "group": "viewer",
+      "path": "viewer/events.js",
+      "symbol": "keyContext",
+      "planned": "new",
+      "role": "What each action of the key table does, and when typing in a text box keeps a key from counting."
+    },
+    {
+      "id": "v-history",
+      "name": "history mirror",
+      "kind": "function",
+      "group": "viewer",
+      "path": "viewer/events.js",
+      "symbol": "writeHistory",
+      "planned": "new",
+      "role": "Mirrors the trail into the browser's history and reads it back through popstate, so the browser's own Back and Forward work."
+    },
+    {
+      "id": "v-boot",
+      "name": "boot",
+      "kind": "function",
+      "group": "viewer",
+      "path": "viewer/boot.js",
+      "symbol": "boot",
+      "planned": "new",
+      "role": "Starts the page: the theme, the Settings button, the first drawing of every view in order, the events, and the door the graph styles are given."
     }
   ],
   "edges": [
@@ -2589,6 +2629,46 @@
     {
       "from": "v-layout",
       "to": "app-context",
+      "type": "calls"
+    },
+    {
+      "from": "v-trail",
+      "to": "app-context",
+      "type": "calls"
+    },
+    {
+      "from": "v-boot",
+      "to": "v-select",
+      "type": "calls"
+    },
+    {
+      "from": "v-boot",
+      "to": "v-render-graph",
+      "type": "calls"
+    },
+    {
+      "from": "v-boot",
+      "to": "v-render-detail",
+      "type": "calls"
+    },
+    {
+      "from": "v-record",
+      "to": "v-history",
+      "type": "calls"
+    },
+    {
+      "from": "v-keys-run",
+      "to": "v-select",
+      "type": "calls"
+    },
+    {
+      "from": "v-boot",
+      "to": "v-keys-run",
+      "type": "calls"
+    },
+    {
+      "from": "v-trail",
+      "to": "v-record",
       "type": "calls"
     }
   ],

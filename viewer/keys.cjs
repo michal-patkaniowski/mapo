@@ -1,5 +1,5 @@
 /**
- * Every key the page handles, as data. The `keydown` listener in viewer.js only calls resolve() and runs the action it
+ * Every key the page handles, as data. The `keydown` listener in events.js only calls resolve() and runs the action it
  * names; the key legend is drawn from the same TABLE, so the two cannot drift apart. Pure (no DOM), so it is unit tested.
  *
  * A row with an `action` is matched by resolve(). A row without one is listed in the legend only: the browser does it

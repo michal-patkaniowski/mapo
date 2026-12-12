@@ -20,8 +20,8 @@ test("every row that has an action resolves to it, in the context it names", () 
 });
 
 test("every action is handled by the viewer", () => {
-  const src = fs.readFileSync(path.join(root, "viewer", "viewer.js"), "utf8");
-  for (const a of K.ACTIONS) assert.ok(new RegExp(`\\b${a}\\s*[:(]`).test(src), `viewer.js has no handler for ${a}`);
+  const src = fs.readFileSync(path.join(root, "viewer", "events.js"), "utf8");
+  for (const a of K.ACTIONS) assert.ok(new RegExp(`\\b${a}\\s*[:(]`).test(src), `events.js has no handler for ${a}`);
 });
 
 test("every row has what the legend needs", () => {

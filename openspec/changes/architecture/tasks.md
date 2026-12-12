@@ -35,9 +35,9 @@
 
 ## 7. G to I: the viewer
 - [x] 7.1 G: `viewer/state.cjs` (pure, tested): the indexes and selectors over the model and a small store with `set` and `subscribe`; `viewer.js` reads from it and writes the reader's choices through `setState`; the golden shell gains one script block, the browser suite passes unchanged
-- [ ] 7.2 H: `views/` (graph, detail, tabs, settings, intro, header), each from state to DOM. H1 done: `viewer/app.js` (the shared context) and `views/detail.js` (the details panel and the introduction); H2 done: `views/tabs.js` and `views/flowbar.js`; H3 done: `views/graph.js` (the drawing, the toolbar, and what paints the selection, highlight and filters onto it; `select` stays with the page for the events slice); H4 done: `views/header.js`, `views/settings.js`, `views/layout.js` (the trail and its Back/Forward/Recent buttons stay with the events slice)
-- [ ] 7.3 I: `events.js` (one dispatcher for keys, history, panels, hash, clicks) and `boot.js`; `viewer.js` is gone
-- [ ] 7.4 Each slice: golden and browser suites pass unchanged
+- [x] 7.2 H: `views/` - detail, tabs, flowbar, graph (with the toolbar and what paints the selection), header, settings, layout, and trail (the row at the top of the details); each draws from the page's context (`app.js`) and asks the page to move by action name; found and fixed on the way: two lookups the splitter did not know about, a variable shared between settings and layout, a reversed load order - each caught by the browser suite
+- [x] 7.3 I: `events.js` (select and jump in one state change then the views redrawn; the trail and the browser's history; the keys) and `boot.js` (the first drawing in order, the events, the door for the graph styles); `viewer.js` is gone; eight more browser tests first (the details tab a stop remembers, a flow is one stop, a reload keeps the step, an address typed in, an unknown address, Escape closes the recent list first, the buttons disabled at the ends, the same thing twice adds no stop)
+- [x] 7.4 Each slice: golden and browser suites passed unchanged (the golden shell only gained the markers of the new scripts)
 
 ## 7b. The map follows the code
 - [ ] 7b.1 Every slice's PR also updates Mapo's own map (`.mapo/features/mapo`): components moved or split in the layers they now live in, new components added, `mapo refresh` run, `derived.json` committed; each component is in the lane of its file's layer

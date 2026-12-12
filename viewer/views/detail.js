@@ -7,7 +7,7 @@
 "use strict";
 const A = window.MapoApp;
 const { M, MDP, HL, BG, $, h, s, fill, fmtDate, S, setState, comp, reqs, qs, rks, decs, flows, commitsBySha, kindOf, edgesFor, isBuilt, testState, affecting, coverage, kindGlyph, links, headSha, STATUS_LABEL, statusVar, dimCss } = A;
-// the page moves through these; they are set by viewer.js after this file has run
+// the page moves through these; they are set by viewer/events.js after this file has run
 const select = (...a) => A.actions.select(...a);
 const jump = (...a) => A.actions.jump(...a);
 const record = (...a) => A.actions.record(...a);
