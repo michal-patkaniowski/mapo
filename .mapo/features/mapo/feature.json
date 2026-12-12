@@ -1641,6 +1641,35 @@
       "planned": "new",
       "role": "Every listed file exists, every script in viewer/ is listed, and the page holds each once in the listed order.",
       "group": "tests"
+    },
+    {
+      "id": "t-browser",
+      "name": "browser tests",
+      "kind": "test",
+      "group": "tests",
+      "path": "e2e/open-and-select.spec.mjs",
+      "planned": "new",
+      "role": "What a reader does in a built page, in a real browser: open a map, select a component, search, zoom, tabs, flows, the trail and the keys, Settings and the graph styles. Playwright, its own CI job."
+    },
+    {
+      "id": "e2e-setup",
+      "name": "browser test setup",
+      "kind": "function",
+      "group": "tests",
+      "path": "e2e/global-setup.mjs",
+      "symbol": "globalSetup",
+      "planned": "new",
+      "role": "Builds the page the browser tests open from the fixture repository, in the flat style that stands still."
+    },
+    {
+      "id": "fixture",
+      "name": "fixture repository",
+      "kind": "function",
+      "group": "tests",
+      "path": "test/fixture.mjs",
+      "symbol": "fixture",
+      "planned": "new",
+      "role": "One small repository with fixed names and dates and a map of it, shared by the golden test and the browser tests."
     }
   ],
   "edges": [
@@ -2278,6 +2307,26 @@
       "from": "t-manifest",
       "to": "render-html",
       "type": "tests"
+    },
+    {
+      "from": "t-browser",
+      "to": "e2e-setup",
+      "type": "reads"
+    },
+    {
+      "from": "e2e-setup",
+      "to": "fixture",
+      "type": "calls"
+    },
+    {
+      "from": "t-golden",
+      "to": "fixture",
+      "type": "reads"
+    },
+    {
+      "from": "t-browser",
+      "to": "v-select",
+      "type": "tests"
     }
   ],
   "requirements": [
@@ -2667,6 +2716,22 @@
       "verifiedBy": [
         "t-ports",
         "t-services"
+      ]
+    },
+    {
+      "id": "R-browser",
+      "text": "What a reader does in the page is tested in a real browser before the viewer is restructured",
+      "refs": [
+        {
+          "doc": "openspec/changes/architecture/design.md",
+          "heading": "The viewer needs a browser to be tested"
+        }
+      ],
+      "satisfiedBy": [
+        "t-browser"
+      ],
+      "verifiedBy": [
+        "t-browser"
       ]
     }
   ],

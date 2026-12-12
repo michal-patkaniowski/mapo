@@ -33,7 +33,11 @@
   "scripts": {
     "test": "node --test",
     "mapo": "node bin/mapo.mjs",
-    "example": "node bin/mapo.mjs all"
+    "example": "node bin/mapo.mjs all",
+    "test:browser": "playwright test"
   },
-  "private": true
+  "private": true,
+  "devDependencies": {
+    "@playwright/test": "1.57.0"
+  }
 }

@@ -1,6 +1,6 @@
 {
   "about": "The layers of Mapo's code and who may depend on whom (openspec/changes/architecture). Read by test/architecture.test.mjs. A file belongs to exactly one layer (a pattern that starts with ! takes files out of its layer); a new source file in a folder below must be placed here or the test fails. There are no known violations. If one has to be accepted for a while, add \"known\": [{ \"from\", \"to\", \"why\" }] with the step that removes it; the test then fails when the listed violation is gone, so the list can only shrink.",
-  "scan": ["bin", "lib", "viewer", "core", "test"],
+  "scan": ["bin", "lib", "viewer", "core", "test", "e2e"],
   "layers": {
     "core": ["core/**"],
     "adapters": ["lib/adapters/**"],
@@ -8,7 +8,7 @@
     "render": ["lib/render/**"],
     "commands": ["bin/**", "lib/commands/**"],
     "viewer": ["viewer/**"],
-    "tests": ["test/**"]
+    "tests": ["test/**", "e2e/**"]
   },
   "allowed": {
     "core": ["core"],

@@ -4,7 +4,10 @@
     "openspec/**",
     ".mapo/**",
     "ROADMAP.md",
-    "test/golden/**"
+    "test/golden/**",
+    "**/package-lock.json",
+    "test-results/**",
+    "playwright-report/**"
   ],
   "theme": {
     "preset": "spectacular"
