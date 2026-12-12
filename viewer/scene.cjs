@@ -13,18 +13,24 @@
 const W = 206, H = 66;          // a component box
 const LANE_PAD = 12, LANE_GAP = 62, HEAD = 40, ROW_GAP = 14, MARGIN = 16;
 
+/** @typedef {{ id: string, label: string, items: string[], x: number, w: number, h: number }} Lane */
+/** @typedef {{ x: number, y: number, lane: number }} Box */
+
 /**
  * @param {{id:string, group?:string}[]} components
  * @param {{id:string, label:string}[]} groups  lane order; components of no known group go to a trailing "Other" lane
- * @returns {{width:number, height:number, lanes:object[], nodes:Map<string,{x:number,y:number,lane:number}>}}
+ * @returns {{ width: number, height: number, lanes: Lane[], nodes: Map<string, Box> }}
  */
 function buildScene(components, groups) {
-  const lanes = (groups || []).map((g) => ({ ...g, items: [] }));
-  const other = { id: "__other", label: "Other", items: [] };
+  /** @type {Lane[]} */
+  const lanes = (groups || []).map((g) => ({ ...g, items: [], x: 0, w: 0, h: 0 }));
+  /** @type {Lane} */
+  const other = { id: "__other", label: "Other", items: [], x: 0, w: 0, h: 0 };
   for (const c of components) (lanes.find((l) => l.id === c.group) || other).items.push(c.id);
   if (other.items.length) lanes.push(other);
   const used = lanes.filter((l) => l.items.length);
 
+  /** @type {Map<string, Box>} */
   const nodes = new Map();
   let x = MARGIN, maxH = 0;
   used.forEach((l, i) => {
@@ -39,7 +45,12 @@ function buildScene(components, groups) {
   return { width: x - LANE_GAP + MARGIN, height: maxH + MARGIN, lanes: used, nodes };
 }
 
-/** Path of an edge from box a to box b (each {x, y, lane}): forward and backward edges leave and enter on facing sides, same-lane edges loop out to the right. */
+/**
+ * Path of an edge from box a to box b (each {x, y, lane}): forward and backward edges leave and enter on facing sides, same-lane edges loop out to the right.
+ * @param {Box} a
+ * @param {Box} b
+ * @returns {string}
+ */
 function edgePath(a, b) {
   const ay = a.y + H / 2, by = b.y + H / 2;
   if (a.lane < b.lane) {

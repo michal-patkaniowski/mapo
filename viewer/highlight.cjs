@@ -10,6 +10,12 @@
  */
 "use strict";
 
+/** @typedef {[string, string]} Token [type, text]: the type is k, s, c, n, f, t, v, a or "" */
+/** @typedef {{ block: boolean, multi: string | null, tag: boolean, comment: boolean }} LineState what a line leaves open for the next: a comment, a string, a tag */
+/** @typedef {{ markup: true }} MarkupSpec */
+/** @typedef {{ markup?: undefined, kw: Set<string>, line: string[], block: string[] | null, quotes: string[], multi: string[], dollar?: boolean, phpTags?: boolean, keyColon?: boolean, css?: boolean }} CodeSpec */
+
+/** @param {string} s @returns {Set<string>} */
 const words = (s) => new Set(s.split(/\s+/).filter(Boolean));
 const MAX_LINE = 2000; // longer lines (minified code) are left plain
 
@@ -32,6 +38,7 @@ const CLIKE_KW = words(`abstract as async await base bool break byte case catch 
   volatile when where while yield`);
 const DATA_KW = words("true false null yes no on off True False None");
 
+/** @type {Record<string, MarkupSpec | CodeSpec>} */
 const LANGS = {
   js: { kw: JS_KW, line: ["//"], block: ["/*", "*/"], quotes: ["'", '"', "`"], multi: ["`"] },
   php: { kw: PHP_KW, line: ["//", "#"], block: ["/*", "*/"], quotes: ["'", '"', "`"], multi: [], dollar: true, phpTags: true },
@@ -43,6 +50,7 @@ const LANGS = {
   markup: { markup: true },
 };
 
+/** @type {Record<string, string>} */
 const EXT = {
   ts: "js", tsx: "js", js: "js", jsx: "js", mjs: "js", cjs: "js",
   php: "php", phtml: "php",
@@ -54,12 +62,21 @@ const EXT = {
   yml: "hash", yaml: "hash", sh: "hash", bash: "hash", ini: "hash", toml: "hash", env: "hash", conf: "hash",
 };
 
+/**
+ * @param {string | null | undefined} path
+ * @returns {string | null}
+ */
 function langOf(path) {
   const m = /\.([A-Za-z0-9]+)$/.exec(path || "");
   return m && EXT[m[1].toLowerCase()] ? EXT[m[1].toLowerCase()] : null;
 }
 
+/** @returns {LineState} */
 const createState = () => ({ block: false, multi: null, tag: false, comment: false });
+/**
+ * @param {LineState} st
+ * @returns {LineState}
+ */
 const cloneState = (st) => ({ ...st });
 
 const ID_START = /[A-Za-z_$¡-￿]/;
@@ -67,10 +84,13 @@ const ID = /[A-Za-z_$¡-￿][\w$¡-￿]*/y;
 const NUM = /(?:0[xX][\da-fA-F_]+|\d[\d_]*(?:\.\d+)?(?:[eE][+-]?\d+)?)[A-Za-z%]*/y;
 const HEX_COLOR = /#[\da-fA-F]{3,8}\b/y;
 
+/** @param {Token[]} out */
 function make(out) {
   let plain = "";
   return {
+    /** @param {string} t */
     plain(t) { plain += t; },
+    /** @param {string} type @param {string} t */
     push(type, t) {
       if (!t) return;
       if (plain) { out.push(["", plain]); plain = ""; }
@@ -81,7 +101,13 @@ function make(out) {
   };
 }
 
-/** Index just after the closing delimiter `d` (honouring backslash escapes) searching from `i`, or -1. */
+/**
+ * Index just after the closing delimiter `d` (honouring backslash escapes) searching from `i`, or -1.
+ * @param {string} line
+ * @param {number} i
+ * @param {string} d
+ * @returns {number}
+ */
 function findClose(line, i, d) {
   for (let j = i; j < line.length; j++) {
     if (line[j] === "\\") { j++; continue; }
@@ -90,11 +116,22 @@ function findClose(line, i, d) {
   return -1;
 }
 
+/**
+ * @param {string} line
+ * @param {number} i
+ * @returns {string | undefined}
+ */
 function nextNonSpace(line, i) {
   while (i < line.length && (line[i] === " " || line[i] === "\t")) i++;
   return line[i];
 }
 
+/**
+ * @param {string} line
+ * @param {LineState} st
+ * @param {Token[]} out
+ * @returns {void}
+ */
 function tokenizeMarkup(line, st, out) {
   const o = make(out);
   let i = 0;
@@ -132,10 +169,17 @@ function tokenizeMarkup(line, st, out) {
   o.end();
 }
 
-/** Tokenise one line with the spec for `lang`, updating `st` (multi-line comment/string state). */
+/**
+ * Tokenise one line with the spec for `lang`, updating `st` (multi-line comment/string state).
+ * @param {string} line
+ * @param {string | null} lang
+ * @param {LineState} st
+ * @returns {Token[]}
+ */
 function tokenizeLine(line, lang, st) {
+  /** @type {Token[]} */
   const out = [];
-  const spec = LANGS[lang];
+  const spec = lang ? LANGS[lang] : undefined;
   if (!spec || line.length > MAX_LINE) { if (line) out.push(["", line]); return out; }
   if (spec.markup) { tokenizeMarkup(line, st, out); return out; }
 
@@ -144,7 +188,7 @@ function tokenizeLine(line, lang, st) {
   const L = line.length;
   while (i < L) {
     // continuation of a multi-line comment or string
-    if (st.block) {
+    if (st.block && spec.block) {
       const e = line.indexOf(spec.block[1], i);
       if (e < 0) { o.push("c", line.slice(i)); i = L; } else { o.push("c", line.slice(i, e + spec.block[1].length)); i = e + spec.block[1].length; st.block = false; }
       continue;
@@ -194,7 +238,7 @@ function tokenizeLine(line, lang, st) {
       if (m) { o.push("v", "$" + m[0]); i += 1 + m[0].length; continue; }
     }
     if (ID_START.test(ch)) {
-      ID.lastIndex = i; const m = ID.exec(line);
+      ID.lastIndex = i; const m = /** @type {RegExpExecArray} */ (ID.exec(line)); // ID_START matched here, so ID does
       const w = m[0];
       const after = nextNonSpace(line, i + w.length);
       let type = "";
@@ -214,7 +258,12 @@ function tokenizeLine(line, lang, st) {
   return out;
 }
 
-/** Tokenise many lines (state carried across them). Returns one token array per line. */
+/**
+ * Tokenise many lines (state carried across them). Returns one token array per line.
+ * @param {string[]} lines
+ * @param {string | null} lang
+ * @returns {Token[][]}
+ */
 function highlight(lines, lang) {
   const st = createState();
   return lines.map((l) => tokenizeLine(l, lang, st));

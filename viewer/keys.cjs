@@ -9,11 +9,16 @@
  */
 "use strict";
 
+/** @typedef {{ action?: string, match?: { key: string, shift?: boolean | "any", alt?: boolean }, when?: { flow?: boolean, overlay?: boolean }, anyFocus?: boolean, native?: boolean, local?: boolean, keys: string[], label: string, where: string }} KeyRow */
+/** @typedef {{ key: string, shiftKey?: boolean, altKey?: boolean, ctrlKey?: boolean, metaKey?: boolean, repeat?: boolean, defaultPrevented?: boolean }} KeyPress the part of a KeyboardEvent that is read */
+/** @typedef {{ typing?: boolean, splitter?: boolean, flow?: boolean, overlay?: boolean }} KeyContext */
+
 /**
  * match: { key, shift?, alt? }  shift and alt default to "must not be held"; shift: "any" ignores it.
  * when:  { flow?, overlay? }    a condition on the context; absent means "either".
  * anyFocus: the row also works while the focus is in a text box or a dialog (only Esc does).
  * keys / label / where: what the legend shows.
+ * @type {KeyRow[]}
  */
 const TABLE = [
   { action: "closeOverlay", match: { key: "Escape" }, when: { overlay: true }, anyFocus: true, keys: ["Esc"], label: "Close the open list or Settings", where: "when one is open" },
@@ -34,13 +39,25 @@ const TABLE = [
   { local: true, keys: ["← → ↑ ↓"], label: "Resize the panel; Shift for bigger steps, Home and End for the smallest and largest", where: "on a panel's edge" },
 ];
 
-const ACTIONS = [...new Set(TABLE.filter((r) => r.action).map((r) => r.action))];
+/** @type {string[]} */
+const ACTIONS = /** @type {string[]} */ ([...new Set(TABLE.filter((r) => r.action).map((r) => r.action))]);
 
+/**
+ * @param {string} a
+ * @param {unknown} b
+ * @returns {boolean}
+ */
 const sameKey = (a, b) => (a.length === 1 ? a.toLowerCase() === String(b).toLowerCase() : a === b);
 
+/**
+ * @param {KeyRow} row
+ * @param {KeyPress} ev
+ * @param {KeyContext} ctx
+ * @returns {boolean}
+ */
 function matches(row, ev, ctx) {
   const m = row.match;
-  if (!sameKey(m.key, ev.key)) return false;
+  if (!m || !sameKey(m.key, ev.key)) return false;
   if (m.shift !== "any" && !!ev.shiftKey !== !!m.shift) return false;
   if (!!ev.altKey !== !!m.alt) return false;
   if (row.when) {
@@ -54,6 +71,9 @@ function matches(row, ev, ctx) {
  * Which action a key press means, or null. ev: { key, shiftKey, altKey, ctrlKey, metaKey, repeat, defaultPrevented }.
  * ctx: { typing: the focus is in a text box, a select, a slider or a dialog; splitter: it is on a panel's edge;
  *        flow: a flow is open; overlay: the key legend or the recent list is open }.
+ * @param {KeyPress} ev
+ * @param {KeyContext} [ctx]
+ * @returns {string | null}
  */
 function resolve(ev, ctx = {}) {
   if (ev.ctrlKey || ev.metaKey || ev.defaultPrevented) return null;

@@ -15,24 +15,46 @@
  */
 "use strict";
 
+/** @typedef {{ t: "text", v: string } | { t: "code", v: string } | { t: "a", href: string, c: Inline[] } | { t: "b" | "i" | "del", c: Inline[] }} Inline */
+/** @typedef {{ checked: boolean | null, c: Block[] }} Item */
+/** @typedef {{ t: "h", level: number, c: Inline[] } | { t: "p", c: Inline[] } | { t: "code", lang: string, text: string } | { t: "hr" } | { t: "quote", c: Block[] } | { t: "ul" | "ol", items: Item[] } | { t: "table", head: Inline[][], rows: Inline[][][] }} BlockNode */
+/** @typedef {BlockNode & { line?: number, end?: number }} Block a block; with "top", the source lines it came from (zero-based, end exclusive) */
+
 const LIST_RE = /^(\s*)([-*+]|\d{1,9}[.)])\s+(.*)$/;
 const FENCE_RE = /^\s{0,3}(`{3,}|~{3,})\s*([\w+#.-]*)\s*$/;
 const HEADING_RE = /^\s{0,3}(#{1,6})\s+(.*?)(?:\s+#+)?\s*$/;
 const HR_RE = /^\s{0,3}([-*_])(?:\s*\1){2,}\s*$/;
 const TABLE_SEP_RE = /^\s*\|?\s*:?-{1,}:?\s*(?:\|\s*:?-{1,}:?\s*)*\|?\s*$/;
-const indentOf = (l) => l.match(/^\s*/)[0].replace(/\t/g, "    ").length;
+/**
+ * @param {string} l
+ * @returns {number}
+ */
+const indentOf = (l) => (l.match(/^\s*/) || [""])[0].replace(/\t/g, "    ").length;
+/**
+ * @param {string} l
+ * @returns {boolean}
+ */
 const isBlank = (l) => /^\s*$/.test(l);
 
-/** Only http(s) and mailto links are clickable; anything else (javascript:, data:, relative) is not. */
+/**
+ * Only http(s) and mailto links are clickable; anything else (javascript:, data:, relative) is not.
+ * @param {unknown} href
+ * @returns {string | null}
+ */
 function safeHref(href) {
   return /^(https?:\/\/|mailto:)/i.test(String(href).trim()) ? String(href).trim() : null;
 }
 
 // ───────────────────────── inline ─────────────────────────
+/**
+ * @param {string} line
+ * @returns {string[]}
+ */
 function splitRow(line) {
   let s = line.trim();
   if (s.startsWith("|")) s = s.slice(1);
   if (s.endsWith("|") && !s.endsWith("\\|")) s = s.slice(0, -1);
+  /** @type {string[]} */
   const cells = [];
   let cur = "";
   for (let i = 0; i < s.length; i++) {
@@ -44,7 +66,12 @@ function splitRow(line) {
   return cells;
 }
 
+/**
+ * @param {string} text
+ * @returns {Inline[]}
+ */
 function inline(text) {
+  /** @type {Inline[]} */
   const out = [];
   let buf = "";
   const flush = () => { if (buf) { out.push({ t: "text", v: buf }); buf = ""; } };
@@ -57,7 +84,7 @@ function inline(text) {
     if (ch === "\\" && /[\\`*_{}[\]()#+\-.!|~<>]/.test(text[i + 1] || "")) { buf += text[i + 1]; i += 2; continue; }
 
     if (ch === "`") {
-      const run = /^`+/.exec(rest)[0];
+      const run = /** @type {RegExpExecArray} */ (/^`+/.exec(rest))[0]; // `rest` starts with a backtick
       const end = text.indexOf(run, i + run.length);
       if (end > 0) {
         flush();
@@ -116,12 +143,22 @@ function inline(text) {
 }
 
 // ───────────────────────── blocks ─────────────────────────
+/**
+ * @param {string} l
+ * @returns {boolean}
+ */
 const startsBlock = (l) => FENCE_RE.test(l) || HEADING_RE.test(l) || HR_RE.test(l) || /^\s{0,3}>/.test(l) || LIST_RE.test(l) || /^\s*<\!--/.test(l);
 
+/**
+ * @param {string[]} lines
+ * @param {number} start
+ * @returns {{ node: Block, next: number }}
+ */
 function parseList(lines, start) {
-  const first = LIST_RE.exec(lines[start]);
+  const first = /** @type {RegExpExecArray} */ (LIST_RE.exec(lines[start])); // the caller saw that it is a list line
   const base = indentOf(lines[start]);
   const ordered = /\d/.test(first[2]);
+  /** @type {Item[]} */
   const items = [];
   let i = start;
   while (i < lines.length) {
@@ -144,6 +181,7 @@ function parseList(lines, start) {
       itemLines.push(l.trim()); // lazy continuation of the paragraph
       j++;
     }
+    /** @type {boolean | null} */
     let checked = null;
     const t = /^\[([ xX])\]\s+/.exec(itemLines[0]);
     if (t) { checked = t[1] !== " "; itemLines[0] = itemLines[0].slice(t[0].length); }
@@ -154,10 +192,17 @@ function parseList(lines, start) {
   return { node: { t: ordered ? "ol" : "ul", items }, next: i };
 }
 
-/** With `top`, each block also records the source lines it came from: `line` (zero-based) up to `end` (exclusive). */
+/**
+ * With `top`, each block also records the source lines it came from: `line` (zero-based) up to `end` (exclusive).
+ * @param {string[]} lines
+ * @param {boolean} [top]
+ * @returns {Block[]}
+ */
 function parseBlocks(lines, top) {
+  /** @type {Block[]} */
   const out = [];
   let i = 0, blockStart = 0, sealed = 0;
+  /** @param {number} stop */
   const seal = (stop) => {
     if (top && out.length > sealed) {
       let e = Math.min(stop, lines.length);
@@ -215,6 +260,10 @@ function parseBlocks(lines, top) {
   return out;
 }
 
+/**
+ * @param {unknown} src
+ * @returns {Block[]}
+ */
 function parse(src) {
   return parseBlocks(String(src ?? "").replace(/\r\n?/g, "\n").replace(/\t/g, "    ").split("\n"), true);
 }

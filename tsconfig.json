@@ -12,5 +12,6 @@
     "types": ["node"],
     "lib": ["ES2022"]
   },
-  "include": ["types/**/*.d.ts", "core/**/*.cjs", "lib/**/*.mjs", "bin/**/*.mjs"]
+  "include": ["types/**/*.d.ts", "core/**/*.cjs", "lib/**/*.mjs", "bin/**/*.mjs"],
+  "exclude": ["types/viewer.d.ts"]
 }
