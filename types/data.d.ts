@@ -16,6 +16,8 @@ export interface Config {
   maxSourceLines?: number;
   links?: LinkTemplates;
   theme?: ThemeInput;
+  /** How the folder's maps are laid out (core/lane-order.cjs); a map's own `layout` wins key by key. */
+  layout?: Partial<Layout>;
 }
 
 /** Where the data folder and the repository are, and the config (see resolveEnv). */
@@ -57,6 +59,8 @@ export interface Decision { id: string; text: string; rationale?: string; date?:
 export interface FlowStep { id: string; component: string; label?: string; data?: string; refs?: Ref[] }
 export interface Flow { id: string; title: string; summary?: string; steps: FlowStep[] }
 export interface Group { id: string; label: string }
+/** What decides where the boxes are, as opposed to how they look (a theme). */
+export interface Layout { orderByFlow: boolean }
 export interface CommitRule { range?: string; match?: string; exclude?: string[]; limit?: number }
 export interface CommitItem { sha: string; note?: string }
 export interface CommitsSpec { head?: string; rule?: CommitRule; items?: CommitItem[] }
@@ -78,11 +82,12 @@ export interface Feature {
   decisions?: Decision[];
   flows?: Flow[];
   theme?: ThemeInput;
+  layout?: Partial<Layout>;
 }
 
 export interface Vocabulary {
   dimensions: { id: string; label?: string; color?: string }[];
-  edgeTypes: { id: string; dimension?: string; label?: string; description?: string }[];
+  edgeTypes: { id: string; dimension?: string; label?: string; description?: string; orders?: "down" | "up" }[];
   nodeTypes?: { id: string }[];
   componentKinds: { id: string; glyph?: string }[];
   [key: string]: unknown;
@@ -155,6 +160,7 @@ export interface Model {
   decisions: Decision[];
   flows: Flow[];
   groups: Group[];
+  layout: Layout;
   derived: Partial<Pick<Derived, "commits" | "unmapped" | "refs" | "warnings" | "repo" | "generatedAt">>;
   counts: ModelCounts;
 }

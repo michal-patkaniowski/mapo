@@ -181,8 +181,20 @@ The resolved text is embedded, so reviewers read it next to the component withou
 
 ## Vocabulary (extensible)
 
-`schema/vocabulary.default.json` defines dimensions (control flow, data flow, dependency, traceability, risk/decision, history...), component kinds and edge types.
+`schema/vocabulary.default.json` defines dimensions (control flow, passive data flow, passive dependency, traceability, risk/decision, history...), component kinds and edge types.
 A repository extends it in `<dir>/vocabulary.json` (entries merge by id). Unknown edge types are accepted with a warning and shown as "Unclassified". Inverse edges are derived, not stored.
+
+Control flow implies a dependency (if A calls B, A needs B) and a data flow (the arguments and the result), but not the other way round. So the **passive dependency** dimension (`imports`, `depends_on`, `inherits`) holds what A needs from B without running it (a type, a config, a base class), and the **passive data flow** dimension (`reads`, `writes`, `passes_to`) holds the data that moves between A and B outside of a call (state read or written, a message passed). Their ids stay `dependency` and `data_flow`.
+
+## Order within a lane
+
+Boxes in a lane are ordered by who uses whom: the ones that call or depend on the most are on top, the leaves they use are below, and components with no such edge stay in the order they were written in, after those. Which edge types say it is in the vocabulary: `"orders": "down"` on an edge type puts its `from` above its `to` (`calls`, `dispatches_to`, `imports`, `depends_on`, `inherits`), `"up"` the other way round (`returns_to`); a type without `orders` has no say, and your own types can opt in. To keep the order of `components` in feature.json instead, turn it off in `config.json` (every map in the folder) or in a `feature.json` (one map, which wins):
+
+```json
+{ "layout": { "orderByFlow": false } }
+```
+
+It is on unless you turn it off; while it is on, the opening "How to read this" panel says what the order means. `mapo validate` warns about a `layout` it does not understand (an error with `--strict`).
 
 ## Theming and branding
 

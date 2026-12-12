@@ -80,11 +80,13 @@ function driftOf(planned, actual, deferred) {
   return planned === actual ? "as-planned" : "status-mismatch";
 }
 
+const { DEFAULT_LAYOUT } = require("./lane-order.cjs");
+
 /**
- * @param {{ feature: import("../types/index.js").Feature, vocabulary: import("../types/index.js").Vocabulary, derived?: Partial<import("../types/index.js").Derived> | null }} input
+ * @param {{ feature: import("../types/index.js").Feature, vocabulary: import("../types/index.js").Vocabulary, derived?: Partial<import("../types/index.js").Derived> | null, layout?: import("../types/index.js").Layout }} input
  * @returns {import("../types/index.js").Model}
  */
-function buildModel({ feature, vocabulary, derived: given }) {
+function buildModel({ feature, vocabulary, derived: given, layout }) {
   /** @type {Partial<import("../types/index.js").Derived>} */
   const derived = given ?? { commits: [], components: {}, unmapped: [], refs: {}, warnings: [], repo: /** @type {import("../types/index.js").Derived["repo"]} */ ({}) }; // no git facts yet
   const dim = new Map(vocabulary.dimensions.map((d) => [d.id, d]));
@@ -125,6 +127,7 @@ function buildModel({ feature, vocabulary, derived: given }) {
     decisions: feature.decisions ?? [],
     flows: feature.flows ?? [],
     groups: feature.groups ?? [],
+    layout: layout ?? DEFAULT_LAYOUT,
     derived: { commits: derived.commits, unmapped: derived.unmapped, refs: derived.refs, warnings: derived.warnings, repo: derived.repo, generatedAt: derived.generatedAt },
     counts,
   };

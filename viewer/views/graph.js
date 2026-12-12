@@ -15,6 +15,7 @@ const renderTabs = () => A.views.tabs.render();         // drawn by the other vi
 const renderFlowbar = () => A.views.flowbar.render();
 
 const SC = window.MapoScene; // geometry of the graph (viewer/scene.cjs): pure, knows nothing about colours
+const LO = window.MapoLaneOrder; // the order of the boxes in a lane (core/lane-order.cjs): callers above callees unless the map says layout.orderByFlow is false
 const { W, H, LANE_PAD, edgePath } = SC;
 /** @type {Map<string, import("../scene.cjs").Box>} */
 let pos = new Map();
@@ -33,7 +34,7 @@ const edgeEls = [];
 let flowG; // made by the first render
 
 function renderGraph() {
-  const scene = SC.buildScene(M.components, M.groups);
+  const scene = SC.buildScene(LO.orderComponents(M.components, M.edges, M.vocabulary.edgeTypes, M.layout.orderByFlow), M.groups);
   const lanes = scene.lanes;
   pos = scene.nodes;
   sceneNow = scene;
