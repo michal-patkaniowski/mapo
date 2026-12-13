@@ -67,4 +67,49 @@ function dockSide({ lit, chart, leftTaken = false }) {
   return left < right ? "left" : "right";
 }
 
-module.exports = { MARGIN, GAP, MIN_GAP, placeBeside, dockSide, overlaps };
+const MIN_W = 300;     // a card the reader makes smaller than this cannot show its header
+const MIN_H = 160;
+const GRIP = 56;       // when a card is kept inside the chart this much of its top stays in view, so it can always be taken by its header again
+
+/**
+ * Where a card taken by the reader may stand: its top left kept inside the chart, with at least the top of the card in view.
+ * @param {{ x: number, y: number }} at
+ * @param {Size} card
+ * @param {Size} chart
+ * @param {number} [margin]
+ * @returns {{ x: number, y: number }}
+ */
+function keepInside(at, card, chart, margin = MARGIN) {
+  return { x: clamp(at.x, margin, chart.w - card.w - margin), y: clamp(at.y, margin, chart.h - Math.min(card.h, GRIP) - margin) };
+}
+
+/**
+ * The card's rectangle while the reader pulls one of its edges: the right edge, the left edge (the right one stays) or the bottom edge, any of them together.
+ * The card is never smaller than MIN_W by MIN_H and never goes outside the chart.
+ * @param {{ box: Rect, dx: number, dy: number, left?: boolean, right?: boolean, bottom?: boolean, chart: Size, margin?: number }} o
+ * @returns {Rect}
+ */
+function resizeBox({ box, dx, dy, left = false, right = false, bottom = false, chart, margin = MARGIN }) {
+  let { x, y, w, h } = box;
+  if (right) w = clamp(box.w + dx, MIN_W, chart.w - margin - box.x);
+  if (left) { x = clamp(box.x + dx, margin, box.x + box.w - MIN_W); w = box.x + box.w - x; }
+  if (bottom) h = clamp(box.h + dy, MIN_H, chart.h - margin - y);
+  return { x, y, w, h };
+}
+
+/**
+ * A size the reader chose, made to fit this chart: at least MIN_W by MIN_H, at most what the chart has less its margins.
+ * @param {{ w?: number | null, h?: number | null } | null} size  null where none was chosen
+ * @param {Size} chart
+ * @param {number} [margin]
+ * @returns {{ w: number | null, h: number | null }}
+ */
+function fitSize(size, chart, margin = MARGIN) {
+  const ok = (/** @type {unknown} */ v) => typeof v === "number" && Number.isFinite(v);
+  return {
+    w: size && ok(size.w) ? clamp(/** @type {number} */ (size.w), MIN_W, chart.w - 2 * margin) : null,
+    h: size && ok(size.h) ? clamp(/** @type {number} */ (size.h), MIN_H, chart.h - 2 * margin) : null,
+  };
+}
+
+module.exports = { MARGIN, GAP, MIN_GAP, MIN_W, MIN_H, placeBeside, dockSide, overlaps, keepInside, resizeBox, fitSize };

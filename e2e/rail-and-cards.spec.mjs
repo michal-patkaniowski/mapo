@@ -177,3 +177,86 @@ test("a chip in the card's header goes where it says: the one risk or question i
   expect(await hash(page)).toMatch(/^#risk:K1/);
   await expect(page.locator("#detail")).toContainText("The store may grow without limit");
 });
+
+/** Takes hold of an element at a point and lets go after moving by (dx, dy). @param {import("@playwright/test").Page} page @param {{ x: number, y: number }} from @param {number} dx @param {number} dy */
+async function pull(page, from, dx, dy) {
+  await page.mouse.move(from.x, from.y);
+  await page.mouse.down();
+  await page.mouse.move(from.x + dx, from.y + dy, { steps: 6 });
+  await page.mouse.up();
+}
+
+test("the card is made smaller or larger by its edges, keeps its size and place after a reload, and its header gives it back to the rules", async ({ page }) => {
+  await open(page, "store");
+  const card = page.locator("#detail");
+  await expect(card).toBeVisible();
+  const at = await card.boundingBox();
+  const east = await page.locator(".rz-e").boundingBox();
+  if (!at || !east) throw new Error("not drawn");
+  await pull(page, { x: east.x + east.width / 2, y: east.y + east.height / 2 }, -80, 0);       // the right edge in by 80
+  const narrower = await card.boundingBox();
+  expect(Math.round(narrower?.width ?? 0)).toBe(Math.round(at.width) - 80);
+  expect(Math.round(narrower?.x ?? 0)).toBe(Math.round(at.x));                                 // pulled by an edge, it stays where it was
+
+  const south = await page.locator(".rz-s").boundingBox();
+  if (!south) throw new Error("not drawn");
+  await pull(page, { x: south.x + south.width / 2, y: south.y + south.height / 2 }, 0, -60);   // the bottom edge up by 60
+  const shorter = await card.boundingBox();
+  expect(Math.round(shorter?.height ?? 0)).toBeLessThan(Math.round(at.height));
+
+  await page.reload();
+  await expect(card).toBeVisible();
+  const kept = await card.boundingBox();
+  expect(Math.round(kept?.width ?? 0)).toBe(Math.round(narrower?.width ?? 0));                 // the size, and the place, are the reader's after a reload
+  expect(Math.round(kept?.height ?? 0)).toBe(Math.round(shorter?.height ?? 0));
+  expect(Math.round(kept?.x ?? 0)).toBe(Math.round(narrower?.x ?? 0));
+  expect(Math.round(kept?.y ?? 0)).toBe(Math.round(narrower?.y ?? 0));
+
+  await page.locator("#detail .chead h2").first().dblclick();                                  // the header: back to the rules, size and place
+  const back = await card.boundingBox();
+  expect(Math.round(back?.width ?? 0)).toBe(Math.round(at.width));
+});
+
+test("the card cannot be made smaller than its header needs, nor larger than the chart", async ({ page }) => {
+  await open(page, "store");
+  const card = page.locator("#detail");
+  const se = await page.locator(".rz-se").boundingBox();
+  if (!se) throw new Error("not drawn");
+  await pull(page, { x: se.x + se.width / 2, y: se.y + se.height / 2 }, -900, -900);
+  const small = await card.boundingBox();
+  expect(Math.round(small?.width ?? 0)).toBe(300);
+  expect(Math.round(small?.height ?? 0)).toBe(160);
+  const grown = await page.locator(".rz-se").boundingBox();
+  if (!grown) throw new Error("not drawn");
+  await pull(page, { x: grown.x + grown.width / 2, y: grown.y + grown.height / 2 }, 3000, 3000);
+  const chart = await page.locator("#chart").boundingBox();
+  const big = await card.boundingBox();
+  expect((big?.x ?? 0) + (big?.width ?? 0)).toBeLessThanOrEqual((chart?.x ?? 0) + (chart?.width ?? 0));
+  expect((big?.y ?? 0) + (big?.height ?? 0)).toBeLessThanOrEqual((chart?.y ?? 0) + (chart?.height ?? 0));
+});
+
+test("the list can be moved over the chart by its header, is where it was left after a reload, and a double click puts it back", async ({ page }) => {
+  await tab(page, "Questions").click();
+  const list = page.locator("#flyout");
+  await expect(list).toBeVisible();
+  const at = await list.boundingBox();
+  const head = await page.locator("#flyout .fhead").boundingBox();
+  if (!at || !head) throw new Error("not drawn");
+  await pull(page, { x: head.x + 24, y: head.y + 10 }, 200, 60);
+  const moved = await list.boundingBox();
+  expect(Math.round((moved?.x ?? 0) - at.x)).toBe(200);
+  expect(Math.round((moved?.y ?? 0) - at.y)).toBe(60);
+
+  await page.reload();
+  await tab(page, "Questions").click();
+  const kept = await list.boundingBox();
+  expect(Math.round(kept?.x ?? 0)).toBe(Math.round(moved?.x ?? 0));
+  expect(Math.round(kept?.y ?? 0)).toBe(Math.round(moved?.y ?? 0));
+
+  const h2 = await page.locator("#flyout .fhead").boundingBox();
+  if (!h2) throw new Error("not drawn");
+  await page.mouse.dblclick(h2.x + 24, h2.y + 10);
+  const back = await list.boundingBox();
+  expect(Math.round(back?.x ?? 0)).toBe(Math.round(at.x));
+  expect(Math.round(back?.y ?? 0)).toBe(Math.round(at.y));
+});

@@ -45,7 +45,7 @@ interface Section { id: string; order: number; box: HTMLElement; refresh(): bool
 /** The views: each views/*.js registers what it draws here, and the others look it up when they need it. */
 interface Views {
   header: { render(): void };
-  flowbar: { render(): void; stepFlow(d: number): void };
+  flowbar: { bar(): HTMLElement | null; stepFlow(d: number): void };
   tabs: { render(): void; initRail(): void; closeFlyout(): void };
   detail: { render(): void; chip(id: string, cls?: string): HTMLElement; statusChip(c: ModelComponent): HTMLElement; localTag(pushed: boolean | null | undefined): HTMLElement | null; intro(): HTMLElement };
   trail: { detailHead(): HTMLElement; openMenu(): void; closeMenu(): void; labelOf(e: Entry): string };

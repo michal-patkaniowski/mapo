@@ -12,7 +12,6 @@ const { M, BG, $, h, s, markIcon, fill, S, setState, store, comp, reqs, qs, rks,
 /** @type {Actions["select"]} */
 const select = (...a) => A.actions.select(...a);
 const renderTabs = () => A.views.tabs.render();         // drawn by the other views, which are loaded before this one
-const renderFlowbar = () => A.views.flowbar.render();
 
 const SC = window.MapoScene; // geometry of the graph (viewer/scene.cjs): pure, knows nothing about colours
 const LO = window.MapoLaneOrder; // the order of the boxes in a lane (core/lane-order.cjs): callers above callees unless the map says layout.orderByFlow is false
@@ -425,7 +424,6 @@ function applyState() {
     });
   }
   $("#app").classList.toggle("has-sel", !!S.sel);
-  renderFlowbar();
   renderTabs();
   for (const f of stateListeners) f();
 }

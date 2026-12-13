@@ -94,12 +94,12 @@ test("a flow is one stop however many steps are walked: Back leaves the flow, Fo
   await page.locator("#tabpanel").getByText("A request").first().click();
   await page.keyboard.press("ArrowRight");
   await page.keyboard.press("ArrowRight");
-  await expect(page.locator("#flowbar")).toContainText("step 2 of 2");
+  await expect(page.locator("#detail .flowctl")).toContainText("Step 2 of 2");
   await page.goBack();
-  await expect(page.locator("#flowbar")).toBeHidden();
+  await expect(page.locator("#detail .flowctl")).toBeHidden();
   await expect(page.locator("#detail h2")).toContainText("alpha");
   await page.goForward();
-  await expect(page.locator("#flowbar")).toContainText("step 2 of 2");
+  await expect(page.locator("#detail .flowctl")).toContainText("Step 2 of 2");
   expect(await hash(page)).toBe("#step:F1.s2");
 });
 
@@ -109,7 +109,7 @@ test("a reload in the middle of a flow comes back to the same step", async ({ pa
   await page.keyboard.press("ArrowRight");
   await page.keyboard.press("ArrowRight");
   await page.reload();
-  await expect(page.locator("#flowbar")).toContainText("step 2 of 2");
+  await expect(page.locator("#detail .flowctl")).toContainText("Step 2 of 2");
   expect(await hash(page)).toBe("#step:F1.s2");
 });
 

@@ -550,8 +550,17 @@ function detailDecision(d) {
  * @returns {Kid[]}
  */
 function detailFlow(f, stepIdx) {
+  return [h("h2", { text: f.title }), f.summary ? h("p", { class: "lede", text: f.summary }) : null, ...flowSteps(f, stepIdx)];
+}
+/**
+ * The steps of a flow as a list, the one the walk is at marked.
+ * @param {import("../../types/data.js").Flow} f
+ * @param {number} stepIdx  -1 when the walk has not begun
+ * @returns {Kid[]}
+ */
+function flowSteps(f, stepIdx) {
   /** @type {Kid[]} */
-  const out = [h("h2", { text: f.title }), f.summary ? h("p", { class: "lede", text: f.summary }) : null, h("h3", { text: "Steps" })];
+  const out = [h("h3", { text: "Steps" })];
   f.steps.forEach((st, i) => {
     const key = `${f.id}.${st.id}`;
     out.push(h("button", { class: "card", "aria-current": String(i === stepIdx), onclick: () => select("step", key) },
@@ -576,14 +585,19 @@ function renderDetail() {
   else if (cur.type === "commit") kids = detailCommit(cur.id);
   else if (cur.type === "step") {
     const f = /** @type {import("../../types/data.js").Flow} */ (flows.get(/** @type {string} */ (S.flow))), st = f.steps[S.step];
-    kids = [h("div", { class: "note", text: `${f.title} — step ${S.step + 1}/${f.steps.length}` }), h("p", { class: "lede", text: st.label }), st.data ? h("div", { class: "chiprow" }, h("span", { class: "tag", text: `data: ${st.data}` })) : null,
+    kids = [...flowSteps(f, S.step),
       ...(st.refs && st.refs.length ? [h("h3", { text: "Spec" }), refBlocks(`${f.id}.${st.id}`, st.refs, true)] : []), h("hr"), ...detailComponent(/** @type {ModelComponent} */ (comp.get(st.component)))];
   }
   setState({ menu: false });
-  kids.unshift(detailHead());
+  const head = detailHead();
+  const walk = cur.type === "flow" || cur.type === "step" ? A.views.flowbar.bar() : null;      // the controls of a flow are in the card's header, above its steps
+  if (walk) head.append(walk);
+  kids.unshift(head);
   el.classList.toggle("wrap", S.wrap);
   el.replaceChildren(.../** @type {(Node | string)[]} */ (kids.flat(2).filter(Boolean)));
   el.scrollTop = 0;
+  const here = el.querySelector('.card[aria-current="true"]');
+  if (here) here.scrollIntoView({ block: "nearest" });                     // a long flow: the step the walk is at is in view
   wrapNote();
 }
 

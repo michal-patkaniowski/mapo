@@ -74,6 +74,35 @@ test("dockSide: the side with fewer lit boxes, the right one on a tie, and alway
   assert.equal(P.dockSide({ lit: [at(900), at(950)], chart, leftTaken: true }), "right");
 });
 
+test("keepInside: a card the reader put anywhere stays reachable - inside the chart, at least its top in view", () => {
+  assert.deepEqual(P.keepInside({ x: 50, y: 60 }, { w: 400, h: 500 }, chart), { x: 50, y: 60 });
+  assert.deepEqual(P.keepInside({ x: -300, y: -20 }, { w: 400, h: 500 }, chart), { x: P.MARGIN, y: P.MARGIN });
+  assert.deepEqual(P.keepInside({ x: 5000, y: 5000 }, { w: 400, h: 500 }, chart), { x: 1200 - 400 - P.MARGIN, y: 700 - 56 - P.MARGIN }, "far outside: its right edge and the top of it stay in");
+});
+
+test("resizeBox: the right, left and bottom edges move, the card keeps its least size and stays in the chart", () => {
+  const box = { x: 300, y: 100, w: 460, h: 400 };
+  assert.deepEqual(P.resizeBox({ box, dx: 80, dy: 0, right: true, chart }), { x: 300, y: 100, w: 540, h: 400 });
+  assert.deepEqual(P.resizeBox({ box, dx: -80, dy: 0, left: true, chart }), { x: 220, y: 100, w: 540, h: 400 }, "the right edge stays where it was");
+  assert.deepEqual(P.resizeBox({ box, dx: 0, dy: 120, bottom: true, chart }), { x: 300, y: 100, w: 460, h: 520 });
+  assert.deepEqual(P.resizeBox({ box, dx: 30, dy: 40, right: true, bottom: true, chart }), { x: 300, y: 100, w: 490, h: 440 }, "a corner moves two edges");
+  const small = P.resizeBox({ box, dx: -900, dy: -900, right: true, bottom: true, chart });
+  assert.deepEqual([small.w, small.h], [P.MIN_W, P.MIN_H], "never smaller than the least");
+  const left = P.resizeBox({ box, dx: 900, dy: 0, left: true, chart });
+  assert.deepEqual([left.x, left.w], [300 + 460 - P.MIN_W, P.MIN_W], "the left edge cannot pass the least width");
+  const big = P.resizeBox({ box, dx: 5000, dy: 5000, right: true, bottom: true, chart });
+  assert.deepEqual([big.x + big.w, big.y + big.h], [1200 - P.MARGIN, 700 - P.MARGIN], "nor leave the chart");
+  assert.deepEqual(P.resizeBox({ box, dx: -5000, dy: 0, left: true, chart }).x, P.MARGIN);
+});
+
+test("fitSize: a size that was remembered is made to fit the chart it is now in, and nothing remembered stays nothing", () => {
+  assert.deepEqual(P.fitSize({ w: 500, h: 420 }, chart), { w: 500, h: 420 });
+  assert.deepEqual(P.fitSize({ w: 5000, h: 5000 }, chart), { w: 1180, h: 680 });
+  assert.deepEqual(P.fitSize({ w: 10, h: 10 }, chart), { w: P.MIN_W, h: P.MIN_H });
+  assert.deepEqual(P.fitSize(null, chart), { w: null, h: null });
+  assert.deepEqual(P.fitSize({ w: NaN, h: 300 }, chart), { w: null, h: 300 }, "a damaged value is not used");
+});
+
 test("the placement rules know nothing of the page: no DOM, no colours", () => {
   const src = fs.readFileSync(path.join(root, "viewer", "place.cjs"), "utf8").replace(/\/\*[\s\S]*?\*\//g, "");
   assert.doesNotMatch(src, /document\.|window\.|#[0-9a-fA-F]{3,8}\b/);

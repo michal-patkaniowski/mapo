@@ -156,13 +156,6 @@ h1 { margin: 0; font-size: 16px; font-weight: 650; white-space: nowrap; overflow
 .node .step { fill: var(--accent); stroke: var(--panel); stroke-width: 2; }
 .node .step-tx { font-size: 10px; font-weight: 700; fill: var(--on-color); }
 
-#flowbar { display: flex; align-items: center; gap: 10px; padding: 8px 12px; border-top: 1px solid var(--line); background: var(--panel); }
-#flowbar[hidden] { display: none; }
-#flowbar .stepinfo { flex: 1; min-width: 0; }
-#flowbar .stepinfo .t { font-weight: 600; }
-#flowbar button { border: 1px solid var(--line); background: var(--panel); border-radius: 6px; padding: 4px 10px; }
-#flowbar button:disabled { opacity: .4; cursor: default; }
-
 /* The two cards over the chart: the list a rail button opens (left), and the details of what is selected (right) */
 #chart { position: relative; flex: 1; min-height: 0; display: flex; }
 #flyout, #detail { position: absolute; top: 10px; bottom: 10px; z-index: 4; border: 1px solid var(--line); border-radius: 14px; box-shadow: var(--float); background: color-mix(in srgb, var(--panel) 97%, transparent); backdrop-filter: blur(10px); }
@@ -170,6 +163,23 @@ h1 { margin: 0; font-size: 16px; font-weight: 650; white-space: nowrap; overflow
 #flyout[hidden] { display: none; }
 .fhead { display: flex; align-items: center; justify-content: space-between; padding: 7px 8px 7px 14px; border-bottom: 1px solid var(--line); font-weight: 650; }
 .fhead .icon-btn { width: 28px; border: 0; background: none; }
+/* the list is taken by its header and put anywhere over the chart (viewer/views/placement.js); a double click puts it back */
+#flyout .fhead { cursor: grab; touch-action: none; }
+#flyout .fhead button { cursor: pointer; }
+#flyout.dragging, #flyout.dragging * { cursor: grabbing; user-select: none; }
+/* the edges and corners the reader pulls to make the details card larger or smaller; they sit over its border, outside the scrolling part */
+.rz { position: absolute; z-index: 6; touch-action: none; }
+.rz[hidden] { display: none; }
+.rz-e, .rz-w { cursor: ew-resize; }
+.rz-s { cursor: ns-resize; }
+
+.rz-se { cursor: nwse-resize; } .rz-sw { cursor: nesw-resize; }
+.rz-se::after, .rz-sw::after { content: ""; position: absolute; bottom: 7px; width: 9px; height: 9px; border: 0 solid var(--muted); opacity: .55; }
+.rz-se::after { right: 7px; border-right-width: 2px; border-bottom-width: 2px; border-bottom-right-radius: 5px; }
+.rz-sw::after { left: 7px; border-left-width: 2px; border-bottom-width: 2px; border-bottom-left-radius: 5px; }
+.rz:hover::after, .rz.on::after { opacity: 1; }
+.rz-e:hover, .rz-w:hover, .rz-s:hover, .rz.on { background: color-mix(in srgb, var(--accent) 22%, transparent); }
+.rz-se:hover, .rz-sw:hover { background: none; }
 #detail { right: 10px; z-index: 5; width: min(460px, calc(100% - 20px)); overflow: auto; padding: 14px; display: none; }
 #app.has-sel #detail { display: block; }
 /* the card is taken by its header (viewer/views/placement.js); double click puts it back where the rules would */
@@ -248,10 +258,19 @@ details > summary { cursor: pointer; padding: 2px 0; }
   #flyout, #detail { left: 0; right: 0; top: 0; bottom: 0; width: auto; border-radius: 0; border-width: 0; }
 }
 /* the row at the top of the details panel: it stays in view while the panel scrolls */
-.dhead { position: sticky; top: -14px; z-index: 3; display: flex; align-items: center; gap: 6px; margin: -14px -14px 10px; padding: 8px 14px; background: var(--panel); border-bottom: 1px solid var(--line); }
+.dhead { position: sticky; top: -14px; z-index: 3; display: flex; flex-wrap: wrap; align-items: center; gap: 6px; margin: -14px -14px 10px; padding: 8px 14px; background: var(--panel); border-bottom: 1px solid var(--line); }
 .dhead .icon-btn { width: 28px; flex: none; }
 .dhead .icon-btn:disabled { opacity: .35; cursor: default; }
 .dhead .dspace { flex: 1; }
+/* the controls of a flow, in the card's header above its steps: back, where the walk is, forward */
+.flowctl { flex: 0 0 100%; display: flex; align-items: center; gap: 8px; padding-top: 6px; border-top: 1px solid var(--line); }
+.flowctl .icon-btn { width: 34px; height: 30px; flex: none; border: 1px solid var(--line); border-radius: 8px; background: var(--panel2); color: var(--text); font-size: 12px; }
+.flowctl .icon-btn:hover:not(:disabled), .flowctl .icon-btn:focus-visible { border-color: var(--accent); background: var(--accent-soft); }
+.flowctl .icon-btn:disabled { opacity: .35; cursor: default; }
+.flowctl .stepinfo { flex: 1; min-width: 0; text-align: center; line-height: 1.25; }
+.flowctl .stepinfo .t { display: block; font-weight: 650; font-size: 14px; }
+.flowctl .stepinfo .ft { display: block; color: var(--muted); font-size: 12px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+#detail .card { scroll-margin-top: 110px; }
 #recent { position: absolute; left: 14px; top: 100%; z-index: 4; min-width: 260px; max-width: calc(100% - 28px); max-height: 60vh; overflow: auto; padding: 4px; border: 1px solid var(--line); border-radius: 8px; background: var(--panel); box-shadow: var(--shadow); }
 .recent-item { display: flex; gap: 6px; align-items: baseline; width: 100%; text-align: left; border: 0; border-radius: 5px; padding: 5px 8px; background: none; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .recent-item:hover:not(:disabled), .recent-item:focus-visible { background: var(--panel2); }
