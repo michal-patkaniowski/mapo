@@ -17,7 +17,7 @@ open offline.
 
 It is language-agnostic (git + text files) and spec-tool-agnostic (references are locators into markdown: OpenSpec, Spec Kit, Kiro, plain docs).
 
-> Status: MVP. This repository documents itself: the map of its own *inline-review* feature is in `.mapo/`. See [ROADMAP.md](ROADMAP.md).
+> Status: MVP. This repository documents itself: the map of Mapo itself is in `.mapo/`. See [ROADMAP.md](ROADMAP.md).
 
 ## Install
 
@@ -40,7 +40,7 @@ See this project's own feature map first:
 git clone https://github.com/michal-patkaniowski/mapo && cd mapo
 npm link                 # once, so that `mapo` works everywhere (or use option C above)
 mapo all           # validate + refresh from git + build
-# open .mapo/dist/inline-review.html
+# open .mapo/dist/mapo.html
 ```
 
 (`npm run example` does the same without installing anything.)
