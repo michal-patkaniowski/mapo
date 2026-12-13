@@ -24,7 +24,7 @@ let sceneNow = null;
 /** @type {Views["graph"]["laneEls"]} */
 const laneEls = [];          // { rect, title } per lane, in scene order
 /** @type {(() => void)[]} */
-const zoomListeners = [];    // the graph styles ask to be told when the drawing's size changes
+const zoomListeners = [];    // the views that follow the drawing (the cards) ask to be told when its size changes
 /** @type {Map<string, SVGGElement>} */
 const nodeEls = new Map();
 /** @type {Views["graph"]["edgeEls"]} */
@@ -220,14 +220,13 @@ function restoreView() {
   c.scrollLeft = Number(v.x) || 0; c.scrollTop = Number(v.y) || 0;       // the browser keeps these inside the drawing
   return true;
 }
-/** Dragging pans, the wheel (and a pinch) zooms about the pointer. Only on the plain chart: the styles that have their own camera move it themselves. */
+/** Dragging pans, the wheel (and a pinch) zooms about the pointer. */
 function initView() {
   const c = $("#canvas");
-  const plain = () => !c.classList.contains("s-camera") && !c.classList.contains("s-orbs");
   /** @type {{ id: number, x: number, y: number, left: number, top: number, moved: boolean } | null} */
   let drag = null;
   c.addEventListener("pointerdown", (e) => {
-    if (e.button !== 0 || !plain()) return;
+    if (e.button !== 0) return;
     drag = { id: e.pointerId, x: e.clientX, y: e.clientY, left: c.scrollLeft, top: c.scrollTop, moved: false };
   });
   c.addEventListener("pointermove", (e) => {
@@ -249,7 +248,6 @@ function initView() {
   c.addEventListener("pointerup", end);
   c.addEventListener("pointercancel", end);
   c.addEventListener("wheel", (e) => {
-    if (!plain()) return;
     e.preventDefault();
     const r = c.getBoundingClientRect(), mx = e.clientX - r.left, my = e.clientY - r.top, before = S.zoom;
     const px = (c.scrollLeft + mx) / before, py = (c.scrollTop + my) / before;       // the drawing's point under the pointer
@@ -356,8 +354,6 @@ function matchesFilter(c) {
   return true;
 }
 
-/** @type {(() => void)[]} */
-const stateListeners = [];   // the graph styles ask to be told when the highlight or a filter changes
 /** The box under the pointer (or with the keyboard focus): it lights up with its connections as a click would, without opening its card. */
 /** @type {string | null} */
 let hoverId = null;
@@ -425,7 +421,6 @@ function applyState() {
   }
   $("#app").classList.toggle("has-sel", !!S.sel);
   renderTabs();
-  for (const f of stateListeners) f();
 }
 
 
@@ -441,7 +436,7 @@ function scrollToNode(id) {
 
 A.views.graph = {
   render: renderGraph, renderToolbar, setZoom, fit, restoreView, initView, applyState, scrollToNode, highlightSets,
-  nodeEls, edgeEls, laneEls, zoomListeners, stateListeners,
+  nodeEls, edgeEls, laneEls, zoomListeners,
   get pos() { return pos; },                                     // component id -> { x, y }, as laid out
   get size() { return { width: SVG_W, height: SVG_H }; },        // the drawing's own size, before zoom
   get scene() { return sceneNow; },                              // the scene the drawing was made from (lanes, nodes)

@@ -196,7 +196,7 @@ export interface Theme {
   fonts?: { ui?: string; mono?: string };
   colors?: Partial<Record<Mode, Palette>>;
   syntax?: Partial<Record<Mode, Record<string, string>>>;
-  graph?: { style?: string; motion?: string; depth?: number /* ignored: the 3D camera is gone */; picker?: boolean; effects?: Record<string, boolean>; orbs?: Record<string, string | boolean> };
+  graph?: { style?: string; look?: string; motion?: string; depth?: number /* ignored: the 3D camera is gone */; picker?: boolean; effects?: Record<string, boolean> };
   brand?: { name?: string; logo?: { image?: string; glyph?: string }; favicon?: string; helpUrl?: string; helpLabel?: string };
 }
 /** Reports something wrong with a theme: level is error, warn or info; path says where. */

@@ -41,12 +41,16 @@ The picture SHALL carry a legend under the chart listing the kinds of edge, the 
 - **WHEN** a lane is titled "Services" on the page, shown as SERVICES
 - **THEN** the picture says SERVICES
 
-### Requirement: Always the flat chart
-The picture SHALL be made from the flat chart whatever graph style is on, and SHALL be the same with any of the styles.
+### Requirement: The chart as it is drawn, in the look that is on
+The picture SHALL be made from the chart (`#graph`) as the page draws it, SHALL show the radii, borders, shadows and widths of the look that is on (`soft`, `crisp`, `bold` or `band`, which differ in nothing else), and SHALL be the same shape in every look.
 
-#### Scenario: The immersive style is on
-- **WHEN** the immersive style is on and the reader exports
-- **THEN** the picture shows lanes, boxes and edges, not orbs
+#### Scenario: A look
+- **WHEN** the `crisp` look is on and the reader exports
+- **THEN** the picture has the small radii and hairlines of `crisp`, and every box is where it is in the page
+
+#### Scenario: The orbs' name
+- **WHEN** a stored choice or a theme still says `immersive`
+- **THEN** it is `modern` (the orbs were removed) and the picture is the chart
 
 ### Requirement: The SVG stands alone
 The SVG SHALL carry the computed styles on its elements, SHALL hold no script, event attribute, animation or reference to the page, SHALL keep text as text, and SHALL draw the same in a browser that has never seen the page.

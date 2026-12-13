@@ -5,7 +5,7 @@ import os from "node:os";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
 import {
-  checkGraphSize, isColor, isFontStack, scanCss, normalizeTheme, resolveTheme, renderTheme, contrastRatio, parseColor,
+  isColor, isFontStack, scanCss, normalizeTheme, resolveTheme, renderTheme, contrastRatio, parseColor,
   COLOR_TOKENS, SYNTAX_TOKENS, DEFAULTS, SYNTAX_DEFAULTS, LIMITS, REPO_URL,
 } from "../../lib/render/theme/index.mjs";
 import { renderHtml, buildModel, loadVocabulary } from "../../lib/render/build.mjs";
@@ -277,39 +277,39 @@ test("html attributes carry the pinned palette, the style and the graph settings
   }
 });
 
-test("graph effects and orb options are validated like every other setting", () => {
-  const { t, issues } = norm({ graph: { style: "immersive", effects: { glow: true, lights: false, bogus: true, flow: "yes" }, orbs: { caption: "below", look: "weird", orbit: false, colour: 1 } } });
+test("graph effects and the look are validated like every other setting", () => {
+  const { t, issues } = norm({ graph: { style: "modern", look: "crisp", effects: { glow: true, lights: false, bogus: true, flow: "yes" } } });
   assert.deepEqual(t.graph?.effects, { glow: true, lights: false });
-  assert.deepEqual(t.graph?.orbs, { caption: "below", orbit: false });
+  assert.equal(t.graph?.look, "crisp");
   const found = issues.map((i) => `${i.level} ${i.path}`);
-  for (const expected of ["warn theme.graph.effects.bogus", "error theme.graph.effects.flow", "error theme.graph.orbs.look", "warn theme.graph.orbs.colour"]) assert.ok(found.includes(expected), expected + " in " + found.join(" | "));
+  for (const expected of ["warn theme.graph.effects.bogus", "error theme.graph.effects.flow"]) assert.ok(found.includes(expected), expected + " in " + found.join(" | "));
   assert.equal(norm({ graph: { effects: [] } }).issues[0].level, "error");
+  for (const look of ["soft", "crisp", "bold", "band"]) assert.equal(norm({ graph: { look } }).t.graph?.look, look, look);
+  const bad = norm({ graph: { look: "neon" } });
+  assert.equal(bad.t.graph?.look, undefined);
+  assert.ok(bad.issues.some((i) => i.level === "error" && i.path === "theme.graph.look" && /soft, crisp, bold, band/.test(i.message)));
 });
 
-test("an older orb look in a theme is read as what it became; the floor effect is gone and says so", () => {
+test("the orbs are gone: a theme that names them still loads, they are not kept, and a warning says so; the floor effect says it is gone too", () => {
   const { t, issues } = norm({ graph: { style: "immersive", orbs: { look: "glossy" }, effects: { floor: true } } });
-  assert.equal(t.graph?.orbs?.look, "quiet");
+  assert.equal(t.graph?.style, "immersive", "the older name is kept: it means modern");
+  assert.equal("orbs" in (t.graph || {}), false, "the options are not kept");
   assert.deepEqual(t.graph?.effects, undefined, "floor is not kept");
+  assert.ok(issues.some((i) => i.level === "warn" && i.path === "theme.graph.orbs" && /gone/.test(i.message)));
   assert.ok(issues.some((i) => i.level === "warn" && i.path === "theme.graph.effects.floor" && /gone/.test(i.message)));
   assert.ok(!issues.some((i) => i.level === "error"));
+  assert.match(renderTheme(resolveTheme(setup({ theme: { graph: { style: "immersive" } } })), vocab).attrs, /data-graph="modern"/);
 });
 
-test("settings that cannot apply to the chosen style are reported", () => {
+test("settings that cannot apply are reported", () => {
   const warns = (graph) => resolveTheme(setup({ theme: { graph } })).issues.filter((i) => i.level === "warn").map((i) => i.path);
+  assert.ok(warns({ style: "immersive" }).includes("theme.graph.style"), "the orbs' name says what it means now");
   assert.ok(warns({ style: "modern", orbs: { caption: "below" } }).includes("theme.graph.orbs"));
   assert.ok(warns({ style: "modern", depth: 30 }).includes("theme.graph.depth"), "depth belonged to the removed camera");
   assert.ok(warns({ style: "modern", effects: { parallax: true } }).includes("theme.graph.effects.parallax"), "so did parallax, fade and fly");
   assert.ok(warns({ style: "flat" }).includes("theme.graph.style"), "an older name says what it means now");
   assert.ok(warns({ style: "spectacular" }).includes("theme.graph.style"));
   assert.deepEqual(warns({ style: "modern", effects: { glow: true } }), []);
-});
-
-test("the immersive style is reported for a map that is too big", () => {
-  const issues = [];
-  checkGraphSize({ graph: { style: "immersive" } }, 300, issues);
-  assert.match(issues[0].message, /limited to 200 components and this map has 300/);
-  checkGraphSize({ graph: { style: "immersive" } }, 200, issues); checkGraphSize({ graph: { style: "modern" } }, 500, issues);
-  assert.equal(issues.length, 1);
 });
 
 test("edge colours: the vocabulary's become --dim-<id> defaults and a theme overrides them per palette", () => {

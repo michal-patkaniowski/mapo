@@ -18,7 +18,6 @@
     "core/lane-order.cjs",
     "viewer/styles.js",
     "viewer/modern.js",
-    "viewer/immersive.js",
     "viewer/app.js",
     "viewer/views/detail.js",
     "viewer/views/flowbar.js",

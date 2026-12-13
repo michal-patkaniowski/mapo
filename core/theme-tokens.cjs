@@ -18,6 +18,8 @@ const SYNTAX_TOKENS = {
 const GRAPH_STYLES = Rules.STYLE_NAMES;
 /** Styles this version can draw. Others are accepted in a theme (so a newer theme file does not break) but fall back to modern. */
 const AVAILABLE_STYLES = Rules.IMPLEMENTED;
+/** The looks of the modern style: the same chart with other values of its custom properties (soft is the default). */
+const GRAPH_LOOKS = Rules.LOOKS;
 const GRAPH_EFFECTS = Rules.EFFECTS;
 /** Effects that are gone (the 3D camera's, and the orbs' floor): still accepted in a theme, and ignored with a warning. */
 const REMOVED_EFFECTS = ["parallax", "fade", "fly", "floor"];
@@ -48,4 +50,4 @@ const SYNTAX_DEFAULTS = {
 
 const LIMITS = { imageBytes: 128 * 1024, cssBytes: 256 * 1024, glyph: 4, name: 80, helpLabel: 60, url: 500 };
 
-module.exports = { COLOR_TOKENS, SYNTAX_TOKENS, GRAPH_STYLES, AVAILABLE_STYLES, LEGACY_STYLES: Rules.LEGACY_STYLES, GRAPH_EFFECTS, REMOVED_EFFECTS, MODES, MOTIONS, DEFAULTS, SYNTAX_DEFAULTS, LIMITS };
+module.exports = { COLOR_TOKENS, SYNTAX_TOKENS, GRAPH_STYLES, AVAILABLE_STYLES, LEGACY_STYLES: Rules.LEGACY_STYLES, GRAPH_LOOKS, GRAPH_EFFECTS, REMOVED_EFFECTS, MODES, MOTIONS, DEFAULTS, SYNTAX_DEFAULTS, LIMITS };

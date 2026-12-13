@@ -100,27 +100,12 @@ function checkGraph(merged, issues) {
   const warn = (p, message) => issues.push({ level: "warn", path: `theme.graph.${p}`, message });
   const legacy = g.style ? Rules.LEGACY_STYLES[g.style] : undefined;
   if (g.style === "flat") warn("style", "\"flat\" is now the modern style with every effect off; name \"modern\" and switch the effects you want (see docs/theming.md)");
+  else if (g.style === "immersive") warn("style", "\"immersive\" (the orbs) is gone and is now the modern style; choose a look instead (\"look\": soft, crisp, bold or band; see docs/theming.md)");
   else if (legacy) warn("style", `"${g.style}" is now the modern style (the 3D camera is gone; the other effects are modern's)`);
   else if (g.style && !AVAILABLE_STYLES.includes(g.style)) warn("style", `"${g.style}" is not available in this version of Mapo yet; the modern style is used`);
   const style = legacy || (g.style && AVAILABLE_STYLES.includes(g.style) ? g.style : "modern");
-  const named = style;
   if (g.depth !== undefined) warn("depth", "depth belonged to the 3D camera, which is gone; the setting is ignored");
-  if (g.orbs && Object.keys(g.orbs).length && named !== "immersive") warn("orbs", `orb options only apply to the immersive style, not ${named}; the settings are ignored`);
   return style;
-}
-
-/**
- * The immersive style is not offered for a map with too many components; say so (the page falls back by itself).
- * @param {import("../types/index.js").Theme} merged
- * @param {number} componentCount
- * @param {import("../types/index.js").Issue[]} issues
- * @returns {void}
- */
-function checkGraphSize(merged, componentCount, issues) {
-  const g = merged.graph || {};
-  if (g.style === "immersive" && componentCount > Rules.LIMITS.immersiveComponents) {
-    issues.push({ level: "warn", path: "theme.graph.style", message: `the immersive style is limited to ${Rules.LIMITS.immersiveComponents} components and this map has ${componentCount}; the modern style is used` });
-  }
 }
 
 /**
@@ -200,4 +185,4 @@ function checkContrast(merged, issues) {
   }
 }
 
-module.exports = { isObj, HEX, SAFE_ID, isColor, isFontStack, isPlainText, isHttpUrl, scanCss, deepMerge, checkGraph, checkGraphSize, parseColor, contrastRatio, checkContrast };
+module.exports = { isObj, HEX, SAFE_ID, isColor, isFontStack, isPlainText, isHttpUrl, scanCss, deepMerge, checkGraph, parseColor, contrastRatio, checkContrast };

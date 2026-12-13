@@ -10,7 +10,7 @@
 - [x] 3.1 `viewer/views/export.js`: the serialiser (clone, computed styles, background, footer, no scripts or animation), the canvas, the download and the clipboard; the resting state and the `select` and `flow` options
 - [x] 3.2 The button and its menu in `#toolbar` (`viewer/viewer.html`, `viewer/viewer.css`, remembered choices); listed in `viewer/manifest.json`; "How to read this" mentions it
 - [x] 3.3 `viewer/boot.js`: an export request in the address runs the export without the saved settings and writes `#mapo-export` with `data-state`; a plain page does nothing different
-- [x] 3.4 The picture is made from `#graph` whatever style is on (the page's chart is kept when a style hides it, so the immersive style gives the flat chart; the flat and the immersive map were exported and looked at)
+- [x] 3.4 The picture is made from `#graph` in the look that is on (the orbs, which hid the chart, were removed by `one-look`); each look is exported and looked at, and the boxes are in the same places in each
 - [x] 3.5 Browser tests: the button gives a PNG of the right size and a valid SVG; the same with a component selected; a dark page exported light; the SVG has no script and opens by itself; the lowered scale on a wide map
 
 ## 4. The command

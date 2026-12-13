@@ -95,7 +95,16 @@
             "spectacular",
             "immersive"
           ],
-          "description": "modern (default: cards, with effects the reader can switch), immersive (orbs). flat and spectacular are older names that now mean modern (flat: with every effect off); a warning says so."
+          "description": "modern (default: cards, with effects the reader can switch). flat, spectacular and immersive are older names that now mean modern (flat: with every effect off); a warning says so."
+        },
+        "look": {
+          "enum": [
+            "soft",
+            "crisp",
+            "bold",
+            "band"
+          ],
+          "description": "How modern's cards, lanes and connections are drawn (radius, border, shadow, width): soft (default), crisp, bold or band. The same chart and the same layout in each."
         },
         "motion": {
           "enum": [
@@ -155,36 +164,7 @@
         },
         "orbs": {
           "type": "object",
-          "additionalProperties": false,
-          "description": "Options of the immersive style.",
-          "properties": {
-            "caption": {
-              "enum": [
-                "inside",
-                "below",
-                "beside"
-              ]
-            },
-            "look": {
-              "description": "quiet (default): a tinted disc with a ring; solid: a plain coloured disc. glossy and glass are older names for quiet, flat for solid.",
-              "enum": [
-                "quiet",
-                "solid",
-                "glossy",
-                "glass",
-                "flat"
-              ]
-            },
-            "size": {
-              "enum": [
-                "uniform",
-                "connections"
-              ]
-            },
-            "orbit": {
-              "type": "boolean"
-            }
-          }
+          "description": "Deprecated and ignored: the orbs (the immersive style) are gone."
         }
       }
     }

@@ -1,6 +1,6 @@
 /* Graph styles: the legend, the style picker, the cards of the "modern" look, its glow and flow, and the motion of the rail and the cards over the chart.
  * styles.js puts classes on <body>:
- *   g-<style>     the style in force (g-modern, g-immersive)                             g-rich   every style (the richer legend and toolbar)
+ *   g-<style>     the style in force (g-modern)    l-<look>   the look (l-soft, l-crisp, l-bold, l-band)   g-rich   the richer legend and toolbar
  *   fx-<effect>   an effect that is on (fx-cards, fx-panels, ...)                        g-still  nothing may move
  * Every colour comes from a token (a custom property), never a literal, so a theme restyles all of it. */
 
@@ -38,14 +38,45 @@ body.g-rich .icon-btn { transition: box-shadow .2s, border-color .2s, transform 
 body.g-rich .icon-btn:hover { border-color: var(--accent); box-shadow: 0 0 12px -2px color-mix(in srgb, var(--accent) 55%, transparent); transform: translateY(-1px); }
 
 /* ── "modern": cards ────────────────────────────────────────────────── */
-body.fx-cards .lane-bg { rx: 18px; fill: color-mix(in srgb, var(--panel) 62%, transparent); stroke: transparent; }
-body.fx-cards .lane-title { letter-spacing: .1em; }
-body.fx-cards .node .box { rx: 13px; stroke: color-mix(in srgb, var(--line) 55%, transparent); filter: drop-shadow(0 7px 9px rgba(0, 0, 0, .25)); }
-body.fx-cards .node .stripe { rx: 3px; x: 7px; y: 12px; height: 42px; width: 4px; }
+/* Every measure of the cards is a custom property, so a look is only a different set of them (styles.js puts l-<look> on <body>; a theme.css may set
+ * any of them on `body`, and wins: the blocks below are in :where(), so they weigh nothing). The defaults are the "soft" look. A box is 66 high. */
+:where(body.fx-cards) {
+  --lane-r: 18px; --lane-fill: 62%; --lane-op: .55; --lane-line: transparent; --lane-track: .1em;
+  --card-r: 13px; --card-line: color-mix(in srgb, var(--line) 55%, transparent); --card-sw: 1px; --card-shadow: drop-shadow(0 7px 9px rgba(0, 0, 0, .25));
+  --stripe-x: 7px; --stripe-y: 12px; --stripe-w: 4px; --stripe-h: 42px; --stripe-r: 3px;
+  --edge-w: 1.8px; --edge-hl-w: 2.6px;
+}
+body.fx-cards .lane-bg { rx: var(--lane-r); fill: color-mix(in srgb, var(--panel) var(--lane-fill), transparent); stroke: var(--lane-line); opacity: var(--lane-op); }
+body.fx-cards .lane-title { letter-spacing: var(--lane-track); }
+body.fx-cards .node .box { rx: var(--card-r); stroke: var(--card-line); stroke-width: var(--card-sw); filter: var(--card-shadow); }
+body.fx-cards .node .stripe { rx: var(--stripe-r); x: var(--stripe-x); y: var(--stripe-y); height: var(--stripe-h); width: var(--stripe-w); }
 body.fx-cards .node:hover .box { stroke: var(--glow); }
-body.fx-cards .node.sel .box { stroke-width: 2; }
-body.fx-cards .edge { stroke-width: 1.8; }
-body.fx-cards .edge.hl { stroke-width: 2.6; }
+body.fx-cards .node.sel .box { stroke-width: calc(var(--card-sw) + 1px); }
+body.fx-cards .edge { stroke-width: var(--edge-w); }
+body.fx-cards .edge.hl { stroke-width: var(--edge-hl-w); }
+
+/* ── the looks of "modern": the same chart and layout with other values of the properties above (a look changes no geometry and runs no script) ── */
+/* crisp: a tool, not a toy - small radii, hairlines, no shadow, the lanes only outlined, the status stripe inside the card's border */
+:where(body.fx-cards.l-crisp) {
+  --lane-r: 6px; --lane-fill: 0%; --lane-op: 1; --lane-line: var(--line); --lane-track: .08em;
+  --card-r: 5px; --card-line: var(--line); --card-shadow: none;
+  --stripe-x: 1px; --stripe-y: 1px; --stripe-w: 4px; --stripe-h: 64px; --stripe-r: 3px;
+  --edge-w: 1.4px; --edge-hl-w: 2.2px;
+}
+/* bold: for a projector or a picture shared on its own - firm borders, a hard shadow, a wide stripe, thick connections */
+:where(body.fx-cards.l-bold) {
+  --lane-r: 12px; --lane-fill: 85%; --lane-op: 1; --lane-line: color-mix(in srgb, var(--line) 80%, var(--text)); --lane-track: .14em;
+  --card-r: 10px; --card-line: color-mix(in srgb, var(--line) 45%, var(--text)); --card-sw: 1.5px; --card-shadow: drop-shadow(0 4px 0 color-mix(in srgb, var(--text) 20%, transparent));
+  --stripe-x: 6px; --stripe-y: 10px; --stripe-w: 5px; --stripe-h: 46px; --stripe-r: 2.5px;
+  --edge-w: 2.6px; --edge-hl-w: 3.6px;
+}
+/* band: the lanes are flat bands of tone with nothing round, the cards sit on them with a hairline and no shadow */
+:where(body.fx-cards.l-band) {
+  --lane-r: 0px; --lane-fill: 100%; --lane-op: 1; --lane-line: transparent; --lane-track: .12em;
+  --card-r: 3px; --card-line: color-mix(in srgb, var(--line) 80%, var(--text)); --card-shadow: none;
+  --stripe-x: 1px; --stripe-y: 1px; --stripe-w: 4px; --stripe-h: 64px; --stripe-r: 1.5px;
+  --edge-w: 1.6px; --edge-hl-w: 2.4px;
+}
 
 /* ── the rail and the cards: motion when another item is chosen ─────────────── */
 @keyframes s-rise { from { opacity: 0; transform: translateY(12px); filter: blur(4px); } to { opacity: 1; transform: none; filter: none; } }
@@ -89,49 +120,8 @@ body.fx-glow .node.ring { filter: drop-shadow(0 0 8px var(--q)); }
 body.fx-glow .node:hover { filter: drop-shadow(0 0 8px color-mix(in srgb, var(--glow) 70%, transparent)); }
 body.fx-glow .edge.hl { filter: drop-shadow(0 0 4px color-mix(in srgb, var(--glow) 80%, transparent)); }
 /* flow only along the connections of what is selected: animating all of them repaints the whole layer every frame (60 down to 14 fps on 41 edges) */
-body.fx-flow .edge.hl:not(.off) { stroke-dasharray: 3 9; stroke-linecap: round; stroke-width: 2.6; animation: s-flow 1.2s linear infinite; }
+body.fx-flow .edge.hl:not(.off) { stroke-dasharray: 3 9; stroke-linecap: round; stroke-width: var(--edge-hl-w, 2.6px); animation: s-flow 1.2s linear infinite; }
 @keyframes s-flow { to { stroke-dashoffset: -24; } }
-
-/* ── "immersive": orbs - a tinted disc with a ring in the status colour, quiet slabs, one card for the orb under the pointer ── */
-#canvas.s-orbs { overflow: hidden !important; position: relative; cursor: grab; touch-action: none; background: var(--bg); }
-#canvas.s-orbs.panning { cursor: grabbing; }
-#canvas.s-orbs > #graph { display: none; }       /* the chart stays, hidden: selection, filters and the keyboard still go through its nodes */
-#orbs { position: absolute; inset: 0; display: block; touch-action: none; z-index: 1; font-family: var(--font); }
-.o-orb { cursor: pointer; outline: none; }
-.o-body { fill: color-mix(in srgb, var(--c) 15%, var(--panel)); stroke: var(--c); stroke-width: 2; transition: fill .25s, stroke .25s, stroke-width .2s; }
-.o-unbuilt { fill: var(--panel2); stroke-dasharray: 5 4; }
-.look-solid .o-body { fill: color-mix(in srgb, var(--c) 84%, var(--panel)); stroke: color-mix(in srgb, var(--c) 55%, var(--text)); stroke-width: 1; }
-.look-solid .o-unbuilt { fill: var(--panel2); stroke: var(--untouched); }
-.o-glyph { fill: var(--c); text-anchor: middle; font-weight: 600; pointer-events: none; transition: fill .25s; }
-.look-solid .o-glyph { fill: var(--on-color); }
-.o-in { fill: var(--text); font-size: 11.5px; font-weight: 600; text-anchor: middle; pointer-events: none; }
-.o-label, .o-name { fill: var(--text); font-weight: 600; paint-order: stroke; stroke: var(--bg); stroke-width: 3px; stroke-linejoin: round; pointer-events: none; }
-.o-label { text-anchor: middle; font-size: 12px; }
-.o-name { font-size: 13px; }
-.o-sub { fill: var(--muted); font-size: 10.5px; paint-order: stroke; stroke: var(--bg); stroke-width: 3px; stroke-linejoin: round; pointer-events: none; }
-.o-in, .o-name, .o-sub, .o-label { opacity: var(--text-fade, 1); }
-.o-n { font-size: 10px; font-weight: 700; pointer-events: none; }
-.o-n-question { fill: var(--q); } .o-n-risk { fill: var(--risk); }
-.o-slab { fill: color-mix(in srgb, var(--panel) 40%, transparent); stroke: var(--line); stroke-width: 1; }
-.o-lane { fill: var(--muted); font-size: 11px; font-weight: 600; letter-spacing: .12em; text-transform: uppercase; pointer-events: none; }
-.o-edge { fill: none; stroke-width: 1.5; stroke-linecap: round; stroke-linejoin: round; transition: stroke-width .3s; }
-.o-edge.o-planned { stroke-dasharray: 4 5; }
-.o-edge.lit { stroke-width: 2.8; }
-body.fx-glow .o-edge.lit { filter: drop-shadow(0 0 5px color-mix(in srgb, var(--glow) 80%, transparent)); }
-.o-etype { fill: var(--text); font-size: 11px; font-weight: 600; font-family: var(--mono); text-anchor: middle; paint-order: stroke; stroke: var(--bg); stroke-width: 3.4px; pointer-events: none; }
-.o-dot { fill: var(--text); pointer-events: none; }
-/* nothing moves: the orb under the pointer grows and opens its card, and what it is not connected to turns grey (still readable) */
-.o-orb.o-grey { --c: var(--untouched) !important; }
-.o-orb.o-grey .o-in, .o-orb.o-grey .o-name, .o-orb.o-grey .o-sub, .o-orb.o-grey .o-label { opacity: .6; }
-.o-orb:hover .o-body, .o-orb:focus-visible .o-body, .o-orb.o-sel .o-body { stroke-width: 2.8; }
-body.fx-glow .o-orb:hover .o-body, body.fx-glow .o-orb:focus-visible .o-body, body.fx-glow .o-orb.o-sel .o-body { filter: drop-shadow(0 0 7px var(--glow)); }
-.o-card .oc-bg { fill: var(--panel); stroke: var(--line); filter: drop-shadow(0 10px 22px rgba(0, 0, 0, .3)); }
-.oc-title { fill: var(--text); font-size: 14px; font-weight: 650; }
-.oc-sub { fill: var(--muted); font-size: 11.5px; }
-.oc-row { fill: var(--text); font-size: 12px; }
-.oc-path { fill: var(--muted); font-size: 11px; font-family: var(--mono); }
-.o-hint { position: absolute; left: 50%; bottom: 14px; transform: translateX(-50%); z-index: 2; font-size: 12px; color: var(--muted); padding: 3px 12px; border-radius: 999px; white-space: nowrap; pointer-events: none;
-  background: color-mix(in srgb, var(--panel) 82%, transparent); border: 1px solid var(--line); opacity: 0; transition: opacity .35s; }
 
 body.g-still *, body.g-still *::before, body.g-still *::after { animation: none !important; }
 @media (prefers-reduced-motion: reduce) { #sweep.go::before { animation: none; } }

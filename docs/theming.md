@@ -31,10 +31,10 @@ feature `theme.css`. A preset file with the name of a shipped one replaces it, s
 | `dark` | starts in the dark palette |
 | `modern` | the default style (palette follows the system) |
 | `spectacular` | the same as `modern` (kept so existing configs work) |
-| `immersive` | the orbs style with its glow, arrival and lively panels |
+| `immersive` | the same as `modern` (the orbs are gone; kept so existing configs work, and `mapo validate` says so) |
 | *(none)* | follows the system, as before |
 
-`modern` sets the graph style to `modern` (see `graph` below). `immersive` is the orbs style. Naming a style that a version of Mapo cannot draw is allowed and falls back to the modern style with a warning.
+`modern` sets the graph style to `modern` (see `graph` below). Naming a style that a version of Mapo cannot draw is allowed and falls back to the modern style with a warning.
 
 ## A theme
 
@@ -98,23 +98,40 @@ one that contains script is refused.
 ```json
 "graph": {
   "style": "modern",
+  "look": "crisp",
   "motion": "auto",
   "picker": true,
-  "effects": { "lights": false },
-  "orbs": { "caption": "below", "look": "quiet", "size": "uniform", "orbit": true }
+  "effects": { "lights": false }
 }
 ```
 
-**Styles** (`style`):
+**Style** (`style`): there is one, `modern`: the chart as cards, with quieter lanes, a coloured pill legend, and the effects below. A style this version cannot draw yet is accepted (so a theme written for a later version does not break) and the modern style is used, with a warning from `validate`.
 
-| Style | What it is | Available |
-|---|---|---|
-| `modern` | the chart as cards, with a soft shadow, quieter lanes, coloured pill legend, and the effects below; the default | yes |
-| `immersive` | components as orbs in a small 3D space; nothing moves when you interact (see below) | yes |
+**Looks** (`look`): the same chart in the same places, drawn with other radii, borders, shadows and widths. A look changes no layout and none of the effects; it follows the theme's colours and the palette, light or dark. It shows when the `cards` effect is on (it is, in `modern`).
 
-A style this version cannot draw yet is accepted (so a theme written for a later version does not break) and the modern style is used, with a warning from `validate`.
+| Look | What it is |
+|---|---|
+| `soft` | the default: large radii, a soft shadow, translucent lanes, a rounded status stripe inside the card |
+| `crisp` | small radii, hairline borders, no shadow, the lanes only outlined, the stripe inside the border, thin connections: a tool rather than a toy, and the one for a dense map |
+| `bold` | firm borders, a hard shadow, a wide stripe, thick connections, solid lanes: for a projector, or a picture shared on its own |
+| `band` | the lanes are flat bands of tone with no rounding, the cards have a hairline and no shadow |
 
-**Older names.** `spectacular` is now `modern` (its 3D camera is gone; every other effect is `modern`'s). `flat` is `modern` with every effect off, which is how it looked; both still work in a theme and in a reader's stored choice, and `mapo validate` says what they mean now. The settings of the camera (`depth`, and the effects `parallax`, `fade` and `fly`) and the orbs' `floor` effect are accepted and ignored, with a warning.
+The reader chooses a look under Settings, "Graph look"; the choice is remembered and wins over the theme. A value that is not a look is an error in `mapo validate` and is ignored.
+
+**One measure of a look.** Every measure is a custom property on `body.fx-cards` (a look is a set of values for them), so a `theme.css` can change one without a look of its own. The built-in values weigh nothing (they are in `:where()`), so a rule of yours wins in every look:
+
+```css
+body { --card-r: 4px; --edge-w: 1.2px; }
+```
+
+| Property | What it sets (soft's value) |
+|---|---|
+| `--lane-r`, `--lane-fill`, `--lane-op`, `--lane-line`, `--lane-track` | a lane's corner radius (18px), its fill as a share of `--panel` (62%), its opacity (.55), its outline (none), the spacing of its title (.1em) |
+| `--card-r`, `--card-line`, `--card-sw`, `--card-shadow` | a card's radius (13px), border colour, border width (1px) and shadow, a `filter` (a soft drop shadow) |
+| `--stripe-x`, `--stripe-y`, `--stripe-w`, `--stripe-h`, `--stripe-r` | the status stripe's place, size and radius; a card is 66px high |
+| `--edge-w`, `--edge-hl-w` | the width of a connection (1.8px) and of one that is lit (2.6px) |
+
+**Older names.** `spectacular` is now `modern` (its 3D camera is gone; every other effect is `modern`'s). `immersive` is now `modern` too: the orbs are gone, and a theme that names them gets the cards in the `soft` look and a warning to choose a look. `flat` is `modern` with every effect off, which is how it looked. All three still work in a theme and in a reader's stored choice, and `mapo validate` says what they mean now. The settings of the camera (`depth`, and the effects `parallax`, `fade` and `fly`), the orbs' `floor` effect and the `orbs` options are accepted and ignored, with a warning.
 
 **Effects** (`effects`): every effect is a switch of its own. `modern` turns on `cards`, `entrance`, `flow`, `lights`, `glow` and `panels` by itself; a theme or the reader can set each one on or off.
 
@@ -122,8 +139,8 @@ A style this version cannot draw yet is accepted (so a theme written for a later
 |---|---|
 | `cards` | components drawn as cards |
 | `panels` | the rail and the cards respond: the blocks of the details card arrive one after another with a light sweep (a change of the card's own tab only fades), code lines reveal in turn, the tab underline draws itself, cards in a list lift on hover, the rail slides in at load and a card slides in when it opens |
-| `glow` | the selection and what it concerns glow (in `immersive`: a halo around the emphasised orbs) |
-| `entrance` | the lanes arrive one after another, the boxes a little after their lane, then the connections fade in (also in `immersive`: the orbs) |
+| `glow` | the selection and what it concerns glow |
+| `entrance` | the lanes arrive one after another, the boxes a little after their lane, then the connections fade in |
 | `flow` | light flows along the connections of the selected component (only those: animating every connection costs the frame rate) |
 | `lights` | small lights travel along a spread of the connections, at most 14 |
 
@@ -131,28 +148,13 @@ The glow is white on a dark page and black on a light one (`--glow`, a custom pr
 
 **The chart** has no scrollbars: drag it to move it, turn the wheel (or pinch on a trackpad) to zoom about the pointer; the toolbar's buttons work as before. Where the reader left it is remembered per map.
 
-**Immersive** (`style: "immersive"`): the components are orbs in a small 3D space instead of boxes, drawn from the same data and in the same lane order. Each component is a quiet disc: a tinted fill with a ring in its status colour, the kind's glyph in it, the name below it, and the chart's own marks (the circle with `?` and the triangle with `!`, with a count above one) for what is open on it. Each lane is a faint slab with its title (a long lane wraps into several columns), and the mouse tilts the view a little.
+**Motion** (`motion`): `auto` or `off`. Nothing animates when the reader's system asks for reduced motion, when printing, when `motion` is `off`, or, on `auto`, when the map has more than 150 components. Effects that are only motion are then off; the rest still draw.
 
-Nothing moves when you interact. Hover an orb, or give it keyboard focus: it grows well beyond the others and opens a **card** beside it with what the chart's box says (the line under the name, how much the feature wrote, whether it has a linked test, how it differs from the design, how many questions and risks are open, where its code is); the orbs it is connected to keep their colour, every other orb turns grey (but stays readable), and its connections light up and are named by their type (`calls`, `reads`, ...). Choose it (click, or Enter on the keyboard) and the same emphasis stays until you clear the selection with Escape; hovering another orb meanwhile shows that orb's neighbourhood, and leaving it returns to the selection. Choosing a question, risk, flow or commit emphasises the components it concerns. The orbs only move when the page opens, when they arrive from the back. The legend and the toolbar's zoom buttons work as usual.
+**Picker** (`picker`): when `true` (the default) the **Settings** panel (the gear in the top bar) has a Graph look section where the reader chooses the look and motion and, under Details, each effect. The choice is remembered in the browser (key `mapo-graph-style`), wins over the theme for each setting it covers, and "Use the map's own settings" removes it. A stored value that is not valid is ignored; if the browser refuses storage the picker still works for the visit. With `picker: false` Settings has no Graph look section (it still holds the reading options and the key list) and a stored choice is not applied.
 
-Options (`orbs`, all also in the picker's Details; changing one redraws the orbs):
+**Legend**: in every look each legend item carries the colour of the edge kind it switches (the checkbox included), so none shows the browser's default blue.
 
-| Option | Values | Notes |
-|---|---|---|
-| `caption` | `below` (default), `inside`, `beside` | `below` breaks a name into up to two short lines at camelCase, dots and dashes; `inside` puts up to three in the disc; `beside` is too small at the zoom a whole map needs |
-| `look` | `quiet` (default), `solid` | a tinted disc with a ring, or a plain coloured disc. `glossy` and `glass` (older names) mean `quiet`, `flat` means `solid` |
-| `size` | `uniform` (default), `connections` | by connections gives more connected components larger orbs; uneven, so not the default |
-| `orbit` | `true` (default), `false` | a slow idle sway of the view; always off when nothing may move |
-
-The `immersive` style is not offered for a map with more than **200 components**: orbs are repositioned in the browser every frame, and a canvas renderer for big maps is a later step. `mapo validate` and `mapo build` warn, the page is drawn in the chart's own style, and the picker says why.
-
-**Motion** (`motion`): `auto` or `off`. Nothing animates or moves the camera when the reader's system asks for reduced motion, when printing, when `motion` is `off`, or, on `auto`, when the map has more than 150 components. Effects that are only motion are then off; the rest still draw.
-
-**Picker** (`picker`): when `true` (the default) the **Settings** panel (the gear in the top bar) has a Graph style section where the reader chooses the style and motion and, under Details, each effect. The choice is remembered in the browser (key `mapo-graph-style`), wins over the theme for each setting it covers, and "Use the map's own settings" removes it. A stored value that is not valid is ignored; if the browser refuses storage the picker still works for the visit. With `picker: false` Settings has no Graph style section (it still holds the reading options and the key list) and a stored choice is not applied.
-
-**Legend**: in every style each legend item carries the colour of the edge kind it switches (the checkbox included), so none shows the browser's default blue.
-
-Settings that cannot apply (`orbs` outside `immersive`, the removed `depth`, `parallax`, `fade`, `fly` and `floor`) are reported by `mapo validate` and ignored.
+Settings that cannot apply (the removed `orbs`, `depth`, `parallax`, `fade`, `fly` and `floor`) are reported by `mapo validate` and ignored.
 
 ## `theme.css`
 

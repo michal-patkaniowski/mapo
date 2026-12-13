@@ -781,26 +781,11 @@
     },
     {
       "id": "p-styles",
-      "name": "graph styles",
+      "name": "graph look",
       "kind": "module",
       "group": "viewer",
-      "role": "The look of the chart (flat, modern, orbs): picks one, and holds the rules that say which and when.",
+      "role": "The look of the chart: the cards in one of four looks (soft, crisp, bold, band) and the effects the reader can switch, and the rules that say which and when.",
       "path": "viewer/styles.js",
-      "planned": "new",
-      "refs": [
-        {
-          "doc": "README.md",
-          "heading": "Theming and branding"
-        }
-      ]
-    },
-    {
-      "id": "p-orbs",
-      "name": "orbs",
-      "kind": "module",
-      "group": "viewer",
-      "role": "The chart drawn as orbs on a canvas-like surface, with a card that opens over the one under the pointer.",
-      "path": "viewer/immersive.js",
       "planned": "new",
       "refs": [
         {
@@ -1046,11 +1031,6 @@
       "from": "p-styles",
       "to": "v-scene",
       "type": "reads"
-    },
-    {
-      "from": "p-orbs",
-      "to": "p-styles",
-      "type": "calls"
     },
     {
       "from": "s-refresh",
@@ -1550,8 +1530,7 @@
         }
       ],
       "satisfiedBy": [
-        "p-styles",
-        "p-orbs"
+        "p-styles"
       ],
       "verifiedBy": [
         "t-core"
@@ -1677,8 +1656,7 @@
         "p-graph",
         "p-detail",
         "p-tabs",
-        "p-styles",
-        "p-orbs"
+        "p-styles"
       ],
       "verifiedBy": []
     },
@@ -1895,8 +1873,7 @@
       "text": "Everything in the viewer is checked by browser scripts that live outside the repository (several hundred checks across the features, in headless Chrome). Should a smoke test in CI run them without adding a dependency to the project?",
       "affects": [
         "p-app",
-        "p-styles",
-        "p-orbs"
+        "p-styles"
       ],
       "refs": []
     },
@@ -1991,11 +1968,10 @@
       "id": "RK-headless-only",
       "severity": "medium",
       "status": "open",
-      "text": "Every viewer check ran in headless Chrome on file://. Firefox, Safari, touch devices and real GPUs are untested, and the 3D styles are the likeliest to differ.",
-      "mitigation": "Motion is a setting and a rule, flat is always available, and big maps turn motion off by themselves. Not yet mitigated by testing elsewhere.",
+      "text": "Every viewer check ran in headless Chrome on file://. Firefox, Safari, touch devices and real GPUs are untested, and the animated effects are the likeliest to differ.",
+      "mitigation": "Motion is a setting and a rule, a look changes only custom properties, and big maps turn motion off by themselves. Not yet mitigated by testing elsewhere.",
       "affects": [
         "p-styles",
-        "p-orbs",
         "p-app"
       ],
       "mitigatedBy": [],
@@ -2020,10 +1996,9 @@
       "id": "RK-big-maps",
       "severity": "medium",
       "status": "mitigated",
-      "text": "The immersive style repositions orbs every frame, and a large map drawn with 3D layers is slow.",
-      "mitigation": "Immersive is limited to 120 components and motion turns itself off above 150; flat is always available.",
+      "text": "Animating the connections of a large map repaints the whole layer every frame, and the lights and the entrance are slow on it.",
+      "mitigation": "Motion turns itself off above 150 components, flow runs only along what is selected, the lights are at most 14, and every effect is a switch.",
       "affects": [
-        "p-orbs",
         "p-styles"
       ],
       "mitigatedBy": [

@@ -73,7 +73,6 @@ interface Views {
     edgeEls: { el: SVGPathElement; e: ModelEdge }[];
     laneEls: { rect: SVGRectElement; title: SVGTextElement }[];
     zoomListeners: (() => void)[];
-    stateListeners: (() => void)[];
     readonly pos: Map<string, import("../viewer/scene.cjs").Box>;
     readonly size: { width: number; height: number };
     readonly scene: Scene | null;
@@ -117,21 +116,9 @@ interface StyleApi {
   nodeElement(id: string): SVGGElement | undefined;
   edgeElement(i: number): SVGPathElement | null;
   edgeVisible(i: number): boolean;
-  highlight(): Lit;
-  selected(): Picked | null;
-  select: Actions["select"];
   settings: { section: Views["settings"]["addSection"] };
-  onState(f: () => void): void;
-  openCounts(id: string): { questions: number; risks: number };
-  facts(id: string): { size: { level: number; word: string; lines: number } | null; test: "covered" | "uncovered" | null; drift: string | null; path: string | null; planned: string | null };
-  markIcon(name: string, size?: number, attrs?: Record<string, string | number>): SVGSVGElement;
-  zoom(): number;
-  canvas: HTMLElement;
   graph: SVGSVGElement;
   laneElements(i: number): { rect: SVGRectElement; title: SVGTextElement } | undefined;
-  graphSize(): { width: number; height: number };
-  onZoom(f: () => void): void;
-  redraw(): void;
 }
 /** What a style that draws something of its own gives back: told about every change, stopped when the style changes away. */
 interface StyleInstance { update(state: GraphState): void; stop(): void }

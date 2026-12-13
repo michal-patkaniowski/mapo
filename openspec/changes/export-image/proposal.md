@@ -25,7 +25,7 @@ There is already one drawing of the chart (a live SVG made in the browser from t
 
 ## Not in this change
 
-- A picture of the whole page (cards, lists), PDF, and the immersive style's 3D orbs (the picture is always the flat chart).
+- A picture of the whole page (cards, lists), PDF (the picture is always the chart).
 - Embedding a font so the picture is identical on every machine; a PNG is compared by size and structure in tests, never by bytes.
 - A key for the export (`E` can come later, in the key table).
 - A Markdown summary for PR descriptions (its own ROADMAP item; it will reuse the picture).

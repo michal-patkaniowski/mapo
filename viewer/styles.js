@@ -31,7 +31,7 @@
     try { if (choice && Object.keys(choice).length) localStorage.setItem(STORAGE_KEY, JSON.stringify(choice)); else localStorage.removeItem(STORAGE_KEY); } catch (e) { /* not remembered, still works */ }
   }
   /**
-   * Merge a change into a stored choice; `effects` and `orbs` merge key by key.
+   * Merge a change into a stored choice; `effects` merges key by key.
    * @param {unknown} current
    * @param {import("../core/style-rules.cjs").GraphChoice} patch
    * @returns {import("../core/style-rules.cjs").GraphChoice}
@@ -39,7 +39,7 @@
   function mergeChoice(current, patch) {
     const next = /** @type {Record<string, unknown>} */ ({ ...Rules.normalizeChoice(current) });
     for (const [k, v] of Object.entries(patch)) {
-      if (k === "effects" || k === "orbs") next[k] = { .../** @type {object} */ (next[k] || {}), .../** @type {object} */ (v) };
+      if (k === "effects") next[k] = { .../** @type {object} */ (next[k] || {}), .../** @type {object} */ (v) };
       else next[k] = v;
     }
     return Rules.normalizeChoice(next);
@@ -57,18 +57,15 @@
     lights: "Lights travelling on the connections", glow: "Glow on the selection", panels: "Animate the rail and the cards",
   };
   /** @type {Record<string, string>} */
-  const STYLE_LABELS = { modern: "Modern (cards)", immersive: "Immersive (orbs)" };
-  /** @type {Record<string, string>} */
-  const ORB_LABELS = { caption: "Caption", look: "Look", size: "Size" };
+  const LOOK_LABELS = { soft: "Soft (rounded, with shadows)", crisp: "Crisp (small radii, hairlines)", bold: "Bold (firm borders, thick connections)", band: "Band (flat lanes)" };
 
   /** Which effects a style can use at all, so the picker lists only those. */
   /** @type {Record<string, string[]>} */
   const EFFECTS_OF = {
     modern: ["cards", "entrance", "flow", "lights", "glow", "panels"],
-    immersive: ["glow", "entrance", "panels"],
   };
 
-  /** Styles that draw something of their own (modern: the entrance and the lights; immersive: the orbs) register a factory here: name -> (context) => { update(state), stop() }. */
+  /** A style that draws something of its own (modern: the entrance and the lights) registers a factory here: name -> (context) => { update(state), stop() }. */
   /** @type {Record<string, StyleFactory>} */
   const factories = {};
   /**
@@ -98,10 +95,10 @@
     function apply() {
       const before = state;
       state = resolve();
-      const classes = [`g-${state.style}`, "g-rich"];
+      const classes = [`g-${state.style}`, `l-${state.look}`, "g-rich"];
       if (!state.moving) classes.push("g-still");
       for (const [name, on] of Object.entries(state.effects)) if (on) classes.push(`fx-${name}`);
-      for (const c of [...body.classList]) if (/^(g-|fx-)/.test(c)) body.classList.remove(c);
+      for (const c of [...body.classList]) if (/^(g-|l-|fx-)/.test(c)) body.classList.remove(c);
       body.classList.add(...classes);
       root.setAttribute("data-style", state.style);
       syncStyle();
@@ -136,15 +133,13 @@
       function build(box) {
         /** @type {Kid[]} */
         const out = [];
-        const styles = Rules.STYLES.filter((s) => Rules.IMPLEMENTED.includes(s));
-        const limited = Rules.STYLES.filter((s) => s === "immersive" && count > Rules.LIMITS.immersiveComponents);
-        out.push(selectRow("Style", state.style, styles.filter((s) => !limited.includes(s)).map((s) => [s, STYLE_LABELS[s]]), (v) => setChoice({ style: v })));
+        out.push(selectRow("Look", state.look, Rules.LOOKS.map((l) => [l, LOOK_LABELS[l]]), (v) => setChoice({ look: v })));
+        if (!state.effects.cards) out.push(el("p", { className: "note", textContent: "The look is how the cards are drawn; switch Cards on under Details to see it." }));
         out.push(selectRow("Motion", state.motion, [["auto", "On (automatic)"], ["off", "Off"]], (v) => setChoice({ motion: v })));
         const why = reducedQuery.matches ? "Your system asks for reduced motion, so nothing moves." : count > Rules.LIMITS.motionComponents && state.motion === "auto" ? `This map has more than ${Rules.LIMITS.motionComponents} components, so motion is off.` : "";
         if (why) out.push(el("p", { className: "note", textContent: why }));
-        if (limited.length) out.push(el("p", { className: "note", textContent: `The immersive style is limited to ${Rules.LIMITS.immersiveComponents} components; this map has ${count}.` }));
         const names = EFFECTS_OF[state.style] || [];
-        if (names.length || state.style === "immersive") {
+        if (names.length) {
           const details = el("details"); details.append(el("summary", { textContent: "Details" }));
           for (const name of names) {
             const cb = el("input", { type: "checkbox", checked: !!state.effects[name] });
@@ -152,7 +147,6 @@
             cb.addEventListener("change", () => setChoice({ effects: { [name]: cb.checked } }));
             details.append(el("label", { className: "check" }, cb, EFFECT_LABELS[name]));
           }
-          if (state.style === "immersive") for (const [name, spec] of Object.entries(Rules.ORB_OPTIONS)) details.append(selectRow(ORB_LABELS[name], String(/** @type {Record<string, unknown>} */ (state.orbs)[name]), spec.values.map((v) => [v, v]), (v) => setChoice({ orbs: { [name]: v } })));
           details.open = box.dataset.open === "1";
           details.addEventListener("toggle", () => { box.dataset.open = details.open ? "1" : "0"; });
           out.push(details);
@@ -160,7 +154,7 @@
         out.push(el("button", { className: "reset", type: "button", textContent: "Use the map's own settings", onclick: clearChoice }));
         return out;
       }
-      const section = api.settings.section("graph", "Graph style", build, 30);
+      const section = api.settings.section("graph", "Graph look", build, 30);
       return { refresh: () => section.refresh() };
     }
 
@@ -195,7 +189,7 @@
     }
 
     apply();
-    if (state.picker && Rules.IMPLEMENTED.length > 1) { picker = buildPicker(); picker.refresh(); }
+    if (state.picker) { picker = buildPicker(); picker.refresh(); }
     panelMotion();
     if (reducedQuery.addEventListener) reducedQuery.addEventListener("change", apply);
 
