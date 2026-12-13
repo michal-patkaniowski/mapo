@@ -49,8 +49,16 @@ export interface Component {
   deferred?: boolean;
   role?: string;
   note?: string;
+  /** What the author advises about the shape: this tile should be merged with others, split, moved to another lane, or kept as it is (core/structure.cjs). */
+  restructure?: Restructure;
   refs?: Ref[];
 }
+/** The authored advice on a component's shape. */
+export interface Restructure { action: "merge" | "split" | "move" | "keep" | string; with?: string[]; to?: string; why?: string }
+/** One piece of advice on a component, authored or derived from the edges (core/structure.cjs). */
+export interface Advice { action: string; with: string[]; to?: string; why: string; source: "authored" | "derived" }
+/** How many tiles each lane has, and how much advice there is of each action. */
+export interface StructureSummary { laneMax: number; lanes: { id: string; label: string; tiles: number; crowded: boolean }[]; advice: Record<string, number> }
 export interface Edge { from: string; to: string; type: string; note?: string; source?: string }
 export interface Requirement { id: string; text: string; refs?: Ref[]; satisfiedBy?: string[]; verifiedBy?: string[] }
 export interface Question { id: string; text: string; status?: string; owner?: string; affects?: string[]; resolvedBy?: string; refs?: Ref[] }
@@ -142,7 +150,7 @@ export interface Derived {
 }
 
 // ── the model the page is built from ─────────────────────────────────────────
-export interface ModelComponent extends Component { derived: DerivedComponent; drift: string }
+export interface ModelComponent extends Component { derived: DerivedComponent; drift: string; structure?: Advice[] }
 /** What the model counts for the page (buildModel). */
 export interface ModelCounts {
   components: number; byActual: Record<string, number>; byDrift: Record<string, number>;
@@ -160,6 +168,7 @@ export interface Model {
   decisions: Decision[];
   flows: Flow[];
   groups: Group[];
+  structure: StructureSummary;
   layout: Layout;
   derived: Partial<Pick<Derived, "commits" | "unmapped" | "refs" | "warnings" | "repo" | "generatedAt">>;
   counts: ModelCounts;

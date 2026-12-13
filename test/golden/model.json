@@ -969,6 +969,24 @@
       "label": "Store"
     }
   ],
+  "structure": {
+    "laneMax": 7,
+    "lanes": [
+      {
+        "id": "api",
+        "label": "Api",
+        "tiles": 4,
+        "crowded": false
+      },
+      {
+        "id": "store",
+        "label": "Store",
+        "tiles": 3,
+        "crowded": false
+      }
+    ],
+    "advice": {}
+  },
   "layout": {
     "orderByFlow": true
   },

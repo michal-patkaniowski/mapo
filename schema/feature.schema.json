@@ -76,6 +76,17 @@
         "planned": { "enum": ["new", "modified", "deleted", "untouched", "unplanned"] },
         "deferred": { "type": "boolean" },
         "note": { "type": "string" },
+        "restructure": {
+          "type": "object",
+          "description": "Advice on the shape of the map, for the reader to see on the tile: this tile should be merged with others (`with`), split, moved to another lane (`to`), or kept as it is (`keep`, which says the shape was looked at). Always with a reason.",
+          "required": ["action"],
+          "properties": {
+            "action": { "enum": ["merge", "split", "move", "keep"] },
+            "with": { "type": "array", "items": { "type": "string" }, "description": "merge: the other components that, with this one, should be one." },
+            "to": { "type": "string", "description": "move: the id of the lane (group) it belongs in." },
+            "why": { "type": "string" }
+          }
+        },
         "refs": { "$ref": "#/$defs/refs" }
       }
     },

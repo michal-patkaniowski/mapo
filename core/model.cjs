@@ -81,6 +81,7 @@ function driftOf(planned, actual, deferred) {
 }
 
 const { DEFAULT_LAYOUT } = require("./lane-order.cjs");
+const { adviceFor, summarize } = require("./structure.cjs");
 
 /**
  * @param {{ feature: import("../types/index.js").Feature, vocabulary: import("../types/index.js").Vocabulary, derived?: Partial<import("../types/index.js").Derived> | null, layout?: import("../types/index.js").Layout }} input
@@ -99,9 +100,18 @@ function buildModel({ feature, vocabulary, derived: given, layout }) {
     return { ...e, dimension, color: dm && dm.color, known: !!t };
   });
 
+  /** @type {Map<string, number>} */
+  const lines = new Map();
+  for (const c of feature.components ?? []) {
+    const d = derived.components?.[c.id];
+    const n = d && (d.region ? d.region.end - d.region.start + 1 : d.lines);
+    if (n) lines.set(c.id, n);
+  }
+  const advice = adviceFor(feature.components ?? [], edges, lines);
   const components = (feature.components ?? []).map((c) => {
     const d = derived.components?.[c.id] ?? { actual: c.path ? "unknown" : "unbuilt" };
-    return { ...c, derived: d, drift: derivedDrift(c, d) };
+    const structure = advice.get(c.id);
+    return { ...c, derived: d, drift: derivedDrift(c, d), ...(structure ? { structure } : {}) };
   });
 
   const counts = {
@@ -127,6 +137,7 @@ function buildModel({ feature, vocabulary, derived: given, layout }) {
     decisions: feature.decisions ?? [],
     flows: feature.flows ?? [],
     groups: feature.groups ?? [],
+    structure: summarize(feature.groups ?? [], feature.components ?? [], advice),
     layout: layout ?? DEFAULT_LAYOUT,
     derived: { commits: derived.commits, unmapped: derived.unmapped, refs: derived.refs, warnings: derived.warnings, repo: derived.repo, generatedAt: derived.generatedAt },
     counts,

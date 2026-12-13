@@ -1,10 +1,26 @@
 const { expandEdges } = require("./model.cjs");
+const { ACTIONS } = require("./structure.cjs");
 
 const PLANNED = ["new", "modified", "deleted", "untouched", "unplanned"];
 const FEATURE_STATUS = ["design", "in-progress", "implemented", "abandoned"];
 const Q_STATUS = ["open", "resolved", "deferred"];
 const R_STATUS = ["open", "mitigated", "accepted"];
 const SEVERITY = ["low", "medium", "high"];
+
+/**
+ * The advice on a component's shape: a known action, and the ids it names. (The component ids are checked once all of them are known, below.)
+ * @param {import("../types/index.js").Component} c
+ * @param {Set<string>} groupIds
+ * @param {(m: string) => void} err
+ * @param {(m: string) => void} warn
+ */
+function checkRestructure(c, groupIds, err, warn) {
+  const r = c.restructure;
+  if (!r || typeof r !== "object" || !ACTIONS.includes(r.action)) return err(`component ${c.id}: restructure.action must be one of ${ACTIONS.join(", ")}`);
+  if (r.action === "merge" && !(Array.isArray(r.with) && r.with.length)) err(`component ${c.id}: restructure "merge" needs "with": the components it should be merged with`);
+  if (r.action === "move" && !(r.to && groupIds.has(r.to))) err(`component ${c.id}: restructure "move" needs "to": the id of a lane (group)`);
+  if (!r.why) warn(`component ${c.id}: restructure "${r.action}" has no "why"; advice without a reason cannot be weighed`);
+}
 
 /**
  * Structural + referential validation. Returns { errors: string[], warnings: string[] }.
@@ -53,6 +69,13 @@ function validateFeature(feature, vocabulary, { strict = false } = {}) {
     if (!c.path && c.planned && c.planned !== "new" && c.planned !== "unplanned") warn(`component ${c.id}: no path, so it cannot be compared with git`);
     if (c.symbol && !c.path) err(`component ${c.id}: symbol needs a path`);
     if (c.region && (!Array.isArray(c.region) || c.region.length !== 2)) err(`component ${c.id}: region must be [start, end]`);
+    if (c.restructure !== undefined) checkRestructure(c, groupIds, err, warn);
+  }
+  for (const c of feature.components ?? []) {
+    for (const w of (c.restructure && Array.isArray(c.restructure.with)) ? c.restructure.with : []) {
+      if (ids.get(w) !== "components") err(`component ${c.id}: restructure names unknown component "${w}"`);
+      else if (w === c.id) err(`component ${c.id}: restructure.with names the component itself`);
+    }
   }
   for (const r of feature.requirements ?? []) claim(r.id, "requirements");
   for (const q of feature.questions ?? []) {
