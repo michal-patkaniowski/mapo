@@ -71,6 +71,16 @@ h1 { margin: 0; font-size: 16px; font-weight: 650; white-space: nowrap; overflow
 .dot { width: 8px; height: 8px; border-radius: 50%; display: inline-block; flex: none; }
 .icon-btn { width: 30px; height: 28px; border: 1px solid var(--line); border-radius: 6px; background: var(--panel); }
 .icon-btn:hover { background: var(--panel2); }
+.export { position: relative; flex: none; }
+#exportMenu { position: absolute; right: 0; top: calc(100% + 6px); z-index: 30; width: 230px; display: flex; flex-direction: column; gap: 2px; padding: 6px; border: 1px solid var(--line); border-radius: 10px; background: var(--panel); box-shadow: 0 8px 28px rgba(0, 0, 0, .28); }
+#exportMenu[hidden] { display: none; }
+.export-item { text-align: left; padding: 6px 10px; border: 0; border-radius: 6px; background: none; }
+.export-item:hover, .export-item:focus-visible { background: var(--panel2); }
+.export-opts { display: flex; flex-direction: column; gap: 6px; margin-top: 4px; padding: 8px 10px 4px; border-top: 1px solid var(--line); font-size: 12px; color: var(--muted); }
+.export-opts label { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
+.export-opts label.check { justify-content: flex-start; }
+.export-opts select { background: var(--panel2); border: 1px solid var(--line); border-radius: 6px; padding: 2px 4px; }
+.export-say { min-height: 1.4em; padding: 2px 10px; font-size: 12px; color: var(--muted); }
 
 /* The rail: one button for each list, an icon and a count; the names show when it is expanded. */
 #rail { grid-area: rail; display: flex; flex-direction: column; justify-content: space-between; gap: 8px; min-height: 0; padding: 8px 7px; background: var(--panel); border-right: 1px solid var(--line); }
@@ -116,7 +126,7 @@ h1 { margin: 0; font-size: 16px; font-weight: 650; white-space: nowrap; overflow
 .tag.low { color: var(--muted); }
 
 #stage { grid-area: stage; display: flex; flex-direction: column; min-width: 0; min-height: 0; position: relative; }
-#toolbar { display: flex; align-items: center; gap: 10px; padding: 8px 12px; border-bottom: 1px solid var(--line); background: var(--panel); flex-wrap: wrap; }
+#toolbar { position: relative; z-index: 5; display: flex; align-items: center; gap: 10px; padding: 8px 12px; border-bottom: 1px solid var(--line); background: var(--panel); flex-wrap: wrap; }
 #search { width: 240px; max-width: 100%; padding: 5px 9px; border: 1px solid var(--line); border-radius: 6px; background: var(--bg); }
 .chips { display: flex; gap: 6px; flex-wrap: wrap; }
 .chip { border: 1px solid var(--line); background: var(--panel); border-radius: 999px; padding: 2px 9px; font-size: 12px; display: inline-flex; align-items: center; gap: 5px; }

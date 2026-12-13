@@ -7,8 +7,9 @@ import path from "node:path";
 import { execFileSync } from "node:child_process";
 import * as realGit from "../../lib/adapters/git.mjs";
 import * as realFs from "../../lib/adapters/fs.mjs";
-import { createPorts, GIT_METHODS, FS_METHODS } from "../../lib/adapters/ports.mjs";
-import { fakeGit, fakeFs, fakePorts } from "../fakes.mjs";
+import * as realBrowser from "../../lib/adapters/browser.mjs";
+import { createPorts, GIT_METHODS, FS_METHODS, BROWSER_METHODS } from "../../lib/adapters/ports.mjs";
+import { fakeGit, fakeFs, fakePorts, fakeBrowser } from "../fakes.mjs";
 
 const tmp = () => fs.mkdtempSync(path.join(os.tmpdir(), "mapo-ports-"));
 
@@ -24,13 +25,20 @@ test("ports: the real file functions include the interface's, and the fake has e
   assert.deepEqual(names(fakeFs()), [...FS_METHODS].sort());
 });
 
+test("ports: the real browser adapter has the functions the interface lists, and the fake has exactly those", () => {
+  for (const n of BROWSER_METHODS) assert.equal(typeof realBrowser[n], "function", n);
+  const names = (o) => Object.keys(o).filter((k) => typeof o[k] === "function").sort();
+  assert.deepEqual(names(fakeBrowser()), [...BROWSER_METHODS].sort());
+  assert.throws(() => fakeBrowser().find(), /browser.find is not faked/);
+});
+
 test("ports: createPorts gives the services git, files, a hash, the env and a log, and cannot be changed", () => {
   const log = () => {};
   const p = createPorts({ env: { repo: "/r" }, log });
-  assert.deepEqual(Object.keys(p).sort(), ["env", "featurePaths", "fs", "git", "hash", "log"]);
+  assert.deepEqual(Object.keys(p).sort(), ["browser", "env", "featurePaths", "fs", "git", "hash", "log"]);
   assert.equal(p.log, log);
   assert.equal(p.hash("a"), realFs.sha1("a"));
-  assert.ok(Object.isFrozen(p) && Object.isFrozen(p.git) && Object.isFrozen(p.fs));
+  assert.ok(Object.isFrozen(p) && Object.isFrozen(p.git) && Object.isFrozen(p.fs) && Object.isFrozen(p.browser));
   assert.deepEqual(Object.keys(p.fs).sort(), [...FS_METHODS].sort());
 });
 
@@ -67,6 +75,19 @@ test("ports: the fake file system behaves like the real one", () => {
   assert.deepEqual(fake, real);
   // and the story is not empty talk
   assert.ok(real.some(([l, v]) => l === "json text" && v === '{\n  "b": [\n    1,\n    2\n  ],\n  "a": "x"\n}\n'));
+});
+
+test("ports: bytes are written whole, and the time of a file is known; the fake does the same", () => {
+  const base = tmp();
+  for (const f of [realFs, fakeFs()]) {
+    const p = path.join(f === realFs ? base : path.join(os.tmpdir(), "mapo-ports-fake-b"), "pics", "a.png");
+    assert.equal(f.mtimeMs(p), null);
+    f.writeBytes(p, Uint8Array.from([1, 2, 3]));
+    assert.equal(typeof f.mtimeMs(p), "number");
+    assert.ok(f.exists(p));
+  }
+  assert.deepEqual([...fs.readFileSync(path.join(base, "pics", "a.png"))], [1, 2, 3]);
+  assert.deepEqual(fs.readdirSync(path.join(base, "pics")), ["a.png"], "no half-written neighbour is left");
 });
 
 test("fakeGit: answers what it is told, calls functions with the arguments, keeps the calls, and fails loudly on the rest", () => {

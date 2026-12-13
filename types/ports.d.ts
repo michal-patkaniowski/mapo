@@ -6,6 +6,7 @@ import type { Env, FeaturePaths } from "./data.js";
 export interface Flags {
   strict?: boolean; help?: boolean; private?: boolean; "dry-run"?: boolean;
   dir?: string; repo?: string; out?: string;
+  transparent?: boolean; check?: boolean; "no-footer"?: boolean; "no-legend"?: boolean;
   [flag: string]: string | boolean | undefined;
 }
 /** What a command is run with. */
@@ -28,10 +29,20 @@ export interface FsPort {
   realPath(p: string): string;
   readJson(p: string): any; // the content of a file somebody wrote: what is in it is checked where it is used
   writeJson(p: string, value: unknown): void;
+  /** Written whole or not at all (to a neighbour, then renamed), the folders above made. */
+  writeBytes(p: string, bytes: Uint8Array): void;
+  /** When the file was last written, in milliseconds; null when there is none. */
+  mtimeMs(p: string): number | null;
+}
+/** A browser found on the machine, and what running it printed. */
+export interface BrowserPort {
+  find(options?: { flag?: string; config?: string }): { path: string; source: string } | null;
+  run(browser: string, args: string[], options?: { timeoutMs?: number }): { status: number | null; stdout: string; stderr: string; timedOut: boolean; error: string | null };
 }
 export interface Ports {
   git: GitPort;
   fs: FsPort;
+  browser: BrowserPort;
   hash(text: string): string;
   env: Env;
   featurePaths(id: string): FeaturePaths;

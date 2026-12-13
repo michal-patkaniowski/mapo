@@ -18,6 +18,14 @@ export interface Config {
   theme?: ThemeInput;
   /** How the folder's maps are laid out (core/lane-order.cjs); a map's own `layout` wins key by key. */
   layout?: Partial<Layout>;
+  /** The browser `mapo image` uses: a path, or chrome, edge or chromium (MAPO_BROWSER and --browser win). */
+  browser?: string;
+}
+
+/** A picture a map keeps (`exports` in feature.json): the options of core/image.cjs and where it goes. */
+export interface ExportSpec {
+  file: string; format?: "png" | "svg"; scale?: 1 | 2 | 3; theme?: "light" | "dark";
+  transparent?: boolean; footer?: boolean; legend?: boolean; select?: string; flow?: string; edges?: string[];
 }
 
 /** Where the data folder and the repository are, and the config (see resolveEnv). */
@@ -91,6 +99,8 @@ export interface Feature {
   flows?: Flow[];
   theme?: ThemeInput;
   layout?: Partial<Layout>;
+  /** The pictures this map keeps (core/image.cjs): `mapo image` and `mapo all` make them again. */
+  exports?: ExportSpec[];
 }
 
 export interface Vocabulary {

@@ -83,7 +83,8 @@ mapo all                                          # -> .mapo/dist/my-feature.htm
 | `refresh [id]` | Reads git and the spec files, writes `derived.json`. Needs the repository. If the feature has a `commits.rule`, first adds the commits it finds to `commits.items` in `feature.json`. |
 | `pin [id]` | Stores the current hash of every spec reference. Later edits to that text show as "changed since pinned". |
 | `build [id]` | Writes the self-contained HTML. Needs only `feature.json` + `derived.json`. |
-| `all [id]` | validate, refresh, build. |
+| `image [id]` | Writes the map as a picture, PNG or SVG (default `.mapo/dist/<id>.png`), or every picture the map lists in `exports`. See "Pictures of a map". Needs a Chrome, Edge or Chromium on the machine. |
+| `all [id]` | validate, refresh, build, and the pictures the map lists in `exports` (none listed: no browser is started). |
 | `list` | Lists the features in the data folder. |
 
 Settings come from flags, environment or a `.env` in the working directory: `--dir` / `MAPO_DIR` (data folder, default `.mapo`) and `--repo` / `MAPO_REPO` (the git repository the features describe; also settable as `repo` in `config.json`).
@@ -191,6 +192,22 @@ A repository extends it in `<dir>/vocabulary.json` (entries merge by id). Unknow
 
 Control flow implies a dependency (if A calls B, A needs B) and a data flow (the arguments and the result), but not the other way round. So the **passive dependency** dimension (`imports`, `depends_on`, `inherits`) holds what A needs from B without running it (a type, a config, a base class), and the **passive data flow** dimension (`reads`, `writes`, `passes_to`) holds the data that moves between A and B outside of a call (state read or written, a message passed). Their ids stay `dependency` and `data_flow`.
 
+## Pictures of a map
+
+A fixed picture of the chart, for a spec, a pull request or a slide. There is one drawing of the chart (the page's), so the picture is made by the page itself, from the button and from the command alike.
+
+- **In the page:** the **Export** button in the chart toolbar (next to zoom) offers **PNG**, **SVG** and **Copy image**, with the scale (1 to 3×), the colours (as the page, light or dark), a transparent background, a legend, and **"as on screen"** (on by default): the picture shows what the page shows, the selected component with what is lit around it, the open flow, and without the kinds of edge and the statuses you switched off; unticked, it is the whole map at rest, the same whatever is selected. The picture is the whole chart, whatever the zoom, with the lane titles as on screen, a **legend** under it (the edge kinds, colours and marks that are in the picture, not the ones switched off) and a footer line: title, `code @ <sha>`, and the address of Mapo.
+- **From the command:** `mapo image [id] [--out file] [--format png|svg] [--scale 1|2|3] [--theme light|dark] [--transparent] [--no-footer] [--no-legend] [--edges <kinds>] [--select <component>] [--flow <flow>]`. A flow's steps are numbered on the boxes, so one picture per flow fits a spec; `--edges data_flow,control_flow` shows only those kinds of edge (as a reader switches the others off), and `--select` and `--flow` draw the picture as the page looks with that selected.
+- **Kept up to date:** list the pictures in `feature.json` and `mapo all` (or `mapo image`) makes them again after every `refresh`; the spec embeds the file (`![map](map.png)`):
+
+  ```json
+  { "exports": [ { "file": "../../../docs/map.png" }, { "file": "../../../docs/save.svg", "flow": "f-save", "theme": "dark" } ] }
+  ```
+
+  `file` is relative to the feature's folder. `mapo image --check` starts no browser and fails, naming them, when a listed picture is missing or older than `feature.json` or `derived.json` (for CI).
+- **The browser:** Mapo adds no dependency. `mapo image` uses the first of `--browser`, `MAPO_BROWSER`, `browser` in `config.json` (a path, or `chrome`, `edge`, `chromium`), then Chrome, Edge or Chromium in their usual places, runs it headless with a temporary profile (a Chrome you have open is not touched), and prints which one it used. With none found it says what to set; the page's Export button needs no setting, and `mapo all` only warns and still builds the page.
+- **What to know:** the picture is always the flat chart, whatever graph style the page shows; fonts are the machine's (`system-ui`), so pixels differ between machines; a map too large for a canvas is told to make an SVG (a PNG's scale is lowered to fit and the command says so). A picture holds component names, paths and spec titles: the same disclosure as the page.
+
 ## Order within a lane
 
 Boxes in a lane are ordered by who uses whom: the ones that call or depend on the most are on top, the leaves they use are below, and components with no such edge stay in the order they were written in, after those. Which edge types say it is in the vocabulary: `"orders": "down"` on an edge type puts its `from` above its `to` (`calls`, `dispatches_to`, `imports`, `depends_on`, `inherits`), `"up"` the other way round (`returns_to`); a type without `orders` has no say, and your own types can opt in. To keep the order of `components` in feature.json instead, turn it off in `config.json` (every map in the folder) or in a `feature.json` (one map, which wins):
@@ -228,7 +245,7 @@ openspec/               this project's own design documents (OpenSpec layout)
 ## Tests
 
 ```bash
-npm test                  # node --test: the code, its layers, the golden outputs (no browser)
+npm test                  # node --test: the code, its layers, the golden outputs (no browser needed)
 npm run typecheck         # the whole code, with tsc (a dev dependency; nothing is compiled)
 npm run test:browser      # Playwright: a built page in a browser
 ```

@@ -38,6 +38,7 @@
     "components": { "type": "array", "items": { "$ref": "#/$defs/component" } },
     "edges": { "type": "array", "items": { "$ref": "#/$defs/edge" } },
     "layout": { "type": "object", "description": "Where the boxes go, merged over the data folder's layout key by key. Never changes what the map says.", "additionalProperties": false, "properties": { "orderByFlow": { "type": "boolean", "default": true, "description": "Order the boxes in each lane by who uses whom (callers above callees); false keeps the order of `components`." } } },
+    "exports": { "type": "array", "description": "The pictures this map keeps (PNG or SVG of the chart). \"mapo image\" and \"mapo all\" make them again, so a picture in a spec follows the code.", "items": { "$ref": "#/$defs/export" } },
     "theme": { "$ref": "theme.schema.json", "description": "Optional look of this map, merged over the data folder's theme. Never changes what the map says." },
     "requirements": { "type": "array", "items": { "$ref": "#/$defs/requirement" } },
     "questions": { "type": "array", "items": { "$ref": "#/$defs/question" } },
@@ -46,6 +47,23 @@
     "flows": { "type": "array", "items": { "$ref": "#/$defs/flow" } }
   },
   "$defs": {
+    "export": {
+      "type": "object",
+      "required": ["file"],
+      "additionalProperties": false,
+      "properties": {
+        "file": { "type": "string", "description": "Where the picture is written, relative to the feature's folder." },
+        "format": { "enum": ["png", "svg"], "description": "Default: the file's extension." },
+        "scale": { "enum": [1, 2, 3], "default": 2 },
+        "theme": { "enum": ["light", "dark"], "default": "light", "description": "The colour scheme of the picture; the page's own stays as it is." },
+        "transparent": { "type": "boolean", "default": false },
+        "footer": { "type": "boolean", "default": true, "description": "The line under the chart: title, code head, where Mapo is." },
+        "legend": { "type": "boolean", "default": true, "description": "Edges, colours and marks, under the chart." },
+        "edges": { "type": "array", "items": { "type": "string" }, "description": "Only these kinds of edge (dimension ids, e.g. data_flow), as a reader switches the others off." },
+        "select": { "type": "string", "description": "A component id: the picture shows what the page shows when it is selected." },
+        "flow": { "type": "string", "description": "A flow id: the picture shows its numbered steps." }
+      }
+    },
     "ref": {
       "type": "object",
       "description": "Locator into a spec document. Resolution order: heading, quote, lines. `./` paths are relative to the feature folder, others to the repository.",

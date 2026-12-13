@@ -1,5 +1,6 @@
 const { expandEdges } = require("./model.cjs");
 const { ACTIONS } = require("./structure.cjs");
+const { normalizeOptions } = require("./image.cjs");
 
 const PLANNED = ["new", "modified", "deleted", "untouched", "unplanned"];
 const FEATURE_STATUS = ["design", "in-progress", "implemented", "abandoned"];
@@ -20,6 +21,31 @@ function checkRestructure(c, groupIds, err, warn) {
   if (r.action === "merge" && !(Array.isArray(r.with) && r.with.length)) err(`component ${c.id}: restructure "merge" needs "with": the components it should be merged with`);
   if (r.action === "move" && !(r.to && groupIds.has(r.to))) err(`component ${c.id}: restructure "move" needs "to": the id of a lane (group)`);
   if (!r.why) warn(`component ${c.id}: restructure "${r.action}" has no "why"; advice without a reason cannot be weighed`);
+}
+
+/**
+ * The pictures a map keeps (`exports`): a file for each, the options of the picture, and the component or flow it names.
+ * @param {unknown} list
+ * @param {Map<string, string>} ids  what each id of the map is (components, flows, ...)
+ * @param {Set<string>} dimensions  the kinds of edge the vocabulary has
+ * @param {(m: string) => void} err
+ * @param {(m: string) => void} warn
+ */
+function checkExports(list, ids, dimensions, err, warn) {
+  if (list === undefined) return;
+  if (!Array.isArray(list)) return err("exports must be a list");
+  list.forEach((x, i) => {
+    const where = `exports[${i}]`;
+    if (!x || typeof x !== "object" || Array.isArray(x)) return err(`${where} must be an object`);
+    if (typeof x.file !== "string" || !x.file.trim()) err(`${where}: file is required (a path, relative to the feature's folder)`);
+    else if (!x.format && !/.(png|svg)$/i.test(x.file)) err(`${where}: file ${x.file} is neither .png nor .svg, so say "format"`);
+    const { errors, warnings } = normalizeOptions(x, where);
+    errors.forEach(err);
+    warnings.forEach(warn);
+    if (typeof x.select === "string" && x.select && ids.get(x.select) !== "components") err(`${where}: select names "${x.select}", which is not a component`);
+    for (const d of Array.isArray(x.edges) ? x.edges : []) if (!dimensions.has(d)) warn(`${where}: edges names "${d}", which is not a kind of edge in the vocabulary`);
+    if (typeof x.flow === "string" && x.flow && ids.get(x.flow) !== "flows") err(`${where}: flow names "${x.flow}", which is not a flow`);
+  });
 }
 
 /**
@@ -102,6 +128,8 @@ function validateFeature(feature, vocabulary, { strict = false } = {}) {
       else if (ids.get(s.component) !== "components") err(`flow ${f.id} step ${s.id}: unknown component "${s.component}"`);
     }
   }
+
+  checkExports(feature.exports, ids, new Set((vocabulary.dimensions ?? []).map((d) => d.id)), err, warn);
 
   /** @param {string} id */
   const known = (id) => ids.has(id) || stepIds.has(id);

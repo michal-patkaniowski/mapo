@@ -1,6 +1,6 @@
 # Change: Export image - a fixed PNG or SVG of the map, from the page and from a command (design only)
 
-> **Status:** designed on 13 Dec, not built. Nothing in this change is in the code yet; `tasks.md` is the list to build from.
+> **Status:** designed and built on 13 Dec, except what `tasks.md` leaves open (Mapo's own map has no tiles for it yet; only Windows was tried with Chrome and Edge).
 > It is the refinement of the ROADMAP's "A fixed picture of the map" item. The Markdown summary for PR descriptions is a separate item and stays out.
 
 ## Why
@@ -11,9 +11,9 @@ There is already one drawing of the chart (a live SVG made in the browser from t
 
 ## What Changes
 
-1. **An Export button in the chart toolbar** (next to zoom) with a small menu: **PNG**, **SVG**, **Copy image**. It exports the whole chart in its resting state, whatever the zoom or the scroll, with a footer line (title, code head, derived date).
+1. **An Export button in the chart toolbar** (next to zoom) with a small menu: **PNG**, **SVG**, **Copy image**. It exports the whole chart in its resting state, whatever the zoom or the scroll, with a legend (edges, colours, marks) and a footer line (title, code head, where Mapo is).
 2. **`mapo image [id]`**: writes the same picture to `<dir>/dist/<id>.png` (or `--format svg`, or `--out`). It needs a browser; Mapo finds an installed Chrome or Edge (`MAPO_BROWSER` first) and runs it headless on the built page. Mapo gets **no new dependency**.
-3. **Options shared by both**: `scale` (1, 2, 3; default 2), `theme` (`light` default, or `dark`), `transparent`, `select` (a component) and `flow` (a flow, whose numbered steps are marked). The page's menu has the same choices; the command has them as flags.
+3. **Options shared by both**: `scale` (1, 2, 3; default 2), `theme` (`light` default, or `dark`), `transparent`, `footer`, `legend`, `edges` (only these kinds of edge), `select` (a component) and `flow` (a flow, whose numbered steps are marked). The page's menu has the scale, the colours, the transparent background, the legend and "as on screen" (on by default: the selection, the open flow and what the reader switched off in the legend are in the picture); the command has all of them as flags. `select`, `flow` and `edges` are the command's way to say what a reader does on the screen.
 4. **`exports` in `feature.json`**: a list of pictures this map keeps, each with a file, a format and the options. `mapo all` makes them (`mapo image` makes them too), so the picture in a spec follows the code. `mapo image --check` fails when a listed picture is older than the map.
 5. **The standalone SVG is a result of its own**: the live chart cloned with its computed styles written on every element, no scripts, no animation. It is also what the PNG is drawn from.
 

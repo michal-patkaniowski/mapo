@@ -12,15 +12,34 @@ The page SHALL have an Export button in the chart toolbar that offers PNG, SVG a
 - **THEN** the Copy image item is not shown and the other two work
 
 ### Requirement: The picture is the chart at rest, with a footer
-The picture SHALL show the chart with no selection, hover, dimming or filter (unless the reader ticks "as filtered now"), in the page's own colours or in the colour scheme asked for, and SHALL carry one footer line with the title, the commit the code was read at, the date the derived facts were made, and the word Mapo. A map with no derived facts SHALL leave those two parts out.
+The picture SHALL show the chart with no selection, hover, dimming or filter (unless the reader ticks "as shown now"), in the page's own colours or in the colour scheme asked for, and SHALL carry one footer line with the title, the commit the code was read at, the date the derived facts were made, and the word Mapo. A map with no derived facts SHALL leave those two parts out.
 
 #### Scenario: Two pictures of one map
 - **WHEN** the reader exports once with a component selected and once with nothing selected
 - **THEN** the two pictures are the same
 
+#### Scenario: What was switched off on the screen
+- **WHEN** the reader switched off one kind of edge in the legend above the chart and exports with "as on screen" ticked
+- **THEN** the picture has none of those edges and its legend does not list that kind
+
+#### Scenario: The selection
+- **WHEN** a component is selected and the reader exports with "as on screen" ticked
+- **THEN** the picture shows it as the screen does: the box and what is lit with it, the others dimmed
+
 #### Scenario: Colour scheme
 - **WHEN** the page is dark and the reader exports with `light`
 - **THEN** the picture has the light background and colours, and the page stays dark
+
+### Requirement: The picture explains itself
+The picture SHALL carry a legend under the chart listing the kinds of edge, the status colours and the marks that are in the picture and no others (unless `legend` is false), SHALL write a lane's title as the page shows it (in capitals), and SHALL end with a footer line of the title, the commit the code was read at and the address of Mapo, without the date of the derived facts.
+
+#### Scenario: A legend of what is there
+- **WHEN** the map has two kinds of edge, three statuses and open questions but no open risk
+- **THEN** the legend lists those two kinds, those three colours and the open-question mark, and no risk mark
+
+#### Scenario: Lane titles
+- **WHEN** a lane is titled "Services" on the page, shown as SERVICES
+- **THEN** the picture says SERVICES
 
 ### Requirement: Always the flat chart
 The picture SHALL be made from the flat chart whatever graph style is on, and SHALL be the same with any of the styles.
@@ -48,11 +67,15 @@ The PNG SHALL be drawn at the scale asked (1, 2 or 3, default 2), and when the s
 - **THEN** the picture is made at the largest scale that fits and the message names the scale used
 
 ### Requirement: A command makes the same picture
-`mapo image [id]` SHALL write the picture of the feature to `<dir>/dist/<id>.png`, or to `--out`, as PNG or SVG by `--format` or the file's extension, SHALL accept the page's options (`--scale`, `--theme`, `--transparent`, `--select`, `--flow`), and SHALL make it with the page's own export function in a headless browser, with no new dependency of Mapo.
+`mapo image [id]` SHALL write the picture of the feature to `<dir>/dist/<id>.png`, or to `--out`, as PNG or SVG by `--format` or the file's extension, SHALL accept the page's options (`--scale`, `--theme`, `--transparent`, `--no-footer`, `--no-legend`, `--edges`, `--select`, `--flow`), and SHALL make it with the page's own export function in a headless browser, with no new dependency of Mapo.
 
 #### Scenario: A picture for a spec
 - **WHEN** `mapo image my-feature --out openspec/changes/x/map.png` is run
 - **THEN** the file is a PNG of the map, with the footer, and the command prints the browser it used
+
+#### Scenario: Only some kinds of edge
+- **WHEN** `mapo image my-feature --edges data_flow` is run
+- **THEN** only edges of that kind and its legend line are in the picture, and a kind the map does not have is an error that names the kinds it has
 
 #### Scenario: One picture per flow
 - **WHEN** `mapo image my-feature --flow f-save` is run

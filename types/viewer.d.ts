@@ -42,6 +42,9 @@ interface Lit { sel: Set<string>; ring: Set<string>; any: boolean; edgeIds?: Set
 
 interface Section { id: string; order: number; box: HTMLElement; refresh(): boolean }
 
+/** What the export function is given: the options of core/image.cjs, the colour scheme to draw in, and whether the picture is of the page as it is now or at rest. */
+interface ExportMake extends import("../core/image.cjs").ImageOptions { mode: "rest" | "now"; scheme?: "light" | "dark" | "page" }
+
 /** The views: each views/*.js registers what it draws here, and the others look it up when they need it. */
 interface Views {
   header: { render(): void };
@@ -58,6 +61,11 @@ interface Views {
   reading: { setWrap(on: boolean): void; wrapNote(): void };
   help: { open(from?: HTMLElement): void; init(): void };
   placement: { init(): void; update(): void };
+  export: {
+    init(): void;
+    exportImage(o: ExportMake): Promise<{ svg: string; png: Blob | null; width: number; height: number; scale: number; notes: string[] }>;
+    answer(request: import("../core/image.cjs").ImageOptions | { error: string }): Promise<void>;
+  };
   graph: {
     render(): void; renderToolbar(): void; setZoom(z: number): void; fit(): void; restoreView(): boolean; initView(): void; applyState(): void; scrollToNode(id: string): void;
     highlightSets(): Lit;
@@ -141,6 +149,7 @@ interface StyleRegistry {
 interface Window {
   MapoBadges: typeof import("../viewer/badges.cjs");
   MapoHighlight: typeof import("../viewer/highlight.cjs");
+  MapoImage: typeof import("../core/image.cjs");
   MapoKeys: typeof import("../viewer/keys.cjs");
   MapoLaneOrder: typeof import("../core/lane-order.cjs");
   MapoMarkdown: typeof import("../viewer/markdown.cjs");

@@ -9,6 +9,7 @@ const A = window.MapoApp;
 const { M, BG, $, S, setState, comp, openQ, openR, isBuilt, testState, markIcon, store } = A;
 const V = A.views;
 const G = V.graph;
+const request = window.MapoImage.parseRequest(location.hash);       // read before the page starts: it moves the address as the reader walks
 
 /** @param {string | null} t */
 function applyTheme(t) {
@@ -37,9 +38,11 @@ function boot() {
   V.detail.render();
   G.initView();
   if (!G.restoreView()) G.fit();
+  V.export.init();
   A.events.start();
 }
 boot();
+if (request) void V.export.answer(request);       // opened by `mapo image`: make the picture and write it into the page
 
 // What the graph styles (styles.js) are given: the data and the real elements, never the page's structure.
 if (window.MapoStyles) {

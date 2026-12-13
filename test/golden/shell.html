@@ -47,6 +47,10 @@
         <button id="zoomFit" class="icon-btn" aria-label="Fit to screen">⤢</button>
         <button id="zoomIn" class="icon-btn" aria-label="Zoom in">+</button>
       </div>
+      <div class="export">
+        <button id="exportBtn" class="icon-btn" aria-label="Export image" aria-haspopup="menu" aria-expanded="false" title="Export the chart as a picture (PNG or SVG)">⤓</button>
+        <div id="exportMenu" role="menu" aria-label="Export image" hidden></div>
+      </div>
     </div>
     <div id="legend"></div>
     <div id="chart">
@@ -101,6 +105,12 @@ window.MapoScene = module.exports;
 </script>
 <script>
 (function (module) {
+«core/image.cjs»
+window.MapoImage = module.exports;
+})({ exports: {} });
+</script>
+<script>
+(function (module) {
 «viewer/place.cjs»
 window.MapoPlace = module.exports;
 })({ exports: {} });
@@ -146,6 +156,9 @@ window.MapoLaneOrder = module.exports;
 </script>
 <script>
 «viewer/views/graph.js»
+</script>
+<script>
+«viewer/views/export.js»
 </script>
 <script>
 «viewer/views/placement.js»
