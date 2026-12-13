@@ -2,7 +2,7 @@
   "schemaVersion": "0.1",
   "id": "mapo",
   "title": "Mapo, the feature mapper (the whole project)",
-  "summary": "A map of Mapo itself: the command, what it reads from git, how it checks and joins that with the authored map, how it builds the one HTML file, and the viewer with its pure rules and its graph styles. Made to look at the marks on a whole project: shapes for open questions and risks, three dots for how much was written, a tick where a requirement has a linked test, and a symbol where the design did not plan something. The design is taken to be the OpenSpec changes in this repository: a component whose file or symbol they name is planned, one they do not name is not in the design. Commits come from a commit rule that matches every commit, so this map is also a test of that rule.",
+  "summary": "A map of Mapo itself, drawn as a model map: one tile for each module that matters (not each function), the lanes in the order of the layers (commands, services, adapters, core, render, the viewer's rules and its page, the contract, the tests), and at most 7 tiles in a lane. The tests are a few tiles, one for each kind of test, so that a requirement can name its test. Where a tile is not the right shape, it says so with a mark (merge, split, move) and the reason. The design is taken to be the OpenSpec changes in this repository. Commits come from a commit rule that matches every commit, so this map is also a test of that rule.",
   "status": "implemented",
   "spec": {
     "tool": "openspec",
@@ -267,61 +267,86 @@
       },
       {
         "sha": "8816c76"
+      },
+      {
+        "sha": "91c122f"
+      },
+      {
+        "sha": "2105444"
+      },
+      {
+        "sha": "0aff636"
+      },
+      {
+        "sha": "e41b22f"
+      },
+      {
+        "sha": "3ed5f2e"
+      },
+      {
+        "sha": "6ceccd0"
+      },
+      {
+        "sha": "58f7732"
+      },
+      {
+        "sha": "0218f04"
+      },
+      {
+        "sha": "c7a3a74"
+      },
+      {
+        "sha": "60e3e67"
       }
     ]
   },
   "groups": [
     {
       "id": "commands",
-      "label": "Commands (thin)"
+      "label": "Commands"
     },
     {
       "id": "services",
-      "label": "Services (use cases)"
+      "label": "Services"
     },
     {
       "id": "adapters",
-      "label": "Adapters (git, files, env)"
+      "label": "Adapters"
     },
     {
       "id": "core",
-      "label": "Core (pure, shared)"
+      "label": "Core"
     },
     {
       "id": "render",
-      "label": "Render (theme, build)"
+      "label": "Render"
+    },
+    {
+      "id": "rules",
+      "label": "Viewer rules"
     },
     {
       "id": "viewer",
-      "label": "Viewer (to become state, views, events)"
+      "label": "Viewer page"
+    },
+    {
+      "id": "contract",
+      "label": "Contract"
     },
     {
       "id": "tests",
       "label": "Tests"
-    },
-    {
-      "id": "data",
-      "label": "Schema, presets, skill"
-    },
-    {
-      "id": "docs",
-      "label": "Docs and CI"
-    },
-    {
-      "id": "later",
-      "label": "Roadmap (not built)"
     }
   ],
   "components": [
     {
-      "id": "cli-main",
-      "name": "main",
-      "kind": "function",
+      "id": "c-main",
+      "name": "mapo",
+      "kind": "module",
       "group": "commands",
+      "role": "The command line: finds the data folder and the repository, reads the flags (args), and runs a command. `all`, `list` and `pin` are small enough to live beside it.",
       "path": "lib/commands/index.mjs",
-      "symbol": "main",
       "planned": "new",
-      "role": "Reads the command and the options, finds the data folder and the repository (flags, then environment, then .env), builds the ports, and runs the command on each feature; bin/mapo.mjs only calls it.",
       "refs": [
         {
           "doc": "README.md",
@@ -330,14 +355,13 @@
       ]
     },
     {
-      "id": "cli-validate",
-      "name": "validate command",
-      "kind": "function",
+      "id": "c-init",
+      "name": "init",
+      "kind": "module",
       "group": "commands",
-      "path": "lib/commands/validate.mjs",
-      "symbol": "run",
+      "role": "Sets up the data folder: asks the init service what to write, prints it, writes it unless --dry-run.",
+      "path": "lib/commands/init.mjs",
       "planned": "new",
-      "role": "Prints the warnings and errors of a feature and its theme; --strict makes warnings errors, for CI.",
       "refs": [
         {
           "doc": "README.md",
@@ -346,14 +370,91 @@
       ]
     },
     {
-      "id": "cli-apply-rule",
-      "name": "applyCommitRule",
-      "kind": "function",
-      "group": "services",
-      "path": "lib/services/commit-rule.mjs",
-      "symbol": "applyCommitRule",
+      "id": "c-validate",
+      "name": "validate",
+      "kind": "module",
+      "group": "commands",
+      "role": "Checks feature.json and prints the errors and warnings; the exit code says whether it is fit to build.",
+      "path": "lib/commands/validate.mjs",
       "planned": "new",
-      "role": "Runs the feature's commit rule and writes the commits it found into commits.items of feature.json as a targeted text edit; hands the commits back when the edit cannot be made safely.",
+      "refs": [
+        {
+          "doc": "README.md",
+          "heading": "Commands"
+        }
+      ]
+    },
+    {
+      "id": "c-refresh",
+      "name": "refresh",
+      "kind": "module",
+      "group": "commands",
+      "role": "Reads git and the spec files into derived.json for each feature.",
+      "path": "lib/commands/refresh.mjs",
+      "planned": "new",
+      "refs": [
+        {
+          "doc": "README.md",
+          "heading": "Commands"
+        }
+      ]
+    },
+    {
+      "id": "c-build",
+      "name": "build",
+      "kind": "module",
+      "group": "commands",
+      "role": "Joins feature.json and derived.json into the one HTML page.",
+      "path": "lib/commands/build.mjs",
+      "planned": "new",
+      "refs": [
+        {
+          "doc": "README.md",
+          "heading": "Commands"
+        }
+      ]
+    },
+    {
+      "id": "s-refresh",
+      "name": "refresh service",
+      "kind": "module",
+      "group": "services",
+      "role": "Puts the steps together: the commits, each component, the files nobody claims, the spec references, the repository's facts. Takes ports, so it runs on a fake git as well as a real one.",
+      "path": "lib/services/refresh.mjs",
+      "planned": "new",
+      "refs": [
+        {
+          "doc": "README.md",
+          "heading": "Authored vs derived"
+        }
+      ]
+    },
+    {
+      "id": "s-components",
+      "name": "component facts",
+      "kind": "module",
+      "group": "services",
+      "role": "What git says about each component: is the file there, its region, its history, its code with the commit of each line, and its status (new, modified, untouched, deleted, missing, unbuilt).",
+      "path": "lib/services/components.mjs",
+      "planned": "new"
+    },
+    {
+      "id": "s-commits",
+      "name": "commit set",
+      "kind": "module",
+      "group": "services",
+      "role": "The feature's commits: the ones listed in feature.json, and the ones the commit rule adds.",
+      "path": "lib/services/commit-set.mjs",
+      "planned": "new"
+    },
+    {
+      "id": "s-rule",
+      "name": "commit rule",
+      "kind": "module",
+      "group": "services",
+      "role": "Finds the commits a rule (a range, a subject pattern) names, and writes them back into feature.json.",
+      "path": "lib/services/commit-rule.mjs",
+      "planned": "new",
       "refs": [
         {
           "doc": "README.md",
@@ -362,14 +463,28 @@
       ]
     },
     {
-      "id": "cli-refresh",
-      "name": "refresh command",
-      "kind": "function",
-      "group": "commands",
-      "path": "lib/commands/refresh.mjs",
-      "symbol": "run",
+      "id": "s-refs",
+      "name": "spec references",
+      "kind": "module",
+      "group": "services",
+      "role": "Resolves a locator into a spec document (heading, quote, lines) to its text and pins its hash, so a changed paragraph shows as stale. `pin` is the same service.",
+      "path": "lib/services/refs.mjs",
       "planned": "new",
-      "role": "Runs the refresh service and prints what happened: the rule's warnings and additions, the number of commits, the derived layer's warnings, where it wrote.",
+      "refs": [
+        {
+          "doc": "README.md",
+          "heading": "Spec references"
+        }
+      ]
+    },
+    {
+      "id": "s-init",
+      "name": "init service",
+      "kind": "module",
+      "group": "services",
+      "role": "Plans what init writes (config, ignore list found from the repository, a starter feature) and applies the plan without overwriting.",
+      "path": "lib/services/init.mjs",
+      "planned": "new",
       "refs": [
         {
           "doc": "README.md",
@@ -378,106 +493,22 @@
       ]
     },
     {
-      "id": "cli-build",
-      "name": "build command",
-      "kind": "function",
-      "group": "commands",
-      "path": "lib/commands/build.mjs",
-      "symbol": "run",
-      "planned": "new",
-      "role": "Writes the self-contained page and says where and how big.",
-      "refs": [
-        {
-          "doc": "README.md",
-          "heading": "Commands"
-        }
-      ]
-    },
-    {
-      "id": "cli-init",
-      "name": "init command",
-      "kind": "function",
-      "group": "commands",
-      "path": "lib/commands/init.mjs",
-      "symbol": "run",
-      "planned": "new",
-      "role": "Plans and applies init, then says what was written, what was kept, what it found to ignore and why, and what to do next.",
-      "refs": [
-        {
-          "doc": "README.md",
-          "heading": "Commands"
-        }
-      ]
-    },
-    {
-      "id": "git-run",
+      "id": "a-git",
       "name": "git",
-      "kind": "function",
+      "kind": "module",
       "group": "adapters",
+      "role": "The only code that runs git: log, show, blame, the history of a region, commit headers.",
       "path": "lib/adapters/git.mjs",
-      "symbol": "git",
       "planned": "new",
-      "role": "Every git call goes through here: one function, arguments as a list (never a shell string), a large buffer, and a clear error.",
       "refs": [
         {
           "doc": "README.md",
           "heading": "Limits to know about"
-        }
-      ]
-    },
-    {
-      "id": "git-commit-info",
-      "name": "commitInfo",
-      "kind": "function",
-      "group": "adapters",
-      "path": "lib/adapters/git.mjs",
-      "symbol": "commitInfo",
-      "planned": "new",
-      "role": "One commit's header and the files it changed with added and removed lines; renames are a delete and an add.",
-      "refs": []
-    },
-    {
-      "id": "git-blame",
-      "name": "blameLines",
-      "kind": "function",
-      "group": "adapters",
-      "path": "lib/adapters/git.mjs",
-      "symbol": "blameLines",
-      "planned": "new",
-      "role": "git blame for a line range, so the page can mark the lines the feature wrote.",
-      "refs": [
+        },
         {
           "doc": "README.md",
           "heading": "Reading code and diffs in the page"
-        }
-      ]
-    },
-    {
-      "id": "git-region-history",
-      "name": "regionHistory",
-      "kind": "function",
-      "group": "adapters",
-      "path": "lib/adapters/git.mjs",
-      "symbol": "regionHistory",
-      "planned": "new",
-      "role": "The history of a function or a line range (git log -L), with diffs scoped to it.",
-      "refs": [
-        {
-          "doc": "README.md",
-          "heading": "Reading code and diffs in the page"
-        }
-      ]
-    },
-    {
-      "id": "git-commit-log",
-      "name": "commitLog",
-      "kind": "function",
-      "group": "adapters",
-      "path": "lib/adapters/git.mjs",
-      "symbol": "commitLog",
-      "planned": "new",
-      "role": "Commits in a range, oldest first, merges left out: what a commit rule searches.",
-      "refs": [
+        },
         {
           "doc": "README.md",
           "heading": "Which commits belong to the feature"
@@ -485,132 +516,13 @@
       ]
     },
     {
-      "id": "region-find",
-      "name": "findRegion",
-      "kind": "function",
-      "group": "core",
-      "path": "core/region.cjs",
-      "symbol": "findRegion",
-      "planned": "unplanned",
-      "role": "Finds a function or class in a file by name, in any language, from the text alone: the lines the component occupies.",
-      "refs": [
-        {
-          "doc": "README.md",
-          "heading": "Reading code and diffs in the page"
-        }
-      ]
-    },
-    {
-      "id": "diff-blame",
-      "name": "parseBlame",
-      "kind": "function",
-      "group": "core",
-      "path": "core/diff.cjs",
-      "symbol": "parseBlame",
-      "planned": "new",
-      "role": "Parses git blame's porcelain output into a commit for every line.",
-      "refs": []
-    },
-    {
-      "id": "refs-resolve",
-      "name": "resolveRef",
-      "kind": "function",
-      "group": "services",
-      "path": "lib/services/refs.mjs",
-      "symbol": "resolveRef",
-      "planned": "unplanned",
-      "role": "Turns a spec locator (heading, quote or lines) into its current text, a content hash and a status: matched, fallback, stale or broken.",
-      "refs": [
-        {
-          "doc": "README.md",
-          "heading": "Spec references"
-        }
-      ]
-    },
-    {
-      "id": "refresh-feature",
-      "name": "refreshFeature",
-      "kind": "function",
-      "group": "services",
-      "path": "lib/services/refresh.mjs",
-      "symbol": "refreshFeature",
-      "planned": "new",
-      "role": "Puts the steps together: the commits, each component, the files nobody claims, the spec references, the repository's facts. Takes ports, so it runs on a fake git as well as a real one.",
-      "refs": [
-        {
-          "doc": "README.md",
-          "heading": "Authored vs derived"
-        }
-      ]
-    },
-    {
-      "id": "pin-refs",
-      "name": "pinRefs",
-      "kind": "function",
-      "group": "services",
-      "path": "lib/services/refs.mjs",
-      "symbol": "pinRefs",
-      "planned": "new",
-      "role": "Writes the current hash into every spec reference, so a later edit shows as \"changed since pinned\".",
-      "refs": [
-        {
-          "doc": "README.md",
-          "heading": "Spec references"
-        }
-      ]
-    },
-    {
-      "id": "glob-regex",
-      "name": "globToRegex",
-      "kind": "function",
-      "group": "core",
-      "path": "core/glob.cjs",
-      "symbol": "globToRegex",
-      "planned": "new",
-      "role": "The one small glob (** crosses folders, * does not) that the ignore list and the init rules use.",
-      "refs": []
-    },
-    {
-      "id": "commit-rule",
-      "name": "resolveCommitRule",
-      "kind": "function",
-      "group": "services",
-      "path": "lib/services/commit-rule.mjs",
-      "symbol": "resolveCommitRule",
-      "planned": "new",
-      "role": "Finds the feature's commits from a range or a message pattern: no merges, none that touch only ignored files, none excluded, none already listed, and none at all if it would add more than the limit.",
-      "refs": [
-        {
-          "doc": "README.md",
-          "heading": "Which commits belong to the feature"
-        }
-      ]
-    },
-    {
-      "id": "json-append",
-      "name": "appendToArray",
-      "kind": "function",
-      "group": "core",
-      "path": "core/jsonedit.cjs",
-      "symbol": "appendToArray",
-      "planned": "new",
-      "role": "Appends to an array in a JSON file in the style the file already uses, so a hand-written file is not reformatted.",
-      "refs": [
-        {
-          "doc": "README.md",
-          "heading": "Which commits belong to the feature"
-        }
-      ]
-    },
-    {
-      "id": "env-resolve",
-      "name": "resolveEnv",
-      "kind": "function",
+      "id": "a-env",
+      "name": "env",
+      "kind": "module",
       "group": "adapters",
+      "role": "Where the data folder and the repository are: flags, the environment, a .env file.",
       "path": "lib/adapters/env.mjs",
-      "symbol": "resolveEnv",
       "planned": "new",
-      "role": "Where the data folder and the repository are: flags, then environment, then .env, then the defaults; a relative repo in config.json is relative to the data folder.",
       "refs": [
         {
           "doc": "README.md",
@@ -619,63 +531,50 @@
       ]
     },
     {
-      "id": "validate-feature",
-      "name": "validateFeature",
-      "kind": "function",
+      "id": "a-ports",
+      "name": "ports",
+      "kind": "module",
+      "group": "adapters",
+      "role": "Joins git, files and env into the one object the services take, so tests can pass fakes.",
+      "path": "lib/adapters/ports.mjs",
+      "planned": "new"
+    },
+    {
+      "id": "k-derive",
+      "name": "derive",
+      "kind": "module",
       "group": "core",
-      "path": "core/validate.cjs",
-      "symbol": "validateFeature",
+      "role": "Pure facts from git's output: the status of a path from the operations on it, the blame, the region of a symbol. The small pure helpers (glob, JSON edit, safe JSON, reference walking) stand beside it.",
+      "path": "core/derive.cjs",
       "planned": "new",
-      "role": "Structure, unique ids, edge endpoints, vocabulary, and the commit rule's shape; errors fail, warnings inform.",
       "refs": [
         {
           "doc": "README.md",
-          "heading": "Commands"
+          "heading": "Reading code and diffs in the page"
+        },
+        {
+          "doc": "README.md",
+          "heading": "Which commits belong to the feature"
         }
       ]
     },
     {
-      "id": "model-build",
-      "name": "buildModel",
-      "kind": "function",
+      "id": "k-model",
+      "name": "model",
+      "kind": "module",
       "group": "core",
+      "role": "Joins the authored map, the derived facts and the vocabulary into the one model the page draws, and says where the design and git differ (drift).",
       "path": "core/model.cjs",
-      "symbol": "buildModel",
       "planned": "new",
-      "role": "Joins feature.json, the vocabulary and derived.json into the one object the page reads, with counts and a drift label per component.",
       "refs": [
         {
           "doc": "README.md",
           "heading": "Authored vs derived"
-        }
-      ]
-    },
-    {
-      "id": "drift-of",
-      "name": "driftOf",
-      "kind": "function",
-      "group": "core",
-      "path": "core/model.cjs",
-      "symbol": "driftOf",
-      "planned": "new",
-      "role": "Compares what the design planned with what git shows and returns a drift label: as planned, not built, deferred, not in the design, differs, path missing.",
-      "refs": [
+        },
         {
           "doc": "README.md",
           "heading": "Planned vs actual (drift)"
-        }
-      ]
-    },
-    {
-      "id": "merge-vocab",
-      "name": "mergeVocabulary",
-      "kind": "function",
-      "group": "core",
-      "path": "core/model.cjs",
-      "symbol": "mergeVocabulary",
-      "planned": "new",
-      "role": "Adds a project's own component kinds, edge types and dimensions to the default vocabulary.",
-      "refs": [
+        },
         {
           "doc": "README.md",
           "heading": "Vocabulary (extensible)"
@@ -683,121 +582,13 @@
       ]
     },
     {
-      "id": "safe-json",
-      "name": "scriptSafeJson",
-      "kind": "function",
+      "id": "k-validate",
+      "name": "validate",
+      "kind": "module",
       "group": "core",
-      "path": "core/text.cjs",
-      "symbol": "scriptSafeJson",
-      "planned": "unplanned",
-      "role": "Serialises the model so that nothing in the data (a closing script tag, an HTML comment) can end the script it is embedded in.",
-      "refs": []
-    },
-    {
-      "id": "render-html",
-      "name": "renderHtml",
-      "kind": "function",
-      "group": "render",
-      "path": "lib/render/build.mjs",
-      "symbol": "renderHtml",
+      "role": "Checks the structure of feature.json and that every id it names exists. The CI runs it strict.",
+      "path": "core/validate.cjs",
       "planned": "new",
-      "role": "Inlines the styles, the scripts the manifest lists, the model and the theme into the one page, in a single pass so inserted text is never scanned for placeholders again.",
-      "refs": [
-        {
-          "doc": "README.md",
-          "heading": "Reading code and diffs in the page"
-        }
-      ]
-    },
-    {
-      "id": "load-vocab",
-      "name": "loadVocabulary",
-      "kind": "function",
-      "group": "render",
-      "path": "lib/render/build.mjs",
-      "symbol": "loadVocabulary",
-      "planned": "new",
-      "role": "The default vocabulary plus the data folder's own.",
-      "refs": [
-        {
-          "doc": "README.md",
-          "heading": "Vocabulary (extensible)"
-        }
-      ]
-    },
-    {
-      "id": "theme-normalize",
-      "name": "normalizeTheme",
-      "kind": "function",
-      "group": "render",
-      "path": "lib/render/theme/normalize.mjs",
-      "symbol": "normalizeTheme",
-      "planned": "new",
-      "role": "Validates a theme (colours, fonts, images, css, graph settings) and reports every problem with its path; unusable values are dropped, never passed on.",
-      "refs": [
-        {
-          "doc": "README.md",
-          "heading": "Theming and branding"
-        }
-      ]
-    },
-    {
-      "id": "theme-resolve",
-      "name": "resolveTheme",
-      "kind": "function",
-      "group": "render",
-      "path": "lib/render/theme/resolve.mjs",
-      "symbol": "resolveTheme",
-      "planned": "new",
-      "role": "Merges a preset, the data folder's theme and the feature's theme, in that order.",
-      "refs": [
-        {
-          "doc": "README.md",
-          "heading": "Theming and branding"
-        }
-      ]
-    },
-    {
-      "id": "theme-contrast",
-      "name": "checkContrast",
-      "kind": "function",
-      "group": "core",
-      "path": "core/theme-checks.cjs",
-      "symbol": "checkContrast",
-      "planned": "new",
-      "role": "Warns when a theme's text and background colours would be hard to read.",
-      "refs": [
-        {
-          "doc": "README.md",
-          "heading": "Theming and branding"
-        }
-      ]
-    },
-    {
-      "id": "theme-render",
-      "name": "renderTheme",
-      "kind": "function",
-      "group": "render",
-      "path": "lib/render/theme/render.mjs",
-      "symbol": "renderTheme",
-      "planned": "new",
-      "role": "Turns a resolved theme into css custom properties, the head, the logo and the fixed powered-by line.",
-      "refs": [
-        {
-          "doc": "README.md",
-          "heading": "Theming and branding"
-        }
-      ]
-    },
-    {
-      "id": "init-detect",
-      "name": "detectIgnore",
-      "kind": "function",
-      "group": "core",
-      "path": "core/ignore.cjs",
-      "symbol": "detectIgnore",
-      "planned": "new",
-      "role": "From the files git tracks, the ignore patterns a repository needs (its own map, spec folders, lockfiles, generated files, secrets), each with a count and a reason.",
       "refs": [
         {
           "doc": "README.md",
@@ -806,1118 +597,18 @@
       ]
     },
     {
-      "id": "init-plan",
-      "name": "planInit",
-      "kind": "function",
-      "group": "services",
-      "path": "lib/services/init.mjs",
-      "symbol": "planInit",
-      "planned": "new",
-      "role": "Decides what init will do without doing it: the config, the starter feature, the git ignore line; compares real paths so a symlink or short name does not fool it.",
-      "refs": [
-        {
-          "doc": "README.md",
-          "heading": "Commands"
-        }
-      ]
-    },
-    {
-      "id": "init-apply",
-      "name": "applyInit",
-      "kind": "function",
-      "group": "services",
-      "path": "lib/services/init.mjs",
-      "symbol": "applyInit",
-      "planned": "new",
-      "role": "Writes what was planned and never overwrites; a dry run writes nothing.",
-      "refs": [
-        {
-          "doc": "README.md",
-          "heading": "Commands"
-        }
-      ]
-    },
-    {
-      "id": "nav-create",
-      "name": "create (trail)",
-      "kind": "function",
-      "group": "viewer",
-      "path": "viewer/nav.cjs",
-      "symbol": "create",
-      "planned": "new",
-      "role": "The trail of what was open: push or replace by what makes two entries the same thing, stops with a seq that is never reused, a cap, snapshot and restore.",
-      "refs": []
-    },
-    {
-      "id": "keys-resolve",
-      "name": "resolve (keys)",
-      "kind": "function",
-      "group": "viewer",
-      "path": "viewer/keys.cjs",
-      "symbol": "resolve",
-      "planned": "new",
-      "role": "Which action a key press means, from one table that the legend is also drawn from; nothing while typing or with Settings open.",
-      "refs": []
-    },
-    {
-      "id": "badges-status",
-      "name": "statusLine",
-      "kind": "function",
-      "group": "viewer",
-      "path": "viewer/badges.cjs",
-      "symbol": "statusLine",
-      "planned": "unplanned",
-      "role": "One sentence for what git shows and what the design said, with a tone.",
-      "refs": []
-    },
-    {
-      "id": "badges-tests",
-      "name": "testMarks",
-      "kind": "function",
-      "group": "viewer",
-      "path": "viewer/badges.cjs",
-      "symbol": "testMarks",
-      "planned": "unplanned",
-      "role": "Which components serve a requirement that has a linked test, and which serve one that has none.",
-      "refs": []
-    },
-    {
-      "id": "scene-build",
-      "name": "buildScene",
-      "kind": "function",
-      "group": "viewer",
-      "path": "viewer/scene.cjs",
-      "symbol": "buildScene",
-      "planned": "new",
-      "role": "The geometry of the graph (lanes, node positions) with no knowledge of colours or styles.",
-      "refs": []
-    },
-    {
-      "id": "style-resolve",
-      "name": "resolveGraph",
-      "kind": "function",
-      "group": "core",
-      "path": "core/style-rules.cjs",
-      "symbol": "resolveGraph",
-      "planned": "new",
-      "role": "Which graph style and effects are in force: the reader's choice, then the theme, then the style's defaults; motion and size limits applied.",
-      "refs": [
-        {
-          "doc": "README.md",
-          "heading": "Theming and branding"
-        }
-      ]
-    },
-    {
-      "id": "orb-layout",
-      "name": "orbLayout",
-      "kind": "function",
-      "group": "core",
-      "path": "core/style-rules.cjs",
-      "symbol": "orbLayout",
-      "planned": "new",
-      "role": "Where the orbs of the immersive style go, from the same lanes.",
-      "refs": [
-        {
-          "doc": "README.md",
-          "heading": "Theming and branding"
-        }
-      ]
-    },
-    {
-      "id": "md-parse",
-      "name": "parse (markdown)",
-      "kind": "function",
-      "group": "viewer",
-      "path": "viewer/markdown.cjs",
-      "symbol": "parse",
-      "planned": "new",
-      "role": "A small markdown parser for spec excerpts that produces a tree, never HTML, so nothing from a document can become markup.",
-      "refs": [
-        {
-          "doc": "README.md",
-          "heading": "Reading code and diffs in the page"
-        }
-      ]
-    },
-    {
-      "id": "hl-highlight",
-      "name": "highlight",
-      "kind": "function",
-      "group": "viewer",
-      "path": "viewer/highlight.cjs",
-      "symbol": "highlight",
-      "planned": "new",
-      "role": "A built-in syntax tokenizer for the common languages: approximate, but the text is never changed, only coloured.",
-      "refs": [
-        {
-          "doc": "README.md",
-          "heading": "Reading code and diffs in the page"
-        }
-      ]
-    },
-    {
-      "id": "v-select",
-      "name": "select",
-      "kind": "function",
-      "group": "viewer",
-      "path": "viewer/events.js",
-      "symbol": "select",
-      "planned": "new",
-      "role": "Opening something: sets what is selected and records a stop in the trail.",
-      "refs": []
-    },
-    {
-      "id": "v-render-graph",
-      "name": "renderGraph",
-      "kind": "function",
-      "group": "viewer",
-      "path": "viewer/views/graph.js",
-      "symbol": "renderGraph",
-      "planned": "new",
-      "role": "Draws the components, the edges and the marks on each (shapes for questions and risks, size, test, drift), from the scene.",
-      "refs": []
-    },
-    {
-      "id": "v-apply-state",
-      "name": "applyState",
-      "kind": "function",
-      "group": "viewer",
-      "path": "viewer/views/graph.js",
-      "symbol": "applyState",
-      "planned": "new",
-      "role": "Dims, rings and highlights the graph for the selection, the filters and the open flow.",
-      "refs": []
-    },
-    {
-      "id": "v-render-detail",
-      "name": "renderDetail",
-      "kind": "function",
-      "group": "viewer",
-      "path": "viewer/views/detail.js",
-      "symbol": "renderDetail",
-      "planned": "new",
-      "role": "The Details panel for whatever is selected, under the header with back and forward.",
-      "refs": []
-    },
-    {
-      "id": "v-component",
-      "name": "componentOverview",
-      "kind": "function",
-      "group": "viewer",
-      "path": "viewer/views/detail.js",
-      "symbol": "componentOverview",
-      "planned": "new",
-      "role": "A component's name, status chip, role, location, spec, requirements, questions, risks, flows and relationships.",
-      "refs": []
-    },
-    {
-      "id": "v-code",
-      "name": "codeView",
-      "kind": "function",
-      "group": "viewer",
-      "path": "viewer/views/detail.js",
-      "symbol": "codeView",
-      "planned": "new",
-      "role": "A component's source with the lines the feature wrote marked and who last changed them; markdown is shown formatted.",
-      "refs": [
-        {
-          "doc": "README.md",
-          "heading": "Reading code and diffs in the page"
-        }
-      ]
-    },
-    {
-      "id": "v-drift",
-      "name": "tabDrift",
-      "kind": "function",
-      "group": "viewer",
-      "path": "viewer/views/tabs.js",
-      "symbol": "tabDrift",
-      "planned": "new",
-      "role": "The Drift tab: what the design planned but git does not show, what was built that the design did not plan, what differs, which changed files no component claims, stale references.",
-      "refs": [
-        {
-          "doc": "README.md",
-          "heading": "Planned vs actual (drift)"
-        }
-      ]
-    },
-    {
-      "id": "v-record",
-      "name": "record",
-      "kind": "function",
-      "group": "viewer",
-      "path": "viewer/events.js",
-      "symbol": "record",
-      "planned": "new",
-      "role": "Writes each stop into the browser's history, so Back, Forward and a reload work.",
-      "refs": []
-    },
-    {
-      "id": "v-settings",
-      "name": "addSection",
-      "kind": "function",
-      "group": "viewer",
-      "path": "viewer/views/settings.js",
-      "symbol": "addSection",
-      "planned": "new",
-      "role": "The extension point of the Settings panel: a section is a title and a function that returns nodes.",
-      "refs": []
-    },
-    {
-      "id": "v-intro",
-      "name": "intro",
-      "kind": "function",
-      "group": "viewer",
-      "path": "viewer/views/detail.js",
-      "symbol": "intro",
-      "planned": "new",
-      "role": "How to read this: the counts and the marks, one line each.",
-      "refs": []
-    },
-    {
-      "id": "styles-start",
-      "name": "start (styles)",
-      "kind": "function",
-      "group": "viewer",
-      "path": "viewer/styles.js",
-      "symbol": "start",
-      "planned": "new",
-      "role": "Applies the style and effects in force, hands the styles the interface they may use, and runs the side-panel motion.",
-      "refs": [
-        {
-          "doc": "README.md",
-          "heading": "Theming and branding"
-        }
-      ]
-    },
-    {
-      "id": "styles-picker",
-      "name": "buildPicker",
-      "kind": "function",
-      "group": "viewer",
-      "path": "viewer/styles.js",
-      "symbol": "buildPicker",
-      "planned": "new",
-      "role": "The graph style options as a section of Settings: style, motion, every effect, the orb options.",
-      "refs": [
-        {
-          "doc": "README.md",
-          "heading": "Theming and branding"
-        }
-      ]
-    },
-    {
-      "id": "spectacular",
-      "name": "create (modern)",
-      "kind": "function",
-      "group": "viewer",
-      "path": "viewer/modern.js",
-      "symbol": "create",
-      "planned": "new",
-      "role": "The modern style's two scripted effects: the entrance of the lanes and the few lights travelling along the connections, each switchable. (It was the spectacular style with a 3D camera until the camera was removed.)",
-      "refs": [
-        {
-          "doc": "README.md",
-          "heading": "Theming and branding"
-        }
-      ]
-    },
-    {
-      "id": "immersive",
-      "name": "create (immersive)",
-      "kind": "function",
-      "group": "viewer",
-      "path": "viewer/immersive.js",
-      "symbol": "create",
-      "planned": "new",
-      "role": "The immersive style: orbs, and nothing moves when you interact; the hovered orb grows and the rest grey.",
-      "refs": [
-        {
-          "doc": "README.md",
-          "heading": "Theming and branding"
-        }
-      ]
-    },
-    {
-      "id": "schema-feature",
-      "name": "feature.schema.json",
-      "kind": "type",
-      "group": "data",
-      "path": "schema/feature.schema.json",
-      "planned": "new",
-      "role": "The shape of feature.json, with the commit rule and the locator for spec references.",
-      "refs": []
-    },
-    {
-      "id": "schema-theme",
-      "name": "theme.schema.json",
-      "kind": "type",
-      "group": "data",
-      "path": "schema/theme.schema.json",
-      "planned": "new",
-      "role": "The shape of a theme.",
-      "refs": [
-        {
-          "doc": "README.md",
-          "heading": "Theming and branding"
-        }
-      ]
-    },
-    {
-      "id": "vocab-default",
-      "name": "vocabulary.default.json",
-      "kind": "config",
-      "group": "data",
-      "path": "schema/vocabulary.default.json",
-      "planned": "unplanned",
-      "role": "The default component kinds, edge types and dimensions.",
-      "refs": [
-        {
-          "doc": "README.md",
-          "heading": "Vocabulary (extensible)"
-        }
-      ]
-    },
-    {
-      "id": "skill",
-      "name": "SKILL.md",
-      "kind": "doc",
-      "group": "data",
-      "path": "skill/SKILL.md",
-      "planned": "new",
-      "role": "The authoring guide an assistant follows to write or update a map: the order to fill it in and the rules (planned comes from the design, never invent a path).",
-      "refs": []
-    },
-    {
-      "id": "t-core",
-      "name": "core.test.mjs",
-      "kind": "test",
-      "group": "tests",
-      "path": "test/core/core.test.mjs",
-      "planned": "new",
-      "role": "The pipeline against throwaway git repositories: validation, refresh (status, history, unmapped files, refs), the model, the built page.",
-      "refs": []
-    },
-    {
-      "id": "t-theme",
-      "name": "theme.test.mjs",
-      "kind": "test",
-      "group": "tests",
-      "path": "test/render/theme.test.mjs",
-      "planned": "new",
-      "role": "Theme validation, merging, contrast, rendering, and that the built-in palettes equal the css.",
-      "refs": []
-    },
-    {
-      "id": "t-style",
-      "name": "style-rules.test.mjs",
-      "kind": "test",
-      "group": "tests",
-      "path": "test/core/style-rules.test.mjs",
-      "planned": "new",
-      "role": "The resolution order of graph settings, motion rules, the orb layout invariants, emphasis.",
-      "refs": []
-    },
-    {
-      "id": "t-nav",
-      "name": "nav.test.mjs",
-      "kind": "test",
-      "group": "tests",
-      "path": "test/viewer/nav.test.mjs",
-      "planned": "new",
-      "role": "The trail's rules and the address round trip.",
-      "refs": []
-    },
-    {
-      "id": "t-keys",
-      "name": "keys.test.mjs",
-      "kind": "test",
-      "group": "tests",
-      "path": "test/viewer/keys.test.mjs",
-      "planned": "new",
-      "role": "Every key row resolves and every action has a handler.",
-      "refs": []
-    },
-    {
-      "id": "t-badges",
-      "name": "badges.test.mjs",
-      "kind": "test",
-      "group": "tests",
-      "path": "test/viewer/badges.test.mjs",
-      "planned": "new",
-      "role": "Drift marks, size levels, status sentences, test marks.",
-      "refs": []
-    },
-    {
-      "id": "t-commits",
-      "name": "commits.test.mjs",
-      "kind": "test",
-      "group": "tests",
-      "path": "test/core/commits.test.mjs",
-      "planned": "new",
-      "role": "The text edit and the commit rule against real repositories, through the command.",
-      "refs": []
-    },
-    {
-      "id": "t-init",
-      "name": "init.test.mjs",
-      "kind": "test",
-      "group": "tests",
-      "path": "test/services/init.test.mjs",
-      "planned": "new",
-      "role": "Ignore detection and init against real repositories, including a symlinked path.",
-      "refs": []
-    },
-    {
-      "id": "t-highlight",
-      "name": "highlight.test.mjs",
-      "kind": "test",
-      "group": "tests",
-      "path": "test/viewer/highlight.test.mjs",
-      "planned": "new",
-      "role": "The tokenizer, and that every template slot is filled in the built page.",
-      "refs": []
-    },
-    {
-      "id": "t-markdown",
-      "name": "markdown.test.mjs",
-      "kind": "test",
-      "group": "tests",
-      "path": "test/viewer/markdown.test.mjs",
-      "planned": "new",
-      "role": "The markdown parser, including that it cannot produce markup.",
-      "refs": []
-    },
-    {
-      "id": "t-scene",
-      "name": "scene.test.mjs",
-      "kind": "test",
-      "group": "tests",
-      "path": "test/viewer/scene.test.mjs",
-      "planned": "new",
-      "role": "The scene geometry.",
-      "refs": []
-    },
-    {
-      "id": "ci",
-      "name": "ci.yml",
-      "kind": "config",
-      "group": "docs",
-      "path": ".github/workflows/ci.yml",
-      "planned": "unplanned",
-      "role": "Runs the tests on Linux and Windows with Node 18, 20 and 22; fetches full history because the project's own map reads it.",
-      "refs": []
-    },
-    {
-      "id": "readme",
-      "name": "README",
-      "kind": "doc",
-      "group": "docs",
-      "path": "README.md",
-      "planned": "new",
-      "role": "What Mapo is, how to install and run it (also as a thin client), every command, and what to know about its limits.",
-      "refs": []
-    },
-    {
-      "id": "theming-doc",
-      "name": "theming.md",
-      "kind": "doc",
-      "group": "docs",
-      "path": "docs/theming.md",
-      "planned": "new",
-      "role": "Every theme setting, the graph styles and their effects.",
-      "refs": []
-    },
-    {
-      "id": "later-ci-check",
-      "name": "CI check and PR drift comment",
-      "kind": "concept",
-      "group": "later",
-      "planned": "new",
-      "deferred": true,
-      "role": "validate --strict in CI, and a summary of the drift as a pull request comment.",
-      "refs": []
-    },
-    {
-      "id": "later-publish",
-      "name": "Publish the page per pull request",
-      "kind": "concept",
-      "group": "later",
-      "planned": "new",
-      "deferred": true,
-      "role": "The built page as a CI artifact first.",
-      "refs": []
-    },
-    {
-      "id": "later-notes",
-      "name": "Notes on the page",
-      "kind": "concept",
-      "group": "later",
-      "planned": "new",
-      "deferred": true,
-      "role": "A note box on whatever is selected, saved in layers and loaded with the map; a review brief for an assistant.",
-      "refs": []
-    },
-    {
-      "id": "later-findings",
-      "name": "Findings from the team's own checks",
-      "kind": "concept",
-      "group": "later",
-      "planned": "new",
-      "deferred": true,
-      "role": "Spec and code review results ingested into the map as findings.",
-      "refs": []
-    },
-    {
-      "id": "later-work-tab",
-      "name": "Epics, tickets and pull requests",
-      "kind": "concept",
-      "group": "later",
-      "planned": "new",
-      "deferred": true,
-      "role": "A Work tab with the epic, its tickets and pull requests, and a link to other maps.",
-      "refs": []
-    },
-    {
-      "id": "later-agent",
-      "name": "An agent pass in refresh",
-      "kind": "concept",
-      "group": "later",
-      "planned": "new",
-      "deferred": true,
-      "role": "Optional, off by default: a model that drafts the judgment parts behind a configured command. Set aside for now.",
-      "refs": []
-    },
-    {
-      "id": "later-canvas",
-      "name": "A canvas renderer for big maps",
-      "kind": "concept",
-      "group": "later",
-      "planned": "new",
-      "deferred": true,
-      "role": "So the immersive style can serve more than 120 components.",
-      "refs": []
-    },
-    {
-      "id": "t-golden",
-      "name": "golden test",
-      "kind": "test",
-      "path": "test/golden.test.mjs",
-      "planned": "new",
-      "role": "Builds a fixed repository, runs the real command on it and compares feature.json, derived.json, the embedded model and the page shell with checked-in files, so a refactoring that changes what the Node side makes fails.",
-      "group": "tests"
-    },
-    {
-      "id": "t-arch",
-      "name": "architecture test",
-      "kind": "test",
-      "path": "test/architecture.test.mjs",
-      "symbol": "check",
-      "planned": "new",
-      "role": "Reads every import in the source, puts each file in a layer and fails on an upward dependency, a file in no layer, impure core, or a listed violation that no longer exists.",
-      "group": "tests"
-    },
-    {
-      "id": "arch-layers",
-      "name": "layers and rule",
-      "kind": "config",
-      "path": "test/architecture.json",
-      "planned": "new",
-      "role": "The layers, which files are in them, who may depend on whom, and today's known violations (each with the slice that removes it).",
-      "group": "tests"
-    },
-    {
-      "id": "walk-refs",
-      "name": "walkRefs",
-      "kind": "function",
-      "path": "core/refs.cjs",
-      "symbol": "walkRefs",
-      "planned": "new",
-      "role": "Lists every spec reference in a feature with the key it is stored under; pure, so refresh and pin share it.",
-      "group": "core"
-    },
-    {
-      "id": "ports",
-      "name": "createPorts",
-      "kind": "function",
-      "path": "lib/adapters/ports.mjs",
-      "symbol": "createPorts",
-      "planned": "new",
-      "role": "The one object a service receives instead of importing git and the file system: git, fs, a hash, the env and a log.",
-      "group": "adapters"
-    },
-    {
-      "id": "fakes",
-      "name": "fakeGit, fakeFs, fakePorts",
-      "kind": "function",
-      "path": "test/fakes.mjs",
-      "symbol": "fakePorts",
-      "planned": "new",
-      "role": "Stand-ins for the ports in tests: a git that answers only what it is told, a file system in memory, a log that is collected.",
-      "group": "tests"
-    },
-    {
-      "id": "t-ports",
-      "name": "ports tests",
-      "kind": "test",
-      "path": "test/adapters/ports.test.mjs",
-      "planned": "new",
-      "role": "The fakes have exactly the functions of the real adapters, the fake file system behaves like the real one on one story, and the real git works through the ports object.",
-      "group": "tests"
-    },
-    {
-      "id": "refresh-use",
-      "name": "refresh",
-      "kind": "function",
-      "path": "lib/services/refresh.mjs",
-      "symbol": "refresh",
-      "planned": "new",
-      "role": "The refresh use case: read feature.json, let the commit rule add commits, compute the derived layer, write derived.json. Returns what happened; printing is the command's business.",
-      "group": "services"
-    },
-    {
-      "id": "commit-set",
-      "name": "readFeatureCommits",
-      "kind": "function",
-      "path": "lib/services/commit-set.mjs",
-      "symbol": "readFeatureCommits",
-      "planned": "new",
-      "role": "Reads the feature's listed commits from git: info, message, pushed, capped per-file diffs; a commit git cannot find is a warning.",
-      "group": "services"
-    },
-    {
-      "id": "derive-components",
-      "name": "deriveComponents",
-      "kind": "function",
-      "path": "lib/services/components.mjs",
-      "symbol": "deriveComponents",
-      "planned": "new",
-      "role": "What git says about each component at head: region, history, code with the commit that last changed each line, and its actual status.",
-      "group": "services"
-    },
-    {
-      "id": "derive-rules",
-      "name": "derive rules",
-      "kind": "function",
-      "path": "core/derive.cjs",
-      "symbol": "settingsOf",
-      "planned": "new",
-      "role": "What refresh embeds and leaves out, which changed files no component claims, and how a status follows from what git said: pure, so tested without git.",
-      "group": "core"
-    },
-    {
-      "id": "t-services",
-      "name": "services tests",
-      "kind": "test",
-      "path": "test/services/services.test.mjs",
-      "planned": "new",
-      "role": "The refresh steps, the commit rule, references and pinning run on a fake git and a fake disk.",
-      "group": "tests"
-    },
-    {
-      "id": "t-derive",
-      "name": "derive tests",
-      "kind": "test",
-      "path": "test/core/derive.test.mjs",
-      "planned": "new",
-      "role": "The pure rules of the derived layer.",
-      "group": "tests"
-    },
-    {
-      "id": "cli-pin",
-      "name": "pin command",
-      "kind": "function",
-      "path": "lib/commands/pin.mjs",
-      "symbol": "run",
-      "planned": "new",
-      "role": "Pins the references of a feature and says how many.",
-      "group": "commands"
-    },
-    {
-      "id": "cli-all",
-      "name": "all command",
-      "kind": "function",
-      "path": "lib/commands/all.mjs",
-      "symbol": "run",
-      "planned": "new",
-      "role": "Validate, then refresh, then build; stops for a feature whose validation fails.",
-      "group": "commands"
-    },
-    {
-      "id": "cli-list",
-      "name": "list command",
-      "kind": "function",
-      "path": "lib/commands/list.mjs",
-      "symbol": "run",
-      "planned": "new",
-      "role": "Lists the features in the data folder.",
-      "group": "commands"
-    },
-    {
-      "id": "cli-args",
-      "name": "parseArgs",
-      "kind": "function",
-      "path": "lib/commands/args.mjs",
-      "symbol": "parseArgs",
-      "planned": "new",
-      "role": "The options and the help text.",
-      "group": "commands"
-    },
-    {
-      "id": "pin-service",
-      "name": "pin",
-      "kind": "function",
-      "path": "lib/services/pin.mjs",
-      "symbol": "pin",
-      "planned": "new",
-      "role": "Writes the current hash of every spec reference into feature.json and says how many.",
-      "group": "services"
-    },
-    {
-      "id": "check-feature",
-      "name": "checkFeature",
-      "kind": "function",
-      "path": "lib/render/pipeline.mjs",
-      "symbol": "checkFeature",
-      "planned": "new",
-      "role": "Checks a feature's structure and its theme; returns the errors, warnings, notes and presets, prints nothing.",
-      "group": "render"
-    },
-    {
-      "id": "build-page",
-      "name": "buildPage",
-      "kind": "function",
-      "path": "lib/render/pipeline.mjs",
-      "symbol": "buildPage",
-      "planned": "new",
-      "role": "Builds the model and the theme and writes the page; returns where and how big.",
-      "group": "render"
-    },
-    {
-      "id": "theme-tokens",
-      "name": "theme tokens",
-      "kind": "config",
-      "path": "core/theme-tokens.cjs",
-      "symbol": "DEFAULTS",
-      "planned": "new",
-      "role": "The theme's vocabulary: token names, the built-in palettes, limits and the styles a theme may name; pure data shared by the checks and the render side.",
-      "group": "core"
-    },
-    {
-      "id": "theme-checks",
-      "name": "theme checks",
-      "kind": "function",
-      "path": "core/theme-checks.cjs",
-      "symbol": "scanCss",
-      "planned": "new",
-      "role": "What makes a theme value acceptable: colours, fonts, text, URLs, a theme.css text, the merge of layers, the graph options against the styles available; pure.",
-      "group": "core"
-    },
-    {
-      "id": "theme-images",
-      "name": "readImage",
-      "kind": "function",
-      "path": "lib/render/theme/images.mjs",
-      "symbol": "readImage",
-      "planned": "new",
-      "role": "Reads a brand image and embeds it as a data: URI after checking size, type and script.",
-      "group": "render"
-    },
-    {
-      "id": "manifest",
-      "name": "viewer manifest",
-      "kind": "config",
-      "path": "viewer/manifest.json",
-      "planned": "new",
-      "role": "The one list of the files the page inlines, in order; adding a viewer script is one line.",
-      "group": "viewer"
-    },
-    {
-      "id": "t-manifest",
-      "name": "manifest tests",
-      "kind": "test",
-      "path": "test/manifest.test.mjs",
-      "planned": "new",
-      "role": "Every listed file exists, every script in viewer/ is listed, and the page holds each once in the listed order.",
-      "group": "tests"
-    },
-    {
-      "id": "t-browser",
-      "name": "browser tests",
-      "kind": "test",
-      "group": "tests",
-      "path": "e2e/open-and-select.spec.mjs",
-      "planned": "new",
-      "role": "What a reader does in a built page, in a real browser: open a map, select a component, search, zoom, tabs, flows, the trail and the keys, Settings and the graph styles. Playwright, its own CI job."
-    },
-    {
-      "id": "e2e-setup",
-      "name": "browser test setup",
-      "kind": "function",
-      "group": "tests",
-      "path": "e2e/global-setup.mjs",
-      "symbol": "globalSetup",
-      "planned": "new",
-      "role": "Builds the page the browser tests open from the fixture repository, in the flat style that stands still."
-    },
-    {
-      "id": "fixture",
-      "name": "fixture repository",
-      "kind": "function",
-      "group": "tests",
-      "path": "test/fixture.mjs",
-      "symbol": "fixture",
-      "planned": "new",
-      "role": "One small repository with fixed names and dates and a map of it, shared by the golden test and the browser tests."
-    },
-    {
-      "id": "state-create",
-      "name": "state.create",
-      "kind": "function",
-      "group": "viewer",
-      "path": "viewer/state.cjs",
-      "symbol": "create",
-      "planned": "new",
-      "role": "The page's indexes and selectors over the model: what an id names, the edges of an id, the open questions and risks of a component, whether a requirement has a built test. No DOM, so it is tested."
-    },
-    {
-      "id": "state-store",
-      "name": "createStore",
-      "kind": "function",
-      "group": "viewer",
-      "path": "viewer/state.cjs",
-      "symbol": "createStore",
-      "planned": "new",
-      "role": "The one small store of what the reader has chosen (selection, open flow, tabs, filters, zoom): set changes what differs and tells the subscribers once which keys changed."
-    },
-    {
-      "id": "t-state",
-      "name": "state tests",
-      "kind": "test",
-      "group": "tests",
-      "path": "test/viewer/state.test.mjs",
-      "planned": "new",
-      "role": "The selectors on a small model and the store's change notices, without a page."
-    },
-    {
-      "id": "app-context",
-      "name": "page context",
-      "kind": "module",
-      "group": "viewer",
-      "path": "viewer/app.js",
-      "planned": "new",
-      "role": "The page's shared context, made once from the model: the DOM helpers, the indexes and selectors and the store, the words and colours the graph and the details share, and the two places the files meet: views (what each views/ file registers) and actions (what a view may ask the page to do)."
-    },
-    {
-      "id": "v-tabs",
-      "name": "renderTabs",
-      "kind": "function",
-      "group": "viewer",
-      "path": "viewer/views/tabs.js",
-      "symbol": "renderTabs",
-      "planned": "new",
-      "role": "The rail (one button for each of questions, risks, spec, flows, commits, drift, with its count) and the list a button opens as a card over the chart; a card in the list selects what it is about."
-    },
-    {
-      "id": "v-help",
-      "name": "open (help)",
-      "kind": "function",
-      "group": "viewer",
-      "path": "viewer/views/help.js",
-      "symbol": "open",
-      "planned": "new",
-      "role": "How to read this as the page's one dialog: opened from the ? button or the title, and by itself once on the first visit."
-    },
-    {
-      "id": "place-beside",
-      "name": "placeBeside",
-      "kind": "function",
-      "group": "viewer",
-      "path": "viewer/place.cjs",
-      "symbol": "placeBeside",
-      "planned": "new",
-      "role": "Pure rule: the side of a box (right, left, below, above) where its card fits whole inside the chart and clear of the list; null when none does."
-    },
-    {
-      "id": "v-placement",
-      "name": "update (placement)",
-      "kind": "function",
-      "group": "viewer",
-      "path": "viewer/views/placement.js",
-      "symbol": "update",
-      "planned": "new",
-      "role": "Puts the details card beside the selected box and keeps it there while the chart is moved, zoomed or resized; any other card is docked to the edge with fewer of the boxes it lights."
-    },
-    {
-      "id": "v-flowbar",
-      "name": "renderFlowbar",
-      "kind": "function",
-      "group": "viewer",
-      "path": "viewer/views/flowbar.js",
-      "symbol": "renderFlowbar",
-      "planned": "new",
-      "role": "The bar under the graph while a flow is open: title, step, buttons, and the way to close it."
-    },
-    {
-      "id": "v-toolbar",
-      "name": "renderToolbar",
-      "kind": "function",
-      "group": "viewer",
-      "path": "viewer/views/graph.js",
-      "symbol": "renderToolbar",
-      "planned": "new",
-      "role": "The toolbar over the graph: search, status filters, the open-questions switch, zoom."
-    },
-    {
-      "id": "v-graph-state",
-      "name": "the graph's own state",
-      "kind": "module",
-      "group": "viewer",
-      "path": "viewer/views/graph.js",
-      "planned": "new",
-      "role": "Positions, elements, lanes and size of the drawing, shown through the object the graph registers; the page and the graph styles read them from there instead of sharing variables."
-    },
-    {
-      "id": "v-header",
-      "name": "renderHeader",
-      "kind": "function",
-      "group": "viewer",
-      "path": "viewer/views/header.js",
-      "symbol": "renderHeader",
-      "planned": "new",
-      "role": "The line at the top: the map's title, its status and spec tool, the commit the code was read at and when the facts were derived."
-    },
-    {
-      "id": "v-trail",
-      "name": "detailHead",
-      "kind": "function",
-      "group": "viewer",
-      "path": "viewer/views/trail.js",
-      "symbol": "detailHead",
-      "planned": "new",
-      "role": "The row at the top of the details panel: Back, Forward, the recent list and close; drawn from the trail, which the events change."
-    },
-    {
-      "id": "v-keys-run",
-      "name": "key handlers",
-      "kind": "function",
-      "group": "viewer",
-      "path": "viewer/events.js",
-      "symbol": "keyContext",
-      "planned": "new",
-      "role": "What each action of the key table does, and when typing in a text box keeps a key from counting."
-    },
-    {
-      "id": "v-history",
-      "name": "history mirror",
-      "kind": "function",
-      "group": "viewer",
-      "path": "viewer/events.js",
-      "symbol": "writeHistory",
-      "planned": "new",
-      "role": "Mirrors the trail into the browser's history and reads it back through popstate, so the browser's own Back and Forward work."
-    },
-    {
-      "id": "v-boot",
-      "name": "boot",
-      "kind": "function",
-      "group": "viewer",
-      "path": "viewer/boot.js",
-      "symbol": "boot",
-      "planned": "new",
-      "role": "Starts the page: the theme, the Settings button, the first drawing of every view in order, the events, and the door the graph styles are given."
-    },
-    {
-      "id": "types",
-      "name": "the data types",
+      "id": "k-order",
+      "name": "lane order",
       "kind": "module",
       "group": "core",
-      "path": "types/data.d.ts",
-      "planned": "new",
-      "role": "The shapes of what Mapo works with - a feature, what git says, the derived layer, the model - as types the JSDoc of core, adapters, services and the page refers to. Nothing here refers to Node."
-    },
-    {
-      "id": "tsconfig",
-      "name": "type-check configuration",
-      "kind": "config",
-      "group": "docs",
-      "path": "tsconfig.json",
-      "planned": "new",
-      "role": "Strict type checking of the whole Node side (checkJs, noEmit); tsconfig.viewer.json does the page with the browser's globals, tsconfig.tests.json the tests. Nothing is compiled."
-    },
-    {
-      "id": "t-types",
-      "name": "types tests",
-      "kind": "test",
-      "group": "tests",
-      "path": "test/types.test.mjs",
-      "planned": "new",
-      "role": "Every property the types name for something authored in feature.json is in the schema."
-    },
-    {
-      "id": "types-ports",
-      "name": "the ports and command types",
-      "kind": "module",
-      "group": "services",
-      "path": "types/ports.d.ts",
-      "planned": "new",
-      "role": "What only the Node side has: the commands' context and the ports a service receives."
-    },
-    {
-      "id": "types-viewer",
-      "name": "the page's global types",
-      "kind": "module",
-      "group": "viewer",
-      "path": "types/viewer.d.ts",
-      "planned": "new",
-      "role": "What the page's scripts share: the model, the context in app.js, the views and actions registered on it, and the door the graph styles are given."
-    },
-    {
-      "id": "tsconfig-viewer",
-      "name": "type-check configuration of the page",
-      "kind": "config",
-      "group": "docs",
-      "path": "tsconfig.viewer.json",
-      "planned": "new",
-      "role": "Strict type checking of viewer/ with the browser's globals instead of Node's."
-    },
-    {
-      "id": "tsconfig-tests",
-      "name": "type-check configuration of the tests",
-      "kind": "config",
-      "group": "docs",
-      "path": "tsconfig.tests.json",
-      "planned": "new",
-      "role": "Type checking of the tests like the code they test; a test helper's untyped parameter is allowed."
-    },
-    {
-      "id": "lane-order",
-      "name": "orderComponents",
-      "kind": "function",
-      "group": "core",
+      "role": "Puts the boxes of each lane in order: callers above what they call. The layout setting turns it off.",
       "path": "core/lane-order.cjs",
-      "symbol": "orderComponents",
       "planned": "new",
-      "role": "Orders the boxes of a lane by who uses whom: depth over the edges the vocabulary says order (cycles count as one step), then edges out minus in, then the written order; boxes with no such edge come last in the written order. Pure; the page and Node share it.",
       "refs": [
         {
           "doc": "openspec/changes/lane-order/design.md",
           "heading": "The rule: depth, then surplus, then written order"
-        }
-      ]
-    },
-    {
-      "id": "layout-resolve",
-      "name": "resolveLayout",
-      "kind": "function",
-      "group": "core",
-      "path": "core/lane-order.cjs",
-      "symbol": "resolveLayout",
-      "planned": "new",
-      "role": "The layout of one map: the default (orderByFlow on), then config.json's layout, then the map's own, key by key; what is not understood is reported and left out.",
-      "refs": [
+        },
         {
           "doc": "openspec/changes/lane-order/design.md",
           "heading": "The setting: `layout.orderByFlow`, a boolean, true by default"
@@ -1925,1006 +616,743 @@
       ]
     },
     {
-      "id": "t-lane-order",
-      "name": "lane-order.test.mjs",
-      "kind": "test",
-      "group": "tests",
-      "path": "test/core/lane-order.test.mjs",
-      "planned": "new",
-      "role": "The order of a lane (callers above callees, depth, surplus, cycles, edges that say nothing) and the layout setting."
+      "id": "k-structure",
+      "name": "structure",
+      "kind": "module",
+      "group": "core",
+      "role": "Says whether the shape of the map is one a person can take in: the advice an author writes on a tile, the helper tiles mapo finds from the edges, the lanes with too many tiles.",
+      "path": "core/structure.cjs",
+      "planned": "new"
     },
     {
-      "id": "t-lane-layout",
-      "name": "layout.test.mjs",
-      "kind": "test",
-      "group": "tests",
-      "path": "test/render/layout.test.mjs",
-      "planned": "new",
-      "role": "layout in config.json and feature.json: validate warns, build puts the resolved layout in the model."
+      "id": "k-types",
+      "name": "types",
+      "kind": "module",
+      "group": "core",
+      "role": "The shapes of the data, for the type check: the feature, the derived facts, the model, the ports.",
+      "path": "types/data.d.ts",
+      "planned": "new"
     },
     {
-      "id": "t-lane-browser",
-      "name": "lane-order.spec.mjs",
-      "kind": "test",
-      "group": "tests",
-      "path": "e2e/lane-order.spec.mjs",
+      "id": "r-build",
+      "name": "build page",
+      "kind": "module",
+      "group": "render",
+      "role": "Writes the page: the model, the theme and the viewer's files in one HTML document.",
+      "path": "lib/render/build.mjs",
       "planned": "new",
-      "role": "In a real page the lane shows callers on top, and layout.orderByFlow false in config.json keeps the written order."
+      "refs": [
+        {
+          "doc": "README.md",
+          "heading": "Reading code and diffs in the page"
+        },
+        {
+          "doc": "README.md",
+          "heading": "Vocabulary (extensible)"
+        }
+      ]
     },
     {
-      "id": "t-chart-browser",
-      "name": "chart-view.spec.mjs",
-      "kind": "test",
-      "group": "tests",
-      "path": "e2e/chart-view.spec.mjs",
-      "planned": "new",
-      "role": "In a real page: a long name is shown whole, the others stay readable, dragging pans and the wheel zooms, the view is kept across a reload, the tab stays from one component to the next, and with no theme the map is modern with its effects on."
+      "id": "r-pipeline",
+      "name": "pipeline",
+      "kind": "module",
+      "group": "render",
+      "role": "Checks a feature and builds its page: the steps validate and build share.",
+      "path": "lib/render/pipeline.mjs",
+      "planned": "new"
     },
     {
-      "id": "t-rail-browser",
-      "name": "rail-and-cards.spec.mjs",
-      "kind": "test",
-      "group": "tests",
-      "path": "e2e/rail-and-cards.spec.mjs",
+      "id": "r-theme",
+      "name": "theme",
+      "kind": "module",
+      "group": "render",
+      "role": "Turns a theme (colours, fonts, images) into the page's CSS, and checks that the colours can be read.",
+      "path": "lib/render/theme/index.mjs",
       "planned": "new",
-      "role": "In a real page: the rail opens and closes a list over the chart, the card is there only while something is selected, Esc closes the card and then the list, the rail expands and remembers it, the help dialog opens from the button and the title and by itself once, and a selected box is centred in what the cards leave free."
+      "refs": [
+        {
+          "doc": "README.md",
+          "heading": "Theming and branding"
+        }
+      ]
     },
     {
-      "id": "t-place",
-      "name": "place.test.mjs",
-      "kind": "test",
-      "group": "tests",
-      "path": "test/viewer/place.test.mjs",
-      "planned": "new",
-      "role": "The side a card takes, the sliding along the box, the dock side, and that a card never covers its box or the list."
+      "id": "v-state",
+      "name": "state",
+      "kind": "module",
+      "group": "rules",
+      "role": "What the page remembers and the indexes over the model; with the pure rules for moving (the trail, the keys, where a card goes).",
+      "path": "viewer/state.cjs",
+      "planned": "new"
     },
     {
-      "id": "later-master-mark",
-      "name": "A mark on a master box",
-      "kind": "concept",
-      "group": "later",
-      "planned": "new",
-      "role": "A small mark (\"calls 3\") on the box that is a master, for readers who skip How to read this.",
-      "deferred": true,
-      "refs": []
+      "id": "v-badges",
+      "name": "marks",
+      "kind": "module",
+      "group": "rules",
+      "role": "What each mark means: the icons, the status line, how big a change is, which components have a linked test, and the advice on the shape of the map.",
+      "path": "viewer/badges.cjs",
+      "planned": "unplanned"
     },
     {
-      "id": "v-reading",
-      "name": "setWrap",
-      "kind": "function",
+      "id": "v-scene",
+      "name": "scene",
+      "kind": "module",
+      "group": "rules",
+      "role": "The geometry of the chart: lanes, boxes, the path of an edge. No colours, no DOM.",
+      "path": "viewer/scene.cjs",
+      "planned": "new"
+    },
+    {
+      "id": "v-text",
+      "name": "markdown and code",
+      "kind": "module",
+      "group": "rules",
+      "role": "The spec text as markdown, and the code with its colours (highlight.cjs beside it).",
+      "path": "viewer/markdown.cjs",
+      "planned": "new",
+      "refs": [
+        {
+          "doc": "README.md",
+          "heading": "Reading code and diffs in the page"
+        }
+      ]
+    },
+    {
+      "id": "p-app",
+      "name": "page",
+      "kind": "module",
       "group": "viewer",
-      "path": "viewer/views/reading.js",
-      "symbol": "setWrap",
+      "role": "The page's context (the model, the helpers) and what starts it: the events, the history, the keys.",
+      "path": "viewer/app.js",
+      "planned": "new"
+    },
+    {
+      "id": "p-graph",
+      "name": "chart",
+      "kind": "module",
+      "group": "viewer",
+      "role": "Draws the lanes, the boxes with their marks and the edges, and paints the selection, the filters and the zoom on them.",
+      "path": "viewer/views/graph.js",
+      "planned": "new"
+    },
+    {
+      "id": "p-detail",
+      "name": "detail card",
+      "kind": "module",
+      "group": "viewer",
+      "role": "The card of whatever is selected: its header, spec text, relationships, code, history and the diffs. The trail and the reading settings stand beside it.",
+      "path": "viewer/views/detail.js",
       "planned": "new",
-      "role": "The wrap-long-lines switch (a setting, also the W key) and the note that offers it when a line overflows."
+      "refs": [
+        {
+          "doc": "README.md",
+          "heading": "Reading code and diffs in the page"
+        }
+      ],
+      "restructure": {
+        "action": "split",
+        "why": "It draws the card, the code view, the diffs and the history: four jobs in 600 lines, the longest file of the viewer. The code and the history views would be tiles of their own."
+      }
+    },
+    {
+      "id": "p-tabs",
+      "name": "rail and lists",
+      "kind": "module",
+      "group": "viewer",
+      "role": "The rail and the lists it opens (questions, risks, spec, flows, commits, structure, drift); the header, the flow bar, the settings and the help are drawn beside it.",
+      "path": "viewer/views/tabs.js",
+      "planned": "new",
+      "refs": [
+        {
+          "doc": "README.md",
+          "heading": "Planned vs actual (drift)"
+        }
+      ]
+    },
+    {
+      "id": "p-styles",
+      "name": "graph styles",
+      "kind": "module",
+      "group": "viewer",
+      "role": "The look of the chart (flat, modern, orbs): picks one, and holds the rules that say which and when.",
+      "path": "viewer/styles.js",
+      "planned": "new",
+      "refs": [
+        {
+          "doc": "README.md",
+          "heading": "Theming and branding"
+        }
+      ]
+    },
+    {
+      "id": "p-orbs",
+      "name": "orbs",
+      "kind": "module",
+      "group": "viewer",
+      "role": "The chart drawn as orbs on a canvas-like surface, with a card that opens over the one under the pointer.",
+      "path": "viewer/immersive.js",
+      "planned": "new",
+      "refs": [
+        {
+          "doc": "README.md",
+          "heading": "Theming and branding"
+        }
+      ]
+    },
+    {
+      "id": "d-schema",
+      "name": "feature schema",
+      "kind": "module",
+      "group": "contract",
+      "role": "The shape of feature.json, for editors and for the assistant that writes it (the theme has its own schema beside it).",
+      "path": "schema/feature.schema.json",
+      "planned": "new",
+      "refs": [
+        {
+          "doc": "README.md",
+          "heading": "Theming and branding"
+        }
+      ]
+    },
+    {
+      "id": "d-vocab",
+      "name": "vocabulary",
+      "kind": "module",
+      "group": "contract",
+      "role": "The kinds of components and the types of edges, with the dimension of each and which way it orders the boxes.",
+      "path": "schema/vocabulary.default.json",
+      "planned": "unplanned",
+      "refs": [
+        {
+          "doc": "README.md",
+          "heading": "Vocabulary (extensible)"
+        }
+      ]
+    },
+    {
+      "id": "d-skill",
+      "name": "skill",
+      "kind": "module",
+      "group": "contract",
+      "role": "How an assistant writes a map a person can take in: one tile for each module, few tiles in each lane, advice on the tiles that are not right.",
+      "path": "skill/SKILL.md",
+      "planned": "new"
+    },
+    {
+      "id": "d-readme",
+      "name": "readme and theming",
+      "kind": "module",
+      "group": "contract",
+      "role": "What mapo is and how to run it; docs/theming.md says how to dress it.",
+      "path": "README.md",
+      "planned": "new"
+    },
+    {
+      "id": "d-ci",
+      "name": "CI and type check",
+      "kind": "module",
+      "group": "contract",
+      "role": "Runs the tests, validates the maps strictly, and checks the types.",
+      "path": ".github/workflows/ci.yml",
+      "planned": "new"
+    },
+    {
+      "id": "t-core",
+      "name": "core and theme tests",
+      "kind": "test",
+      "group": "tests",
+      "role": "The pure rules: validation, the model, drift, themes, commit rules, derivation, lane order, structure, the type files.",
+      "path": "test/core/core.test.mjs",
+      "planned": "new"
+    },
+    {
+      "id": "t-lib",
+      "name": "service tests",
+      "kind": "test",
+      "group": "tests",
+      "role": "The services and adapters on a fake git and a fake file system.",
+      "path": "test/services/services.test.mjs",
+      "planned": "new"
+    },
+    {
+      "id": "t-viewer",
+      "name": "viewer tests",
+      "kind": "test",
+      "group": "tests",
+      "role": "The viewer's pure rules: state, keys, trail, marks, scene, markdown, highlight, placement.",
+      "path": "test/viewer/state.test.mjs",
+      "planned": "new"
+    },
+    {
+      "id": "t-golden",
+      "name": "golden test",
+      "kind": "test",
+      "group": "tests",
+      "role": "What the Node side makes for one fixed repository must not change unless a change is meant.",
+      "path": "test/golden.test.mjs",
+      "planned": "new"
+    },
+    {
+      "id": "t-arch",
+      "name": "architecture test",
+      "kind": "test",
+      "group": "tests",
+      "role": "Who may depend on whom: the layers and the rule of the pure core.",
+      "path": "test/architecture.test.mjs",
+      "planned": "new"
+    },
+    {
+      "id": "t-browser",
+      "name": "browser tests",
+      "kind": "test",
+      "group": "tests",
+      "role": "The page in a real browser: opening, selecting, the lanes, the chart and the rail.",
+      "path": "e2e/open-and-select.spec.mjs",
+      "planned": "new"
     }
   ],
   "edges": [
     {
-      "from": "cli-main",
-      "to": "env-resolve",
+      "from": "c-main",
+      "to": "a-env",
       "type": "calls"
     },
     {
-      "from": "cli-refresh",
-      "to": "refresh-feature",
+      "from": "c-refresh",
+      "to": "s-refresh",
       "type": "calls"
     },
     {
-      "from": "cli-init",
-      "to": "init-plan",
+      "from": "c-init",
+      "to": "s-init",
       "type": "calls"
     },
     {
-      "from": "cli-init",
-      "to": "init-apply",
+      "from": "s-init",
+      "to": "k-derive",
       "type": "calls"
     },
     {
-      "from": "init-plan",
-      "to": "init-detect",
+      "from": "s-refresh",
+      "to": "a-git",
       "type": "calls"
     },
     {
-      "from": "init-detect",
-      "to": "glob-regex",
+      "from": "s-refresh",
+      "to": "k-derive",
       "type": "calls"
     },
     {
-      "from": "refresh-feature",
-      "to": "git-run",
+      "from": "s-refresh",
+      "to": "s-refs",
       "type": "calls"
     },
     {
-      "from": "refresh-feature",
-      "to": "git-commit-info",
+      "from": "a-git",
+      "to": "k-derive",
       "type": "calls"
     },
     {
-      "from": "refresh-feature",
-      "to": "git-blame",
+      "from": "s-rule",
+      "to": "a-git",
       "type": "calls"
     },
     {
-      "from": "refresh-feature",
-      "to": "git-region-history",
+      "from": "s-rule",
+      "to": "k-derive",
       "type": "calls"
     },
     {
-      "from": "refresh-feature",
-      "to": "region-find",
+      "from": "r-build",
+      "to": "k-derive",
       "type": "calls"
     },
     {
-      "from": "refresh-feature",
-      "to": "refs-resolve",
+      "from": "r-build",
+      "to": "r-theme",
       "type": "calls"
     },
     {
-      "from": "refresh-feature",
-      "to": "glob-regex",
+      "from": "r-build",
+      "to": "k-model",
       "type": "calls"
     },
     {
-      "from": "git-blame",
-      "to": "diff-blame",
+      "from": "p-app",
+      "to": "p-graph",
       "type": "calls"
     },
     {
-      "from": "commit-rule",
-      "to": "git-commit-log",
+      "from": "p-app",
+      "to": "p-detail",
       "type": "calls"
     },
     {
-      "from": "commit-rule",
-      "to": "glob-regex",
+      "from": "p-app",
+      "to": "v-state",
       "type": "calls"
     },
     {
-      "from": "pin-refs",
-      "to": "refs-resolve",
+      "from": "p-detail",
+      "to": "v-badges",
       "type": "calls"
     },
     {
-      "from": "git-commit-info",
-      "to": "git-run",
-      "type": "calls"
-    },
-    {
-      "from": "git-commit-log",
-      "to": "git-run",
-      "type": "calls"
-    },
-    {
-      "from": "model-build",
-      "to": "drift-of",
-      "type": "calls"
-    },
-    {
-      "from": "model-build",
-      "to": "merge-vocab",
+      "from": "p-graph",
+      "to": "v-scene",
       "type": "reads"
     },
     {
-      "from": "render-html",
-      "to": "safe-json",
+      "from": "p-graph",
+      "to": "v-badges",
       "type": "calls"
     },
     {
-      "from": "render-html",
-      "to": "theme-render",
-      "type": "calls"
-    },
-    {
-      "from": "theme-resolve",
-      "to": "theme-normalize",
-      "type": "calls"
-    },
-    {
-      "from": "theme-normalize",
-      "to": "theme-contrast",
-      "type": "calls"
-    },
-    {
-      "from": "load-vocab",
-      "to": "merge-vocab",
-      "type": "calls"
-    },
-    {
-      "from": "v-select",
-      "to": "v-record",
-      "type": "calls"
-    },
-    {
-      "from": "v-select",
-      "to": "v-apply-state",
-      "type": "calls"
-    },
-    {
-      "from": "v-select",
-      "to": "v-render-detail",
-      "type": "calls"
-    },
-    {
-      "from": "v-record",
-      "to": "nav-create",
-      "type": "calls"
-    },
-    {
-      "from": "v-render-detail",
-      "to": "v-component",
-      "type": "calls"
-    },
-    {
-      "from": "v-component",
-      "to": "badges-status",
-      "type": "calls"
-    },
-    {
-      "from": "v-component",
-      "to": "v-code",
-      "type": "calls"
-    },
-    {
-      "from": "v-render-detail",
-      "to": "v-intro",
-      "type": "calls"
-    },
-    {
-      "from": "v-render-graph",
-      "to": "scene-build",
-      "type": "reads"
-    },
-    {
-      "from": "v-render-graph",
-      "to": "badges-tests",
-      "type": "calls"
-    },
-    {
-      "from": "v-intro",
-      "to": "badges-status",
+      "from": "p-detail",
+      "to": "v-badges",
       "type": "depends_on"
     },
     {
-      "from": "v-code",
-      "to": "hl-highlight",
+      "from": "p-detail",
+      "to": "v-text",
       "type": "calls"
     },
     {
-      "from": "v-code",
-      "to": "md-parse",
-      "type": "calls"
-    },
-    {
-      "from": "v-drift",
-      "to": "drift-of",
+      "from": "p-tabs",
+      "to": "k-model",
       "type": "depends_on"
     },
     {
-      "from": "v-settings",
-      "to": "keys-resolve",
+      "from": "p-tabs",
+      "to": "v-state",
       "type": "reads"
     },
     {
-      "from": "styles-start",
-      "to": "style-resolve",
+      "from": "p-styles",
+      "to": "p-tabs",
       "type": "calls"
     },
     {
-      "from": "styles-start",
-      "to": "styles-picker",
-      "type": "calls"
-    },
-    {
-      "from": "styles-picker",
-      "to": "v-settings",
-      "type": "calls"
-    },
-    {
-      "from": "spectacular",
-      "to": "scene-build",
+      "from": "p-styles",
+      "to": "v-scene",
       "type": "reads"
     },
     {
-      "from": "immersive",
-      "to": "orb-layout",
+      "from": "p-orbs",
+      "to": "p-styles",
       "type": "calls"
     },
     {
-      "from": "orb-layout",
-      "to": "style-resolve",
-      "type": "depends_on"
-    },
-    {
-      "from": "refresh-feature",
-      "to": "schema-feature",
+      "from": "s-refresh",
+      "to": "d-schema",
       "type": "validates"
     },
     {
-      "from": "validate-feature",
-      "to": "schema-feature",
+      "from": "k-validate",
+      "to": "d-schema",
       "type": "reads"
     },
     {
-      "from": "theme-normalize",
-      "to": "schema-theme",
+      "from": "r-theme",
+      "to": "d-schema",
       "type": "reads"
     },
     {
-      "from": "load-vocab",
-      "to": "vocab-default",
+      "from": "r-build",
+      "to": "d-vocab",
       "type": "reads"
     },
     {
       "from": "t-core",
-      "to": "refresh-feature",
+      "to": "s-refresh",
       "type": "tests"
     },
     {
       "from": "t-core",
-      "to": "validate-feature",
+      "to": "k-validate",
       "type": "tests"
     },
     {
       "from": "t-core",
-      "to": "render-html",
+      "to": "r-build",
       "type": "tests"
     },
     {
       "from": "t-core",
-      "to": "model-build",
+      "to": "k-model",
       "type": "tests"
     },
     {
-      "from": "t-theme",
-      "to": "theme-normalize",
+      "from": "t-core",
+      "to": "r-theme",
       "type": "tests"
     },
     {
-      "from": "t-theme",
-      "to": "theme-render",
+      "from": "t-core",
+      "to": "p-styles",
       "type": "tests"
     },
     {
-      "from": "t-style",
-      "to": "style-resolve",
+      "from": "t-viewer",
+      "to": "v-state",
       "type": "tests"
     },
     {
-      "from": "t-style",
-      "to": "orb-layout",
+      "from": "t-viewer",
+      "to": "v-badges",
       "type": "tests"
     },
     {
-      "from": "t-nav",
-      "to": "nav-create",
+      "from": "t-core",
+      "to": "s-rule",
       "type": "tests"
     },
     {
-      "from": "t-keys",
-      "to": "keys-resolve",
+      "from": "t-core",
+      "to": "k-derive",
       "type": "tests"
     },
     {
-      "from": "t-badges",
-      "to": "badges-status",
+      "from": "t-lib",
+      "to": "s-init",
       "type": "tests"
     },
     {
-      "from": "t-badges",
-      "to": "badges-tests",
+      "from": "t-viewer",
+      "to": "v-text",
       "type": "tests"
     },
     {
-      "from": "t-commits",
-      "to": "commit-rule",
+      "from": "t-viewer",
+      "to": "v-scene",
       "type": "tests"
     },
     {
-      "from": "t-commits",
-      "to": "json-append",
-      "type": "tests"
-    },
-    {
-      "from": "t-init",
-      "to": "init-detect",
-      "type": "tests"
-    },
-    {
-      "from": "t-init",
-      "to": "init-plan",
-      "type": "tests"
-    },
-    {
-      "from": "t-highlight",
-      "to": "hl-highlight",
-      "type": "tests"
-    },
-    {
-      "from": "t-markdown",
-      "to": "md-parse",
-      "type": "tests"
-    },
-    {
-      "from": "t-scene",
-      "to": "scene-build",
-      "type": "tests"
-    },
-    {
-      "from": "later-ci-check",
-      "to": "cli-validate",
+      "from": "d-ci",
+      "to": "c-validate",
       "type": "depends_on"
     },
     {
-      "from": "later-notes",
-      "to": "v-render-detail",
-      "type": "depends_on"
+      "from": "s-refs",
+      "to": "k-derive",
+      "type": "calls"
     },
     {
-      "from": "later-agent",
-      "to": "refresh-feature",
-      "type": "depends_on"
+      "from": "t-lib",
+      "to": "a-ports",
+      "type": "tests"
     },
     {
-      "from": "t-arch",
-      "to": "arch-layers",
+      "from": "s-refresh",
+      "to": "s-rule",
+      "type": "calls"
+    },
+    {
+      "from": "s-refresh",
+      "to": "s-commits",
+      "type": "calls"
+    },
+    {
+      "from": "s-refresh",
+      "to": "s-components",
+      "type": "calls"
+    },
+    {
+      "from": "s-components",
+      "to": "k-derive",
+      "type": "calls"
+    },
+    {
+      "from": "s-commits",
+      "to": "k-derive",
+      "type": "calls"
+    },
+    {
+      "from": "t-lib",
+      "to": "s-refresh",
+      "type": "tests"
+    },
+    {
+      "from": "t-lib",
+      "to": "s-commits",
+      "type": "tests"
+    },
+    {
+      "from": "t-lib",
+      "to": "s-components",
+      "type": "tests"
+    },
+    {
+      "from": "c-main",
+      "to": "c-validate",
+      "type": "calls"
+    },
+    {
+      "from": "c-main",
+      "to": "c-refresh",
+      "type": "calls"
+    },
+    {
+      "from": "c-main",
+      "to": "c-build",
+      "type": "calls"
+    },
+    {
+      "from": "c-main",
+      "to": "c-init",
+      "type": "calls"
+    },
+    {
+      "from": "c-main",
+      "to": "s-refs",
+      "type": "calls"
+    },
+    {
+      "from": "c-validate",
+      "to": "r-pipeline",
+      "type": "calls"
+    },
+    {
+      "from": "r-pipeline",
+      "to": "k-validate",
+      "type": "calls"
+    },
+    {
+      "from": "c-build",
+      "to": "r-pipeline",
+      "type": "calls"
+    },
+    {
+      "from": "r-pipeline",
+      "to": "k-model",
+      "type": "calls"
+    },
+    {
+      "from": "r-pipeline",
+      "to": "r-theme",
+      "type": "calls"
+    },
+    {
+      "from": "r-pipeline",
+      "to": "r-build",
+      "type": "calls"
+    },
+    {
+      "from": "t-lib",
+      "to": "s-refs",
+      "type": "tests"
+    },
+    {
+      "from": "r-build",
+      "to": "p-app",
       "type": "reads"
     },
     {
-      "from": "refresh-feature",
-      "to": "walk-refs",
-      "type": "calls"
-    },
-    {
-      "from": "pin-refs",
-      "to": "walk-refs",
-      "type": "calls"
-    },
-    {
-      "from": "t-ports",
-      "to": "ports",
-      "type": "tests"
-    },
-    {
-      "from": "t-ports",
-      "to": "fakes",
-      "type": "tests"
-    },
-    {
-      "from": "cli-refresh",
-      "to": "refresh-use",
-      "type": "calls"
-    },
-    {
-      "from": "refresh-use",
-      "to": "cli-apply-rule",
-      "type": "calls"
-    },
-    {
-      "from": "refresh-use",
-      "to": "refresh-feature",
-      "type": "calls"
-    },
-    {
-      "from": "cli-apply-rule",
-      "to": "commit-rule",
-      "type": "calls"
-    },
-    {
-      "from": "refresh-feature",
-      "to": "commit-set",
-      "type": "calls"
-    },
-    {
-      "from": "refresh-feature",
-      "to": "derive-components",
-      "type": "calls"
-    },
-    {
-      "from": "refresh-feature",
-      "to": "derive-rules",
-      "type": "calls"
-    },
-    {
-      "from": "derive-components",
-      "to": "derive-rules",
-      "type": "calls"
-    },
-    {
-      "from": "commit-set",
-      "to": "derive-rules",
-      "type": "calls"
-    },
-    {
-      "from": "t-services",
-      "to": "refresh-use",
-      "type": "tests"
-    },
-    {
-      "from": "t-services",
-      "to": "commit-set",
-      "type": "tests"
-    },
-    {
-      "from": "t-services",
-      "to": "derive-components",
-      "type": "tests"
-    },
-    {
-      "from": "t-derive",
-      "to": "derive-rules",
-      "type": "tests"
-    },
-    {
-      "from": "cli-main",
-      "to": "cli-validate",
-      "type": "calls"
-    },
-    {
-      "from": "cli-main",
-      "to": "cli-refresh",
-      "type": "calls"
-    },
-    {
-      "from": "cli-main",
-      "to": "cli-build",
-      "type": "calls"
-    },
-    {
-      "from": "cli-main",
-      "to": "cli-init",
-      "type": "calls"
-    },
-    {
-      "from": "cli-main",
-      "to": "cli-pin",
-      "type": "calls"
-    },
-    {
-      "from": "cli-main",
-      "to": "cli-all",
-      "type": "calls"
-    },
-    {
-      "from": "cli-main",
-      "to": "cli-list",
-      "type": "calls"
-    },
-    {
-      "from": "cli-main",
-      "to": "cli-args",
-      "type": "calls"
-    },
-    {
-      "from": "cli-all",
-      "to": "cli-validate",
-      "type": "calls"
-    },
-    {
-      "from": "cli-all",
-      "to": "cli-refresh",
-      "type": "calls"
-    },
-    {
-      "from": "cli-all",
-      "to": "cli-build",
-      "type": "calls"
-    },
-    {
-      "from": "cli-pin",
-      "to": "pin-service",
-      "type": "calls"
-    },
-    {
-      "from": "cli-validate",
-      "to": "check-feature",
-      "type": "calls"
-    },
-    {
-      "from": "check-feature",
-      "to": "validate-feature",
-      "type": "calls"
-    },
-    {
-      "from": "cli-build",
-      "to": "build-page",
-      "type": "calls"
-    },
-    {
-      "from": "build-page",
-      "to": "model-build",
-      "type": "calls"
-    },
-    {
-      "from": "build-page",
-      "to": "theme-resolve",
-      "type": "calls"
-    },
-    {
-      "from": "build-page",
-      "to": "render-html",
-      "type": "calls"
-    },
-    {
-      "from": "build-page",
-      "to": "load-vocab",
-      "type": "calls"
-    },
-    {
-      "from": "check-feature",
-      "to": "theme-resolve",
-      "type": "calls"
-    },
-    {
-      "from": "t-services",
-      "to": "pin-service",
-      "type": "tests"
-    },
-    {
-      "from": "t-services",
-      "to": "init-plan",
-      "type": "tests"
-    },
-    {
-      "from": "t-services",
-      "to": "init-apply",
-      "type": "tests"
-    },
-    {
-      "from": "theme-normalize",
-      "to": "theme-checks",
-      "type": "calls"
-    },
-    {
-      "from": "theme-normalize",
-      "to": "theme-tokens",
-      "type": "calls"
-    },
-    {
-      "from": "theme-normalize",
-      "to": "theme-images",
-      "type": "calls"
-    },
-    {
-      "from": "theme-resolve",
-      "to": "theme-checks",
-      "type": "calls"
-    },
-    {
-      "from": "theme-render",
-      "to": "theme-tokens",
-      "type": "calls"
-    },
-    {
-      "from": "render-html",
-      "to": "manifest",
-      "type": "reads"
-    },
-    {
-      "from": "t-manifest",
-      "to": "manifest",
-      "type": "tests"
-    },
-    {
-      "from": "t-manifest",
-      "to": "render-html",
+      "from": "t-core",
+      "to": "p-app",
       "type": "tests"
     },
     {
       "from": "t-browser",
-      "to": "e2e-setup",
-      "type": "reads"
-    },
-    {
-      "from": "e2e-setup",
-      "to": "fixture",
+      "to": "t-lib",
       "type": "calls"
     },
     {
       "from": "t-golden",
-      "to": "fixture",
+      "to": "t-lib",
       "type": "reads"
     },
     {
       "from": "t-browser",
-      "to": "v-select",
+      "to": "p-app",
       "type": "tests"
     },
     {
-      "from": "v-select",
-      "to": "state-create",
+      "from": "p-graph",
+      "to": "v-state",
       "type": "calls"
     },
     {
-      "from": "v-render-graph",
-      "to": "state-create",
+      "from": "p-detail",
+      "to": "v-state",
       "type": "calls"
     },
     {
-      "from": "v-apply-state",
-      "to": "state-create",
+      "from": "p-tabs",
+      "to": "v-state",
       "type": "calls"
     },
     {
-      "from": "v-render-detail",
-      "to": "state-create",
+      "from": "p-detail",
+      "to": "p-app",
       "type": "calls"
     },
     {
-      "from": "v-component",
-      "to": "state-create",
+      "from": "p-tabs",
+      "to": "p-app",
       "type": "calls"
     },
     {
-      "from": "v-drift",
-      "to": "state-create",
+      "from": "p-graph",
+      "to": "p-app",
       "type": "calls"
     },
     {
-      "from": "v-intro",
-      "to": "state-create",
-      "type": "calls"
-    },
-    {
-      "from": "v-select",
-      "to": "state-store",
-      "type": "calls"
-    },
-    {
-      "from": "v-record",
-      "to": "state-store",
-      "type": "calls"
-    },
-    {
-      "from": "v-settings",
-      "to": "state-store",
-      "type": "calls"
-    },
-    {
-      "from": "t-state",
-      "to": "state-create",
+      "from": "t-core",
+      "to": "k-types",
       "type": "tests"
     },
     {
-      "from": "t-state",
-      "to": "state-store",
-      "type": "tests"
-    },
-    {
-      "from": "v-render-detail",
-      "to": "app-context",
-      "type": "calls"
-    },
-    {
-      "from": "v-component",
-      "to": "app-context",
-      "type": "calls"
-    },
-    {
-      "from": "v-code",
-      "to": "app-context",
-      "type": "calls"
-    },
-    {
-      "from": "v-intro",
-      "to": "app-context",
-      "type": "calls"
-    },
-    {
-      "from": "app-context",
-      "to": "state-create",
-      "type": "calls"
-    },
-    {
-      "from": "app-context",
-      "to": "state-store",
-      "type": "calls"
-    },
-    {
-      "from": "v-tabs",
-      "to": "app-context",
-      "type": "calls"
-    },
-    {
-      "from": "v-flowbar",
-      "to": "app-context",
-      "type": "calls"
-    },
-    {
-      "from": "v-tabs",
-      "to": "v-drift",
-      "type": "calls"
-    },
-    {
-      "from": "v-flowbar",
-      "to": "v-select",
-      "type": "calls"
-    },
-    {
-      "from": "v-tabs",
-      "to": "v-select",
-      "type": "calls"
-    },
-    {
-      "from": "v-toolbar",
-      "to": "app-context",
-      "type": "calls"
-    },
-    {
-      "from": "v-graph-state",
-      "to": "app-context",
-      "type": "calls"
-    },
-    {
-      "from": "v-render-graph",
-      "to": "v-graph-state",
-      "type": "calls"
-    },
-    {
-      "from": "v-toolbar",
-      "to": "v-apply-state",
-      "type": "calls"
-    },
-    {
-      "from": "v-header",
-      "to": "app-context",
-      "type": "calls"
-    },
-    {
-      "from": "v-settings",
-      "to": "app-context",
-      "type": "calls"
-    },
-    {
-      "from": "v-trail",
-      "to": "app-context",
-      "type": "calls"
-    },
-    {
-      "from": "v-boot",
-      "to": "v-select",
-      "type": "calls"
-    },
-    {
-      "from": "v-boot",
-      "to": "v-render-graph",
-      "type": "calls"
-    },
-    {
-      "from": "v-boot",
-      "to": "v-render-detail",
-      "type": "calls"
-    },
-    {
-      "from": "v-record",
-      "to": "v-history",
-      "type": "calls"
-    },
-    {
-      "from": "v-keys-run",
-      "to": "v-select",
-      "type": "calls"
-    },
-    {
-      "from": "v-boot",
-      "to": "v-keys-run",
-      "type": "calls"
-    },
-    {
-      "from": "v-trail",
-      "to": "v-record",
-      "type": "calls"
-    },
-    {
-      "from": "t-types",
-      "to": "types",
-      "type": "tests"
-    },
-    {
-      "from": "tsconfig",
-      "to": "types",
+      "from": "d-ci",
+      "to": "k-types",
       "type": "reads"
     },
     {
-      "from": "tsconfig-viewer",
-      "to": "types-viewer",
-      "type": "reads"
-    },
-    {
-      "from": "tsconfig-viewer",
-      "to": "types",
-      "type": "reads"
-    },
-    {
-      "from": "tsconfig-tests",
-      "to": "types",
-      "type": "reads"
-    },
-    {
-      "from": "v-render-graph",
-      "to": "lane-order",
+      "from": "p-graph",
+      "to": "k-order",
       "type": "calls"
     },
     {
-      "from": "check-feature",
-      "to": "layout-resolve",
+      "from": "r-pipeline",
+      "to": "k-order",
       "type": "calls"
     },
     {
-      "from": "build-page",
-      "to": "layout-resolve",
-      "type": "calls"
-    },
-    {
-      "from": "lane-order",
-      "to": "vocab-default",
+      "from": "k-order",
+      "to": "d-vocab",
       "type": "reads"
     },
     {
-      "from": "model-build",
-      "to": "layout-resolve",
+      "from": "k-model",
+      "to": "k-order",
       "type": "depends_on"
     },
     {
-      "from": "t-lane-order",
-      "to": "lane-order",
+      "from": "t-core",
+      "to": "k-order",
       "type": "tests"
     },
     {
-      "from": "t-lane-order",
-      "to": "layout-resolve",
+      "from": "t-core",
+      "to": "r-pipeline",
       "type": "tests"
     },
     {
-      "from": "t-lane-layout",
-      "to": "layout-resolve",
+      "from": "t-browser",
+      "to": "k-order",
       "type": "tests"
     },
     {
-      "from": "t-lane-layout",
-      "to": "build-page",
+      "from": "t-browser",
+      "to": "p-graph",
       "type": "tests"
     },
     {
-      "from": "t-lane-browser",
-      "to": "lane-order",
-      "type": "tests"
-    },
-    {
-      "from": "t-lane-browser",
-      "to": "v-render-graph",
-      "type": "tests"
-    },
-    {
-      "from": "v-tabs",
-      "to": "app-context",
-      "type": "calls"
-    },
-    {
-      "from": "v-help",
-      "to": "v-render-detail",
+      "from": "p-tabs",
+      "to": "p-detail",
       "type": "calls",
       "note": "draws the introduction"
-    },
-    {
-      "from": "v-settings",
-      "to": "v-reading",
-      "type": "calls"
-    },
-    {
-      "from": "v-placement",
-      "to": "place-beside",
-      "type": "calls"
-    },
-    {
-      "from": "t-place",
-      "to": "place-beside",
-      "type": "tests"
-    },
-    {
-      "from": "v-placement",
-      "to": "app-context",
-      "type": "calls"
     }
   ],
   "requirements": [
@@ -2938,9 +1366,9 @@
         }
       ],
       "satisfiedBy": [
-        "git-run",
-        "region-find",
-        "refs-resolve"
+        "a-git",
+        "k-derive",
+        "s-refs"
       ],
       "verifiedBy": [
         "t-core"
@@ -2956,9 +1384,9 @@
         }
       ],
       "satisfiedBy": [
-        "refresh-feature",
-        "cli-refresh",
-        "model-build"
+        "s-refresh",
+        "c-refresh",
+        "k-model"
       ],
       "verifiedBy": [
         "t-core"
@@ -2974,9 +1402,8 @@
         }
       ],
       "satisfiedBy": [
-        "drift-of",
-        "model-build",
-        "v-drift"
+        "k-model",
+        "p-tabs"
       ],
       "verifiedBy": [
         "t-core"
@@ -2992,15 +1419,14 @@
         }
       ],
       "satisfiedBy": [
-        "refresh-feature",
-        "git-blame",
-        "git-region-history",
-        "v-code",
-        "hl-highlight"
+        "s-refresh",
+        "a-git",
+        "p-detail",
+        "v-text"
       ],
       "verifiedBy": [
         "t-core",
-        "t-highlight"
+        "t-viewer"
       ]
     },
     {
@@ -3013,10 +1439,10 @@
         }
       ],
       "satisfiedBy": [
-        "md-parse"
+        "v-text"
       ],
       "verifiedBy": [
-        "t-markdown"
+        "t-viewer"
       ]
     },
     {
@@ -3029,8 +1455,7 @@
         }
       ],
       "satisfiedBy": [
-        "refs-resolve",
-        "pin-refs"
+        "s-refs"
       ],
       "verifiedBy": [
         "t-core"
@@ -3046,12 +1471,11 @@
         }
       ],
       "satisfiedBy": [
-        "validate-feature",
-        "cli-validate"
+        "k-validate",
+        "c-validate"
       ],
       "verifiedBy": [
-        "t-core",
-        "t-commits"
+        "t-core"
       ]
     },
     {
@@ -3064,9 +1488,9 @@
         }
       ],
       "satisfiedBy": [
-        "merge-vocab",
-        "load-vocab",
-        "vocab-default"
+        "k-model",
+        "r-build",
+        "d-vocab"
       ],
       "verifiedBy": [
         "t-core"
@@ -3082,13 +1506,13 @@
         }
       ],
       "satisfiedBy": [
-        "render-html",
-        "safe-json",
-        "cli-build"
+        "r-build",
+        "k-derive",
+        "c-build"
       ],
       "verifiedBy": [
         "t-core",
-        "t-highlight"
+        "t-viewer"
       ]
     },
     {
@@ -3101,13 +1525,10 @@
         }
       ],
       "satisfiedBy": [
-        "theme-normalize",
-        "theme-resolve",
-        "theme-render",
-        "theme-contrast"
+        "r-theme"
       ],
       "verifiedBy": [
-        "t-theme"
+        "t-core"
       ]
     },
     {
@@ -3120,15 +1541,11 @@
         }
       ],
       "satisfiedBy": [
-        "style-resolve",
-        "styles-start",
-        "styles-picker",
-        "spectacular",
-        "immersive",
-        "orb-layout"
+        "p-styles",
+        "p-orbs"
       ],
       "verifiedBy": [
-        "t-style"
+        "t-core"
       ]
     },
     {
@@ -3141,15 +1558,13 @@
         }
       ],
       "satisfiedBy": [
-        "v-tabs",
-        "v-help",
-        "v-render-detail",
-        "place-beside",
-        "v-placement"
+        "p-tabs",
+        "p-detail",
+        "v-state"
       ],
       "verifiedBy": [
-        "t-rail-browser",
-        "t-place"
+        "t-browser",
+        "t-viewer"
       ]
     },
     {
@@ -3162,12 +1577,11 @@
         }
       ],
       "satisfiedBy": [
-        "nav-create",
-        "v-record",
-        "v-select"
+        "v-state",
+        "p-app"
       ],
       "verifiedBy": [
-        "t-nav"
+        "t-viewer"
       ]
     },
     {
@@ -3180,11 +1594,11 @@
         }
       ],
       "satisfiedBy": [
-        "keys-resolve",
-        "v-settings"
+        "v-state",
+        "p-tabs"
       ],
       "verifiedBy": [
-        "t-keys"
+        "t-viewer"
       ]
     },
     {
@@ -3197,13 +1611,12 @@
         }
       ],
       "satisfiedBy": [
-        "badges-status",
-        "badges-tests",
-        "v-render-graph",
-        "v-intro"
+        "v-badges",
+        "p-graph",
+        "p-detail"
       ],
       "verifiedBy": [
-        "t-badges"
+        "t-viewer"
       ]
     },
     {
@@ -3216,13 +1629,12 @@
         }
       ],
       "satisfiedBy": [
-        "commit-rule",
-        "json-append",
-        "cli-apply-rule",
-        "git-commit-log"
+        "s-rule",
+        "k-derive",
+        "a-git"
       ],
       "verifiedBy": [
-        "t-commits"
+        "t-core"
       ]
     },
     {
@@ -3235,13 +1647,11 @@
         }
       ],
       "satisfiedBy": [
-        "init-detect",
-        "init-plan",
-        "init-apply",
-        "cli-init"
+        "s-init",
+        "c-init"
       ],
       "verifiedBy": [
-        "t-init"
+        "t-lib"
       ]
     },
     {
@@ -3254,14 +1664,12 @@
         }
       ],
       "satisfiedBy": [
-        "v-select",
-        "v-apply-state",
-        "v-render-detail",
-        "v-component",
-        "v-settings",
-        "v-intro",
-        "spectacular",
-        "immersive"
+        "p-app",
+        "p-graph",
+        "p-detail",
+        "p-tabs",
+        "p-styles",
+        "p-orbs"
       ],
       "verifiedBy": []
     },
@@ -3275,7 +1683,7 @@
         }
       ],
       "satisfiedBy": [
-        "arch-layers"
+        "t-arch"
       ],
       "verifiedBy": [
         "t-arch"
@@ -3307,15 +1715,14 @@
         }
       ],
       "satisfiedBy": [
-        "ports",
-        "fakes",
-        "refresh-use",
-        "commit-set",
-        "derive-components"
+        "a-ports",
+        "t-lib",
+        "s-refresh",
+        "s-commits",
+        "s-components"
       ],
       "verifiedBy": [
-        "t-ports",
-        "t-services"
+        "t-lib"
       ]
     },
     {
@@ -3344,15 +1751,11 @@
         }
       ],
       "satisfiedBy": [
-        "types",
-        "tsconfig",
-        "types-ports",
-        "types-viewer",
-        "tsconfig-viewer",
-        "tsconfig-tests"
+        "k-types",
+        "d-ci"
       ],
       "verifiedBy": [
-        "t-types"
+        "t-core"
       ]
     },
     {
@@ -3365,15 +1768,13 @@
         }
       ],
       "satisfiedBy": [
-        "lane-order",
-        "layout-resolve",
-        "vocab-default",
-        "v-render-graph"
+        "k-order",
+        "d-vocab",
+        "p-graph"
       ],
       "verifiedBy": [
-        "t-lane-order",
-        "t-lane-layout",
-        "t-lane-browser"
+        "t-core",
+        "t-browser"
       ]
     }
   ],
@@ -3385,37 +1786,37 @@
       "steps": [
         {
           "id": "s1",
-          "component": "cli-main",
+          "component": "c-main",
           "label": "The command finds the data folder and the repository and runs the steps for each feature",
           "data": "flags, env, config.json"
         },
         {
           "id": "s2",
-          "component": "validate-feature",
+          "component": "k-validate",
           "label": "The feature is checked: structure, ids, edge ends, vocabulary, the commit rule",
           "data": "errors, warnings"
         },
         {
           "id": "s3",
-          "component": "commit-rule",
+          "component": "s-rule",
           "label": "A commit rule, if there is one, finds the feature's commits and they are written into commits.items",
           "data": "commit ids"
         },
         {
           "id": "s4",
-          "component": "refresh-feature",
+          "component": "s-refresh",
           "label": "Git and the spec files are read: status, source with blame, scoped history, unclaimed files, resolved references",
           "data": "derived.json"
         },
         {
           "id": "s5",
-          "component": "model-build",
+          "component": "k-model",
           "label": "feature.json, the vocabulary and derived.json become one model, with a drift label per component",
           "data": "model"
         },
         {
           "id": "s6",
-          "component": "render-html",
+          "component": "r-build",
           "label": "The viewer, the theme and the model are inlined into one file",
           "data": "<id>.html"
         }
@@ -3428,31 +1829,31 @@
       "steps": [
         {
           "id": "s1",
-          "component": "refresh-feature",
+          "component": "s-refresh",
           "label": "A component's code at head is compared with the code before the first feature commit that touched it: new, modified or untouched",
           "data": "actual"
         },
         {
           "id": "s2",
-          "component": "drift-of",
+          "component": "k-model",
           "label": "That is compared with what the design planned and becomes a drift label",
           "data": "drift"
         },
         {
           "id": "s3",
-          "component": "v-render-graph",
+          "component": "p-graph",
           "label": "The node gets a symbol (+ or ≠), the size dots from the blame, and a tick if a requirement it serves has a test",
           "data": "marks"
         },
         {
           "id": "s4",
-          "component": "badges-status",
+          "component": "v-badges",
           "label": "In Details one chip says it in words: \"Modified · design said new\"",
           "data": "status line"
         },
         {
           "id": "s5",
-          "component": "v-drift",
+          "component": "p-tabs",
           "label": "The Drift tab lists every difference together",
           "data": "buckets"
         }
@@ -3465,27 +1866,15 @@
       "steps": [
         {
           "id": "s1",
-          "component": "cli-init",
+          "component": "c-init",
           "label": "init is run in the repository, optionally with a feature id",
           "data": "id, --private"
         },
         {
           "id": "s2",
-          "component": "init-detect",
+          "component": "s-init",
           "label": "The files git tracks are matched against a short list of kinds that are not a feature's code",
           "data": "ignore patterns with counts"
-        },
-        {
-          "id": "s3",
-          "component": "init-plan",
-          "label": "The config, the folders, the git ignore line and a starter feature (with a commit rule on a branch) are decided",
-          "data": "plan"
-        },
-        {
-          "id": "s4",
-          "component": "init-apply",
-          "label": "They are written, never over something that exists",
-          "data": "files"
         }
       ]
     }
@@ -3496,9 +1885,9 @@
       "status": "open",
       "text": "Everything in the viewer is checked by browser scripts that live outside the repository (several hundred checks across the features, in headless Chrome). Should a smoke test in CI run them without adding a dependency to the project?",
       "affects": [
-        "v-select",
-        "spectacular",
-        "immersive"
+        "p-app",
+        "p-styles",
+        "p-orbs"
       ],
       "refs": []
     },
@@ -3507,8 +1896,8 @@
       "status": "open",
       "text": "refresh flags only whole files that no component claims. A new function inside a file a component already points at is invisible, and so is a renamed or moved file beyond \"path not found\". Should the discrepancy report grow to symbols and renames?",
       "affects": [
-        "refresh-feature",
-        "region-find"
+        "s-refresh",
+        "k-derive"
       ],
       "refs": []
     },
@@ -3517,7 +1906,7 @@
       "status": "deferred",
       "text": "Should uncommitted working-tree changes appear as a pseudo-commit, for work in progress?",
       "affects": [
-        "refresh-feature"
+        "s-refresh"
       ],
       "refs": []
     },
@@ -3526,7 +1915,7 @@
       "status": "open",
       "text": "Should a commit rule accept pr: <number> through gh, for maps of someone else's pull request?",
       "affects": [
-        "commit-rule"
+        "s-rule"
       ],
       "refs": []
     },
@@ -3535,8 +1924,7 @@
       "status": "deferred",
       "text": "Should refresh be able to run an agent that drafts the judgment parts (new components, repaired paths) behind a configured command? Refined in the roadmap and set aside for now.",
       "affects": [
-        "later-agent",
-        "refresh-feature"
+        "s-refresh"
       ],
       "refs": []
     },
@@ -3545,7 +1933,7 @@
       "status": "open",
       "text": "When notes exist, should deleted notes be embedded in a shared page?",
       "affects": [
-        "later-notes"
+        "p-detail"
       ],
       "refs": []
     },
@@ -3554,7 +1942,7 @@
       "status": "deferred",
       "text": "How far should a map see beyond its own feature: epics, tickets, other maps?",
       "affects": [
-        "later-work-tab"
+        "p-tabs"
       ],
       "refs": []
     },
@@ -3563,8 +1951,7 @@
       "status": "open",
       "text": "Should a master box also carry a small mark (\"calls 3\"), for readers who skip How to read this (which says what the order means), or is the order enough?",
       "affects": [
-        "later-master-mark",
-        "v-render-graph"
+        "p-graph"
       ],
       "refs": [
         {
@@ -3582,12 +1969,12 @@
       "text": "The page embeds source code, diffs and spec text, so sending a page sends them. A secrets file that is committed could end up in a diff.",
       "mitigation": "The ignore list keeps matching files' diffs out of the page; init finds the usual secrets files and says why; the README says what is embedded.",
       "affects": [
-        "refresh-feature",
-        "init-detect",
-        "render-html"
+        "s-refresh",
+        "s-init",
+        "r-build"
       ],
       "mitigatedBy": [
-        "init-detect"
+        "s-init"
       ],
       "refs": []
     },
@@ -3598,9 +1985,9 @@
       "text": "Every viewer check ran in headless Chrome on file://. Firefox, Safari, touch devices and real GPUs are untested, and the 3D styles are the likeliest to differ.",
       "mitigation": "Motion is a setting and a rule, flat is always available, and big maps turn motion off by themselves. Not yet mitigated by testing elsewhere.",
       "affects": [
-        "spectacular",
-        "immersive",
-        "v-record"
+        "p-styles",
+        "p-orbs",
+        "p-app"
       ],
       "mitigatedBy": [],
       "refs": []
@@ -3612,11 +1999,11 @@
       "text": "The history of a function comes from git log -L, which aligns lines by diff and can attribute a new function to old commits.",
       "mitigation": "\"New\" is decided from the text instead (did the symbol exist before the first feature commit), and the history is labelled as scoped to the symbol.",
       "affects": [
-        "git-region-history",
-        "refresh-feature"
+        "a-git",
+        "s-refresh"
       ],
       "mitigatedBy": [
-        "refresh-feature"
+        "s-refresh"
       ],
       "refs": []
     },
@@ -3627,12 +2014,11 @@
       "text": "The immersive style repositions orbs every frame, and a large map drawn with 3D layers is slow.",
       "mitigation": "Immersive is limited to 120 components and motion turns itself off above 150; flat is always available.",
       "affects": [
-        "immersive",
-        "spectacular",
-        "style-resolve"
+        "p-orbs",
+        "p-styles"
       ],
       "mitigatedBy": [
-        "style-resolve"
+        "p-styles"
       ],
       "refs": []
     },
@@ -3643,10 +2029,10 @@
       "text": "A commit rule with a wrong range could put the whole history in feature.json.",
       "mitigation": "A run that would add more than the limit adds none and warns; ignored-only commits and merges are skipped; the added commits are printed.",
       "affects": [
-        "commit-rule"
+        "s-rule"
       ],
       "mitigatedBy": [
-        "commit-rule"
+        "s-rule"
       ],
       "refs": []
     }
