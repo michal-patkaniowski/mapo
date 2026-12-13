@@ -28,21 +28,21 @@
 
 ## Phase 2: graph styles
 
-> Moved to the OpenSpec change `graph-styles`, which records what the prototypes found and amends the requirements of this change. The list below is kept as it was written.
+> Moved to the OpenSpec change `graph-styles`, which records what the prototypes found and amends the requirements of this change. The list below is kept as it was written; all of it was built there (and `modern` and `spectacular` became one `modern` in `one-modern-style`). What is still open is in 7 below.
 
 ### 5. Find the target on examples first
-- [ ] 5.1 Prototypes of `spectacular` on real maps (CSS 3D tilt and parallax, selection glow and fly-to, ambient edge flow); check crispness, hit-testing, focus rings, zoom, performance
-- [ ] 5.2 Review the prototypes with the maintainer; choose the target; record it as a delta to the `spectacular` requirement before building (canvas/WebGL becomes its own design if SVG falls short)
-- [ ] 5.3 Candidate looks for `modern`, same review
+- [x] 5.1 Prototypes of `spectacular` on real maps (CSS 3D tilt and parallax, selection glow and fly-to, ambient edge flow); check crispness, hit-testing, focus rings, zoom, performance (done in `graph-styles`)
+- [x] 5.2 Review the prototypes with the maintainer; choose the target; record it as a delta to the `spectacular` requirement before building (canvas/WebGL becomes its own design if SVG falls short) (done in `graph-styles`)
+- [x] 5.3 Candidate looks for `modern`, same review
 
 ### 6. Styles
-- [ ] 6.1 `modern`: cards, shadow, gradient stripe, hover emphasis
-- [ ] 6.2 `spectacular`: staggered entrance, edge flow, selection glow, depth from `graph.depth`
-- [ ] 6.3 Motion rules: reduced motion, print, `motion: off`, automatic off above 150 components; tests for the rule
-- [ ] 6.4 Presets `modern` and `spectacular` with both palettes
-- [ ] 6.7 Reader's picker (style and motion): defaults from the theme, choice remembered, bad stored value ignored, `graph.picker: false`, hidden with one style; tests for the resolution rule
-- [ ] 6.5 Test: node and lane positions are the same in every style
-- [ ] 6.6 Checked in a real browser: all styles, both palettes, keyboard, zoom, a large map
+- [x] 6.1 `modern`: cards, shadow, gradient stripe, hover emphasis
+- [x] 6.2 `spectacular`: staggered entrance, edge flow, selection glow, depth from `graph.depth` (built; the camera part was removed again by `one-modern-style`)
+- [x] 6.3 Motion rules: reduced motion, print, `motion: off`, automatic off above 150 components; tests for the rule
+- [x] 6.4 Presets `modern` and `spectacular` with both palettes
+- [x] 6.7 Reader's picker (style and motion): defaults from the theme, choice remembered, bad stored value ignored, `graph.picker: false`, hidden with one style; tests for the resolution rule
+- [x] 6.5 Test: node and lane positions are the same in every style
+- [x] 6.6 Checked in a real browser: all styles, both palettes, keyboard, zoom, a large map
 
 ## Later (not in this change)
 - [ ] 7.1 Embedded web fonts as an explicit option

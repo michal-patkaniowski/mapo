@@ -64,3 +64,38 @@ The card of a component SHALL stand beside its box with a space between them, SH
 #### Scenario: A chip with several
 - **WHEN** a component has two open questions and the reader activates their chip
 - **THEN** the Overview tab scrolls to the section of the open questions and risks, and the section is lit for a moment
+
+### Requirement: The reader sets the size of the details card and the place of both cards
+The details card SHALL be resizable by its right, left and bottom edges and its bottom corners, within 300 by 160 px at the least and the chart at the most; the list a rail button opens SHALL be movable by its header; and the places of both and the size of the details card SHALL be remembered in the browser and applied after a reload, until the reader double-clicks the header of the card.
+
+#### Scenario: A smaller card
+- **WHEN** the reader pulls the right edge of the card 80 px inward
+- **THEN** the card is 80 px narrower and stays where it was
+
+#### Scenario: A reload
+- **GIVEN** the reader has moved and resized the card
+- **WHEN** the page is reloaded and the same item is open
+- **THEN** the card is in the same place and of the same size
+
+#### Scenario: Limits
+- **WHEN** the reader pulls a corner far inward, or far outward
+- **THEN** the card is 300 by 160 px, or fills the chart less its margin, and not otherwise
+
+#### Scenario: The list out of the way
+- **WHEN** the reader takes the list by its header and puts it elsewhere, and reloads and opens the same list
+- **THEN** it is where it was left; a double click on its header puts it back beside the rail
+
+### Requirement: A flow is walked from the details card
+The controls of a flow (previous step, the place in the walk, next step) SHALL be in the header of the details card, above the list of its steps, and SHALL NOT be a bar outside the card. The list SHALL mark the step the walk is at, and a step in it SHALL be a place to go to.
+
+#### Scenario: Not begun
+- **WHEN** a flow is opened
+- **THEN** the controls say how many steps it has, and no step is marked
+
+#### Scenario: Walking
+- **WHEN** the reader presses the next-step button, the right arrow, or a step in the list
+- **THEN** the controls say "Step n of N" and the list marks step n
+
+#### Scenario: Closing
+- **WHEN** the reader closes the card
+- **THEN** the flow is left, and a reload does not bring it back

@@ -1,5 +1,7 @@
 # Change: A sidebar whose width you control and whose tabs never scroll sideways
 
+> **Status:** replaced by `overlay-layout`. The left panel and its width rule are gone: a rail opens the list as a card over the chart.
+
 ## Why
 
 The left panel is a fixed 320 px (280 px on narrower screens). Its tab bar has six tabs (Questions, Risks, Spec, Flows,

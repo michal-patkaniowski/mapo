@@ -1,5 +1,7 @@
 # Change: A workspace the reader arranges - layout, a trail of what was open, one settings panel, and a key legend
 
+> **Status:** the trail of what was open, the Settings panel and the key legend are built and stay as written. The layout part (docking the panels to any edge, the splitters, the layout selectors) was replaced by `overlay-layout`: there are no panels any more, so nothing is docked; the cards are moved and sized by the reader (`viewer-redesign`).
+
 ## Why
 
 The viewer has three areas: the left panel (questions, risks, spec, flows, commits, drift), the graph, and the right panel

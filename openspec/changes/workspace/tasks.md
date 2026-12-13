@@ -27,6 +27,4 @@
 - [x] 4.2 README (keys, settings, layout) and ROADMAP updated
 
 ## 5. Later (not in this change)
-- [ ] 5.1 An owner-set default layout in the theme
-- [ ] 5.2 Details spanning the full width when docked at the bottom
-- [ ] 5.3 Collapse a panel to a thin strip (also open in `sidebar-fit`)
+- [x] 5.3 Collapse a panel to a thin strip (done as the rail, in `overlay-layout`)

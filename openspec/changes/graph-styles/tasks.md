@@ -36,8 +36,6 @@
 ## Docs and quality (each step)
 - [x] 7.1 `docs/theming.md`: styles, effects, orb options, presets, the picker, the size and motion rules
 - [x] 7.2 README and ROADMAP updated
-- [ ] 7.3 A map for the change, written after the implementation is merged (merge commits keep the hashes)
-- [ ] 7.4 The browser checks written down as a list in the map's `Q-browser-test` question, so they can become a CI test later
 
 ## Later (not in this change)
 - [ ] 8.1 A canvas or WebGL renderer for large maps, as its own design

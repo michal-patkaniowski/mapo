@@ -13,4 +13,4 @@
 - [x] 3.2 README and ROADMAP updated
 
 ## 4. Later (not in this change)
-- [ ] 4.1 Collapse the sidebar to a thin strip
+- [x] 4.1 Collapse the sidebar to a thin strip (done as the rail, in `overlay-layout`)

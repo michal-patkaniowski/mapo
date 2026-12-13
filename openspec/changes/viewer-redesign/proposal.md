@@ -29,13 +29,18 @@ the job; each part was one pull request.
 - The pointer on a box lights it with its connections, as a click would, and the others recede; hovering opens no card; `Enter` opens the card of what the pointer is on.
 - The card is taken by its header and moved by hand; a double click on the header gives it back to the rules.
 - A chip in the card's header goes where it says: the one question or risk it counts is opened; when it counts several, the Overview tab scrolls to their section, which is lit for a moment.
+- **The card's size is the reader's.** Its right and left edges, its bottom edge and its two bottom corners are pulled to make it wider, narrower, taller or shorter (never below 300 by 160 px, never outside the chart). The size, and where the card was put, are remembered in the browser (`mapo-card-size`, `mapo-card`) across reloads, for every map; a double click on the header gives the card back to the rules (its place and its size).
+- **The list is movable too.** The list a rail button opens is taken by its header and put anywhere over the chart, so it no longer has to cover the boxes beneath it; its place is remembered (`mapo-list`) and a double click on its header puts it back.
+
+**The flow, in the card**
+- The bar under the chart is gone. The controls of a flow (back, "Step 2 of 5", forward) are in the details card's header, above the steps; the list of steps below them marks the step the walk is at and clicking a step goes to it; the arrow keys still step. Closing the flow is closing the card.
 
 ## Impact
 
 - Affected specs: `graph-styles` (the camera, the orbs and their limit, the defaults) - see the delta in this change. `workspace` and `sidebar-fit` were replaced by `overlay-layout`.
-- Affected code: `viewer/views/graph.js`, `viewer/views/placement.js`, `viewer/views/detail.js`, `viewer/place.cjs`, `viewer/badges.cjs`, `viewer/immersive.js`, `viewer/viewer.css`, `core/style-rules.cjs` (the orb options), `e2e/*.spec.mjs`.
+- Affected code: `viewer/views/flowbar.js` (the controls, no longer a bar of the page), `viewer/viewer.html` (`#flowbar` is gone), `viewer/views/graph.js`, `viewer/views/placement.js` (size, edges, the list), `viewer/place.cjs` (`resizeBox`, `keepInside`, `fitSize`), `viewer/views/detail.js`, `viewer/badges.cjs`, `viewer/immersive.js`, `viewer/viewer.css`, `core/style-rules.cjs` (the orb options), `e2e/*.spec.mjs`.
 - **Behaviour changes**: a stored orb look of `glossy`, `glass` or `flat` still works (read as `quiet`, `quiet`, `solid`); the `floor` effect is no longer drawn; a map of 121 to 200 components is now drawn as orbs when the theme asks for them.
 
 ## Not in this change
 
-A user setting for the orb limit; touch gestures for moving the card.
+A user setting for the orb limit; touch gestures for moving and sizing the cards; resizing the list (only moving it); a place and a size for each map (they are kept for the browser).

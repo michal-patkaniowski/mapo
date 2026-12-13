@@ -760,7 +760,7 @@
       "name": "rail and lists",
       "kind": "module",
       "group": "viewer",
-      "role": "The rail and the lists it opens (questions, risks, spec, flows, commits, structure, drift); the header, the flow bar, the settings and the help are drawn beside it.",
+      "role": "The rail and the lists it opens (questions, risks, spec, flows, commits, structure, drift); the header, the settings, the help and the controls of a flow (in the details card) are drawn beside it.",
       "path": "viewer/views/tabs.js",
       "planned": "new",
       "refs": [

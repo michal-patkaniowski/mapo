@@ -30,6 +30,12 @@ The card is placed by `viewer/place.cjs` (pure) and applied by `viewer/views/pla
 from the box, so the lines that leave the box stay in sight. A reader who needs the place for something else takes the card by its header; the double click gives it back to the rules.
 A chip says what it counts and goes to it: that is the difference between a label and a control, and it is drawn as the second (a raised pill with an arrow); a mark that only says something stays an outline.
 
+### The reader's arrangement is one thing, and one gesture undoes it
+Moving a card, pulling its edge and the size it was given are the same decision: "this is where I want it". Pulling an edge therefore also fixes the card where it stands (a card that grows from a side the rules chose would jump when the rules ran again). The place and the size are remembered together, and the double click on the header forgets both. The numbers (a card is not smaller than 300 by 160 px, keeps at least the top of itself in the chart) are pure functions in `viewer/place.cjs`, so they are tested without a page; a remembered size is made to fit the chart it is opened in. The grips are elements of the chart, not of the card, so the card's own scrolling cannot carry them away and its scrollbar stays reachable.
+
+### The controls of a walk belong to what is walked
+A flow's controls used to be a bar under the chart, far from the steps and from the card that shows the step. They are the card's header now, above the list of steps, so the eye does not leave the card: the buttons, where the walk is, the step list with the current one marked, and below it what the step's component does. The header is sticky, so the controls are in reach while the card scrolls.
+
 ## Risks
 
 - The wide lanes make a map wider than a laptop window at 100%; the first view fits the map, and the zoom is kept.

@@ -19,6 +19,12 @@
 - [x] 5.2 Hover lights a box and its connections; `Enter` opens it; the card is moved by its header and given back by a double click
 - [x] 5.3 A chip goes to what it counts
 
+## 5b. Arranging the cards
+- [x] 5b.1 The controls of a flow are the details card's header, above the steps, with the current step marked in the list; the bar under the chart is gone
+- [x] 5b.2 The details card's edges and corners are pulled; its size and place are remembered across reloads; a double click on the header gives both back
+- [x] 5b.3 The list is movable by its header; its place is remembered
+- [x] 5b.4 The rules (`resizeBox`, `keepInside`, `fitSize`) are pure and tested
+
 ## 6. Quality
-- [x] 6.1 Browser tests for each (the orbs, hover and drag, the chips)
+- [x] 6.1 Browser tests for each (the orbs, hover and drag, the chips, the flow controls, the size and place of the card after a reload, the movable list)
 - [ ] 6.2 Bring `graph-styles/specs` in line (this change's delta says what it should say; fold it in when the changes are archived)
