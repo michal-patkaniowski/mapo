@@ -142,3 +142,38 @@ plain("the first visit opens How to read this by itself, once", async ({ page })
   await expectPlain(page.locator("g.node").first()).toBeVisible();
   await expectPlain(page.locator("#help")).toBeHidden();
 });
+
+test("the pointer on a box lights it with its connections as a click would, Enter opens its card, and the card can be dragged by its header", async ({ page }) => {
+  const any = page.locator("g.node").first();
+  await any.hover();
+  await expect(page.locator("g.node.sel")).toHaveCount(1);                       // lit as selected is ...
+  await expect(page.locator("g.node.dim").first()).toBeVisible();                 // ... and the others recede
+  expect(await page.locator("path.edge.hl").count()).toBeGreaterThan(0);          // its connections are lit
+  await expect(page.locator("#detail")).toBeHidden();                             // but hovering opens no card
+  await page.mouse.move(2, 2);
+  await expect(page.locator("g.node.sel")).toHaveCount(0);                        // and the light goes with the pointer
+  await any.hover();
+  await page.keyboard.press("Enter");
+  await expect(page.locator("#detail")).toBeVisible();                            // Enter shows the details of what the pointer is on
+  const head = page.locator("#detail .chead h2").first();
+  const at = await page.locator("#detail").boundingBox();
+  const grip = await head.boundingBox();
+  if (!at || !grip) throw new Error("not drawn");
+  await page.mouse.move(grip.x + 4, grip.y + 4);
+  await page.mouse.down();
+  await page.mouse.move(grip.x + 4 - 120, grip.y + 4 + 60, { steps: 6 });
+  await page.mouse.up();
+  const moved = await page.locator("#detail").boundingBox();
+  expect(Math.round((moved?.x ?? 0) - at.x)).toBe(-120);                          // it went where it was taken
+  expect(Math.round((moved?.y ?? 0) - at.y)).toBe(60);
+  await head.dblclick();
+  const back = await page.locator("#detail").boundingBox();
+  expect(Math.round(back?.x ?? 0)).toBe(Math.round(at.x));                        // a double click on the header gives it back to the rules
+});
+
+test("a chip in the card's header goes where it says: the one risk or question it counts is opened", async ({ page }) => {
+  await open(page, "store");
+  await page.locator("#detail .chead .tag.goes", { hasText: "open risk" }).click();
+  expect(await hash(page)).toMatch(/^#risk:K1/);
+  await expect(page.locator("#detail")).toContainText("The store may grow without limit");
+});

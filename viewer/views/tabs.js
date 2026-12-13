@@ -35,8 +35,12 @@ const TABS = [
   ["spec", "Spec", () => M.requirements.length],
   ["flows", "Flows", () => M.flows.length],
   ["commits", "Commits", () => (M.derived.commits || []).length],
+  ["structure", "Structure", () => structureList().length + M.structure.lanes.filter((l) => l.crowded).length],
   ["drift", "Drift", () => { const b = driftBuckets(); return b.notBuilt.length + b.unplanned.length + b.mismatch.length + b.unmapped.length + b.stale.length + b.broken.length; }],
 ];
+
+/** The components that carry advice on their shape (not the ones kept as they are). */
+const structureList = () => M.components.filter((c) => (c.structure || []).some((a) => a.action !== "keep"));
 
 /** The rail's icons, in the marks' drawing style: thin outlines on a 16 x 16 box. A question, a risk and a difference are the marks themselves. */
 /** @type {Record<string, string[]>} */
@@ -50,6 +54,7 @@ function navIcon(id) {
   if (id === "questions") return markIcon("question", 18);
   if (id === "risks") return markIcon("risk", 18);
   if (id === "drift") return markIcon("status-mismatch", 18);
+  if (id === "structure") return markIcon("merge", 18);
   const el = s("svg", { class: "mark tone-muted", width: 18, height: 18, viewBox: "0 0 16 16", "aria-hidden": "true", focusable: "false" }, ...NAV_PATHS[id].map((d) => s("path", { class: "mk-p", d })));
   if (id === "commits") el.append(s("circle", { class: "mk-o", cx: 8, cy: 8, r: 2.3 }));
   return el;
@@ -75,7 +80,7 @@ function renderTabs() {
   const panel = $("#tabpanel");
   const keepScroll = panel.scrollTop;
   /** @type {Record<string, () => HTMLElement[]>} */
-  const tabs = { questions: tabQuestions, risks: tabRisks, spec: tabSpec, flows: tabFlows, commits: tabCommits, drift: tabDrift };
+  const tabs = { questions: tabQuestions, risks: tabRisks, spec: tabSpec, flows: tabFlows, commits: tabCommits, structure: tabStructure, drift: tabDrift };
   panel.replaceChildren(...tabs[S.tab]());
   panel.scrollTop = keepScroll;
 }
@@ -148,6 +153,21 @@ function tabSpec() {
 }
 function tabFlows() {
   return M.flows.length ? M.flows.map((f) => card("flow", f.id, h("span", { class: "tag", text: `${f.steps.length} steps` }), f.title, f.summary && h("div", { class: "note", text: f.summary }))) : [h("div", { class: "empty", text: "No flows recorded." })];
+}
+function tabStructure() {
+  const st = M.structure;
+  /** @type {HTMLElement[]} */
+  const out = [h("div", { class: "note", text: `Is the map one a person can take in? A lane of more than ${st.laneMax} tiles is crowded. Advice comes from the author of the map, or from mapo, which finds a tile that only one tile of its lane uses. It says what to change, and the reason is on the card.` })];
+  out.push(h("div", { class: "sect", text: "Tiles in each lane" }));
+  for (const l of st.lanes) out.push(h("div", { class: "card", style: "cursor:default" }, h("div", { class: "row" }, h("span", { class: "id", text: l.label }), l.crowded ? markTag("merge", "warn", `${l.tiles} tiles: crowded`) : h("span", { class: "tag", text: `${l.tiles} tile${l.tiles === 1 ? "" : "s"}` }))));
+  const list = structureList();
+  out.push(h("div", { class: "sect", text: `Advice on tiles (${list.length})` }));
+  if (!list.length) out.push(h("div", { class: "empty", text: "None: no tile is said to need merging, splitting or moving." }));
+  for (const c of list) {
+    const a = /** @type {import("../../types/data.js").Advice} */ ((c.structure || []).find((x) => x.action !== "keep"));
+    out.push(card("component", c.id, markTag(a.action, "warn", a.action), c.name, h("div", { class: "note", text: `${a.with.length ? `with ${a.with.map((w) => (A.comp.get(w) || { name: w }).name).join(", ")}. ` : ""}${a.why}${a.source === "derived" ? " (found by mapo)" : ""}` })));
+  }
+  return out;
 }
 function tabDrift() {
   const b = driftBuckets();

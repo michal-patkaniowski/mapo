@@ -59,6 +59,7 @@ function textWidth(text, size, weight) {
 const NAME = { size: 13.5, weight: 600 }, SUB = { size: 11, weight: 400 };
 
 function renderGraph() {
+  hoverId = null;       // the boxes are drawn again: the old ones are gone, and with them the pointer's place
   const scene = SC.buildScene(LO.orderComponents(M.components, M.edges, M.vocabulary.edgeTypes, M.layout.orderByFlow), M.groups, (id) => {
     const c = /** @type {ModelComponent} */ (comp.get(id));
     return SC.boxWidth(textWidth(c.name, NAME.size, NAME.weight), textWidth(subOf(c), SUB.size, SUB.weight), marksWidth(c));
@@ -81,10 +82,21 @@ function renderGraph() {
   svg.append(defs);
 
   laneEls.length = 0;
+  const laneInfo = new Map(M.structure.lanes.map((x) => [x.id, x]));
   for (const l of lanes) {
     const rect = s("rect", { class: "lane-bg", x: l.x, y: 4, width: l.w, height: SVG_H - 12, rx: 10 });
     const title = s("text", { class: "lane-title", x: l.x + LANE_PAD, y: 28 }, l.label);
     svg.append(rect, title);
+    // how many tiles the lane holds; past the limit a person stops reading the lane and starts counting it, so it says so, with the icon of merging
+    const sl = laneInfo.get(l.id);
+    if (sl) {
+      const n = s("g", { class: "lane-n" + (sl.crowded ? " crowded" : "") });
+      const word = sl.crowded ? `crowded · ${sl.tiles}` : `${sl.tiles}`;
+      n.append(s("text", { x: l.x + l.w - LANE_PAD, y: 28, "text-anchor": "end" }, word));
+      if (sl.crowded) n.append(markIcon("merge", 13, { x: l.x + l.w - LANE_PAD - 22 - word.length * 6, y: 17 }));
+      n.append(s("title", {}, sl.crowded ? `${sl.tiles} tiles: more than ${M.structure.laneMax}. Merge tiles, or split the lane.` : `${sl.tiles} tile${sl.tiles === 1 ? "" : "s"}`));
+      svg.append(n);
+    }
     laneEls.push({ rect, title });
   }
 
@@ -155,6 +167,14 @@ function renderGraph() {
         g.append(tg);
       }
     }
+    // what is said about its shape: should it be one tile with others, split, or in another lane (the first advice; the card lists them all)
+    const adv = (c.structure || []).find((a) => a.action !== "keep");
+    if (adv) {
+      const ag = s("g", { class: "adv" });
+      ag.append(markIcon(adv.action, 14, { x: 78, y: 48 }));
+      ag.append(s("title", {}, `${(BG.markOf(adv.action) || { label: adv.action }).label}${adv.with.length ? `: ${adv.with.map((w) => (comp.get(w) || { name: w }).name).join(", ")}` : ""}\n${adv.why}${adv.source === "derived" ? "\n(found by mapo from the edges)" : ""}`));
+      g.append(ag);
+    }
     const dm = BG.driftMark(c.drift);
     if (dm) {
       const dg = s("g", { class: "dm" });
@@ -163,6 +183,11 @@ function renderGraph() {
       g.append(dg);
     }
 
+    // the pointer on a box lights it with its connections, as a click would, and takes the light away when it leaves
+    g.addEventListener("pointerenter", (ev) => { if (ev.buttons) return; hoverId = c.id; paintLight(); });
+    g.addEventListener("pointerleave", () => { if (hoverId === c.id) { hoverId = null; paintLight(); } });
+    g.addEventListener("focus", () => { if (g.matches(":focus-visible")) { hoverId = c.id; paintLight(); } });
+    g.addEventListener("blur", () => { if (hoverId === c.id) { hoverId = null; paintLight(); } });
     g.addEventListener("click", () => select("component", c.id));
     g.addEventListener("keydown", (ev) => { if (ev.key === "Enter" || ev.key === " ") { ev.preventDefault(); select("component", c.id); } });
     gNodes.append(g);
@@ -283,11 +308,14 @@ function renderToolbar() {
   }), h("span", { class: "note", text: "dashed = planned, not built" }));
 }
 
-/** @returns {Lit} */
-function highlightSets() {
+/**
+ * What is lit for a selection (the selected thing by default): the boxes it is about, and the ones around them.
+ * @param {{ type: string, id: string } | null} [cur]
+ * @returns {Lit}
+ */
+function highlightSets(cur = S.sel) {
   /** @type {Set<string>} */
   const sel = new Set(), ring = new Set(), edgeIds = new Set();
-  const cur = S.sel;
   if (!cur) return { sel, ring, any: false };
   /** @param {Set<string>} set @param {string[]} ids */
   const add = (set, ids) => ids.forEach((i) => compsOf(i).forEach((c) => set.add(c)));
@@ -331,6 +359,35 @@ function matchesFilter(c) {
 
 /** @type {(() => void)[]} */
 const stateListeners = [];   // the graph styles ask to be told when the highlight or a filter changes
+/** The box under the pointer (or with the keyboard focus): it lights up with its connections as a click would, without opening its card. */
+/** @type {string | null} */
+let hoverId = null;
+/** What is lit now: what the pointer is on, else what is selected. */
+const litNow = () => (hoverId ? { type: "component", id: hoverId } : S.sel);
+/** Enter with the pointer on a box opens its details, as a click does (a box that has the keyboard focus handles its own Enter; a field being typed in, a list or an open dialog keeps its own: with the pointer on a box, the box is what Enter is meant for, not a button that happens to keep the focus). */
+document.addEventListener("keydown", (ev) => {
+  if (ev.key !== "Enter" || !hoverId || ev.defaultPrevented || ev.ctrlKey || ev.metaKey || ev.altKey) return;
+  const t = /** @type {Element | null} */ (ev.target instanceof Element ? ev.target : null);
+  if (t && t.closest("input, textarea, select, .node, dialog[open]")) return;
+  ev.preventDefault();
+  select("component", hoverId);
+});
+/** Paints the light (the box and what it is linked to stay, the rest dim) and the connections of what is lit onto the drawn elements. */
+function paintLight() {
+  const cur = litNow();
+  const hl = highlightSets(cur);
+  for (const c of M.components) {
+    const el = /** @type {SVGGElement} */ (nodeEls.get(c.id));
+    el.classList.toggle("sel", hl.sel.has(c.id));
+    el.classList.toggle("ring", !!(hl.ring.has(c.id) && cur && cur.type !== "component"));
+    el.classList.toggle("dim", !matchesFilter(c) || (hl.any && !hl.sel.has(c.id) && !hl.ring.has(c.id)));
+  }
+  for (const { el, e } of edgeEls) {
+    const touches = hl.any && cur && cur.type === "component" && (e.from === cur.id || e.to === cur.id);
+    el.classList.toggle("hl", !!touches);
+    el.classList.toggle("dim", hl.any && !touches);
+  }
+}
 function applyState() {
   const hl = highlightSets();
   const flow = S.flow ? flows.get(S.flow) : null;
@@ -340,10 +397,6 @@ function applyState() {
 
   for (const c of M.components) {
     const el = /** @type {SVGGElement} */ (nodeEls.get(c.id));
-    el.classList.toggle("sel", hl.sel.has(c.id));
-    el.classList.toggle("ring", !!(hl.ring.has(c.id) && S.sel && S.sel.type !== "component"));
-    const dimmed = !matchesFilter(c) || (hl.any && !hl.sel.has(c.id) && !hl.ring.has(c.id));
-    el.classList.toggle("dim", dimmed);
     el.querySelectorAll(".step, .step-tx").forEach((n) => n.remove());
     const nums = stepNums.get(c.id);
     if (nums) {
@@ -357,10 +410,8 @@ function applyState() {
   for (const { el, e } of edgeEls) {
     const off = S.dimsOff.has(e.dimension);
     el.classList.toggle("off", off);
-    const touches = hl.any && S.sel && S.sel.type === "component" && (e.from === S.sel.id || e.to === S.sel.id);
-    el.classList.toggle("hl", !!touches);
-    el.classList.toggle("dim", hl.any && !touches);
   }
+  paintLight();
   flowG.replaceChildren();
   if (flow) {
     flow.steps.forEach((st, i) => {

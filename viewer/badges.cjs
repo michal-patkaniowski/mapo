@@ -3,7 +3,8 @@
  * which mark, what it says, and how big a change counts as small, medium or large. It is the one place that names a mark: the chart,
  * the lists, the details and "How to read this" all draw a mark from here, so a mark looks the same wherever it is.
  *
- *   marks                    one outline icon each (ICONS) in one tone (MARKS): open question, open risk, resolved, linked test, no linked test
+ *   marks                    one outline icon each (ICONS) in one tone (MARKS): open question, open risk, resolved, linked test, no linked test,
+ *                            and the advice on the shape of the map: merge (chevrons together), split (apart), move (an arrow)
  *   drift mark               + not in the design, ≠ differs from the plan, ✕ path not found, a pause for postponed on purpose
  *   size                     three dots from the number of lines the feature wrote in the component
  *   status line              one sentence for "what git shows" and "what the design said" together
@@ -34,6 +35,10 @@ const ICONS = {
   deferred: { outline: CIRCLE, dashed: true, paths: ["M6.5 5.7v4.6", "M9.5 5.7v4.6"], dots: [] },
   check: { outline: CIRCLE, paths: ["M5.2 8.2l2 2 3.6-4"], dots: [] },
   hollow: { outline: CIRCLE, paths: [], dots: [] },
+  // the shape advice: chevrons that come together (merge) or go apart (split), and an arrow (move to another lane)
+  merge: { outline: CIRCLE, paths: ["M4.4 5.6l2.4 2.4l-2.4 2.4", "M11.6 5.6l-2.4 2.4l2.4 2.4"], dots: [] },
+  split: { outline: CIRCLE, paths: ["M6.8 5.6L4.4 8l2.4 2.4", "M9.2 5.6L11.6 8l-2.4 2.4"], dots: [] },
+  move: { outline: CIRCLE, paths: ["M4.6 8h6.2", "M8.8 5.8L11 8l-2.2 2.2"], dots: [] },
 };
 
 /**
@@ -48,6 +53,9 @@ const MARKS = {
   deferred: { icon: "deferred", tone: "muted", label: "Postponed on purpose" },
   tested: { icon: "check", tone: "ok", label: "Has a linked test" },
   untested: { icon: "hollow", tone: "warn", label: "No linked test" },
+  merge: { icon: "merge", tone: "warn", label: "Should be one tile with others" },
+  split: { icon: "split", tone: "warn", label: "Does too much: should be split" },
+  move: { icon: "move", tone: "warn", label: "Belongs in another lane" },
 };
 
 /**

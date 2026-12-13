@@ -172,6 +172,10 @@ h1 { margin: 0; font-size: 16px; font-weight: 650; white-space: nowrap; overflow
 .fhead .icon-btn { width: 28px; border: 0; background: none; }
 #detail { right: 10px; z-index: 5; width: min(460px, calc(100% - 20px)); overflow: auto; padding: 14px; display: none; }
 #app.has-sel #detail { display: block; }
+/* the card is taken by its header (viewer/views/placement.js); double click puts it back where the rules would */
+#detail .dhead, #detail .chead { cursor: grab; touch-action: none; }
+#detail .dhead *, #detail .chead a, #detail .chead button { cursor: pointer; }
+#detail.dragging, #detail.dragging * { cursor: grabbing; user-select: none; }
 #detail h2 { margin: 0 0 4px; font-size: 15px; }
 #detail h3 { margin: 16px 0 6px; font-size: 11px; letter-spacing: .06em; text-transform: uppercase; color: var(--muted); font-weight: 600; }
 #detail .lede { color: var(--text); font-size: 14.5px; line-height: 1.55; margin: 8px 0 10px; }
@@ -341,6 +345,7 @@ details.hist summary .sha { font-family: var(--mono); font-size: 12px; color: va
 .mk-n { font-size: 11px; font-weight: 700; fill: var(--muted); }
 .flag.question .mk-n { fill: var(--q); } .flag.risk .mk-n { fill: var(--risk); }
 .tag > .mark, .chiprow .mark, .glance .mark { margin-right: 4px; }
+.lane-n text { font-size: 11px; font-weight: 600; fill: var(--muted); } .lane-n.crowded text { fill: var(--warn); }
 .sz circle { fill: none; stroke: var(--muted); stroke-width: 1; }
 .sz circle.on { fill: var(--muted); }
 .tag.status { font-weight: 600; }
@@ -360,3 +365,12 @@ details.hist summary .sha { font-family: var(--mono); font-size: 12px; color: va
 #detail .loc { margin: 0 0 10px; }
 #detail .loc .kv { margin: 4px 0 0; }
 .path .kindword { color: var(--muted); font-family: var(--font); }
+/* a chip in the card's header that goes to its section; the section flashes when it is reached */
+/* a badge that can be clicked looks like a button (a filled, raised pill with an arrow); one that cannot is an outline that only says something */
+.chiprow .tag:not(.goes) { background: transparent; }
+.tag.goes { cursor: pointer; padding: 0 7px 0 8px; background: var(--panel2); box-shadow: 0 1px 0 color-mix(in srgb, var(--text) 14%, transparent); }
+.tag.goes::after { content: "›"; margin-left: 6px; font-size: 14px; font-weight: 700; line-height: 1; opacity: .8; }
+.tag.goes:hover, .tag.goes:focus-visible { border-color: var(--accent); background: color-mix(in srgb, var(--accent) 14%, var(--panel2)); text-decoration: none; outline: none; }
+.tag.goes:active { transform: translateY(1px); box-shadow: none; }
+#detail .flash { animation: flash 1.8s ease-out; border-radius: 6px; }
+@keyframes flash { 0%, 35% { background: color-mix(in srgb, var(--warn) 40%, transparent); box-shadow: 0 0 0 5px color-mix(in srgb, var(--warn) 40%, transparent); } 100% { background: transparent; box-shadow: 0 0 0 5px transparent; } }

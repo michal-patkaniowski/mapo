@@ -186,6 +186,8 @@
       if (f.test) row(api.markIcon(f.test === "covered" ? "tested" : "untested", 14, { x: 14, y: y + 10 }), f.test === "covered" ? "has a linked test" : "no linked test");
       const drift = f.drift ? BG.driftMark(f.drift) : null;
       if (drift) row(api.markIcon(f.drift || "", 14, { x: 14, y: y + 10 }), drift.label);
+      const adv = (o.c.structure || []).find((a) => a.action !== "keep");
+      if (adv) row(api.markIcon(adv.action, 14, { x: 14, y: y + 10 }), (BG.markOf(adv.action) || { label: adv.action }).label);
       if (o.questions) row(api.markIcon("question", 14, { x: 14, y: y + 10 }), `${o.questions} open question${o.questions === 1 ? "" : "s"}`);
       if (o.risks) row(api.markIcon("risk", 14, { x: 14, y: y + 10 }), `${o.risks} open risk${o.risks === 1 ? "" : "s"}`);
       y += 24; text("oc-path", 14, y, shorten(f.path || "no code yet", 36));

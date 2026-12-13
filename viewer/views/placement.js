@@ -1,7 +1,8 @@
 /**
  * Where the details card is over the chart (the rules are viewer/place.cjs): beside the box of the selected component, following it while the
  * chart is moved, zoomed or resized; for everything else docked to the left or right edge, on the side with fewer of the boxes it lights up.
- * The card is sized and put with inline styles; on a narrow window the stylesheet makes it a sheet across the page and nothing is set here.
+ * The reader can take the card by its header and put it anywhere over the chart; it then stays where it was put (also for the next thing selected)
+ * until the header is double-clicked, which gives it back to the rules. The card is sized and put with inline styles; on a narrow window the stylesheet makes it a sheet across the page and nothing is set here.
  * Reads the page's context (viewer/app.js) and the graph's elements; draws nothing of its own.
  */
 (() => {
@@ -10,6 +11,13 @@ const A = window.MapoApp;
 const { $, S, stepComp, appState } = A;
 const PL = window.MapoPlace;
 const CARD_W = 460;
+/** Where the reader put the card, in the chart's coordinates (its top left), or null while the rules place it. */
+/** @type {{ x: number, y: number } | null} */
+let manual = null;
+const MANUAL_KEY = "mapo-card";
+/** What takes hold of the card: its header, not what is clickable in it. */
+const HANDLE = ".dhead, .chead";
+const CLICKABLE = "a, button, input, select, textarea, summary, label, [role=menuitem], [role=button], .goes";
 
 /** The component the card is about, when it is about a box: the selected component, or the one a flow's step is at. @returns {string | null} */
 function anchorId() {
@@ -44,6 +52,13 @@ function update() {
   const avoid = [];
   if (S.flyout && fly.offsetParent) { const f = fly.getBoundingClientRect(); avoid.push({ x: f.left - cr.left, y: f.top - cr.top, w: f.width, h: f.height }); }
 
+  if (manual) {
+    // where the reader put it, kept inside the chart (the window may have become smaller)
+    const x = Math.max(margin, Math.min(manual.x, size.w - width - margin)), y = Math.max(margin, Math.min(manual.y, size.h - Math.min(natural.h, 120) - margin));
+    Object.assign(card.style, { left: x + "px", top: y + "px", maxHeight: Math.max(120, size.h - y - margin) + "px" });
+    card.dataset.place = "free";
+    return;
+  }
   const id = anchorId();
   const anchor = id ? boxRect(id, cr) : null;
   const visible = anchor && anchor.x + anchor.w > 0 && anchor.y + anchor.h > 0 && anchor.x < size.w && anchor.y < size.h;
@@ -69,7 +84,47 @@ let frame = 0;
 /** Puts the card where it belongs, once, before the next paint (a burst of scrolls or changes asks for one). */
 function schedule() { if (!frame) frame = requestAnimationFrame(() => { frame = 0; update(); }); }
 
+/** Dragging the card by its header; a double click on it gives the placing back to the rules. */
+function initDrag() {
+  const card = $("#detail");
+  try { const v = JSON.parse(A.store.get(MANUAL_KEY) || "null"); if (v && Number.isFinite(v.x) && Number.isFinite(v.y)) manual = { x: v.x, y: v.y }; } catch (_) { /* damaged: the rules place it */ }
+  /** Whether the pointer is on the header and not on something clickable in it (what is under the pointer, not the event's target: a card that has captured the pointer is the target of all its events). @param {MouseEvent} ev @returns {boolean} */
+  const onHandle = (ev) => { const t = document.elementFromPoint(ev.clientX, ev.clientY); return !!t && card.contains(t) && !!t.closest(HANDLE) && !t.closest(CLICKABLE); };
+  /** @type {{ dx: number, dy: number, id: number } | null} */
+  let grab = null;
+  card.addEventListener("pointerdown", (ev) => {
+    if (ev.button !== 0 || window.matchMedia("(max-width: 720px)").matches || !onHandle(ev)) return;
+    const c = card.getBoundingClientRect();
+    grab = { dx: ev.clientX - c.left, dy: ev.clientY - c.top, id: ev.pointerId };
+    card.setPointerCapture(ev.pointerId);
+    card.classList.add("dragging");
+    ev.preventDefault();
+  });
+  card.addEventListener("pointermove", (ev) => {
+    if (!grab || ev.pointerId !== grab.id) return;
+    const cr = $("#chart").getBoundingClientRect();
+    manual = { x: Math.round(ev.clientX - cr.left - grab.dx), y: Math.round(ev.clientY - cr.top - grab.dy) };
+    update();
+  });
+  /** @param {PointerEvent} ev */
+  const drop = (ev) => {
+    if (!grab || ev.pointerId !== grab.id) return;
+    grab = null;
+    card.classList.remove("dragging");
+    if (manual) A.store.set(MANUAL_KEY, JSON.stringify(manual));
+  };
+  card.addEventListener("pointerup", drop);
+  card.addEventListener("pointercancel", drop);
+  card.addEventListener("dblclick", (ev) => {
+    if (!manual || !onHandle(ev)) return;
+    manual = null;
+    A.store.set(MANUAL_KEY, "null");
+    update();
+  });
+}
+
 function init() {
+  initDrag();
   appState.subscribe((changed) => { if (changed.some((k) => k === "sel" || k === "flyout" || k === "flow" || k === "step" || k === "dtab")) schedule(); });
   $("#canvas").addEventListener("scroll", schedule);
   A.views.graph.zoomListeners.push(schedule);

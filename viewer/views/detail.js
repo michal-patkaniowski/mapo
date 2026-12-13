@@ -173,6 +173,57 @@ function testChip(c) {
 }
 
 /**
+
+ * Makes a chip in the card's header go where it says: to the one thing it counts when it counts one (a single open question opens that question), else to the
+ * part of the card that lists them (the Overview tab, scrolled to the section, which is lit for a moment).
+ * @param {HTMLElement} chipEl
+ * @param {string} sectionId
+ * @param {string} label what it goes to, for the reader of a screen
+ * @param {{ type: string, id: string } | null} [only] the one thing the chip counts, when it counts one
+ * @returns {HTMLElement}
+ */
+function goesTo(chipEl, sectionId, label, only = null) {
+  const go = () => {
+    if (only) { select(only.type, only.id); return; }
+    if (S.dtab !== "overview") { setState({ dtab: "overview" }); record(); renderDetail(); }
+    const el = document.getElementById(sectionId);
+    if (!el) return;
+    el.scrollIntoView({ block: "start", behavior: "smooth" });
+    for (const x of [el, el.nextElementSibling]) if (x) { x.classList.remove("flash"); void /** @type {HTMLElement} */ (x).offsetWidth; x.classList.add("flash"); }
+  };
+  chipEl.classList.add("goes");
+  chipEl.setAttribute("role", "button");
+  chipEl.tabIndex = 0;
+  chipEl.title = `${chipEl.title ? chipEl.title + "\n" : ""}Go to ${label}`;
+  chipEl.addEventListener("click", go);
+  chipEl.addEventListener("keydown", (ev) => { if (ev.key === "Enter" || ev.key === " ") { ev.preventDefault(); ev.stopPropagation(); go(); } });
+  return chipEl;
+}
+
+/**
+ * What is said about the shape of the map at this component: one chip for each piece of advice (merge, split, move), with its reason in the title.
+ * @param {ModelComponent} c
+ * @returns {HTMLElement[]}
+ */
+function adviceChips(c) {
+  return (c.structure || []).filter((a) => a.action !== "keep").map((a) => goesTo(h("span", { class: "tag warn", title: a.why }, markIcon(a.action, 12), (BG.markOf(a.action) || { label: a.action }).label), "sec-shape", "the shape of the map"));
+}
+
+/**
+ * The advice on the shape, in words: what should change, with which tiles, why, and whether the author said so or mapo found it from the edges.
+ * @param {ModelComponent} c
+ * @returns {Kid[]}
+ */
+function adviceBlock(c) {
+  const list = c.structure || [];
+  if (!list.length) return [];
+  return [h("h3", { id: "sec-shape", text: "Shape of the map" }), ...list.map((a) => h("div", { class: "advice" },
+    h("div", { class: "chiprow" }, markTag(a.action === "keep" ? "resolved" : a.action, "warn", a.action === "keep" ? "kept as it is, on purpose" : (BG.markOf(a.action) || { label: a.action }).label), ...a.with.map((i) => chip(i)),
+      a.to ? h("span", { class: "tag", text: `to lane ${(M.groups.find((g) => g.id === a.to) || { label: a.to }).label}` }) : null),
+    h("p", { class: "note", text: `${a.why || "No reason given."} (${a.source === "derived" ? "found by mapo from the edges" : "said by the author of the map"})` })))];
+}
+
+/**
  * The header of a component's card, drawn like its box on the chart: the status stripe, the name and the line under it ("kind · status"),
  * a larger description, and the marks (status against the design, size, tests, what is open on it).
  * @param {ModelComponent} c
@@ -186,9 +237,9 @@ function compHeader(c, openQuestions, openRisks) {
     h("div", { class: "ctitle" }, h("span", { class: "kglyph", title: c.kind || "component", "aria-hidden": "true", text: kindGlyph.get(c.kind) || "•" }), h("h2", { text: c.name })),
     h("div", { class: "csub", text: `${c.kind || "component"} · ${STATUS_LABEL[actual] || actual}` }),
     c.role ? h("p", { class: "lede", text: c.role }) : null,
-    h("div", { class: "chiprow" }, statusChip(c), sizeChip(c), testChip(c),
-      openQuestions ? markTag("question", "open", `${openQuestions} open question${openQuestions === 1 ? "" : "s"}`) : null,
-      openRisks ? markTag("risk", "high", `${openRisks} open risk${openRisks === 1 ? "" : "s"}`) : null),
+    h("div", { class: "chiprow" }, statusChip(c), sizeChip(c), testChip(c), ...adviceChips(c),
+      openQuestions ? goesTo(markTag("question", "open", `${openQuestions} open question${openQuestions === 1 ? "" : "s"}`), "sec-open", openQuestions === 1 ? "this question" : "the open questions and risks", openQuestions === 1 ? { type: "question", id: A.openQ(c.id)[0].id } : null) : null,
+      openRisks ? goesTo(markTag("risk", "high", `${openRisks} open risk${openRisks === 1 ? "" : "s"}`), "sec-open", openRisks === 1 ? "this risk" : "the open questions and risks", openRisks === 1 ? { type: "risk", id: A.openR(c.id)[0].id } : null) : null),
     c.path ? null : h("p", { class: "note", text: "No code yet: this is a planned component." }),
     c.note ? h("p", { class: "note", text: c.note }) : null);
 }
@@ -230,12 +281,13 @@ function componentOverview(c) {
   const mitigates = M.risks.filter((r) => (r.mitigatedBy || []).includes(c.id)).map((r) => r.id);
 
   // the header is the chart's box made large: its stripe, its name, the line under it, then what it is for and its marks
-  const head = [compHeader(c, qsHere.length, rsHere.length)];
+  const head = [compHeader(c, A.openQ(c.id).length, A.openR(c.id).length)];
   const body = [
+    adviceBlock(c),
     h("h3", { text: "Spec" }), refBlocks(c.id, c.refs, true) || h("div", { class: "note", text: "No spec reference." }),
     h("h3", { text: "Requirements" }),
     h("dl", { class: "kv" }, h("dt", { text: "implements" }), h("dd", {}, chips(reqSat)), h("dt", { text: "verifies" }), h("dd", {}, chips(reqVer))),
-    h("h3", { text: `Open questions & risks (${qsHere.length + rsHere.length})` }),
+    h("h3", { id: "sec-open", text: `Open questions & risks (${qsHere.length + rsHere.length})` }),
     h("div", { class: "chiprow" }, qsHere.map((q) => chip(q.id, "q")), [...new Set([...rsHere.map((r) => r.id), ...mitigates])].map((r) => chip(r, "r"))),
     inFlows.length ? [h("h3", { text: "Appears in flows" }), chips(inFlows)] : null,
     h("h3", { text: "Relationships" }),
@@ -565,7 +617,11 @@ function intro() {
     h("ul", { class: "glance" },
       row(dots, null, "how much of it the feature wrote: small, medium or large (about 20 and 100 lines are the steps)."),
       row(markIcon("tested", 16), null, "a requirement it serves has a linked test."),
-      row(markIcon("untested", 16), null, "a requirement it serves has no linked test yet.")),
+      row(markIcon("untested", 16), null, "a requirement it serves has no linked test yet."),
+      row(markIcon("merge", 16), M.structure.advice.merge || 0, "should be one tile with others (advice on the shape of the map; the Structure list gives the reasons)."),
+      row(markIcon("split", 16), M.structure.advice.split || 0, "does too much: should be split."),
+      row(markIcon("move", 16), M.structure.advice.move || 0, "belongs in another lane."),
+      M.structure.lanes.some((l) => l.crowded) ? row(markIcon("merge", 16), M.structure.lanes.filter((l) => l.crowded).length, `lane${M.structure.lanes.filter((l) => l.crowded).length === 1 ? "" : "s"} with more than ${M.structure.laneMax} tiles: the number at the top right of a lane turns amber.`) : null),
     // the order is the author's switch (layout.orderByFlow); when it is off the boxes are in the order the map was written and there is nothing to explain
     M.layout.orderByFlow ? h("p", { class: "note", text: "In each lane the callers stand above what they call (and what needs something above what it needs); a component with no such link comes last, in the order it was written. A line runs from the one that uses to the one that is used." }) : null,
     h("p", { text: "Click a component to see its spec text, questions, risks, relationships and commit history. Open Questions or Risks in the bar on the left and click one to light up the components it concerns. Open Flows to step through how data moves." }),
