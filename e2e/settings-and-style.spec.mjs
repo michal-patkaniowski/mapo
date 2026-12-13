@@ -64,6 +64,56 @@ test("a theme.css rule on body changes one measure in any look", async ({ page }
   }
 });
 
+/**
+ * How well a look shows its lane and its cards, as contrast ratios worked out from what the browser draws: the lane against the page, its
+ * outline against the page, and a card's border against the lane. (The canvas blends a colour that is not opaque, as the page does.)
+ * @param {import("@playwright/test").Page} page
+ */
+const contrasts = (page) => page.evaluate(() => {
+  const cv = document.createElement("canvas"); cv.width = cv.height = 1;
+  const cx = /** @type {CanvasRenderingContext2D} */ (cv.getContext("2d", { willReadFrequently: true }));
+  /** @type {(top: string, opacity: number, under: string) => number[]} */
+  const over = (top, opacity, under) => { cx.globalAlpha = 1; cx.fillStyle = under; cx.fillRect(0, 0, 1, 1); cx.globalAlpha = opacity; cx.fillStyle = top; cx.fillRect(0, 0, 1, 1); return [...cx.getImageData(0, 0, 1, 1).data].slice(0, 3); };
+  const lum = (/** @type {number[]} */ [r, g, b]) => { const f = (/** @type {number} */ v) => { v /= 255; return v <= 0.03928 ? v / 12.92 : ((v + 0.055) / 1.055) ** 2.4; }; return 0.2126 * f(r) + 0.7152 * f(g) + 0.0722 * f(b); };
+  const ratio = (/** @type {number[]} */ a, /** @type {number[]} */ b) => { const [x, y] = [lum(a), lum(b)].sort((p, q) => q - p); return (x + 0.05) / (y + 0.05); };
+  const rgb = (/** @type {number[]} */ c) => `rgb(${c.join(",")})`;
+  const page = over(getComputedStyle(document.body).backgroundColor, 1, "#000");
+  const lane = getComputedStyle(/** @type {Element} */ (document.querySelector(".lane-bg"))), box = getComputedStyle(/** @type {Element} */ (document.querySelector("g.node .box")));
+  const laneFill = over(lane.fill, Number(lane.opacity), rgb(page));
+  return { lane: ratio(laneFill, page), outline: ratio(over(lane.stroke, Number(lane.opacity), rgb(page)), page), border: ratio(over(box.stroke, 1, rgb(laneFill)), laneFill) };
+});
+
+test("every look shows its lanes and its cards on a dark page as on a light one", async ({ page }) => {
+  await open(page);
+  await cardsOn(page);
+  await page.keyboard.press("Escape");
+  await page.mouse.move(5, 5);
+  // the floors are what each look draws today, less a little: dark is held higher because a shadow shows nothing on it
+  const floors = { light: { lane: 1.02, outline: 1.2, border: 1.1 }, dark: { lane: 1.05, outline: 1.25, border: 1.3 } };
+  for (const scheme of /** @type {const} */ (["light", "dark"])) {
+    await page.emulateMedia({ colorScheme: scheme });
+    for (const look of ["soft", "crisp", "bold", "band"]) {
+      await open(page);
+      await lookSelect(page).selectOption(look);
+      await page.keyboard.press("Escape");
+      const c = await contrasts(page), f = floors[scheme], at = `${look} on ${scheme}: ${JSON.stringify(c)}`;
+      expect(c.lane >= f.lane || c.outline >= f.outline, `the lane is seen (${at})`).toBe(true);
+      expect(c.border, `the card's border is seen (${at})`).toBeGreaterThanOrEqual(f.border);
+    }
+  }
+});
+
+test("the light/dark button gives the same: a dark page chosen in the page draws the looks as a dark system does", async ({ page }) => {
+  await open(page);
+  await cardsOn(page);
+  await page.keyboard.press("Escape");
+  await page.locator("html").evaluate((h) => h.setAttribute("data-theme", "dark"));
+  await page.mouse.move(5, 5);
+  const c = await contrasts(page);
+  expect(c.lane >= 1.05 || c.outline >= 1.25, JSON.stringify(c)).toBe(true);
+  expect(c.border, JSON.stringify(c)).toBeGreaterThanOrEqual(1.3);
+});
+
 test("in every look a component can still be selected", async ({ page }) => {
   await open(page);
   await cardsOn(page);

@@ -16,6 +16,18 @@ one measure without a new look (`body { --card-r: 4px }` in `theme.css`; the bui
 Colours are not among them: the status colours, the text and the panel still come from the theme's tokens, and the looks are written in
 them (`color-mix` of `--line`, `--text`, `--panel`), so a look follows light, dark and any theme.
 
+## Dark pages: `--lift`
+
+`soft` was drawn for a light page, where its shadow shows each card; a black shadow shows nothing on a near-black page, and its lanes (the
+panel at 34%) were the same tone as the page (contrast 1.01) and its borders 1.17. So the page sets `--lift` (`viewer/viewer.css`): 0 on a light page,
+1 on a dark one (a dark system, or the page's own light/dark button). The looks raise by it what a shadow no longer shows: `soft` fills the
+lane with `--panel2` instead of `--panel`, more of it and more opaque, and mixes `--text` into its border; `crisp` mixes `--text` into its
+hairlines. With `--lift` 0 every value is what it was, so a light page is unchanged.
+
+Measured (lane against the page, card border against the lane), light / dark: `soft` 1.03 and 1.15 / 1.09 and 1.41 (it was 1.01 and 1.17);
+`crisp` outline 1.27 / 1.8 (was 1.4); `bold` 1.87 / 2.47; `band` lane 1.07 / 1.15 (was 1.06). A browser test holds each look in each scheme
+above a floor, higher on dark.
+
 ## The four
 
 - **soft** - today's: large radii, a soft shadow, translucent lanes, an inset pill for the status.

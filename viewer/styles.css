@@ -39,14 +39,16 @@ body.g-rich .icon-btn:hover { border-color: var(--accent); box-shadow: 0 0 12px 
 
 /* ── "modern": cards ────────────────────────────────────────────────── */
 /* Every measure of the cards is a custom property, so a look is only a different set of them (styles.js puts l-<look> on <body>; a theme.css may set
- * any of them on `body`, and wins: the blocks below are in :where(), so they weigh nothing). The defaults are the "soft" look. A box is 66 high. */
+ * any of them on `body`, and wins: the blocks below are in :where(), so they weigh nothing). The defaults are the "soft" look. A box is 66 high.
+ * `--lift` is 0 on a light page and 1 on a dark one (viewer.css): a shadow shows an edge on light and not on dark, so the looks raise the lane and
+ * the border by it (mixing in --text and --panel2) and stay as they were on light. */
 :where(body.fx-cards) {
-  --lane-r: 18px; --lane-fill: 62%; --lane-op: .55; --lane-line: transparent; --lane-track: .1em;
-  --card-r: 13px; --card-line: color-mix(in srgb, var(--line) 55%, transparent); --card-sw: 1px; --card-shadow: drop-shadow(0 7px 9px rgba(0, 0, 0, .25));
+  --lane-r: 18px; --lane-tone: color-mix(in srgb, var(--panel2) calc(var(--lift) * 100%), var(--panel)); --lane-fill: calc(62% + 20% * var(--lift)); --lane-op: calc(.55 + .35 * var(--lift)); --lane-line: transparent; --lane-track: .1em;
+  --card-r: 13px; --card-line: color-mix(in srgb, color-mix(in srgb, var(--text) calc(var(--lift) * 16%), var(--line)) 55%, transparent); --card-sw: 1px; --card-shadow: drop-shadow(0 7px 9px rgba(0, 0, 0, .25));
   --stripe-x: 7px; --stripe-y: 12px; --stripe-w: 4px; --stripe-h: 42px; --stripe-r: 3px;
   --edge-w: 1.8px; --edge-hl-w: 2.6px;
 }
-body.fx-cards .lane-bg { rx: var(--lane-r); fill: color-mix(in srgb, var(--panel) var(--lane-fill), transparent); stroke: var(--lane-line); opacity: var(--lane-op); }
+body.fx-cards .lane-bg { rx: var(--lane-r); fill: color-mix(in srgb, var(--lane-tone) var(--lane-fill), transparent); stroke: var(--lane-line); opacity: var(--lane-op); }
 body.fx-cards .lane-title { letter-spacing: var(--lane-track); }
 body.fx-cards .node .box { rx: var(--card-r); stroke: var(--card-line); stroke-width: var(--card-sw); filter: var(--card-shadow); }
 body.fx-cards .node .stripe { rx: var(--stripe-r); x: var(--stripe-x); y: var(--stripe-y); height: var(--stripe-h); width: var(--stripe-w); }
@@ -58,8 +60,8 @@ body.fx-cards .edge.hl { stroke-width: var(--edge-hl-w); }
 /* ── the looks of "modern": the same chart and layout with other values of the properties above (a look changes no geometry and runs no script) ── */
 /* crisp: a tool, not a toy - small radii, hairlines, no shadow, the lanes only outlined, the status stripe inside the card's border */
 :where(body.fx-cards.l-crisp) {
-  --lane-r: 6px; --lane-fill: 0%; --lane-op: 1; --lane-line: var(--line); --lane-track: .08em;
-  --card-r: 5px; --card-line: var(--line); --card-shadow: none;
+  --lane-r: 6px; --lane-fill: 0%; --lane-op: 1; --lane-line: color-mix(in srgb, var(--text) calc(var(--lift) * 9%), var(--line)); --lane-track: .08em;
+  --card-r: 5px; --card-line: color-mix(in srgb, var(--text) calc(var(--lift) * 9%), var(--line)); --card-shadow: none;
   --stripe-x: 1px; --stripe-y: 1px; --stripe-w: 4px; --stripe-h: 64px; --stripe-r: 3px;
   --edge-w: 1.4px; --edge-hl-w: 2.2px;
 }

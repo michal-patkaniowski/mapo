@@ -9,6 +9,7 @@
   --float: 0 14px 38px rgba(0, 0, 0, .26), 0 2px 8px rgba(0, 0, 0, .12);   /* a card floating over the chart */
   --tk-k: #cf222e; --tk-s: #0a3069; --tk-c: #5b6572; --tk-n: #0550ae; --tk-f: #8250df; --tk-t: #953800; --tk-v: #0550ae; --tk-a: #116329;
   color-scheme: light;
+  --lift: 0;   /* 0 on a light page, 1 on a dark one: the graph looks use it to raise what a shadow shows on light and cannot on dark (styles.css) */
   --font: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
   --mono: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
 }
@@ -16,7 +17,7 @@
   :root:not([data-theme="light"]) {
     --bg: #0e0e0e; --panel: #151515; --panel2: #1d1d1d; --line: #2d2d2d; --text: #e8e8e8; --muted: #9b9b9b;
     --accent: #6b9bff; --accent-soft: #1a1f2b; --glow: #ffffff;
-    color-scheme: dark;
+    color-scheme: dark; --lift: 1;
     --new: #3fb97a; --modified: #e0a526; --deleted: #f06a6a; --untouched: #8c8c8c; --unbuilt: #8c8c8c;
     --q: #a98bff; --risk: #f06a6a; --ok: #3fb97a; --warn: #e0a526;
     --shadow: 0 1px 2px rgba(0, 0, 0, .4), 0 4px 14px rgba(0, 0, 0, .3);
@@ -26,7 +27,7 @@
 :root[data-theme="dark"] {
   --bg: #0e0e0e; --panel: #151515; --panel2: #1d1d1d; --line: #2d2d2d; --text: #e8e8e8; --muted: #9b9b9b;
   --accent: #6b9bff; --accent-soft: #1a1f2b; --glow: #ffffff;
-  color-scheme: dark;
+  color-scheme: dark; --lift: 1;
   --new: #3fb97a; --modified: #e0a526; --deleted: #f06a6a; --untouched: #8c8c8c; --unbuilt: #8c8c8c;
   --q: #a98bff; --risk: #f06a6a; --ok: #3fb97a; --warn: #e0a526;
   --shadow: 0 1px 2px rgba(0, 0, 0, .4), 0 4px 14px rgba(0, 0, 0, .3);

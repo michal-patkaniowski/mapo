@@ -130,6 +130,7 @@ body { --card-r: 4px; --edge-w: 1.2px; }
 | `--card-r`, `--card-line`, `--card-sw`, `--card-shadow` | a card's radius (13px), border colour, border width (1px) and shadow, a `filter` (a soft drop shadow) |
 | `--stripe-x`, `--stripe-y`, `--stripe-w`, `--stripe-h`, `--stripe-r` | the status stripe's place, size and radius; a card is 66px high |
 | `--edge-w`, `--edge-hl-w` | the width of a connection (1.8px) and of one that is lit (2.6px) |
+| `--lift` | not a measure: set by the page, 0 on a light page and 1 on a dark one. The looks raise their lanes and borders by it on dark, where a shadow shows nothing; a `calc()` of yours may use it too |
 
 **Older names.** `spectacular` is now `modern` (its 3D camera is gone; every other effect is `modern`'s). `immersive` is now `modern` too: the orbs are gone, and a theme that names them gets the cards in the `soft` look and a warning to choose a look. `flat` is `modern` with every effect off, which is how it looked. All three still work in a theme and in a reader's stored choice, and `mapo validate` says what they mean now. The settings of the camera (`depth`, and the effects `parallax`, `fade` and `fly`), the orbs' `floor` effect and the `orbs` options are accepted and ignored, with a warning.
 
