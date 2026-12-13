@@ -53,6 +53,26 @@ test("the SVG stands alone: no script, no class, no reference to the page, and t
   expect(svg).toMatch(/Mapo · https:\/\/github\.com\/michal-patkaniowski\/mapo<\/text>/);        // the footer
 });
 
+test("the picture has the radii and the stripe of the look that is on, and every look is the same shape", async ({ page }) => {
+  // the cards effect is on and the look comes from the reader's stored choice; the page's own theme says "flat" (every effect off)
+  const radii = { soft: "13", crisp: "5", bold: "10", band: "3" };
+  const stripe = { soft: [7, 12, 4, 42], crisp: [1, 1, 4, 64], bold: [6, 10, 5, 46], band: [1, 1, 4, 64] };
+  /** @type {string[]} */
+  const placed = [];
+  for (const look of ["soft", "crisp", "bold", "band"]) {
+    await page.evaluate((l) => localStorage.setItem("mapo-graph-style", JSON.stringify({ look: l, effects: { cards: true } })), look);
+    await page.reload();
+    await expect(page.locator("body")).toHaveClass(new RegExp(`l-${look}`));
+    const svg = await svgOf(page, { legend: false, footer: false });
+    const card = /<rect width="206" height="66" rx="([\d.]+)"/.exec(svg);
+    expect(card?.[1], `${look}: a card's radius`).toBe(radii[look]);
+    const bar = /<rect x="([\d.]+)" y="([\d.]+)" width="([\d.]+)" height="([\d.]+)" rx="[\d.]+" style="fill:[^"]*;stroke:none"/.exec(svg);
+    expect(bar?.slice(1).map(Number), `${look}: the status stripe`).toEqual(stripe[look]);
+    placed.push([...svg.matchAll(/transform="translate\([^)]*\)"/g)].map((m) => m[0]).join(" "));
+  }
+  expect(new Set(placed).size, "the boxes are in the same places in every look").toBe(1);
+});
+
 test("two pictures of one map are the same, whatever is selected; 'as shown now' keeps the selection", async ({ page }) => {
   const rest = await svgOf(page);
   await open(page, "alpha");

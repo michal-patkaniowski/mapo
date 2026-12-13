@@ -144,6 +144,9 @@ function inlineStyles(copy) {
     const props = TEXT_TAGS.has(el.tagName) ? [...IMG.STYLE_PROPS.all, ...IMG.STYLE_PROPS.text] : IMG.STYLE_PROPS.all;
     /** @type {string[]} */
     const decl = [], written = [];
+    /** @type {[string, number][]} */
+    const geometry = [];
+    if (el.tagName === "rect") for (const p of IMG.STYLE_PROPS.geometry) { const n = parseFloat(cs.getPropertyValue(p)); if (Number.isFinite(n)) geometry.push([p, n]); }     // "auto" (no radius) is not a number
     for (const p of props) {
       const v = cs.getPropertyValue(p);
       if (!v || QUIET[/** @type {keyof typeof QUIET} */ (p)] === v) continue;
@@ -154,14 +157,15 @@ function inlineStyles(copy) {
       decl.push(`${p}:${v}`);
       written.push(p);
     }
-    return { el, decl, written, hidden: el !== copy && cs.getPropertyValue("display") === "none" };
+    return { el, decl, written, geometry, hidden: el !== copy && cs.getPropertyValue("display") === "none" };
   });
-  for (const { el, decl, written, hidden } of styled) {      // written after all are read: writing does not change what the others compute to
+  for (const { el, decl, written, geometry, hidden } of styled) {      // written after all are read: writing does not change what the others compute to
     if (hidden) { el.remove(); continue; }
     for (const p of written) {
       if (p.startsWith(":")) { if (!el.children.length) el.textContent = capitalised(el.textContent || "", p.slice(1)); }
       else el.removeAttribute(p);
     }
+    for (const [p, n] of geometry) el.setAttribute(p, String(n));          // a look's radius and stripe, as the page shows them
     for (const a of IMG.DROP_ATTRIBUTES) el.removeAttribute(a);
     if (decl.length) el.setAttribute("style", decl.join(";")); else el.removeAttribute("style");
   }

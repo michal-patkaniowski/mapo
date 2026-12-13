@@ -169,6 +169,8 @@ function fileName(id, format) {
 const STYLE_PROPS = {
   all: ["fill", "fill-opacity", "stroke", "stroke-width", "stroke-opacity", "stroke-dasharray", "stroke-linecap", "stroke-linejoin", "opacity", "visibility", "display", "filter"],
   text: ["text-transform", "font-family", "font-size", "font-weight", "font-style", "letter-spacing", "text-anchor", "dominant-baseline", "text-decoration"],
+  /** The measures of a `rect` that a graph look sets in CSS (a card's radius, the status stripe's place and size). They are written back as attributes, which every SVG reader understands. */
+  geometry: ["x", "y", "width", "height", "rx", "ry"],
 };
 /** Attributes that make the copy depend on the page or run code: left out of it. */
 const DROP_ATTRIBUTES = ["class", "tabindex", "role", "focusable", "aria-live"];

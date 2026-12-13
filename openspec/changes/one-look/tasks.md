@@ -18,6 +18,7 @@
 - [x] 4.1 Unit: the rules (look from the theme and the choice, no effect changes with it, the legacy names), the theme (look validated, orbs ignored with a warning), every look sets every property in `styles.css`
 - [x] 4.2 Browser: the look switches and survives a reload, the cards' radius differs in each, the boxes do not move, a component can be selected in each, a stored choice of the orbs loads as modern
 - [x] 4.3 Looked at in light and dark on the Mapo map
+- [x] 4.4 The picture of `export-image` carries a look: a `rect`'s x, y, width, height and rx, which a look sets in CSS, are written back as attributes (before, every card in a picture had a radius of 8 and a full-height stripe, in `soft` too); tested for each look
 
 ## 5. Docs
 - [x] 5.1 `docs/theming.md`, the README line, `ROADMAP.md`, the `graph-styles` delta, `export-image` (the open question and task 3.4 are closed), Mapo's own map
