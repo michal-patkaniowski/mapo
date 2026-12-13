@@ -306,6 +306,15 @@
       },
       {
         "sha": "04beb2c"
+      },
+      {
+        "sha": "0a78975"
+      },
+      {
+        "sha": "eae5829"
+      },
+      {
+        "sha": "6070035"
       }
     ]
   },
@@ -904,6 +913,81 @@
       "role": "The page in a real browser: opening, selecting, the lanes, the chart and the rail.",
       "path": "e2e/open-and-select.spec.mjs",
       "planned": "new"
+    },
+    {
+      "kind": "module",
+      "planned": "new",
+      "refs": [
+        {
+          "doc": "README.md",
+          "heading": "Pictures of a map"
+        }
+      ],
+      "id": "c-image",
+      "name": "image",
+      "group": "commands",
+      "path": "lib/commands/image.mjs",
+      "role": "mapo image: makes the PNG or SVG of a map, or the pictures its feature.json lists, and --check says which are missing or older than the map; mapo all makes the listed ones."
+    },
+    {
+      "kind": "module",
+      "planned": "new",
+      "refs": [
+        {
+          "doc": "README.md",
+          "heading": "Pictures of a map"
+        }
+      ],
+      "id": "s-image",
+      "name": "picture service",
+      "group": "services",
+      "path": "lib/services/image.mjs",
+      "role": "Opens the built page in a headless browser with the request in its address, reads the picture the page wrote and writes the file, and only a good one."
+    },
+    {
+      "kind": "module",
+      "planned": "new",
+      "refs": [
+        {
+          "doc": "README.md",
+          "heading": "Pictures of a map"
+        }
+      ],
+      "id": "a-browser",
+      "name": "browser",
+      "group": "adapters",
+      "path": "lib/adapters/browser.mjs",
+      "role": "The only code that finds Chrome, Edge or Chromium on the machine and runs it headless with a temporary profile; never a dependency."
+    },
+    {
+      "kind": "module",
+      "planned": "new",
+      "refs": [
+        {
+          "doc": "README.md",
+          "heading": "Pictures of a map"
+        }
+      ],
+      "id": "k-image",
+      "name": "picture rules",
+      "group": "core",
+      "path": "core/image.cjs",
+      "role": "What a picture is, pure: the options and their defaults, the request carried in the address, the answer read back, the legend's layout, the footer, the size limits and the style properties the copy keeps."
+    },
+    {
+      "kind": "module",
+      "planned": "new",
+      "refs": [
+        {
+          "doc": "README.md",
+          "heading": "Pictures of a map"
+        }
+      ],
+      "id": "p-export",
+      "name": "export",
+      "group": "viewer",
+      "path": "viewer/views/export.js",
+      "role": "The Export button and the one function that draws the picture: a copy of the chart with the computed styles written on it, a legend and a footer, as an SVG or a PNG from a canvas."
     }
   ],
   "edges": [
@@ -1342,6 +1426,66 @@
       "to": "p-detail",
       "type": "calls",
       "note": "draws the introduction"
+    },
+    {
+      "from": "c-main",
+      "to": "c-image",
+      "type": "calls"
+    },
+    {
+      "from": "c-image",
+      "to": "s-image",
+      "type": "calls"
+    },
+    {
+      "from": "c-image",
+      "to": "r-pipeline",
+      "type": "calls"
+    },
+    {
+      "from": "s-image",
+      "to": "a-browser",
+      "type": "calls"
+    },
+    {
+      "from": "s-image",
+      "to": "k-image",
+      "type": "calls"
+    },
+    {
+      "from": "a-browser",
+      "to": "a-ports",
+      "type": "depends_on"
+    },
+    {
+      "from": "p-export",
+      "to": "k-image",
+      "type": "calls"
+    },
+    {
+      "from": "p-export",
+      "to": "p-graph",
+      "type": "reads"
+    },
+    {
+      "from": "p-export",
+      "to": "p-app",
+      "type": "calls"
+    },
+    {
+      "from": "t-lib",
+      "to": "s-image",
+      "type": "tests"
+    },
+    {
+      "from": "t-core",
+      "to": "k-image",
+      "type": "tests"
+    },
+    {
+      "from": "t-browser",
+      "to": "p-export",
+      "type": "tests"
     }
   ],
   "requirements": [
@@ -1762,6 +1906,28 @@
       "verifiedBy": [
         "t-core",
         "t-browser"
+      ]
+    },
+    {
+      "id": "R-image",
+      "text": "A fixed picture of the map (PNG or SVG) comes from one drawing, the page's own, so the button and the command give the same picture, in the look that is on",
+      "refs": [
+        {
+          "doc": "README.md",
+          "heading": "Pictures of a map"
+        }
+      ],
+      "satisfiedBy": [
+        "p-export",
+        "k-image",
+        "s-image",
+        "c-image",
+        "a-browser"
+      ],
+      "verifiedBy": [
+        "t-browser",
+        "t-core",
+        "t-lib"
       ]
     }
   ],
