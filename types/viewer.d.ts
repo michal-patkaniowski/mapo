@@ -56,7 +56,7 @@ interface Views {
     sections: Section[];
     addSection(id: string, title: string, build: (box: HTMLElement) => Kid, order?: number): Section;
     open(sectionId?: string): void; close(refocus?: boolean): void; fill(): void;
-    readingSection(): HTMLElement; keysSection(box: HTMLElement): HTMLElement;
+    readingSection(): HTMLElement; directionSection(): HTMLElement; keysSection(box: HTMLElement): HTMLElement;
   };
   reading: { setWrap(on: boolean): void; wrapNote(): void };
   help: { open(from?: HTMLElement): void; init(): void };
@@ -68,6 +68,10 @@ interface Views {
   };
   graph: {
     render(): void; renderToolbar(): void; setZoom(z: number): void; fit(): void; restoreView(): boolean; initView(): void; applyState(): void; scrollToNode(id: string): void;
+    /** The reader's choice ("horizontal", "vertical", or "" for the map's own): remembered, and the chart is drawn again when it changes. */
+    setDirection(choice: string): void;
+    readonly direction: import("../viewer/scene.cjs").Direction;
+    readonly directionChoice: string;
     highlightSets(): Lit;
     nodeEls: Map<string, SVGGElement>;
     edgeEls: { el: SVGPathElement; e: ModelEdge }[];

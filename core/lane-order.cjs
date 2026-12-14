@@ -8,12 +8,16 @@
  * the ones with the most edges going out compared with coming in, then the order the map was written in. Components without any such
  * edge stay in the order they were written in, after the connected ones.
  * `orderByFlow: false`: the order of the components in feature.json, as it was before this setting existed.
+ * `direction` (default "horizontal"): the lanes are columns, side by side; "vertical": the lanes are rows, one under the other. The order inside
+ * a lane is the same (top to bottom in a column, left to right in a row).
  */
 "use strict";
 
 /** @type {import("../types/data.js").Layout} */
-const DEFAULT_LAYOUT = { orderByFlow: true };
-const KNOWN_KEYS = ["orderByFlow"];
+const DEFAULT_LAYOUT = { orderByFlow: true, direction: "horizontal" };
+const KNOWN_KEYS = ["orderByFlow", "direction"];
+/** The two directions of the chart: the lanes side by side (columns), or one under the other (rows). */
+const DIRECTIONS = ["horizontal", "vertical"];
 
 /**
  * One `layout` object (from config.json or feature.json) checked: what is not understood is reported and left out.
@@ -32,6 +36,10 @@ function normalizeLayout(raw, where, add) {
   if ("orderByFlow" in o) {
     if (typeof o.orderByFlow === "boolean") out.orderByFlow = o.orderByFlow;
     else add("warn", `${where}.orderByFlow`, `must be true or false, not ${JSON.stringify(o.orderByFlow)}`);
+  }
+  if ("direction" in o) {
+    if (DIRECTIONS.includes(/** @type {string} */ (o.direction))) out.direction = /** @type {"horizontal" | "vertical"} */ (o.direction);
+    else add("warn", `${where}.direction`, `must be "horizontal" or "vertical", not ${JSON.stringify(o.direction)}`);
   }
   return out;
 }
@@ -138,4 +146,4 @@ function orderComponents(components, edges, edgeTypes, byFlow = DEFAULT_LAYOUT.o
   });
 }
 
-module.exports = { DEFAULT_LAYOUT, normalizeLayout, resolveLayout, orderComponents };
+module.exports = { DEFAULT_LAYOUT, DIRECTIONS, normalizeLayout, resolveLayout, orderComponents };

@@ -27,6 +27,7 @@ function boot() {
   });
   $("#settings-btn").addEventListener("click", () => (S.settings ? V.settings.close() : V.settings.open()));
   V.settings.addSection("reading", "Reading", V.settings.readingSection, 10);
+  V.settings.addSection("direction", "Chart direction", V.settings.directionSection, 20);
   V.settings.addSection("keys", "Keyboard", V.settings.keysSection, 40);
   V.header.render();
   G.renderToolbar();

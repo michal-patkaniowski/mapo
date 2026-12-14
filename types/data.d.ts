@@ -76,7 +76,7 @@ export interface FlowStep { id: string; component: string; label?: string; data?
 export interface Flow { id: string; title: string; summary?: string; steps: FlowStep[] }
 export interface Group { id: string; label: string }
 /** What decides where the boxes are, as opposed to how they look (a theme). */
-export interface Layout { orderByFlow: boolean }
+export interface Layout { orderByFlow: boolean; direction: "horizontal" | "vertical" }
 export interface CommitRule { range?: string; match?: string; exclude?: string[]; limit?: number }
 export interface CommitItem { sha: string; note?: string }
 export interface CommitsSpec { head?: string; rule?: CommitRule; items?: CommitItem[] }

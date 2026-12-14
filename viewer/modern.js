@@ -66,7 +66,11 @@
       if (first) { entrance(); first = false; }
     }
 
-    function stop() { lights.remove(); }
+    // the chart drawn again (its direction changed): the connections the lights ran along are gone, take the new ones
+    const redrawn = () => refreshLights();
+    graph.addEventListener("mapo-redraw", redrawn);
+
+    function stop() { lights.remove(); graph.removeEventListener("mapo-redraw", redrawn); }
     return { update, stop };
   }
 

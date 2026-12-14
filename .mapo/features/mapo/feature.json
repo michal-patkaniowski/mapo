@@ -717,7 +717,7 @@
       "name": "scene",
       "kind": "module",
       "group": "rules",
-      "role": "The geometry of the chart: lanes, boxes, the path of an edge. No colours, no DOM.",
+      "role": "The geometry of the chart in either direction (lanes as columns or as rows): lanes, boxes, the path of an edge. No colours, no DOM.",
       "path": "viewer/scene.cjs",
       "planned": "new"
     },
@@ -1905,6 +1905,25 @@
       ],
       "verifiedBy": [
         "t-core",
+        "t-browser"
+      ]
+    },
+    {
+      "id": "R-direction",
+      "text": "The chart can be drawn with the lanes as columns (the default) or as rows, chosen by the map (layout.direction) and overridden by the reader in Settings; a picture follows the chart",
+      "refs": [
+        {
+          "doc": "openspec/changes/vertical-layout/specs/vertical-layout/spec.md",
+          "heading": "The chart has two directions"
+        }
+      ],
+      "satisfiedBy": [
+        "v-scene",
+        "k-order",
+        "p-graph"
+      ],
+      "verifiedBy": [
+        "t-viewer",
         "t-browser"
       ]
     },

@@ -92,6 +92,18 @@ function checkRow(label, checked, onChange, hint) {
 /** @returns {HTMLElement} */
 const readingSection = () => checkRow("Wrap long lines in code and diffs", S.wrap, setWrap, "W");
 /**
+ * The direction of the chart: lanes as columns side by side, or as rows one under the other. "" is the map's own (layout.direction).
+ * @returns {HTMLElement}
+ */
+function directionSection() {
+  const G = A.views.graph;
+  const options = [["", `The map's own (${A.M.layout.direction})`], ["horizontal", "Horizontal: lanes side by side"], ["vertical", "Vertical: lanes one under the other"]];
+  const sel = /** @type {HTMLSelectElement} */ (h("select", { "aria-label": "Chart direction" }, ...options.map(([value, text]) => h("option", { value, text }))));
+  sel.value = G.directionChoice;
+  sel.addEventListener("change", () => G.setDirection(sel.value));
+  return h("label", { class: "row" }, "Direction", sel);
+}
+/**
  * @param {HTMLElement} box
  * @returns {HTMLElement}
  */
@@ -106,5 +118,5 @@ function keysSection(box) {
 }
 function resetReading() { setWrap(false); if (S.settings) fillSettings(); }
 
-A.views.settings = { sections, addSection, open: openSettings, close: closeSettings, fill: fillSettings, readingSection, keysSection };
+A.views.settings = { sections, addSection, open: openSettings, close: closeSettings, fill: fillSettings, readingSection, directionSection, keysSection };
 })();

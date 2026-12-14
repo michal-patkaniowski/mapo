@@ -78,3 +78,69 @@ test("the scene knows nothing about the theme: no colours, no DOM", () => {
 test("the scene is deterministic: the same input gives the same output", () => {
   assert.deepEqual([...S.buildScene(comps, groups).nodes], [...S.buildScene(comps, groups).nodes]);
 });
+
+// ── vertical: the lanes as rows ──
+
+test("buildScene vertical: a lane is a row, rows stack top to bottom, the boxes of a row run left to right", () => {
+  const sc = S.buildScene(comps, groups, undefined, "vertical");
+  assert.equal(sc.direction, "vertical");
+  assert.deepEqual(sc.lanes.map((l) => [l.id, l.items]), [["a", ["c1", "c2"]], ["b", ["c3"]], ["__other", ["c4", "c5"]]]);
+  const [c1, c2, c3] = /** @type {import("../../viewer/scene.cjs").Box[]} */ (["c1", "c2", "c3"].map((id) => sc.nodes.get(id)));
+  assert.deepEqual(c1, { x: 16 + 12, y: 4 + S.ROW_TOP, lane: 0, w: S.W });
+  assert.equal(c2.y, c1.y, "same row, same height");
+  assert.equal(c2.x - c1.x, S.W + S.ROW_GAP, "left to right, a gap between");
+  const rowH = S.ROW_TOP + S.H + S.ROW_PAD;
+  assert.equal(c3.y - c1.y, rowH + S.ROW_LANE_GAP, "the next lane is the next row");
+  assert.equal(c3.x, c1.x, "every row starts at the left");
+  assert.deepEqual(sc.lanes.map((l) => l.y), [4, 4 + rowH + S.ROW_LANE_GAP, 4 + 2 * (rowH + S.ROW_LANE_GAP)]);
+});
+
+test("buildScene vertical: each box has its own width, and every row is as wide as the widest row", () => {
+  const wide = { c1: 300, c2: 240, c3: 100 };
+  const sc = S.buildScene(comps, groups, (id) => wide[id] || S.W, "vertical");
+  assert.equal(sc.nodes.get("c1")?.w, 300);
+  assert.equal(sc.nodes.get("c2")?.w, 240, "not the widest of the row: its own");
+  assert.equal(sc.nodes.get("c3")?.w, S.W, "never narrower than W");
+  const widest = 2 * S.LANE_PAD + 300 + S.ROW_GAP + 240;
+  assert.deepEqual(sc.lanes.map((l) => l.w), [widest, widest, widest]);
+  assert.equal(sc.width, widest + 2 * S.MARGIN);
+});
+
+test("buildScene vertical: the drawing ends under the last row; no components, a small empty drawing", () => {
+  const sc = S.buildScene(comps, groups, undefined, "vertical");
+  const last = sc.lanes[sc.lanes.length - 1];
+  assert.equal(sc.height, last.y + last.h + 8);
+  const empty = S.buildScene([], groups, undefined, "vertical");
+  assert.equal(empty.lanes.length, 0);
+  assert.ok(empty.width > 0 && empty.height > 0);
+});
+
+test("buildScene: the lanes of a horizontal scene are where they were, with or without saying so", () => {
+  const plain = S.buildScene(comps, groups), said = S.buildScene(comps, groups, undefined, "horizontal");
+  assert.deepEqual([...plain.nodes], [...said.nodes]);
+  assert.equal(plain.direction, "horizontal");
+  assert.deepEqual([plain.width, plain.height], [said.width, said.height]);
+});
+
+test("edgePath vertical: down leaves the bottom and enters the top, up the reverse, within a lane loops under the row", () => {
+  const a = { x: 28, y: 50, lane: 0 }, b = { x: 28 + 100, y: 50 + 174, lane: 1 };
+  const midA = 28 + S.W / 2, midB = 28 + 100 + S.W / 2;
+  const down = S.edgePath(a, b, "vertical");
+  assert.match(down, new RegExp(`^M${midA},${50 + S.H} C`));        // leaves a's bottom middle
+  assert.match(down, new RegExp(`${midB},224$`));                    // enters b's top middle
+  const up = S.edgePath(b, a, "vertical");
+  assert.match(up, new RegExp(`^M${midB},224 C`));                   // leaves b's top
+  assert.match(up, new RegExp(`${midA},${50 + S.H}$`));              // enters a's bottom
+  const next = { x: 28 + S.W + S.ROW_GAP, y: 50, lane: 0 };
+  const same = S.edgePath(a, next, "vertical");
+  assert.match(same, new RegExp(`^M${midA},${50 + S.H} C`));
+  assert.match(same, new RegExp(`${28 + S.W + S.ROW_GAP + S.W / 2},${50 + S.H}$`));
+  const ys = [...same.matchAll(/,(\d+(?:\.\d+)?)/g)].map((m) => Number(m[1]));
+  assert.ok(Math.max(...ys) > 50 + S.H, "the loop goes under the boxes");
+});
+
+test("edgePath vertical: a wide box moves where its connections leave and enter", () => {
+  const a = { x: 28, y: 50, lane: 0, w: 300 }, b = { x: 28, y: 224, lane: 1, w: 300 };
+  assert.match(S.edgePath(a, b, "vertical"), /^M178,116 C/);
+  assert.match(S.edgePath(a, b, "vertical"), /178,224$/);
+});

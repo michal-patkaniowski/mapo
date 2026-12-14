@@ -988,7 +988,8 @@
     "advice": {}
   },
   "layout": {
-    "orderByFlow": true
+    "orderByFlow": true,
+    "direction": "horizontal"
   },
   "derived": {
     "commits": [

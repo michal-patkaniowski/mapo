@@ -218,6 +218,16 @@ Boxes in a lane are ordered by who uses whom: the ones that call or depend on th
 
 It is on unless you turn it off; while it is on, the opening "How to read this" panel says what the order means. `mapo validate` warns about a `layout` it does not understand (an error with `--strict`).
 
+## Direction of the chart
+
+The lanes are columns side by side by default. A map of many lanes then comes out very wide, and a picture of it put in a document is scaled down until the names cannot be read. With `"direction": "vertical"` the lanes are rows one under the other and the boxes of a lane run left to right (callers on the left), so the chart is nearly square and reads like the page around it. Set it for every map of the folder in `config.json`, or for one map in its `feature.json` (which wins):
+
+```json
+{ "layout": { "direction": "vertical" } }
+```
+
+A reader can also choose Horizontal or Vertical under Settings, Chart direction; the choice is kept in the browser and wins over the map's. The picture (the Export button, copy) follows the chart on the screen; `mapo image` has no reader's choice, so it follows the map's `layout.direction`. Keep a lane to 7 tiles or fewer: a row does not wrap, so a longer lane is a wider picture.
+
 ## Theming and branding
 
 A `theme` in `config.json` (for every map in the folder) or in a `feature.json` (for one map) changes how maps look: colour tokens for the light and dark palettes (including every status colour and the edge colours), fonts, a logo, favicon and tab title, and a link to your own instructions for using Mapo. Presets `light` and `dark` start the page in that palette; your own presets go in `<dir>/themes/<name>.json`. An optional `theme.css` covers the rest. A theme never changes what a map says, and a page never fetches anything: images are embedded, and values and CSS are checked by `mapo validate` (including contrast). Every page keeps a small "Powered by Mapo" line. Maps are drawn as `modern` cards by default (with a glow on the selection, light flowing along its connections, a few lights travelling, an entrance animation, each of which the reader can switch off) in one of four looks (`soft`, `crisp`, `bold`, `band`: the same chart with other radii, borders, shadows and widths) (`flat`, `spectacular` and `immersive` are older names that now mean `modern`), and readers choose the look in **Settings** (the gear in the top bar, next to the light/dark toggle); the choice is remembered in their browser. See [docs/theming.md](docs/theming.md).

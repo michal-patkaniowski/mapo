@@ -32,6 +32,16 @@ const edgeEls = [];
 /** @type {SVGGElement} */
 let flowG; // made by the first render
 
+// ───────────────────────── the direction: lanes as columns (horizontal) or as rows (vertical) ─────────────────────────
+// The map's own (layout.direction) is the default; the reader's choice, remembered in the browser, wins over it.
+const DIRECTION_KEY = "mapo-direction";
+const isDirection = (/** @type {unknown} */ v) => v === "horizontal" || v === "vertical";
+/** What the reader chose: "horizontal", "vertical", or "" for the map's own. */
+const readChoice = () => { const v = store.get(DIRECTION_KEY); return isDirection(v) ? /** @type {string} */ (v) : ""; };
+/** @returns {import("../scene.cjs").Direction} */
+const directionNow = () => { const c = readChoice(); return isDirection(c) ? /** @type {import("../scene.cjs").Direction} */ (c) : (M.layout.direction || "horizontal"); };
+let direction = directionNow();
+
 /** The text a box shows under the name. */
 const subOf = (/** @type {ModelComponent} */ c) => `${c.kind || "component"} · ${STATUS_LABEL[c.derived.actual] || c.derived.actual}`;
 /** How wide an open-question or open-risk mark is on the top right of a box: the icon, and the count when there is more than one. */
@@ -62,7 +72,7 @@ function renderGraph() {
   const scene = SC.buildScene(LO.orderComponents(M.components, M.edges, M.vocabulary.edgeTypes, M.layout.orderByFlow), M.groups, (id) => {
     const c = /** @type {ModelComponent} */ (comp.get(id));
     return SC.boxWidth(textWidth(c.name, NAME.size, NAME.weight), textWidth(subOf(c), SUB.size, SUB.weight), marksWidth(c));
-  });
+  }, direction);
   const lanes = scene.lanes;
   pos = scene.nodes;
   sceneNow = scene;
@@ -70,6 +80,8 @@ function renderGraph() {
   SVG_H = scene.height;
   const svg = $("#graph");
   svg.replaceChildren();
+  nodeEls.clear();       // the chart can be drawn again (the direction changed): the old elements are gone
+  edgeEls.length = 0;
   svg.setAttribute("viewBox", `0 0 ${SVG_W} ${SVG_H}`);
 
   const defs = s("defs");
@@ -83,16 +95,18 @@ function renderGraph() {
   laneEls.length = 0;
   const laneInfo = new Map(M.structure.lanes.map((x) => [x.id, x]));
   for (const l of lanes) {
-    const rect = s("rect", { class: "lane-bg", x: l.x, y: 4, width: l.w, height: SVG_H - 12, rx: 10 });
-    const title = s("text", { class: "lane-title", x: l.x + LANE_PAD, y: 28 }, l.label);
+    // a column is as high as the chart, a row as wide as the chart (the scene gave every row the widest width)
+    const top = direction === "vertical" ? l.y : 4;
+    const rect = s("rect", { class: "lane-bg", x: l.x, y: top, width: l.w, height: direction === "vertical" ? l.h : SVG_H - 12, rx: 10 });
+    const title = s("text", { class: "lane-title", x: l.x + LANE_PAD, y: top + 24 }, l.label);
     svg.append(rect, title);
     // how many tiles the lane holds; past the limit a person stops reading the lane and starts counting it, so it says so, with the icon of merging
     const sl = laneInfo.get(l.id);
     if (sl) {
       const n = s("g", { class: "lane-n" + (sl.crowded ? " crowded" : "") });
       const word = sl.crowded ? `crowded · ${sl.tiles}` : `${sl.tiles}`;
-      n.append(s("text", { x: l.x + l.w - LANE_PAD, y: 28, "text-anchor": "end" }, word));
-      if (sl.crowded) n.append(markIcon("merge", 13, { x: l.x + l.w - LANE_PAD - 22 - word.length * 6, y: 17 }));
+      n.append(s("text", { x: l.x + l.w - LANE_PAD, y: top + 24, "text-anchor": "end" }, word));
+      if (sl.crowded) n.append(markIcon("merge", 13, { x: l.x + l.w - LANE_PAD - 22 - word.length * 6, y: top + 13 }));
       n.append(s("title", {}, sl.crowded ? `${sl.tiles} tiles: more than ${M.structure.laneMax}. Merge tiles, or split the lane.` : `${sl.tiles} tile${sl.tiles === 1 ? "" : "s"}`));
       svg.append(n);
     }
@@ -105,7 +119,7 @@ function renderGraph() {
     const a = /** @type {import("../scene.cjs").Box} */ (pos.get(e.from)), b = /** @type {import("../scene.cjs").Box} */ (pos.get(e.to));
     const planned = !isBuilt(/** @type {ModelComponent} */ (comp.get(e.from))) || !isBuilt(/** @type {ModelComponent} */ (comp.get(e.to)));
     const p = s("path", {
-      class: "edge" + (planned ? " planned" : ""), d: edgePath(a, b), stroke: dimCss(e.dimension), "marker-end": `url(#ar-${e.dimension})`,
+      class: "edge" + (planned ? " planned" : ""), d: edgePath(a, b, direction), stroke: dimCss(e.dimension), "marker-end": `url(#ar-${e.dimension})`,
     }, s("title", {}, `${e.from} —${e.type}→ ${e.to}${e.note ? `\n${e.note}` : ""}${e.known ? "" : "\n(edge type not in vocabulary)"}`));
     gEdges.append(p);
     edgeEls.push({ el: p, e });
@@ -198,7 +212,7 @@ function renderGraph() {
 
 // ───────────────────────── the view: zoom and pan, remembered ─────────────────────────
 // The chart is moved by dragging it and zoomed with the wheel (no scrollbars); where the reader left it is kept for the next visit to this map.
-const viewKey = `mapo-view:${M.feature.id || M.feature.title}`;
+const viewKeyOf = () => `mapo-view:${M.feature.id || M.feature.title}${direction === "vertical" ? ":vertical" : ""}`;     // a view of the columns means nothing in the rows
 let viewFit = true;          // the view is "fit to screen" (and is fitted again on the next visit) until the reader zooms or pans
 /** @type {ReturnType<typeof setTimeout> | undefined} */
 let saveTimer;
@@ -206,13 +220,13 @@ function saveViewSoon() {
   clearTimeout(saveTimer);
   saveTimer = setTimeout(() => {
     const c = $("#canvas");
-    store.set(viewKey, JSON.stringify(viewFit ? { fit: true } : { z: S.zoom, x: Math.round(c.scrollLeft), y: Math.round(c.scrollTop) }));
+    store.set(viewKeyOf(), JSON.stringify(viewFit ? { fit: true } : { z: S.zoom, x: Math.round(c.scrollLeft), y: Math.round(c.scrollTop) }));
   }, 250);
 }
 /** Puts the chart where the reader left it; false when there is nothing (or nothing usable) saved, and the caller fits it. */
 function restoreView() {
   let v = null;
-  try { v = JSON.parse(store.get(viewKey) || "null"); } catch (_) { /* damaged: fit */ }
+  try { v = JSON.parse(store.get(viewKeyOf()) || "null"); } catch (_) { /* damaged: fit */ }
   if (!v || v.fit || !(v.z > 0)) return false;
   viewFit = false;
   setZoom(v.z);
@@ -273,6 +287,22 @@ function fit() {
   viewFit = true;
   // never fit below 0.72: smaller text is unreadable, so the reader pans instead
   setZoom(Math.max(0.72, Math.min((c.clientWidth - 8) / SVG_W, (c.clientHeight - 8) / SVG_H, 1.2)));
+}
+
+/**
+ * The reader's choice of direction ("horizontal", "vertical", or "" for the map's own): remembered, and the chart is drawn again when it changes what is drawn.
+ * What is selected, filtered or open as a flow stays; the view is fitted, since a place in the columns means nothing in the rows.
+ * @param {string} choice
+ */
+function setDirection(choice) {
+  if (isDirection(choice)) store.set(DIRECTION_KEY, choice); else store.del(DIRECTION_KEY);
+  const next = directionNow();
+  if (next === direction) return;
+  direction = next;
+  renderGraph();
+  applyState();
+  fit();
+  $("#graph").dispatchEvent(new Event("mapo-redraw"));       // a graph style that holds elements (the lights) takes them again
 }
 
 function renderToolbar() {
@@ -414,7 +444,7 @@ function applyState() {
       if (!prev || prev.component === st.component) return;
       const cur = i === S.step;
       flowG.append(s("path", {
-        d: edgePath(/** @type {import("../scene.cjs").Box} */ (pos.get(prev.component)), /** @type {import("../scene.cjs").Box} */ (pos.get(st.component))), fill: "none", "marker-end": "url(#ar-flow)",
+        d: edgePath(/** @type {import("../scene.cjs").Box} */ (pos.get(prev.component)), /** @type {import("../scene.cjs").Box} */ (pos.get(st.component)), direction), fill: "none", "marker-end": "url(#ar-flow)",
         style: `stroke: var(--accent); stroke-width: ${cur ? 3.4 : 1.8}; opacity: ${cur ? 1 : 0.55}`, "stroke-dasharray": cur ? null : "6 4",
       }));
     });
@@ -435,8 +465,10 @@ function scrollToNode(id) {
 }
 
 A.views.graph = {
-  render: renderGraph, renderToolbar, setZoom, fit, restoreView, initView, applyState, scrollToNode, highlightSets,
+  render: renderGraph, renderToolbar, setZoom, fit, restoreView, initView, applyState, scrollToNode, highlightSets, setDirection,
   nodeEls, edgeEls, laneEls, zoomListeners,
+  get direction() { return direction; },                         // "horizontal" or "vertical", as drawn
+  get directionChoice() { return readChoice(); },                // what the reader chose: a direction, or "" for the map's own
   get pos() { return pos; },                                     // component id -> { x, y }, as laid out
   get size() { return { width: SVG_W, height: SVG_H }; },        // the drawing's own size, before zoom
   get scene() { return sceneNow; },                              // the scene the drawing was made from (lanes, nodes)

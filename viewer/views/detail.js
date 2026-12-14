@@ -603,6 +603,7 @@ function renderDetail() {
 
 function intro() {
   const by = M.counts.byActual;
+  const before = A.views.graph.direction === "vertical" ? "to the left of" : "above";       // where a caller stands: a lane is a row, or a column
   const unplanned = (M.counts.byDrift.unplanned || 0) + (M.counts.byDrift["unplanned-change"] || 0);
   /** @param {Kid} mark @param {number | null} n @param {string} text */
   const row = (mark, n, text) => h("li", {}, mark, h("b", { text: n == null ? "" : n }), " ", text);
@@ -637,7 +638,7 @@ function intro() {
       row(markIcon("move", 16), M.structure.advice.move || 0, "belongs in another lane."),
       M.structure.lanes.some((l) => l.crowded) ? row(markIcon("merge", 16), M.structure.lanes.filter((l) => l.crowded).length, `lane${M.structure.lanes.filter((l) => l.crowded).length === 1 ? "" : "s"} with more than ${M.structure.laneMax} tiles: the number at the top right of a lane turns amber.`) : null),
     // the order is the author's switch (layout.orderByFlow); when it is off the boxes are in the order the map was written and there is nothing to explain
-    M.layout.orderByFlow ? h("p", { class: "note", text: "In each lane the callers stand above what they call (and what needs something above what it needs); a component with no such link comes last, in the order it was written. A line runs from the one that uses to the one that is used." }) : null,
+    M.layout.orderByFlow ? h("p", { class: "note", text: `In each lane the callers stand ${before} what they call (and what needs something ${before} what it needs); a component with no such link comes last, in the order it was written. A line runs from the one that uses to the one that is used.` }) : null,
     h("p", { text: "Click a component to see its spec text, questions, risks, relationships and commit history. Open Questions or Risks in the bar on the left and click one to light up the components it concerns. Open Flows to step through how data moves." }),
     h("p", { class: "note", text: "Drift = the design (planned) compared with git (actual). Status comes from the feature's commit list, not from tests." }));
 }

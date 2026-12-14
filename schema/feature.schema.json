@@ -34,10 +34,10 @@
         "items": { "type": "array", "items": { "type": "object", "required": ["sha"], "properties": { "sha": { "type": "string" }, "note": { "type": "string" } } } }
       }
     },
-    "groups": { "type": "array", "description": "Swimlanes, left to right.", "items": { "type": "object", "required": ["id", "label"], "properties": { "id": { "type": "string" }, "label": { "type": "string" } } } },
+    "groups": { "type": "array", "description": "Swimlanes, left to right (top to bottom when layout.direction is vertical).", "items": { "type": "object", "required": ["id", "label"], "properties": { "id": { "type": "string" }, "label": { "type": "string" } } } },
     "components": { "type": "array", "items": { "$ref": "#/$defs/component" } },
     "edges": { "type": "array", "items": { "$ref": "#/$defs/edge" } },
-    "layout": { "type": "object", "description": "Where the boxes go, merged over the data folder's layout key by key. Never changes what the map says.", "additionalProperties": false, "properties": { "orderByFlow": { "type": "boolean", "default": true, "description": "Order the boxes in each lane by who uses whom (callers above callees); false keeps the order of `components`." } } },
+    "layout": { "type": "object", "description": "Where the boxes go, merged over the data folder's layout key by key. Never changes what the map says.", "additionalProperties": false, "properties": { "orderByFlow": { "type": "boolean", "default": true, "description": "Order the boxes in each lane by who uses whom (callers above callees); false keeps the order of `components`." }, "direction": { "enum": ["horizontal", "vertical"], "default": "horizontal", "description": "horizontal: the lanes are columns, side by side; vertical: the lanes are rows, one under the other (a chart that reads like a document). A reader can switch it on the page." } } },
     "exports": { "type": "array", "description": "The pictures this map keeps (PNG or SVG of the chart). \"mapo image\" and \"mapo all\" make them again, so a picture in a spec follows the code.", "items": { "$ref": "#/$defs/export" } },
     "theme": { "$ref": "theme.schema.json", "description": "Optional look of this map, merged over the data folder's theme. Never changes what the map says." },
     "requirements": { "type": "array", "items": { "$ref": "#/$defs/requirement" } },
