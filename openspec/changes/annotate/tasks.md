@@ -15,7 +15,7 @@
 
 ## 5. Docs
 - [x] 5.1 README, ROADMAP, the `notes` change points here
-- [ ] 5.2 Mapo's own map gets the tiles (`core/annotations`, the notes view) with `refresh`
+- [x] 5.2 Mapo's own map gets the tiles (`core/annotations`, the notes view) with `refresh`
 
 ## 6. Later (see the `notes` change)
 - [ ] 6.1 Notes saved in the repository, one file per author; replies saved and shown in the page

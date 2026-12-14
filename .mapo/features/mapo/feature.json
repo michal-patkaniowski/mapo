@@ -315,6 +315,15 @@
       },
       {
         "sha": "6070035"
+      },
+      {
+        "sha": "e003a1f"
+      },
+      {
+        "sha": "0465f06"
+      },
+      {
+        "sha": "e0349aa"
       }
     ]
   },
@@ -778,7 +787,7 @@
       "name": "rail and lists",
       "kind": "module",
       "group": "viewer",
-      "role": "The rail and the lists it opens (questions, risks, spec, flows, commits, structure, drift); the header, the settings, the help and the controls of a flow (in the details card) are drawn beside it.",
+      "role": "The rail and the lists it opens (questions, risks, spec, flows, commits, structure, drift, notes); the header, the settings, the help and the controls of a flow (in the details card) are drawn beside it.",
       "path": "viewer/views/tabs.js",
       "planned": "new",
       "refs": [
@@ -988,6 +997,36 @@
       "group": "viewer",
       "path": "viewer/views/export.js",
       "role": "The Export button and the one function that draws the picture: a copy of the chart with the computed styles written on it, a legend and a footer, as an SVG or a PNG from a canvas."
+    },
+    {
+      "id": "v-notes",
+      "name": "note rules",
+      "kind": "module",
+      "group": "rules",
+      "path": "core/annotations.cjs",
+      "planned": "new",
+      "refs": [
+        {
+          "doc": "README.md",
+          "heading": "Notes on the map"
+        }
+      ],
+      "role": "What a note is and the one text that hands notes to an assistant, pure: the note id, the browser copy read back safely, fences longer than any backticks inside, the steps and each note with what the map holds about its piece."
+    },
+    {
+      "id": "p-notes",
+      "name": "notes list",
+      "kind": "module",
+      "group": "viewer",
+      "path": "viewer/views/annotations.js",
+      "planned": "new",
+      "refs": [
+        {
+          "doc": "README.md",
+          "heading": "Notes on the map"
+        }
+      ],
+      "role": "The Notes list in the rail: one box that adds a note on what is selected, the notes kept in the browser per map, the copy for an assistant (the clipboard, or the text selected when it is refused) and the clear after a reload."
     }
   ],
   "edges": [
@@ -1486,6 +1525,33 @@
       "from": "t-browser",
       "to": "p-export",
       "type": "tests"
+    },
+    {
+      "from": "p-notes",
+      "to": "v-notes",
+      "type": "calls"
+    },
+    {
+      "from": "p-tabs",
+      "to": "p-notes",
+      "type": "calls",
+      "note": "draws the Notes list"
+    },
+    {
+      "from": "r-pipeline",
+      "to": "v-notes",
+      "type": "depends_on",
+      "note": "tells the page where the map file is (model.source), for the text"
+    },
+    {
+      "from": "t-core",
+      "to": "v-notes",
+      "type": "tests"
+    },
+    {
+      "from": "t-browser",
+      "to": "p-notes",
+      "type": "tests"
     }
   ],
   "requirements": [
@@ -1948,6 +2014,26 @@
         "t-core",
         "t-lib"
       ]
+    },
+    {
+      "id": "R-notes",
+      "text": "Notes written while reading the map are handed to an assistant as one text that names the map file, with everything from people and the repository fenced as data; the assistant changes the file, rebuilds, and the reader reloads. Mapo calls no model and starts no server",
+      "refs": [
+        {
+          "doc": "README.md",
+          "heading": "Notes on the map"
+        }
+      ],
+      "satisfiedBy": [
+        "p-notes",
+        "v-notes",
+        "p-tabs",
+        "r-pipeline"
+      ],
+      "verifiedBy": [
+        "t-core",
+        "t-browser"
+      ]
     }
   ],
   "flows": [
@@ -2312,6 +2398,18 @@
         {
           "doc": "openspec/changes/lane-order/design.md",
           "heading": "Order, not size"
+        }
+      ]
+    },
+    {
+      "id": "D-clipboard-channel",
+      "date": "2026-12-14",
+      "text": "Notes reach the assistant by the clipboard, and the answer is the map file itself, rebuilt and reloaded.",
+      "rationale": "A page opened from disk cannot start a process, and a server would end one HTML file that works offline. The assistant already has the repository, a model and the reader instructions; the map file is the one place a change shows up, and a reload is enough to see it. Saving notes in the repository, replies in the page and a file for each author stay in the notes change.",
+      "refs": [
+        {
+          "doc": "openspec/changes/annotate/proposal.md",
+          "heading": "Why"
         }
       ]
     }
