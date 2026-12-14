@@ -182,6 +182,8 @@ export interface Model {
   layout: Layout;
   derived: Partial<Pick<Derived, "commits" | "unmapped" | "refs" | "warnings" | "repo" | "generatedAt">>;
   counts: ModelCounts;
+  /** Where the map's data is, for the notes a reader copies to an assistant: the file (from where mapo ran) and the `--dir` flag the commands need ("" for the default folder). */
+  source?: { id: string; featureFile: string; dirFlag: string };
 }
 
 // ── themes ───────────────────────────────────────────────────────────────────

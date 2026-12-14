@@ -130,6 +130,7 @@ const run = {
   back: () => goTrail(-1),
   forward: () => goTrail(1),
   wrap: () => V.reading.setWrap(!S.wrap),
+  note: () => V.notes.open(),
   search: () => { const el = /** @type {HTMLInputElement} */ ($("#search")); el.focus(); el.select(); },
   help: () => V.settings.open("keys"),
 };

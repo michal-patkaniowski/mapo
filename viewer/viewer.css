@@ -404,3 +404,21 @@ details.hist summary .sha { font-family: var(--mono); font-size: 12px; color: va
 .tag.goes:active { transform: translateY(1px); box-shadow: none; }
 #detail .flash { animation: flash 1.8s ease-out; border-radius: 6px; }
 @keyframes flash { 0%, 35% { background: color-mix(in srgb, var(--warn) 40%, transparent); box-shadow: 0 0 0 5px color-mix(in srgb, var(--warn) 40%, transparent); } 100% { background: transparent; box-shadow: 0 0 0 5px transparent; } }
+
+/* The Notes list: the box that adds a note, the buttons that copy them, and the notes */
+.notebox { margin: 10px 0 8px; display: flex; flex-direction: column; gap: 6px; }
+.notebox .row { display: flex; gap: 6px; align-items: center; color: var(--muted); }
+.notebox .on { color: var(--text); font-weight: 600; overflow-wrap: anywhere; }
+.notebox textarea, .notemanual { width: 100%; box-sizing: border-box; padding: 6px 8px; border: 1px solid var(--line); border-radius: 6px; background: var(--bg); color: var(--text); font: inherit; resize: vertical; }
+.notemanual { font-family: var(--mono); font-size: 11px; margin-top: 6px; }
+.noteacts { display: flex; flex-wrap: wrap; gap: 6px; }
+.btn { border: 1px solid var(--line); border-radius: 6px; background: var(--panel); color: var(--text); padding: 4px 10px; font: inherit; }
+.btn:hover:not(:disabled), .btn:focus-visible { border-color: var(--accent); background: var(--accent-soft); }
+.btn:disabled { opacity: .45; cursor: default; }
+.btn.primary:not(:disabled) { border-color: var(--accent); }
+.notemsg { margin-top: 8px; }
+.notecard { cursor: default; }
+.notecard .row { align-items: center; }
+.notecard .dspace { flex: 1; }
+.notecard .icon-btn { width: 26px; height: 24px; border: 0; background: none; flex: none; }
+.notetext { white-space: pre-wrap; overflow-wrap: anywhere; }

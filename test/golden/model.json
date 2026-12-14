@@ -1166,5 +1166,10 @@
     "risksTotal": 1,
     "unmapped": 1,
     "commits": 2
+  },
+  "source": {
+    "id": "fx",
+    "featureFile": ".mapo/features/fx/feature.json",
+    "dirFlag": ""
   }
 }

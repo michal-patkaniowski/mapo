@@ -37,6 +37,7 @@ const TABS = [
   ["commits", "Commits", () => (M.derived.commits || []).length],
   ["structure", "Structure", () => structureList().length + M.structure.lanes.filter((l) => l.crowded).length],
   ["drift", "Drift", () => { const b = driftBuckets(); return b.notBuilt.length + b.unplanned.length + b.mismatch.length + b.unmapped.length + b.stale.length + b.broken.length; }],
+  ["notes", "Notes", () => A.views.notes.count()],
 ];
 
 /** The components that carry advice on their shape (not the ones kept as they are). */
@@ -48,6 +49,7 @@ const NAV_PATHS = {
   spec: ["M4 1.8h5.4L12.4 4.8v9.4H4z", "M9.2 1.9v3.1h3.1", "M6 8h4.4", "M6 10.6h4.4"],
   flows: ["M2.6 4.2h4.2v7.6h6.6", "M11.4 9.6l2 2.2-2 2.2", "M5 2.4L7 4.2 5 6"],
   commits: ["M1.8 8h3.9", "M10.3 8h3.9"],
+  notes: ["M2.6 2.8h10.8v7.4H8.2L5 13.2v-3H2.6z", "M5.2 5.4h5.6", "M5.2 7.6h3.4"],
 };
 /** @param {string} id */
 function navIcon(id) {
@@ -80,7 +82,7 @@ function renderTabs() {
   const panel = $("#tabpanel");
   const keepScroll = panel.scrollTop;
   /** @type {Record<string, () => HTMLElement[]>} */
-  const tabs = { questions: tabQuestions, risks: tabRisks, spec: tabSpec, flows: tabFlows, commits: tabCommits, structure: tabStructure, drift: tabDrift };
+  const tabs = { questions: tabQuestions, risks: tabRisks, spec: tabSpec, flows: tabFlows, commits: tabCommits, structure: tabStructure, drift: tabDrift, notes: A.views.notes.panel };
   panel.replaceChildren(...tabs[S.tab]());
   panel.scrollTop = keepScroll;
 }

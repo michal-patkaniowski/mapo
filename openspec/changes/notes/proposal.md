@@ -1,6 +1,6 @@
 # Change: Notes - a review basket in the page, handed to an assistant by the clipboard (design only)
 
-> **Status:** designed on 13 Dec, not built. Nothing in this change is in the code yet; `tasks.md` is the list to build from.
+> **Status:** designed on 13 Dec, not built; **its simple first slice (notes in one box, copied to an assistant that edits the map file) is built as the change `annotate`**, and this change grows from there. Nothing in this change is in the code yet; `tasks.md` is the list to build from.
 > It is the first slice of the ROADMAP's "Review loop" (notes on the page), refined on 13 Dec: a session panel, a copy to the assistant, and the answer saved back. It needs no server and no model call from Mapo.
 
 ## Why

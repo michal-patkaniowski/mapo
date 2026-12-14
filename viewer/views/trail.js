@@ -52,6 +52,7 @@ function detailHead() {
     h("button", { id: "recent-btn", class: "icon-btn", "aria-label": "Recent items", "aria-haspopup": "menu", "aria-expanded": "false", title: "Recent items", disabled: !trail.canBack(),
       onclick: (ev) => { ev.stopPropagation(); if (S.menu) closeMenu(); else openMenu(); } }, "▾"),
     h("span", { class: "dspace" }),
+    S.sel ? h("button", { class: "icon-btn", "aria-label": "Write a note on this", title: "Write a note on this (N)", onclick: () => A.views.notes.open() }, "✎") : null,
     S.sel ? h("button", { class: "icon-btn close", "aria-label": "Close details", title: "Clear the selection (Esc)", onclick: () => select(null) }, "✕") : null);
 }
 

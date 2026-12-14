@@ -639,7 +639,7 @@ function intro() {
       M.structure.lanes.some((l) => l.crowded) ? row(markIcon("merge", 16), M.structure.lanes.filter((l) => l.crowded).length, `lane${M.structure.lanes.filter((l) => l.crowded).length === 1 ? "" : "s"} with more than ${M.structure.laneMax} tiles: the number at the top right of a lane turns amber.`) : null),
     // the order is the author's switch (layout.orderByFlow); when it is off the boxes are in the order the map was written and there is nothing to explain
     M.layout.orderByFlow ? h("p", { class: "note", text: `In each lane the callers stand ${before} what they call (and what needs something ${before} what it needs); a component with no such link comes last, in the order it was written. A line runs from the one that uses to the one that is used.` }) : null,
-    h("p", { text: "Click a component to see its spec text, questions, risks, relationships and commit history. Open Questions or Risks in the bar on the left and click one to light up the components it concerns. Open Flows to step through how data moves." }),
+    h("p", { text: "Click a component to see its spec text, questions, risks, relationships and commit history. Open Questions or Risks in the bar on the left and click one to light up the components it concerns. Open Flows to step through how data moves. Press N to write a note on what is open; Notes, in the same bar, copies them all for Claude to act on." }),
     h("p", { class: "note", text: "Drift = the design (planned) compared with git (actual). Status comes from the feature's commit list, not from tests." }));
 }
 

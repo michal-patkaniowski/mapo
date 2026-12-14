@@ -4,7 +4,7 @@ import { test, expect, node, hash, detailTab } from "./helpers.mjs";
 test("the map opens: title, one node per component, the tabs with their counts, no errors", async ({ page }) => {
   await expect(page.locator("#title")).toHaveText("Fixture feature");
   await expect(page.locator("g.node")).toHaveCount(7);
-  await expect(page.locator("#tabs button")).toHaveText(["Questions(1)", "Risks(1)", "Spec(2)", "Flows(1)", "Commits(2)", "Structure(0)", "Drift(2)"]);
+  await expect(page.locator("#tabs button")).toHaveText(["Questions(1)", "Risks(1)", "Spec(2)", "Flows(1)", "Commits(2)", "Structure(0)", "Drift(2)", "Notes(0)"]);
   await expect(page.locator("#detail")).toBeHidden();         // nothing is selected, so there is no card
   await page.locator("#help-btn").click();
   await expect(page.locator("#help")).toContainText("How to read this");

@@ -32,6 +32,7 @@ const TABLE = [
   { native: true, keys: ["Alt", "←"], label: "Back (the browser's own key)", where: "everywhere" },
   { native: true, keys: ["Alt", "→"], label: "Forward (the browser's own key)", where: "everywhere" },
   { action: "wrap", match: { key: "w", shift: "any" }, keys: ["W"], label: "Wrap or unwrap long lines in code and diffs", where: "outside a text box" },
+  { action: "note", match: { key: "n" }, keys: ["N"], label: "Write a note on what is open (the Notes list)", where: "outside a text box" },
   { action: "search", match: { key: "/" }, keys: ["/"], label: "Go to the search box", where: "outside a text box" },
   { action: "help", match: { key: "?", shift: "any" }, keys: ["?"], label: "Open the key list (in Settings)", where: "outside a text box" },
   { local: true, keys: ["Tab"], label: "Move between graph nodes, the rail and controls", where: "everywhere" },

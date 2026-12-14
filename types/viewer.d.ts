@@ -51,6 +51,7 @@ interface Views {
   flowbar: { bar(): HTMLElement | null; stepFlow(d: number): void };
   tabs: { render(): void; initRail(): void; closeFlyout(): void };
   detail: { render(): void; chip(id: string, cls?: string): HTMLElement; statusChip(c: ModelComponent): HTMLElement; localTag(pushed: boolean | null | undefined): HTMLElement | null; intro(): HTMLElement };
+  notes: { panel(): HTMLElement[]; open(): void; count(): number };
   trail: { detailHead(): HTMLElement; openMenu(): void; closeMenu(): void; labelOf(e: Entry): string };
   settings: {
     sections: Section[];
@@ -138,6 +139,7 @@ interface StyleRegistry {
 }
 
 interface Window {
+  MapoAnnotations: typeof import("../core/annotations.cjs");
   MapoBadges: typeof import("../viewer/badges.cjs");
   MapoHighlight: typeof import("../viewer/highlight.cjs");
   MapoImage: typeof import("../core/image.cjs");
