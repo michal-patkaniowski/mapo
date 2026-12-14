@@ -2,7 +2,7 @@
   "schemaVersion": "0.1",
   "id": "mapo",
   "title": "Mapo, the feature mapper (the whole project)",
-  "summary": "A map of Mapo itself, drawn as a model map: one tile for each module that matters (not each function), the lanes in the order of the layers (commands, services, adapters, core, render, the viewer's rules and its page, the contract, the tests), and at most 7 tiles in a lane. The tests are a few tiles, one for each kind of test, so that a requirement can name its test. Where a tile is not the right shape, it says so with a mark (merge, split, move) and the reason. The design is taken to be the OpenSpec changes in this repository. Commits come from a commit rule that matches every commit, so this map is also a test of that rule.",
+  "summary": "A map of Mapo itself, drawn as a model map: one tile for each module that matters (not each function), the lanes in two halves with what they share between them (the builder: commands, services, adapters, core, render; the shared rules and types; the page: its rules and its screen; then the contract and the tests), and at most 7 tiles in a lane. The tests are a few tiles, one for each kind of test, so that a requirement can name its test. Where a tile is not the right shape, it says so with a mark (merge, split, move) and the reason. The design is taken to be the OpenSpec changes in this repository. Commits come from a commit rule that matches every commit, so this map is also a test of that rule.",
   "status": "implemented",
   "spec": {
     "tool": "openspec",
@@ -330,31 +330,35 @@
   "groups": [
     {
       "id": "commands",
-      "label": "Commands"
+      "label": "Build · Commands"
     },
     {
       "id": "services",
-      "label": "Services"
+      "label": "Build · Services"
     },
     {
       "id": "adapters",
-      "label": "Adapters"
+      "label": "Build · Adapters"
     },
     {
       "id": "core",
-      "label": "Core"
+      "label": "Build · Core rules"
     },
     {
       "id": "render",
-      "label": "Render"
+      "label": "Build · Render"
+    },
+    {
+      "id": "shared",
+      "label": "Shared by both halves"
     },
     {
       "id": "rules",
-      "label": "Viewer rules"
+      "label": "Page · Rules"
     },
     {
       "id": "viewer",
-      "label": "Viewer page"
+      "label": "Page · Screen"
     },
     {
       "id": "contract",
@@ -571,7 +575,7 @@
       "name": "derive",
       "kind": "module",
       "group": "core",
-      "role": "Pure facts from git's output: the status of a path from the operations on it, the blame, the region of a symbol. The small pure helpers (glob, JSON edit, safe JSON, reference walking) stand beside it.",
+      "role": "The rules of the derived layer that need no git and no files: what refresh embeds and what it leaves out (caps, ignore, diffs), the links to the repository, which changed files no component claims, a component's status from the operations on it, the window of source and its blame. The services ask git and read the files and call these to decide; the commit set, the component facts and the spec references are services of their own. The small pure helpers (glob, JSON edit, safe JSON, reference walking) stand beside it.",
       "path": "core/derive.cjs",
       "planned": "new",
       "refs": [
@@ -627,8 +631,8 @@
       "id": "k-order",
       "name": "lane order",
       "kind": "module",
-      "group": "core",
-      "role": "Puts the boxes of each lane in order: callers above what they call. The layout setting turns it off.",
+      "group": "shared",
+      "role": "Puts the boxes of each lane in order: callers above what they call. The layout setting turns it off. Both halves use it: the builder to resolve the layout, the page to draw it.",
       "path": "core/lane-order.cjs",
       "planned": "new",
       "refs": [
@@ -655,8 +659,8 @@
       "id": "k-types",
       "name": "types",
       "kind": "module",
-      "group": "core",
-      "role": "The shapes of the data, for the type check: the feature, the derived facts, the model, the ports.",
+      "group": "shared",
+      "role": "The shapes of the data, for the type check: the feature, the derived facts, the model, the ports. Both halves are typed with it.",
       "path": "types/data.d.ts",
       "planned": "new"
     },
@@ -979,9 +983,9 @@
       ],
       "id": "k-image",
       "name": "picture rules",
-      "group": "core",
+      "group": "shared",
       "path": "core/image.cjs",
-      "role": "What a picture is, pure: the options and their defaults, the request carried in the address, the answer read back, the legend's layout, the footer, the size limits and the style properties the copy keeps."
+      "role": "What a picture is, pure: the options and their defaults, the request carried in the address, the answer read back, the legend's layout, the footer, the size limits and the style properties the copy keeps. Both halves use it: the builder to ask for a picture, the page to draw and export it."
     },
     {
       "kind": "module",
@@ -1002,7 +1006,7 @@
       "id": "v-notes",
       "name": "note rules",
       "kind": "module",
-      "group": "rules",
+      "group": "shared",
       "path": "core/annotations.cjs",
       "planned": "new",
       "refs": [
@@ -1011,7 +1015,7 @@
           "heading": "Notes on the map"
         }
       ],
-      "role": "What a note is and the one text that hands notes to an assistant, pure: the note id, the browser copy read back safely, fences longer than any backticks inside, the steps and each note with what the map holds about its piece."
+      "role": "What a note is and the one text that hands notes to an assistant, pure: the note id, the browser copy read back safely, fences longer than any backticks inside, the steps and each note with what the map holds about its piece. Both halves use it: the builder to check what a note says, the page to write it."
     },
     {
       "id": "p-notes",
@@ -1137,7 +1141,7 @@
     },
     {
       "from": "p-tabs",
-      "to": "k-model",
+      "to": "k-types",
       "type": "depends_on"
     },
     {
@@ -1552,6 +1556,36 @@
       "from": "t-browser",
       "to": "p-notes",
       "type": "tests"
+    },
+    {
+      "from": "p-detail",
+      "to": "k-types",
+      "type": "depends_on"
+    },
+    {
+      "from": "p-graph",
+      "to": "k-types",
+      "type": "depends_on"
+    },
+    {
+      "from": "v-state",
+      "to": "k-types",
+      "type": "depends_on"
+    },
+    {
+      "from": "v-badges",
+      "to": "k-types",
+      "type": "depends_on"
+    },
+    {
+      "from": "s-refresh",
+      "to": "k-types",
+      "type": "depends_on"
+    },
+    {
+      "from": "k-model",
+      "to": "k-types",
+      "type": "depends_on"
     }
   ],
   "requirements": [
@@ -2216,6 +2250,18 @@
           "heading": "Open Questions"
         }
       ]
+    },
+    {
+      "id": "Q-shared-folder",
+      "status": "open",
+      "text": "core/ holds both the builder's rules and the files the page inlines (lane-order, image, annotations, style-rules). Should those move to their own folder, so that the architecture test can say the viewer may use only that folder and not the builder's core?",
+      "affects": [
+        "k-order",
+        "k-image",
+        "v-notes",
+        "k-types"
+      ],
+      "refs": []
     }
   ],
   "risks": [
@@ -2410,6 +2456,18 @@
         {
           "doc": "openspec/changes/annotate/proposal.md",
           "heading": "Why"
+        }
+      ]
+    },
+    {
+      "id": "D-two-halves",
+      "date": "2026-12-14",
+      "text": "Read the project as two halves that meet in two places: the builder (git and files in, one HTML file out) and the page (the file drawing the model); what both use lives in its own lane.",
+      "rationale": "The architecture test already says the viewer may use only core and itself, never the services, adapters or render, so the page never calls the builder. The halves meet in the model, which is data embedded in the page, and in a few pure files of core/ that the page inlines (lane order, picture rules, note rules) and that the builder also runs. Naming those as shared makes the map show that the connection is thin, and where it is.",
+      "refs": [
+        {
+          "doc": "openspec/changes/architecture/design.md",
+          "heading": "One test enforces the rule"
         }
       ]
     }
