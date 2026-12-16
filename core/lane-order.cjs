@@ -8,13 +8,13 @@
  * the ones with the most edges going out compared with coming in, then the order the map was written in. Components without any such
  * edge stay in the order they were written in, after the connected ones.
  * `orderByFlow: false`: the order of the components in feature.json, as it was before this setting existed.
- * `direction` (default "horizontal"): the lanes are columns, side by side; "vertical": the lanes are rows, one under the other. The order inside
+ * `direction` (default "vertical"): the lanes are rows, one under the other; "horizontal": the lanes are columns, side by side. The order inside
  * a lane is the same (top to bottom in a column, left to right in a row).
  */
 "use strict";
 
 /** @type {import("../types/data.js").Layout} */
-const DEFAULT_LAYOUT = { orderByFlow: true, direction: "horizontal" };
+const DEFAULT_LAYOUT = { orderByFlow: true, direction: "vertical" };
 const KNOWN_KEYS = ["orderByFlow", "direction"];
 /** The two directions of the chart: the lanes side by side (columns), or one under the other (rows). */
 const DIRECTIONS = ["horizontal", "vertical"];

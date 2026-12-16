@@ -24,16 +24,16 @@ function build(layout) {
   return pathToFileURL(path.join(data, "dist", "o.html")).href;
 }
 
-/** The names of the boxes of the first lane, top to bottom. */
+/** The names of the boxes of the first lane, in the order they are read: left to right in a row (the default direction). */
 const firstLane = (page) => page.locator("g.node").evaluateAll((nodes) =>
   nodes.map((n) => ({ y: Number(/translate\(([\d.]+),([\d.]+)\)/.exec(n.getAttribute("transform") ?? "")?.[2]), x: Number(/translate\(([\d.]+)/.exec(n.getAttribute("transform") ?? "")?.[1]), name: n.querySelector(".name")?.textContent ?? "" }))
-    .filter((b, _, all) => b.x === Math.min(...all.map((a) => a.x))).sort((a, b) => a.y - b.y).map((b) => b.name));
+    .filter((b, _, all) => b.y === Math.min(...all.map((a) => a.y))).sort((a, b) => a.x - b.x).map((b) => b.name));
 
-test("a lane shows callers above what they call, and the unconnected ones last", async ({ page }) => {
+test("a lane shows callers first (to the left in a row) and the unconnected ones last", async ({ page }) => {
   await page.goto(build());
   await expect(page.locator("g.node")).toHaveCount(5);
   expect(await firstLane(page)).toEqual(["entry", "middle", "leaf", "lone"]);
-  await expect(page.locator("#help")).toContainText("the callers stand above what they call");     // the first visit opens How to read this
+  await expect(page.locator("#help")).toContainText("the callers stand to the left of what they call");     // the first visit opens How to read this
 });
 
 test("layout.orderByFlow false in config.json keeps the order the map was written in", async ({ page }) => {
@@ -41,5 +41,5 @@ test("layout.orderByFlow false in config.json keeps the order the map was writte
   await expect(page.locator("g.node")).toHaveCount(5);
   expect(await firstLane(page)).toEqual(["leaf", "lone", "middle", "entry"]);
   await expect(page.locator("#help")).toContainText("How to read this");
-  await expect(page.locator("#help")).not.toContainText("stand above what they call");
+  await expect(page.locator("#help")).not.toContainText("stand to the left of what they call");
 });

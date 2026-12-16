@@ -81,14 +81,14 @@ const collect = () => { const found = []; return { found, add: (level, path, mes
 
 test("layout: on unless a map says otherwise, a map's own key wins over the folder's", () => {
   const c = collect();
-  assert.deepEqual(resolveLayout(undefined, undefined, c.add), { orderByFlow: true, direction: "horizontal" });
-  assert.deepEqual(DEFAULT_LAYOUT, { orderByFlow: true, direction: "horizontal" });
-  assert.deepEqual(resolveLayout({ orderByFlow: false }, undefined, c.add), { orderByFlow: false, direction: "horizontal" });
-  assert.deepEqual(resolveLayout({ orderByFlow: false }, { orderByFlow: true }, c.add), { orderByFlow: true, direction: "horizontal" });
+  assert.deepEqual(resolveLayout(undefined, undefined, c.add), { orderByFlow: true, direction: "vertical" });
+  assert.deepEqual(DEFAULT_LAYOUT, { orderByFlow: true, direction: "vertical" });
+  assert.deepEqual(resolveLayout({ orderByFlow: false }, undefined, c.add), { orderByFlow: false, direction: "vertical" });
+  assert.deepEqual(resolveLayout({ orderByFlow: false }, { orderByFlow: true }, c.add), { orderByFlow: true, direction: "vertical" });
   assert.deepEqual(c.found, []);
 });
 
-test("layout.direction: horizontal unless said, the map's own key wins over the folder's, keys are independent", () => {
+test("layout.direction: vertical unless said, the map's own key wins over the folder's, keys are independent", () => {
   const c = collect();
   assert.equal(resolveLayout({ direction: "vertical" }, undefined, c.add).direction, "vertical");
   assert.equal(resolveLayout({ direction: "vertical" }, { direction: "horizontal" }, c.add).direction, "horizontal");
@@ -98,7 +98,7 @@ test("layout.direction: horizontal unless said, the map's own key wins over the 
 
 test("layout.direction: another value is reported and the default is used", () => {
   const c = collect();
-  assert.equal(resolveLayout({ direction: "sideways" }, { direction: 3 }, c.add).direction, "horizontal");
+  assert.equal(resolveLayout({ direction: "sideways" }, { direction: 3 }, c.add).direction, "vertical");
   assert.deepEqual(c.found, [
     'warn layout.direction: must be "horizontal" or "vertical", not "sideways"',
     'warn feature layout.direction: must be "horizontal" or "vertical", not 3',
@@ -107,7 +107,7 @@ test("layout.direction: another value is reported and the default is used", () =
 
 test("layout: what is not understood is reported and ignored", () => {
   const c = collect();
-  assert.deepEqual(resolveLayout({ orderByFlow: "yes", lanes: 3 }, "no", c.add), { orderByFlow: true, direction: "horizontal" });
+  assert.deepEqual(resolveLayout({ orderByFlow: "yes", lanes: 3 }, "no", c.add), { orderByFlow: true, direction: "vertical" });
   assert.deepEqual(c.found, [
     "warn layout.lanes: is not a layout setting (known: orderByFlow, direction)",
     'warn layout.orderByFlow: must be true or false, not "yes"',
@@ -118,7 +118,7 @@ test("layout: what is not understood is reported and ignored", () => {
 
 test("the model carries the layout it was given, and the default without one", () => {
   const vocabulary = { dimensions: [], edgeTypes: [], componentKinds: [] };
-  assert.deepEqual(buildModel({ feature: { id: "f", title: "T" }, vocabulary, derived: null }).layout, { orderByFlow: true, direction: "horizontal" });
+  assert.deepEqual(buildModel({ feature: { id: "f", title: "T" }, vocabulary, derived: null }).layout, { orderByFlow: true, direction: "vertical" });
   assert.deepEqual(buildModel({ feature: { id: "f", title: "T" }, vocabulary, derived: null, layout: { orderByFlow: false, direction: "vertical" } }).layout, { orderByFlow: false, direction: "vertical" });
 });
 

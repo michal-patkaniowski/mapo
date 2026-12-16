@@ -1,4 +1,4 @@
-// The chart in rows: layout.direction from config.json and feature.json, the reader's switch in Settings (remembered, the selection stays),
+// The chart in rows (the default) or columns: layout.direction from config.json and feature.json, the reader's switch in Settings (remembered, the selection stays),
 // the order and the connections in a row, and the picture that follows the chart. OpenSpec change vertical-layout.
 import { test, expect } from "@playwright/test";
 import fs from "node:fs";
@@ -44,8 +44,19 @@ const setDirection = async (page, value) => {
   await directionSelect(page).selectOption(value);
 };
 
-test("a map is horizontal unless it says otherwise: a lane is a column, the first box of it at the top", async ({ page }) => {
+test("a map is vertical unless it says otherwise: a lane is a row, the callers to the left", async ({ page }) => {
   await page.goto(build());
+  const p = await places(page);
+  expect(p.a1.y).toBe(p.a2.y);
+  expect(p.a2.x).toBeGreaterThan(p.a1.x);
+  expect(p.h1.y).toBeGreaterThan(p.a1.y);
+  const [g, h] = await lanes(page);
+  expect(h.y).toBeGreaterThan(g.y);
+  expect(h.w).toBe(g.w);
+});
+
+test("layout.direction horizontal: a lane is a column, the first box of it at the top", async ({ page }) => {
+  await page.goto(build({ config: { direction: "horizontal" } }));
   const p = await places(page);
   expect(p.a1.x).toBe(p.a2.x);
   expect(p.a2.y).toBeGreaterThan(p.a1.y);
@@ -86,7 +97,7 @@ test("a connection to a lane below leaves the bottom of the box and enters the t
 });
 
 test("the reader switches the direction in Settings: the chart is drawn again, the selection stays, and it is remembered", async ({ page }) => {
-  const url = build();
+  const url = build({ config: { direction: "horizontal" } });
   await page.goto(url);
   await page.locator('g.node[aria-label^="a2,"]').focus();
   await page.keyboard.press("Enter");

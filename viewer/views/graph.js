@@ -39,7 +39,7 @@ const isDirection = (/** @type {unknown} */ v) => v === "horizontal" || v === "v
 /** What the reader chose: "horizontal", "vertical", or "" for the map's own. */
 const readChoice = () => { const v = store.get(DIRECTION_KEY); return isDirection(v) ? /** @type {string} */ (v) : ""; };
 /** @returns {import("../scene.cjs").Direction} */
-const directionNow = () => { const c = readChoice(); return isDirection(c) ? /** @type {import("../scene.cjs").Direction} */ (c) : (M.layout.direction || "horizontal"); };
+const directionNow = () => { const c = readChoice(); return isDirection(c) ? /** @type {import("../scene.cjs").Direction} */ (c) : (M.layout.direction || "vertical"); };
 let direction = directionNow();
 
 /** The text a box shows under the name. */
@@ -211,7 +211,22 @@ function renderGraph() {
 }
 
 // ───────────────────────── the view: zoom and pan, remembered ─────────────────────────
-// The chart is moved by dragging it and zoomed with the wheel (no scrollbars); where the reader left it is kept for the next visit to this map.
+// The chart is moved by the wheel (or a swipe) and by dragging it, and zoomed with Ctrl + wheel or a pinch (no scrollbars); the reader may make the plain
+// wheel zoom instead (the toggle in the toolbar, a row in Settings). Where the reader left it is kept for the next visit to this map.
+const WHEEL_KEY = "mapo-wheel";
+/** True when the plain wheel zooms (the reader chose it, in this browser); otherwise it scrolls the chart, and Ctrl + wheel zooms. */
+const wheelZooms = () => store.get(WHEEL_KEY) === "zoom";
+/** @param {boolean} on */
+function setWheelZooms(on) {
+  if (on) store.set(WHEEL_KEY, "zoom"); else store.del(WHEEL_KEY);
+  showWheelMode();
+}
+function showWheelMode() {
+  const b = document.getElementById("wheelMode"), zooms = wheelZooms();
+  if (!b) return;
+  b.setAttribute("aria-pressed", String(zooms));
+  b.title = zooms ? "The mouse wheel zooms the chart. Click to make it scroll (Ctrl + wheel then zooms)." : "The mouse wheel scrolls the chart; Ctrl + wheel zooms. Click to make the wheel zoom.";
+}
 const viewKeyOf = () => `mapo-view:${M.feature.id || M.feature.title}${direction === "vertical" ? ":vertical" : ""}`;     // a view of the columns means nothing in the rows
 let viewFit = true;          // the view is "fit to screen" (and is fitted again on the next visit) until the reader zooms or pans
 /** @type {ReturnType<typeof setTimeout> | undefined} */
@@ -234,7 +249,7 @@ function restoreView() {
   c.scrollLeft = Number(v.x) || 0; c.scrollTop = Number(v.y) || 0;       // the browser keeps these inside the drawing
   return true;
 }
-/** Dragging pans, the wheel (and a pinch) zooms about the pointer. */
+/** Dragging pans; the wheel scrolls (or zooms, by the reader's choice), and Ctrl + wheel (a pinch is one) always zooms about the pointer. */
 function initView() {
   const c = $("#canvas");
   /** @type {{ id: number, x: number, y: number, left: number, top: number, moved: boolean } | null} */
@@ -262,6 +277,7 @@ function initView() {
   c.addEventListener("pointerup", end);
   c.addEventListener("pointercancel", end);
   c.addEventListener("wheel", (e) => {
+    if (!e.ctrlKey && !wheelZooms()) { if (c.scrollWidth > c.clientWidth || c.scrollHeight > c.clientHeight) viewFit = false; return; }       // the browser scrolls the canvas itself; where it stops is saved with the scroll
     e.preventDefault();
     const r = c.getBoundingClientRect(), mx = e.clientX - r.left, my = e.clientY - r.top, before = S.zoom;
     const px = (c.scrollLeft + mx) / before, py = (c.scrollTop + my) / before;       // the drawing's point under the pointer
@@ -285,8 +301,11 @@ function setZoom(z) {
 function fit() {
   const c = $("#canvas");
   viewFit = true;
-  // never fit below 0.72: smaller text is unreadable, so the reader pans instead
-  setZoom(Math.max(0.72, Math.min((c.clientWidth - 8) / SVG_W, (c.clientHeight - 8) / SVG_H, 1.2)));
+  // never fit below 0.72: smaller text is unreadable, so the reader scrolls instead.
+  // Rows (vertical) fit the width only and are read downwards from the top; columns fit both ways.
+  const byHeight = direction === "vertical" ? Infinity : (c.clientHeight - 8) / SVG_H;
+  setZoom(Math.max(0.72, Math.min((c.clientWidth - 8) / SVG_W, byHeight, 1.2)));
+  c.scrollLeft = 0; c.scrollTop = 0;
 }
 
 /**
@@ -324,6 +343,8 @@ function renderToolbar() {
   $("#zoomIn").addEventListener("click", () => { viewFit = false; setZoom(S.zoom + 0.15); });
   $("#zoomOut").addEventListener("click", () => { viewFit = false; setZoom(S.zoom - 0.15); });
   $("#zoomFit").addEventListener("click", fit);
+  $("#wheelMode").addEventListener("click", () => setWheelZooms(!wheelZooms()));
+  showWheelMode();
 
   const dims = [...new Set(M.edges.filter((e) => comp.has(e.from) && comp.has(e.to)).map((e) => e.dimension))];
   $("#legend").replaceChildren(h("span", { text: "Edges:" }), ...dims.map((d) => {
@@ -465,7 +486,8 @@ function scrollToNode(id) {
 }
 
 A.views.graph = {
-  render: renderGraph, renderToolbar, setZoom, fit, restoreView, initView, applyState, scrollToNode, highlightSets, setDirection,
+  render: renderGraph, renderToolbar, setZoom, fit, restoreView, initView, applyState, scrollToNode, highlightSets, setDirection, setWheelZooms,
+  get wheelZooms() { return wheelZooms(); },                      // true when the plain wheel zooms; false (the default) when it scrolls
   nodeEls, edgeEls, laneEls, zoomListeners,
   get direction() { return direction; },                         // "horizontal" or "vertical", as drawn
   get directionChoice() { return readChoice(); },                // what the reader chose: a direction, or "" for the map's own

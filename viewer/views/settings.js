@@ -92,6 +92,11 @@ function checkRow(label, checked, onChange, hint) {
 /** @returns {HTMLElement} */
 const readingSection = () => checkRow("Wrap long lines in code and diffs", S.wrap, setWrap, "W");
 /**
+ * What the plain mouse wheel does on the chart: scroll it (the default) or zoom it. Ctrl + wheel and a pinch zoom either way.
+ * @returns {HTMLElement}
+ */
+const wheelSection = () => checkRow("The mouse wheel zooms the chart (otherwise it scrolls it)", A.views.graph.wheelZooms, (on) => A.views.graph.setWheelZooms(on), "Ctrl + wheel");
+/**
  * The direction of the chart: lanes as columns side by side, or as rows one under the other. "" is the map's own (layout.direction).
  * @returns {HTMLElement}
  */
@@ -118,5 +123,5 @@ function keysSection(box) {
 }
 function resetReading() { setWrap(false); if (S.settings) fillSettings(); }
 
-A.views.settings = { sections, addSection, open: openSettings, close: closeSettings, fill: fillSettings, readingSection, directionSection, keysSection };
+A.views.settings = { sections, addSection, open: openSettings, close: closeSettings, fill: fillSettings, readingSection, directionSection, wheelSection, keysSection };
 })();

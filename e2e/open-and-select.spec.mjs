@@ -1,5 +1,5 @@
 // A reader opens a map and looks at one piece.
-import { test, expect, node, hash, detailTab } from "./helpers.mjs";
+import { test, expect, node, open, hash, detailTab } from "./helpers.mjs";
 
 test("the map opens: title, one node per component, the tabs with their counts, no errors", async ({ page }) => {
   await expect(page.locator("#title")).toHaveText("Fixture feature");
@@ -8,7 +8,7 @@ test("the map opens: title, one node per component, the tabs with their counts, 
   await expect(page.locator("#detail")).toBeHidden();         // nothing is selected, so there is no card
   await page.locator("#help-btn").click();
   await expect(page.locator("#help")).toContainText("How to read this");
-  await expect(page.locator("#help")).toContainText("the callers stand above what they call");
+  await expect(page.locator("#help")).toContainText("the callers stand to the left of what they call");
 });
 
 test("selecting a component shows what it is, puts it in the address, and marks it", async ({ page }) => {
@@ -32,7 +32,7 @@ test("a component's Code tab shows its source with the commit marks, and History
 test("a component with no code yet and one whose path is gone say so", async ({ page }) => {
   await node(page, "cache").click();
   await expect(page.locator("#detail")).toContainText(/no code yet/i);
-  await node(page, "lost").click();
+  await open(page, "lost");       // by the keyboard: the card of the one before can stand over the next box
   await expect(page.locator("#detail")).toContainText(/not found|missing/i);
 });
 

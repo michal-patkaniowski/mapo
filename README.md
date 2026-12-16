@@ -149,7 +149,7 @@ configured, nothing is labelled because pushed state is unknown. Links to the ho
 
 **Flows.** Open one from the Flows list: the card shows its steps, and the controls of the walk are in the card's header, above them: ◀ and ▶ (or the arrow keys) go back and forward by one step, with "Step 2 of 5" between them, and the list marks the step the walk is at; clicking a step in the list goes to it. The card beside the box of the step shows what that component does there.
 
-The graph has no scrollbars: drag it to move it, and turn the mouse wheel (or pinch on a trackpad) to zoom about the pointer. Where you left it, zoom and position, is remembered for the next visit to that map; **Fit** (the ⤢ button) puts it back to fitting the screen. A component's box is as wide as its name needs, so a name is never cut. The tab of the details panel (Overview, Code, History) stays when you select another component.
+The graph has no scrollbars: the mouse wheel (or a swipe on a trackpad) scrolls it, Shift + wheel moves it sideways, and dragging it moves it too; Ctrl + wheel (or a pinch) zooms about the pointer. If you would rather have the plain wheel zoom, press the ⇅ button beside the zoom buttons (or tick "The mouse wheel zooms the chart" in Settings); the choice is kept in your browser. Where you left the chart, zoom and position, is remembered for the next visit to that map; **Fit** (the ⤢ button) puts it back to fitting the screen: in rows it fits the width and starts at the top, so you read downwards. A component's box is as wide as its name needs, so a name is never cut. The tab of the details panel (Overview, Code, History) stays when you select another component.
 
 **Wrap lines** (a setting, also on the `W` key) removes sideways scrolling in code and diffs.
 
@@ -229,10 +229,10 @@ It is on unless you turn it off; while it is on, the opening "How to read this" 
 
 ## Direction of the chart
 
-The lanes are columns side by side by default. A map of many lanes then comes out very wide, and a picture of it put in a document is scaled down until the names cannot be read. With `"direction": "vertical"` the lanes are rows one under the other and the boxes of a lane run left to right (callers on the left), so the chart is nearly square and reads like the page around it. Set it for every map of the folder in `config.json`, or for one map in its `feature.json` (which wins):
+The lanes are rows one under the other by default, and the boxes of a lane run left to right (callers on the left), so the chart is nearly square and reads like the page around it. With `"direction": "horizontal"` the lanes are columns side by side, as the first versions drew them; a map of many lanes then comes out very wide, and a picture of it put in a document is scaled down until the names cannot be read. Set it for every map of the folder in `config.json`, or for one map in its `feature.json` (which wins):
 
 ```json
-{ "layout": { "direction": "vertical" } }
+{ "layout": { "direction": "horizontal" } }
 ```
 
 A reader can also choose Horizontal or Vertical under Settings, Chart direction; the choice is kept in the browser and wins over the map's. The picture (the Export button, copy) follows the chart on the screen; `mapo image` has no reader's choice, so it follows the map's `layout.direction`. Keep a lane to 7 tiles or fewer: a row does not wrap, so a longer lane is a wider picture.

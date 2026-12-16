@@ -72,6 +72,7 @@ h1 { margin: 0; font-size: 16px; font-weight: 650; white-space: nowrap; overflow
 .dot { width: 8px; height: 8px; border-radius: 50%; display: inline-block; flex: none; }
 .icon-btn { width: 30px; height: 28px; border: 1px solid var(--line); border-radius: 6px; background: var(--panel); }
 .icon-btn:hover { background: var(--panel2); }
+.icon-btn[aria-pressed="true"] { border-color: var(--accent); background: var(--accent-soft); }
 .export { position: relative; flex: none; }
 #exportMenu { position: absolute; right: 0; top: calc(100% + 6px); z-index: 30; width: 230px; display: flex; flex-direction: column; gap: 2px; padding: 6px; border: 1px solid var(--line); border-radius: 10px; background: var(--panel); box-shadow: 0 8px 28px rgba(0, 0, 0, .28); }
 #exportMenu[hidden] { display: none; }
@@ -140,8 +141,9 @@ h1 { margin: 0; font-size: 16px; font-weight: 650; white-space: nowrap; overflow
 #legend label { display: inline-flex; align-items: center; gap: 5px; cursor: pointer; }
 #legend .swatch { width: 14px; height: 3px; border-radius: 2px; display: inline-block; }
 
-#canvas { flex: 1; overflow: hidden; min-height: 0; cursor: grab; touch-action: none; background:
+#canvas { flex: 1; overflow: auto; scrollbar-width: none; overscroll-behavior: contain; min-height: 0; cursor: grab; touch-action: none; background:
   radial-gradient(circle at 1px 1px, var(--line) 1px, transparent 0) 0 0 / 22px 22px; }
+#canvas::-webkit-scrollbar { display: none; }
 #graph { display: block; transform-origin: 0 0; }
 #canvas.panning { cursor: grabbing; user-select: none; }
 

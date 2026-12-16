@@ -57,7 +57,7 @@ test("dragging the chart pans it, and a drag does not select the box it ended on
   for (let i = 0; i < 6; i++) await page.locator("#zoomIn").click();
   const canvas = page.locator("#canvas");
   expect(await canvas.evaluate((c) => c.scrollWidth > c.clientWidth || c.scrollHeight > c.clientHeight)).toBe(true);
-  expect(await canvas.evaluate((c) => getComputedStyle(c).overflow)).toBe("hidden");
+  expect(await canvas.evaluate((c) => getComputedStyle(c).scrollbarWidth)).toBe("none");       // it scrolls, but shows no scrollbars
   const before = await canvas.evaluate((c) => [c.scrollLeft, c.scrollTop]);
   const b = await bounds(canvas);
   await page.mouse.move(b.x + b.width / 2, b.y + b.height / 2);
@@ -69,12 +69,14 @@ test("dragging the chart pans it, and a drag does not select the box it ended on
   expect(await page.evaluate(() => location.hash), "nothing was selected by the drag").toBe("");
 });
 
-test("the wheel zooms, and the zoom survives a reload", async ({ page }) => {
+test("Ctrl + wheel zooms, and the zoom survives a reload", async ({ page }) => {
   const width = () => page.locator("#graph").evaluate((s) => s.getBoundingClientRect().width);
   const w0 = await width();
   const b = await bounds(page.locator("#canvas"));
   await page.mouse.move(b.x + 200, b.y + 150);
+  await page.keyboard.down("Control");
   await page.mouse.wheel(0, -400);
+  await page.keyboard.up("Control");
   await expect.poll(width).toBeGreaterThan(w0 * 1.2);
   const w1 = await width();
   await page.waitForTimeout(500);       // the view is saved a moment after it stops moving
@@ -110,4 +112,42 @@ plain("with no theme the map is modern with its effects on: cards, entrance, flo
   await page.locator("#settings-panel summary", { hasText: "Details" }).click();
   await page.getByLabel("Lights travelling on the connections").uncheck();
   await expectPlain(page.locator("#lights")).toHaveCount(0);
+});
+
+test("the plain wheel scrolls the chart and does not zoom it; the toggle (and Settings) makes it zoom, and it is remembered", async ({ page }) => {
+  await page.setViewportSize({ width: 900, height: 500 });
+  const canvas = page.locator("#canvas");
+  const width = () => page.locator("#graph").evaluate((s) => s.getBoundingClientRect().width);
+  const scrolled = () => canvas.evaluate((c) => [c.scrollLeft, c.scrollTop]);
+  for (let i = 0; i < 6; i++) await page.locator("#zoomIn").click();
+  await canvas.evaluate((c) => { c.scrollTo(0, 0); });
+  const w0 = await width();
+  const b = await bounds(canvas);
+  await page.mouse.move(b.x + b.width / 2, b.y + b.height / 2);
+  await page.mouse.wheel(0, 200);
+  await expect.poll(async () => (await scrolled())[1]).toBeGreaterThan(0);        // the chart moved down
+  expect(await width(), "the size did not change").toBe(w0);
+  await page.mouse.wheel(150, 0);
+  await expect.poll(async () => (await scrolled())[0]).toBeGreaterThan(0);        // and sideways
+  await expect(page.locator("#wheelMode")).toHaveAttribute("aria-pressed", "false");
+  await page.locator("#wheelMode").click();                                       // now the wheel zooms
+  await expect(page.locator("#wheelMode")).toHaveAttribute("aria-pressed", "true");
+  await page.mouse.move(b.x + b.width / 2, b.y + b.height / 2);
+  await page.mouse.wheel(0, 400);
+  await expect.poll(width).toBeLessThan(w0);
+  await page.reload();
+  await expect(page.locator("#wheelMode")).toHaveAttribute("aria-pressed", "true");       // remembered
+  await page.locator("#settings-btn").click();
+  const row = page.locator("#settings-panel label.check", { hasText: "mouse wheel zooms" }).locator("input");
+  await expect(row).toBeChecked();
+  await row.uncheck();
+  await expect(page.locator("#wheelMode")).toHaveAttribute("aria-pressed", "false");
+});
+
+test("in rows, Fit fits the width and starts at the top", async ({ page }) => {
+  await page.setViewportSize({ width: 1000, height: 400 });
+  await page.locator("#zoomFit").click();
+  const [cw, sw, top] = await page.evaluate(() => { const c = /** @type {HTMLElement} */ (document.getElementById("canvas")); return [c.clientWidth, document.getElementById("graph")?.getBoundingClientRect().width ?? 0, c.scrollTop]; });
+  expect(sw).toBeLessThanOrEqual(cw);
+  expect(top).toBe(0);
 });

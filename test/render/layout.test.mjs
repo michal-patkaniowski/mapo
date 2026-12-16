@@ -33,16 +33,16 @@ test("validate: a layout that is not understood is a warning, an error under --s
 });
 
 test("build: the page's model has the layout: on by default, off from config.json, and the map's own key wins", () => {
-  assert.deepEqual(layoutOf(setup({})), { orderByFlow: true, direction: "horizontal" });
-  assert.deepEqual(layoutOf(setup({ layout: { orderByFlow: false } })), { orderByFlow: false, direction: "horizontal" });
-  assert.deepEqual(layoutOf(setup({ layout: { orderByFlow: false } }, { orderByFlow: true })), { orderByFlow: true, direction: "horizontal" });
+  assert.deepEqual(layoutOf(setup({})), { orderByFlow: true, direction: "vertical" });
+  assert.deepEqual(layoutOf(setup({ layout: { orderByFlow: false } })), { orderByFlow: false, direction: "vertical" });
+  assert.deepEqual(layoutOf(setup({ layout: { orderByFlow: false } }, { orderByFlow: true })), { orderByFlow: true, direction: "vertical" });
 });
 
 test("build: a layout that is not understood is reported and the default is used", () => {
   const env = setup({ layout: { orderByFlow: 3 } });
   const r = buildPage(env, "f", { out: path.join(env.dir, "out.html") });
   assert.deepEqual(r.themeWarnings, ["layout.orderByFlow: must be true or false, not 3"]);
-  assert.deepEqual(layoutOf(setup({ layout: { orderByFlow: 3 } })), { orderByFlow: true, direction: "horizontal" });
+  assert.deepEqual(layoutOf(setup({ layout: { orderByFlow: 3 } })), { orderByFlow: true, direction: "vertical" });
   assert.deepEqual(layoutOf(setup({ layout: { direction: "vertical" } }, { direction: "horizontal" })), { orderByFlow: true, direction: "horizontal" });
   assert.deepEqual(layoutOf(setup({ layout: { direction: "vertical" } })), { orderByFlow: true, direction: "vertical" });
 });

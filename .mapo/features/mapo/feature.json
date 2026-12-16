@@ -324,6 +324,9 @@
       },
       {
         "sha": "e0349aa"
+      },
+      {
+        "sha": "4b00096"
       }
     ]
   },
@@ -763,7 +766,7 @@
       "name": "chart",
       "kind": "module",
       "group": "viewer",
-      "role": "Draws the lanes, the boxes with their marks and the edges, and paints the selection, the filters and the zoom on them.",
+      "role": "Draws the lanes, the boxes with their marks and the edges, and paints the selection, the filters and the zoom on them. Moves the chart: the wheel scrolls it, Ctrl + wheel zooms, a toggle makes the plain wheel zoom.",
       "path": "viewer/views/graph.js",
       "planned": "new"
     },
@@ -2010,10 +2013,10 @@
     },
     {
       "id": "R-direction",
-      "text": "The chart can be drawn with the lanes as columns (the default) or as rows, chosen by the map (layout.direction) and overridden by the reader in Settings; a picture follows the chart",
+      "text": "The chart is drawn with the lanes as rows (the default) or as columns, chosen by the map (layout.direction) and overridden by the reader in Settings; a picture follows the chart",
       "refs": [
         {
-          "doc": "openspec/changes/vertical-layout/specs/vertical-layout/spec.md",
+          "doc": "openspec/changes/vertical-default/specs/vertical-layout/spec.md",
           "heading": "The chart has two directions"
         }
       ],
@@ -2024,6 +2027,22 @@
       ],
       "verifiedBy": [
         "t-viewer",
+        "t-browser"
+      ]
+    },
+    {
+      "id": "R-wheel",
+      "text": "The plain mouse wheel scrolls the chart and Ctrl + wheel zooms it; a toggle (and a row in Settings) makes the plain wheel zoom, kept in the reader's browser; Fit in rows fits the width and starts at the top",
+      "refs": [
+        {
+          "doc": "openspec/changes/wheel-scroll/specs/wheel-scroll/spec.md",
+          "heading": "The wheel scrolls the chart"
+        }
+      ],
+      "satisfiedBy": [
+        "p-graph"
+      ],
+      "verifiedBy": [
         "t-browser"
       ]
     },

@@ -57,7 +57,7 @@ interface Views {
     sections: Section[];
     addSection(id: string, title: string, build: (box: HTMLElement) => Kid, order?: number): Section;
     open(sectionId?: string): void; close(refocus?: boolean): void; fill(): void;
-    readingSection(): HTMLElement; directionSection(): HTMLElement; keysSection(box: HTMLElement): HTMLElement;
+    readingSection(): HTMLElement; directionSection(): HTMLElement; wheelSection(): HTMLElement; keysSection(box: HTMLElement): HTMLElement;
   };
   reading: { setWrap(on: boolean): void; wrapNote(): void };
   help: { open(from?: HTMLElement): void; init(): void };
@@ -73,6 +73,9 @@ interface Views {
     setDirection(choice: string): void;
     readonly direction: import("../viewer/scene.cjs").Direction;
     readonly directionChoice: string;
+    /** True when the plain mouse wheel zooms the chart (the reader's choice, kept in the browser); false when it scrolls it. Ctrl + wheel zooms either way. */
+    readonly wheelZooms: boolean;
+    setWheelZooms(on: boolean): void;
     highlightSets(): Lit;
     nodeEls: Map<string, SVGGElement>;
     edgeEls: { el: SVGPathElement; e: ModelEdge }[];

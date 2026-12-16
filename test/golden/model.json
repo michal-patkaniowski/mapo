@@ -989,7 +989,7 @@
   },
   "layout": {
     "orderByFlow": true,
-    "direction": "horizontal"
+    "direction": "vertical"
   },
   "derived": {
     "commits": [
