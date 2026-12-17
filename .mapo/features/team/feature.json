@@ -194,7 +194,7 @@
       "refs": [
         {
           "doc": "openspec/changes/threads/proposal.md",
-          "heading": "One file for each author"
+          "heading": "How a message is saved"
         }
       ],
       "path": "core/annotations.cjs"
@@ -285,6 +285,15 @@
       "role": "A name on a note is not a login. Who may push to the maps repository, who may change feature.json (CODEOWNERS, protected branches, reviews), and who wrote what (git history) are decided where the company already decides them.",
       "planned": "untouched",
       "path": "lib/adapters/author.mjs"
+    },
+    {
+      "id": "x-tests",
+      "name": "Checked by tests, with no model",
+      "kind": "test",
+      "group": "trust",
+      "role": "The rules are tried with a fake assistant and real files: who may start a run, what each level is given, a change kept, put back or undone, the locks of the local door against a wrong secret, Host, Origin and a path, two clones and a bare remote for sync, and a real browser for the whole path.",
+      "planned": "untouched",
+      "path": "test/services/ask.test.mjs"
     },
     {
       "id": "s-shared",
@@ -414,69 +423,6 @@
       "from": "g-maps",
       "to": "f-threads",
       "type": "depends_on"
-    },
-    {
-      "from": "g-maps",
-      "to": "f-derived",
-      "type": "depends_on"
-    },
-    {
-      "from": "g-maps",
-      "to": "f-config",
-      "type": "depends_on"
-    },
-    {
-      "from": "m-cli",
-      "to": "f-derived",
-      "type": "writes",
-      "note": "mapo refresh"
-    },
-    {
-      "from": "t-nonet",
-      "to": "g-remote",
-      "type": "depends_on"
-    },
-    {
-      "from": "t-login",
-      "to": "m-claude",
-      "type": "depends_on"
-    },
-    {
-      "from": "t-door",
-      "to": "m-serve",
-      "type": "depends_on"
-    },
-    {
-      "from": "t-fence",
-      "to": "f-threads",
-      "type": "depends_on"
-    },
-    {
-      "from": "t-small",
-      "to": "m-levels",
-      "type": "depends_on"
-    },
-    {
-      "from": "t-names",
-      "to": "g-maps",
-      "type": "depends_on"
-    },
-    {
-      "from": "s-shared",
-      "to": "f-config",
-      "type": "reads"
-    },
-    {
-      "from": "s-own",
-      "to": "m-claude",
-      "type": "depends_on",
-      "note": "which command and which model"
-    },
-    {
-      "from": "s-ignore",
-      "to": "m-cli",
-      "type": "depends_on",
-      "note": "mapo init writes it"
     }
   ],
   "requirements": [
@@ -493,6 +439,9 @@
         "t-nonet",
         "t-login",
         "g-remote"
+      ],
+      "verifiedBy": [
+        "x-tests"
       ]
     },
     {
@@ -501,12 +450,15 @@
       "refs": [
         {
           "doc": "openspec/changes/threads/proposal.md",
-          "heading": "One file for each author"
+          "heading": "How a message is saved"
         }
       ],
       "satisfiedBy": [
         "f-threads",
         "t-names"
+      ],
+      "verifiedBy": [
+        "x-tests"
       ]
     },
     {
@@ -522,6 +474,9 @@
         "g-maps",
         "f-dist",
         "m-cli"
+      ],
+      "verifiedBy": [
+        "x-tests"
       ]
     },
     {
@@ -530,13 +485,16 @@
       "refs": [
         {
           "doc": "openspec/changes/ask-claude/proposal.md",
-          "heading": "What it is not"
+          "heading": "Not in this change"
         }
       ],
       "satisfiedBy": [
         "m-page",
         "m-cli",
         "m-serve"
+      ],
+      "verifiedBy": [
+        "x-tests"
       ]
     },
     {
@@ -545,13 +503,16 @@
       "refs": [
         {
           "doc": "openspec/changes/ask-claude/proposal.md",
-          "heading": "Changing the map is one file, checked, and can be undone"
+          "heading": "What Changes"
         }
       ],
       "satisfiedBy": [
         "g-maps",
         "m-levels",
         "f-map"
+      ],
+      "verifiedBy": [
+        "x-tests"
       ]
     }
   ],
@@ -681,7 +642,7 @@
       "refs": [
         {
           "doc": "openspec/changes/ask-claude/proposal.md",
-          "heading": "What it is not"
+          "heading": "The two questions first"
         }
       ],
       "affects": [
@@ -976,15 +937,18 @@
   },
   "exports": [
     {
-      "file": "../../../docs/team-map.png"
+      "file": "../../../docs/team-map.png",
+      "scale": 1
     },
     {
       "file": "../../../docs/team-setup.png",
-      "flow": "F-setup"
+      "flow": "F-setup",
+      "scale": 1
     },
     {
       "file": "../../../docs/team-privacy.png",
-      "flow": "F-privacy"
+      "flow": "F-privacy",
+      "scale": 1
     }
   ]
 }
