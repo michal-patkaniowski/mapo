@@ -11,8 +11,8 @@
 - [x] 3.1 `featurePaths` gets `threads`; `lib/render/pipeline.mjs` reads `threads/*.json` into `model.threads`, the author (`lib/adapters/author.mjs`) into `model.author`, the thread folder into `model.source.threadsDir`; types. *Not done: `schema/threads.schema.json`; the shape is checked in `core/annotations.cjs` (`checkFile`)*
 - [x] 3.2 `mapo validate` checks the files; tested over the fake file system, with two authors
 - [x] 3.3 `threads.author` and `threads.embed` in `config.json`
-- [ ] 3.4 `mapo init`: `dist/` in the data folder's `.gitignore`, `config.repo` for a maps repository beside the code
-- [ ] 3.5 `mapo open [id]`: build, then open in the browser; `mapo sync [id]`: pull --rebase, add only the reader's file, commit, push, refuse on other changes; tested with a real temporary repository and a bare remote
+- [x] 3.4 `mapo init`: `dist/` in the data folder's `.gitignore`, `config.repo` for a maps repository beside the code (a data folder that is in a repository of its own, apart from the code; tested on two real repositories)
+- [x] 3.5 `mapo open [id]`: build, then open in the browser; `mapo sync [id]`: pull --rebase, add only the reader's file, commit, push, refuse on other changes; tested with a real temporary repository and a bare remote (`test/services/sync.test.mjs`; the page is opened by `rundll32` / `open` / `xdg-open`, or the browser the reader named, and `--no-open` only builds). A thread file of another name is somebody else's: `--author` syncs that one
 - [x] 3.6 Golden output updated on purpose
 
 ## 4. The page

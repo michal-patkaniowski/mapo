@@ -333,6 +333,9 @@
       },
       {
         "sha": "7f85671"
+      },
+      {
+        "sha": "0b15145"
       }
     ]
   },
@@ -522,7 +525,7 @@
       "name": "init service",
       "kind": "module",
       "group": "services",
-      "role": "Plans what init writes (config, ignore list found from the repository, a starter feature) and applies the plan without overwriting.",
+      "role": "Plans what init writes (config, ignore list found from the repository, a starter feature) and applies the plan without overwriting. A data folder in a repository of its own, apart from the code, gets dist/ ignored there.",
       "path": "lib/services/init.mjs",
       "planned": "new",
       "refs": [
@@ -982,6 +985,82 @@
       "role": "Opens the built page in a headless browser with the request in its address, reads the picture the page wrote and writes the file, and only a good one."
     },
     {
+      "id": "s-sync",
+      "name": "sync service",
+      "kind": "module",
+      "group": "services",
+      "role": "In the data folder's repository: refuses when any file but the reader's own thread files is changed (naming it), commits those, pulls with rebase (undone on failure), pushes. Says what it did, and when there is no remote or no upstream.",
+      "path": "lib/services/sync.mjs",
+      "planned": "new",
+      "refs": [
+        {
+          "doc": "README.md",
+          "heading": "Commands"
+        },
+        {
+          "doc": "README.md",
+          "heading": "Notes on the map"
+        }
+      ]
+    },
+    {
+      "id": "c-sync",
+      "name": "sync",
+      "kind": "module",
+      "group": "commands",
+      "role": "mapo sync: shares the reader's own thread file through git; says which name it writes under (--author, config, MAPO_AUTHOR, git user).",
+      "path": "lib/commands/sync.mjs",
+      "planned": "new",
+      "refs": [
+        {
+          "doc": "README.md",
+          "heading": "Commands"
+        },
+        {
+          "doc": "README.md",
+          "heading": "Notes on the map"
+        }
+      ]
+    },
+    {
+      "id": "s-open",
+      "name": "open service",
+      "kind": "module",
+      "group": "services",
+      "role": "Opens the built page: in the browser the reader named (flag, MAPO_BROWSER, config.json), else the system's own way to open an HTML file.",
+      "path": "lib/services/open.mjs",
+      "planned": "new",
+      "refs": [
+        {
+          "doc": "README.md",
+          "heading": "Commands"
+        },
+        {
+          "doc": "README.md",
+          "heading": "Notes on the map"
+        }
+      ]
+    },
+    {
+      "id": "c-open",
+      "name": "open",
+      "kind": "module",
+      "group": "commands",
+      "role": "mapo open: builds the page and opens it in the reader's browser, so a checkout of a maps repository (where dist/ is not committed) is read with one command; --no-open only builds.",
+      "path": "lib/commands/open.mjs",
+      "planned": "new",
+      "refs": [
+        {
+          "doc": "README.md",
+          "heading": "Commands"
+        },
+        {
+          "doc": "README.md",
+          "heading": "Notes on the map"
+        }
+      ]
+    },
+    {
       "kind": "module",
       "planned": "new",
       "refs": [
@@ -994,7 +1073,7 @@
       "name": "browser",
       "group": "adapters",
       "path": "lib/adapters/browser.mjs",
-      "role": "The only code that finds Chrome, Edge or Chromium on the machine and runs it headless with a temporary profile; never a dependency."
+      "role": "The only code that finds Chrome, Edge or Chromium on the machine and runs it headless with a temporary profile; never a dependency. Also opens a built page for the reader (mapo open), by the system's own way or the browser they named."
     },
     {
       "kind": "module",
@@ -1622,6 +1701,67 @@
       "to": "a-author",
       "type": "tests",
       "note": "test/render/threads.test.mjs"
+    },
+    {
+      "from": "c-main",
+      "to": "c-open",
+      "type": "calls"
+    },
+    {
+      "from": "c-main",
+      "to": "c-sync",
+      "type": "calls"
+    },
+    {
+      "from": "c-open",
+      "to": "r-pipeline",
+      "type": "calls",
+      "note": "builds the page it opens"
+    },
+    {
+      "from": "c-open",
+      "to": "s-open",
+      "type": "calls"
+    },
+    {
+      "from": "s-open",
+      "to": "a-browser",
+      "type": "calls",
+      "note": "the system's way to open a file"
+    },
+    {
+      "from": "c-sync",
+      "to": "s-sync",
+      "type": "calls"
+    },
+    {
+      "from": "c-sync",
+      "to": "a-author",
+      "type": "calls",
+      "note": "the name the file is written under"
+    },
+    {
+      "from": "s-sync",
+      "to": "a-git",
+      "type": "calls",
+      "note": "status, add, commit, pull --rebase, push"
+    },
+    {
+      "from": "s-sync",
+      "to": "v-notes",
+      "type": "calls",
+      "note": "the file's name from the author"
+    },
+    {
+      "from": "t-lib",
+      "to": "s-sync",
+      "type": "tests",
+      "note": "test/services/sync.test.mjs, against two clones and a bare remote"
+    },
+    {
+      "from": "t-lib",
+      "to": "s-open",
+      "type": "tests"
     }
   ],
   "requirements": [
@@ -2103,7 +2243,7 @@
     },
     {
       "id": "R-notes",
-      "text": "Notes written while reading the map are conversations: each is the first message of a thread, kept in one file for each author, and the threads that have something new reach the assistant as one text that names the map file and the reader's own thread file, with everything from people and the repository fenced as data; the assistant saves the messages, answers them, changes the map only for the reader's own messages, rebuilds, and the reader reloads. Mapo calls no model and starts no server",
+      "text": "Notes written while reading the map are conversations: each is the first message of a thread, kept in one file for each author, and the threads that have something new reach the assistant as one text that names the map file and the reader's own thread file, with everything from people and the repository fenced as data; the assistant saves the messages, answers them, changes the map only for the reader's own messages, rebuilds, and the reader reloads; a maps repository is read with mapo open (the page is built where it is read) and shared with mapo sync, which commits the reader's own thread file and nothing else. Mapo calls no model and starts no server",
       "refs": [
         {
           "doc": "README.md",
@@ -2119,11 +2259,15 @@
         "v-notes",
         "p-tabs",
         "r-pipeline",
-        "a-author"
+        "a-author",
+        "c-open",
+        "c-sync",
+        "s-sync"
       ],
       "verifiedBy": [
         "t-core",
-        "t-browser"
+        "t-browser",
+        "t-lib"
       ]
     }
   ],
@@ -2537,6 +2681,18 @@
         {
           "doc": "openspec/changes/architecture/design.md",
           "heading": "One test enforces the rule"
+        }
+      ]
+    },
+    {
+      "id": "D-sync-only-own-file",
+      "date": "2026-12-17",
+      "text": "mapo sync commits only the reader's own thread file, pulls with rebase and pushes; it refuses, naming the file, when anything else in the maps repository is changed.",
+      "rationale": "A thread file has one author, so a rebase never has a conflict to resolve; sweeping a half-made map change into a 'threads' commit is the one way to spoil a shared map, so the command will not. No server and no hosted service: git is the channel, and git decides who may push.",
+      "refs": [
+        {
+          "doc": "openspec/changes/threads/proposal.md",
+          "heading": "Where things live: a maps repository, apart from the code"
         }
       ]
     }

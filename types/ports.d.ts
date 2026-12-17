@@ -6,7 +6,7 @@ import type { Env, FeaturePaths } from "./data.js";
 export interface Flags {
   strict?: boolean; help?: boolean; private?: boolean; "dry-run"?: boolean;
   dir?: string; repo?: string; out?: string;
-  transparent?: boolean; check?: boolean; "no-footer"?: boolean; "no-legend"?: boolean;
+  transparent?: boolean; check?: boolean; "no-footer"?: boolean; "no-legend"?: boolean; "no-open"?: boolean;
   [flag: string]: string | boolean | undefined;
 }
 /** What a command is run with. */
@@ -38,6 +38,8 @@ export interface FsPort {
 export interface BrowserPort {
   find(options?: { flag?: string; config?: string }): { path: string; source: string } | null;
   run(browser: string, args: string[], options?: { timeoutMs?: number }): { status: number | null; stdout: string; stderr: string; timedOut: boolean; error: string | null };
+  /** Opens a file for the reader in the browser they named, else the system's own, and lets go of it. */
+  open(file: string, options?: { browser?: string; onError?: (message: string) => void }): { command: string };
 }
 export interface Ports {
   git: GitPort;

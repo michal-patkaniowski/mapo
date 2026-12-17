@@ -209,3 +209,27 @@ test("init: the same folder spelled two ways (a symlink or junction, a short Win
   assert.equal(plan.config.repo, "..");
   assert.equal(plan.appendLines[0].line, ".mapo/dist/");
 });
+
+test("init: a data folder in a maps repository of its own gets dist/ ignored there, and config.repo leads to the code", () => {
+  const code = repoWith({ "src/a.js": "1" });
+  const maps = fs.mkdtempSync(path.join(os.tmpdir(), "mapo-maps-"));
+  git(maps, "init", "-q", "-b", "main");
+  const env = resolveEnv({ dir: maps, repo: code }, maps);
+  const plan = planInit({ env });
+  const said = applyInit(plan);
+  assert.equal(read(path.join(maps, ".gitignore")), "dist/\n");
+  assert.ok(said.some((l) => /added\s+dist\/ to/.test(l)), said.join("\n"));
+  assert.ok(plan.notes.some((n) => /repository of its own/.test(n) && /mapo open/.test(n)));
+  assert.equal(path.resolve(maps, JSON.parse(read(path.join(maps, "config.json"))).repo), fs.realpathSync(code), "config.repo points at the code");
+  assert.ok(!fs.existsSync(path.join(code, ".gitignore")), "the code repository is not touched");
+  assert.ok(applyInit(planInit({ env })).every((l) => /^kept/.test(l)), "again: nothing changes");
+  assert.equal(git(maps, "status", "--porcelain", "--ignored").includes("dist"), false);
+});
+
+test("init: a data folder that is in no repository at all still needs nothing ignored", () => {
+  const code = repoWith({ "src/a.js": "1" });
+  const loose = fs.mkdtempSync(path.join(os.tmpdir(), "mapo-loose-"));
+  const plan = planInit({ env: resolveEnv({ dir: loose, repo: code }, loose) });
+  assert.deepEqual(plan.appendLines, []);
+  assert.ok(plan.notes.some((n) => /outside the repository/.test(n)));
+});
