@@ -1170,6 +1170,9 @@
   "source": {
     "id": "fx",
     "featureFile": ".mapo/features/fx/feature.json",
-    "dirFlag": ""
-  }
+    "dirFlag": "",
+    "threadsDir": ".mapo/features/fx/threads"
+  },
+  "threads": [],
+  "author": "Golden"
 }

@@ -54,7 +54,7 @@ function check(name, actual) {
 
 test("golden: refresh and build on the fixture repository give the same files as before", () => {
   const repo = fixture();
-  const run = (...a) => execFileSync("node", [bin, "--dir", path.join(repo, ".mapo"), "--repo", repo, ...a], { cwd: repo, encoding: "utf8" });
+  const run = (...a) => execFileSync("node", [bin, "--dir", path.join(repo, ".mapo"), "--repo", repo, ...a], { cwd: repo, encoding: "utf8", env: { ...process.env, MAPO_AUTHOR: "Golden" } });
   const out = run("all", "fx");
   assert.match(out, /fx: wrote /);
   const dir = path.join(repo, ".mapo", "features", "fx");

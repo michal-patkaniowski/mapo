@@ -1,14 +1,14 @@
 ## ADDED Requirements
 
 ### Requirement: A note is a thread of messages
-The page SHALL treat a note as the first message of a thread about one piece of the map (or the whole map), SHALL show the later messages under it, oldest first, each with who wrote it, and SHALL let the reader add a message from a Reply box with Ctrl+Enter, either as a comment or as a question for the assistant ("Add and ask Claude"). Notes stored by the earlier version SHALL be read as threads of one message.
+The page SHALL treat a note as the first message of a thread about one piece of the map (or the whole map), SHALL show the later messages under it, oldest first, each with who wrote it, and SHALL let the reader add a message from a Reply box, as a question for the assistant (Ctrl+Enter, "Add and ask Claude") or as a comment (Ctrl+Shift+Enter, "Add comment"). Notes stored by the earlier version SHALL be read as threads of one message.
 
 #### Scenario: Asking again
 - **WHEN** an answered thread gets a reply from the reader
 - **THEN** the thread shows the note, the answer and the new message, in that order
 
 #### Scenario: A comment
-- **WHEN** the reader adds a message with the plain button
+- **WHEN** the reader adds a message with Ctrl+Shift+Enter or "Add comment"
 - **THEN** it is not asked of the assistant and is not in the next copy
 
 #### Scenario: An old note
@@ -100,7 +100,7 @@ The copied text SHALL put every message in a fence longer than any run of backti
 - **THEN** it is shown as text and nothing runs
 
 ### Requirement: The text says where the maps are
-The copied text SHALL give the maps folder and the files to write both as a path from where mapo ran and as an absolute path, and the page SHALL let the reader correct the maps folder in Settings and remember it in the browser, so that a page built elsewhere still names the right folder.
+The copied text SHALL give the map's file and the reader's thread file as paths from where mapo ran. (Not built yet: an absolute path, and a maps folder the reader corrects in Settings and the browser remembers, so that a page built elsewhere still names the right folder. The build must not write its own absolute path into a page that may be posted.)
 
 #### Scenario: A posted page
 - **WHEN** a page built on a server is opened and the reader sets their maps folder

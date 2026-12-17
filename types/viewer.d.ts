@@ -50,8 +50,8 @@ interface Views {
   header: { render(): void };
   flowbar: { bar(): HTMLElement | null; stepFlow(d: number): void };
   tabs: { render(): void; initRail(): void; closeFlyout(): void };
-  detail: { render(): void; chip(id: string, cls?: string): HTMLElement; statusChip(c: ModelComponent): HTMLElement; localTag(pushed: boolean | null | undefined): HTMLElement | null; intro(): HTMLElement };
-  notes: { panel(): HTMLElement[]; open(): void; count(): number };
+  detail: { render(): void; chip(id: string, cls?: string): HTMLElement; statusChip(c: ModelComponent): HTMLElement; localTag(pushed: boolean | null | undefined): HTMLElement | null; intro(): HTMLElement; markdown(text: string): Kid[] };
+  notes: { panel(): HTMLElement[]; open(): void; count(): number; settingsSection(): HTMLElement };
   trail: { detailHead(): HTMLElement; openMenu(): void; closeMenu(): void; labelOf(e: Entry): string };
   settings: {
     sections: Section[];

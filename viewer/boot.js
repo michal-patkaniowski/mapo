@@ -29,6 +29,7 @@ function boot() {
   V.settings.addSection("reading", "Reading", V.settings.readingSection, 10);
   V.settings.addSection("direction", "Chart direction", V.settings.directionSection, 20);
   V.settings.addSection("wheel", "Chart mouse", V.settings.wheelSection, 30);
+  V.settings.addSection("notes", "Notes", V.notes.settingsSection, 35);
   V.settings.addSection("keys", "Keyboard", V.settings.keysSection, 40);
   V.header.render();
   G.renderToolbar();

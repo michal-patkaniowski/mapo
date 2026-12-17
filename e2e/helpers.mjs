@@ -5,20 +5,29 @@ export async function skipHelp(page) {
   await page.addInitScript(() => { try { localStorage.setItem("mapo-help-seen", "1"); } catch (_) { /* no storage: the dialog opens */ } });
 }
 
-/** A page opened on the fixture map that fails the test on any script error or console error. */
-export const test = base.extend({
+/**
+ * A test whose page is opened on a built map (the address is in the environment variable) and fails on any script error or console error.
+ * @param {string} variable
+ */
+function pageTest(variable) {
+  return base.extend({
   page: async ({ page }, use) => {
     await skipHelp(page);
     /** @type {string[]} */
     const problems = [];
     page.on("pageerror", (e) => problems.push(`pageerror: ${e.message}`));
     page.on("console", (m) => { if (m.type() === "error") problems.push(`console.error: ${m.text()}`); });
-    await page.goto(/** @type {string} */ (process.env.MAPO_E2E_PAGE)); // set by e2e/global-setup.mjs
+    await page.goto(/** @type {string} */ (process.env[variable])); // set by e2e/global-setup.mjs
     await expect(page.locator("g.node").first()).toBeVisible();
     await use(page);
     expect(problems, "the page reported errors").toEqual([]);
   },
-});
+  });
+}
+/** The fixture map. */
+export const test = pageTest("MAPO_E2E_PAGE");
+/** The same map built with thread files (conversations by two authors in them). */
+export const threadsTest = pageTest("MAPO_E2E_PAGE_THREADS");
 export { expect };
 
 /** @typedef {import("@playwright/test").Page} Page */

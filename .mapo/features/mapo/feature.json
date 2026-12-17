@@ -327,6 +327,12 @@
       },
       {
         "sha": "4b00096"
+      },
+      {
+        "sha": "091d396"
+      },
+      {
+        "sha": "7f85671"
       }
     ]
   },
@@ -561,6 +567,21 @@
         {
           "doc": "README.md",
           "heading": "Commands"
+        }
+      ]
+    },
+    {
+      "id": "a-author",
+      "name": "author",
+      "kind": "module",
+      "group": "adapters",
+      "role": "The name the reader's messages are written under: threads.author in config.json, MAPO_AUTHOR, the git user of the data folder, or 'reader'. A label, not a login.",
+      "path": "lib/adapters/author.mjs",
+      "planned": "new",
+      "refs": [
+        {
+          "doc": "README.md",
+          "heading": "Notes on the map"
         }
       ]
     },
@@ -1007,7 +1028,7 @@
     },
     {
       "id": "v-notes",
-      "name": "note rules",
+      "name": "note and thread rules",
       "kind": "module",
       "group": "shared",
       "path": "core/annotations.cjs",
@@ -1018,11 +1039,11 @@
           "heading": "Notes on the map"
         }
       ],
-      "role": "What a note is and the one text that hands notes to an assistant, pure: the note id, the browser copy read back safely, fences longer than any backticks inside, the steps and each note with what the map holds about its piece. Both halves use it: the builder to check what a note says, the page to write it."
+      "role": "What a note is and the one text that hands threads to an assistant, pure: a note is the first message of a thread, messages by people and assistants, the browser copy read back safely (old notes become one-message threads), the thread files read and checked, the merge by message id, where a thread stands (comment, waiting, answered), which threads a copy carries, fences longer than any backticks inside, the steps, and each thread with what the map holds about its piece. Both halves use it: the builder to read and check the thread files, the page to show and write them."
     },
     {
       "id": "p-notes",
-      "name": "notes list",
+      "name": "notes and threads list",
       "kind": "module",
       "group": "viewer",
       "path": "viewer/views/annotations.js",
@@ -1033,7 +1054,7 @@
           "heading": "Notes on the map"
         }
       ],
-      "role": "The Notes list in the rail: one box that adds a note on what is selected, the notes kept in the browser per map, the copy for an assistant (the clipboard, or the text selected when it is refused) and the clear after a reload."
+      "role": "The Notes list in the rail: one box that adds a note on what is selected, a Reply box in each thread (a question for Claude or a comment), messages from the thread files and drafts kept in the browser per map, the state of each thread, the copy for an assistant (the clipboard, or the text selected when it is refused), hiding handled threads, and the reader's name in Settings."
     }
   ],
   "edges": [
@@ -1548,7 +1569,7 @@
       "from": "r-pipeline",
       "to": "v-notes",
       "type": "depends_on",
-      "note": "tells the page where the map file is (model.source), for the text"
+      "note": "tells the page where the map file and the thread files are (model.source), reads and checks the thread files (model.threads)"
     },
     {
       "from": "t-core",
@@ -1589,6 +1610,18 @@
       "from": "k-model",
       "to": "k-types",
       "type": "depends_on"
+    },
+    {
+      "from": "r-pipeline",
+      "to": "a-author",
+      "type": "calls",
+      "note": "the name the page writes under (model.author)"
+    },
+    {
+      "from": "t-core",
+      "to": "a-author",
+      "type": "tests",
+      "note": "test/render/threads.test.mjs"
     }
   ],
   "requirements": [
@@ -2070,18 +2103,23 @@
     },
     {
       "id": "R-notes",
-      "text": "Notes written while reading the map are handed to an assistant as one text that names the map file, with everything from people and the repository fenced as data; the assistant changes the file, rebuilds, and the reader reloads. Mapo calls no model and starts no server",
+      "text": "Notes written while reading the map are conversations: each is the first message of a thread, kept in one file for each author, and the threads that have something new reach the assistant as one text that names the map file and the reader's own thread file, with everything from people and the repository fenced as data; the assistant saves the messages, answers them, changes the map only for the reader's own messages, rebuilds, and the reader reloads. Mapo calls no model and starts no server",
       "refs": [
         {
           "doc": "README.md",
           "heading": "Notes on the map"
+        },
+        {
+          "doc": "openspec/changes/threads/proposal.md",
+          "heading": "How a message is saved"
         }
       ],
       "satisfiedBy": [
         "p-notes",
         "v-notes",
         "p-tabs",
-        "r-pipeline"
+        "r-pipeline",
+        "a-author"
       ],
       "verifiedBy": [
         "t-core",
@@ -2470,11 +2508,23 @@
       "id": "D-clipboard-channel",
       "date": "2026-12-14",
       "text": "Notes reach the assistant by the clipboard, and the answer is the map file itself, rebuilt and reloaded.",
-      "rationale": "A page opened from disk cannot start a process, and a server would end one HTML file that works offline. The assistant already has the repository, a model and the reader instructions; the map file is the one place a change shows up, and a reload is enough to see it. Saving notes in the repository, replies in the page and a file for each author stay in the notes change.",
+      "rationale": "A page opened from disk cannot start a process, and a server would end one HTML file that works offline. The assistant already has the repository, a model and the reader instructions; the map file is the one place a change shows up, and a reload is enough to see it. Replies and a file for each author came with threads (D-one-file-per-author); saving from the page itself and running Claude from it are designed in threads and ask-claude, not built.",
       "refs": [
         {
           "doc": "openspec/changes/annotate/proposal.md",
           "heading": "Why"
+        }
+      ]
+    },
+    {
+      "id": "D-one-file-per-author",
+      "date": "2026-12-17",
+      "text": "A conversation is saved as messages in threads/<author>.json of the feature, one file for each author, written only by that author's session; the page merges the files by message id. The built page is not committed.",
+      "rationale": "Two people never edit one file, so git never merges one, and the merge in the page is by id and cannot lose a message. The assistant writes the file (it already edits feature.json), so there is nothing to install and no command to quote text through on Windows. A map of a whole epic does not belong in ticket commits, so the data folder lives in its own repository; the HTML is a build of three small files, so it is built where it is read, not committed. Names are labels: git decides who may push.",
+      "refs": [
+        {
+          "doc": "openspec/changes/threads/proposal.md",
+          "heading": "Where things live: a maps repository, apart from the code"
         }
       ]
     },

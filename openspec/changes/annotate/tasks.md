@@ -19,5 +19,5 @@
 - [x] 5.2 Mapo's own map gets the tiles (`core/annotations`, the notes view) with `refresh`
 
 ## 6. Later (see the `notes` change)
-- [ ] 6.1 Notes saved in the repository, one file per author; replies saved and shown in the page
+- [x] 6.1 Notes saved in the repository, one file per author; replies saved and shown in the page (done in the `threads` change)
 - [ ] 6.2 A note on lines of the Code tab; a count on the chart's tiles; ticks; context levels

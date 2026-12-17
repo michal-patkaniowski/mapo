@@ -1,33 +1,52 @@
 /**
- * The Notes list: the remarks the reader writes while walking the map, kept in the browser for this map. One box adds a note on what is
- * selected (or on the whole map); one button copies them all as a single text for an assistant (core/annotations.cjs), which changes the
- * map's file and rebuilds the page; the reader reloads and sees it, and clears the notes that were handled.
+ * The Notes list: conversations the reader has while walking the map. A note is the first message of a thread about what is selected (or the
+ * whole map); a reply adds a message to the thread, either a comment for the people who read the map or a question for Claude. Messages that
+ * are in the thread files of the map (embedded at build time, one file for each author) are saved; the ones the reader has just written are
+ * drafts kept in the browser per map, until an assistant has saved them to the reader's file. One button copies the threads that have
+ * something new as a single text for an assistant (core/annotations.cjs), which saves the messages, answers, changes the map's file when the
+ * reader's own message calls for it and rebuilds the page; the reader reloads and sees it.
  * Reads the page's context (viewer/app.js) and draws into the list the rail opens (viewer/views/tabs.js).
  */
 (() => {
 "use strict";
 const A = window.MapoApp;
-const { M, h, store, S, appState, comp, reqs, qs, rks, decs, flows, commitsBySha, stepComp, kindOf, edgesFor, trunc } = A;
+const { M, h, store, S, appState, comp, reqs, qs, rks, decs, flows, commitsBySha, stepComp, kindOf, edgesFor, trunc, fmtDate } = A;
 const AN = window.MapoAnnotations;
 
 const KEY = `mapo-notes:${M.feature.id || M.feature.title}`;
 // the text cannot say where the map is without the build's answer; an older page has none, and the usual place is the best guess
 const SOURCE = M.source || { id: M.feature.id, featureFile: `.mapo/features/${M.feature.id}/feature.json`, dirFlag: "" };
+/** the messages that are in the map's thread files (saved) */
+const SAVED = M.threads || [];
 
-/** @type {import("../../core/annotations.cjs").Note[]} */
-let notes = AN.parseStored(store.get(KEY));
+const stored = AN.parseStored(store.get(KEY), M.author || "reader");
+/** @type {import("../../core/annotations.cjs").Draft[]} what the reader wrote and no file holds yet */
+let drafts = stored.drafts;
+/** @type {Set<string>} the threads the reader put away (the browser's, nothing in any file) */
+let hidden = new Set(stored.hidden);
+/** the name the reader chose in Settings; "" is the build's */
+let authorChoice = stored.author;
+let showHidden = false;
 let draft = "";
-/** @type {string | null} the note being edited, if any */
+/** @type {string | null} the message being edited, if any */
 let editing = null;
+/** @type {string | null} the thread with a reply box open */
+let replying = null;
+let replyDraft = "";
 let message = "";
 /** @type {string | null} the text, when the browser would not put it on the clipboard: it is shown selected, to copy by hand */
 let manual = null;
 let wantFocus = false;
+/** @type {string | null} a reply box wants the cursor */
+let wantReplyFocus = null;
 /** @type {HTMLElement | null} */
 let onLabel = null;
 
-function save() { store.set(KEY, JSON.stringify(notes)); }
+const author = () => authorChoice || M.author || "reader";
+function save() { store.set(KEY, AN.serialize({ drafts, hidden: [...hidden], author: authorChoice })); }
 function redraw() { A.views.tabs.render(); }
+const forget = () => { drafts = AN.threadsOf(SAVED, drafts).pending; }; // a draft that a file now holds is saved: the browser's copy is not needed
+{ const before = drafts.length; forget(); if (drafts.length !== before) save(); }
 
 /** @returns {import("../../core/annotations.cjs").Target | null} what a new note would be about: what is open, or nothing */
 const currentTarget = () => (S.sel ? { type: S.sel.type, id: S.sel.id } : null);
@@ -35,7 +54,7 @@ const currentTarget = () => (S.sel ? { type: S.sel.type, id: S.sel.id } : null);
 const targetName = (t) => (t ? A.views.trail.labelOf({ type: t.type, id: t.id }) : "the whole map");
 
 /**
- * What the map holds about a piece, in a few lines, for the assistant to find it and check a note against it; null when it is not there.
+ * What the map holds about a piece, in a few lines, for the assistant to find it and check a thread against it; null when it is not there.
  * @param {import("../../core/annotations.cjs").Target} t
  * @returns {string | null}
  */
@@ -58,21 +77,46 @@ function describe(t) {
   return null;
 }
 
-/** @param {import("../../core/annotations.cjs").Note[]} list @returns {string} */
-const textFor = (list) => AN.buildPrompt({ title: M.feature.title, source: SOURCE, notes: list, describe });
+/** Adds a message from the reader: the first of a new thread on what is open (no `thread`), or a reply to one. @param {{ text: string, ask: boolean, thread?: string }} o */
+function add({ text, ask, thread }) {
+  const id = AN.newId();
+  /** @type {import("../../core/annotations.cjs").Draft} */
+  const m = { id, thread: thread || id, by: { type: "person", name: author() }, text, at: new Date().toISOString(), ...(ask ? { ask: true } : {}) };
+  if (!thread) {
+    const target = currentTarget();
+    m.target = target;
+    if (target) m.label = targetName(target);
+  }
+  drafts.push(m);
+}
 
-/** Adds the note in the box, or saves the edit. */
-function commit() {
+/** Adds the note in the box (asked of Claude or only a comment), or saves the edit. @param {boolean} ask */
+function commit(ask) {
   const text = draft.trim();
   if (!text) return;
   if (editing) {
-    const n = notes.find((x) => x.id === editing);
-    if (n) { n.text = text; delete n.copiedAt; }
-  } else {
-    const target = currentTarget();
-    notes.push({ id: AN.newId(), target, label: target ? targetName(target) : "", text, createdAt: new Date().toISOString() });
-  }
+    const m = drafts.find((x) => x.id === editing);
+    if (m) { m.text = text; delete m.copiedAt; }
+  } else add({ text, ask });
   draft = ""; editing = null; message = ""; manual = null; wantFocus = true;
+  save(); redraw();
+}
+
+/** Adds the reply in a thread's box. @param {string} thread @param {boolean} ask */
+function reply(thread, ask) {
+  const text = replyDraft.trim();
+  if (!text) return;
+  add({ text, ask, thread });
+  replyDraft = ""; replying = null; message = ""; manual = null;
+  save(); redraw();
+}
+
+/** Deletes a draft; the first message of a thread that was never saved takes the thread's other drafts with it. @param {string} id */
+function remove(id) {
+  const m = drafts.find((x) => x.id === id);
+  if (!m) return;
+  drafts = drafts.filter((x) => x.id !== id && !(m.thread === id && x.thread === id));
+  if (editing === id) { editing = null; draft = ""; }
   save(); redraw();
 }
 
@@ -89,49 +133,125 @@ async function toClipboard(text) {
   return ok;
 }
 
-/** @param {boolean} all every note, or only the ones not copied yet */
-async function copy(all) {
-  const list = all ? notes : notes.filter((n) => !n.copiedAt);
+/** @param {number} n @param {string} one @param {string} many */
+const count = (n, one, many) => `${n} ${n === 1 ? one : many}`;
+/** @param {boolean} again @returns {{ list: import("../../core/annotations.cjs").Thread[], pending: import("../../core/annotations.cjs").Draft[] }} what a copy would carry */
+function toCarry(again) {
+  const { threads, pending } = AN.threadsOf(SAVED, drafts);
+  const list = AN.toCopy(threads, pending, author(), again);
+  const ids = new Set(list.map((t) => t.id));
+  return { list, pending: pending.filter((d) => ids.has(d.thread)) };
+}
+
+/** @param {boolean} again every thread with something the assistant has not answered, or only the ones with new messages */
+async function copy(again) {
+  const { list, pending } = toCarry(again);
   if (!list.length) return;
-  const text = textFor(list);
+  const text = AN.buildPrompt({ title: M.feature.title, source: SOURCE, author: author(), now: new Date().toISOString(), threads: list, pending, describe });
   if (text.length > AN.MAX_CHARS) {
-    message = `That is ${text.length.toLocaleString("en")} characters, more than ${AN.MAX_CHARS.toLocaleString("en")}: clear the notes that were handled, or delete some, and copy again.`;
+    message = `That is ${text.length.toLocaleString("en")} characters, more than ${AN.MAX_CHARS.toLocaleString("en")}: hide the threads that were handled, or delete some drafts, and copy again.`;
     manual = null; redraw(); return;
   }
   const ok = await toClipboard(text);
   const now = new Date().toISOString();
-  for (const n of list) n.copiedAt = now;
+  for (const d of pending) { const own = drafts.find((x) => x.id === d.id); if (own) own.copiedAt = now; }
   save();
   manual = ok ? null : text;
-  message = ok ? `Copied ${list.length} note${list.length === 1 ? "" : "s"}. Paste them into Claude; when it says it has rebuilt the map, reload this page.` : "The browser would not copy: the text is selected below. Press Ctrl+C.";
+  message = ok ? `Copied ${count(list.length, "thread", "threads")}. Paste them into Claude; when it says it has rebuilt the map, reload this page.` : "The browser would not copy: the text is selected below. Press Ctrl+C.";
   redraw();
 }
 
-/** @param {number} n @param {string} one @param {string} many */
-const count = (n, one, many) => `${n} ${n === 1 ? one : many}`;
+/** @param {HTMLTextAreaElement} box @param {() => void} ask @param {() => void} comment */
+function keysOf(box, ask, comment) {
+  box.addEventListener("keydown", (ev) => {
+    if (ev.key !== "Enter" || !(ev.ctrlKey || ev.metaKey)) return;
+    ev.preventDefault();
+    if (ev.shiftKey) comment(); else ask();
+  });
+}
+
+/** @param {import("../../core/annotations.cjs").Message} m @returns {string} */
+const whoText = (m) => (m.by.type === "assistant" ? `${m.by.name}${m.by.for ? `, for ${m.by.for}` : ""}` : m.by.name);
+
+/** One message of a thread. @param {import("../../core/annotations.cjs").Message} m @param {boolean} root @returns {HTMLElement} */
+function messageEl(m, root) {
+  const mine = drafts.find((d) => d.id === m.id);
+  const kind = root ? "note" : "message";
+  const meta = h("div", { class: "msgmeta" },
+    h("span", { class: "who", text: whoText(m) }),
+    m.at ? h("span", { class: "when", title: m.at, text: fmtDate(m.at) }) : null,
+    m.ask ? h("span", { class: "tag", text: "asked Claude" }) : null,
+    m.changed === true ? h("span", { class: "tag ok", text: "changed the map" }) : m.changed === false ? h("span", { class: "tag", text: "no change" }) : null,
+    mine ? h("span", { class: "tag", text: "not saved" }) : null,
+    mine && mine.copiedAt ? h("span", { class: "tag ok", text: "copied" }) : null,
+    mine ? h("span", { class: "msgacts" },
+      h("button", { class: "icon-btn", "aria-label": `Edit this ${kind}`, title: "Edit", onclick: () => { editing = m.id; draft = m.text; wantFocus = true; redraw(); }, text: "✎" }),
+      h("button", { class: "icon-btn", "aria-label": `Delete this ${kind}`, title: "Delete", onclick: () => remove(m.id), text: "✕" })) : null);
+  const body = m.by.type === "assistant" ? h("div", { class: "md notemd" }, ...A.views.detail.markdown(m.text)) : h("div", { class: "txt notetext", text: m.text });
+  return h("div", { class: `msg ${m.by.type}`, "data-msg": m.id }, meta, body);
+}
+
+/** One thread as a card. @param {import("../../core/annotations.cjs").Thread} t @returns {HTMLElement} */
+function threadCard(t) {
+  const target = t.root.target || null;
+  const gone = !!target && kindOf(target.id) !== target.type;
+  const st = AN.stateOf(t);
+  const mine = AN.sameName(st.kind === "waiting" ? st.by : "", author());
+  const isHidden = hidden.has(t.id);
+  const box = h("textarea", { class: "replybox", rows: "2", placeholder: "Reply. Ctrl+Enter asks Claude, Ctrl+Shift+Enter leaves a comment.", "aria-label": "Reply in this thread",
+    oninput: (/** @type {any} */ ev) => { replyDraft = ev.target.value; } });
+  box.value = replyDraft;
+  keysOf(box, () => reply(t.id, true), () => reply(t.id, false));
+  if (wantReplyFocus === t.id) { wantReplyFocus = null; queueMicrotask(() => { box.focus(); box.setSelectionRange(box.value.length, box.value.length); }); }
+  return h("div", { class: `card notecard thread${isHidden ? " hid" : ""}`, "data-note": t.id },
+    h("div", { class: "row" },
+      h("div", { class: "chiprow notetags" },
+        target && !gone ? h("button", { class: "tag goes", title: "Go to it", onclick: () => A.actions.select(target.type, target.id), text: trunc(targetName(target), 36) })
+          : h("span", { class: "tag", text: target ? `${trunc(t.root.label || target.id, 30)} (not in the map now)` : "whole map" }),
+        st.kind === "waiting" ? h("span", { class: "tag warn", text: mine ? "waiting for Claude" : `waiting for ${st.by}'s Claude` }) : st.kind === "answered" ? h("span", { class: "tag ok", text: "answered" }) : null),
+      h("button", { class: "icon-btn", "aria-label": isHidden ? "Show this thread again" : "Hide this thread", title: isHidden ? "Show again" : "Hide: it stays in the files, only your list changes",
+        onclick: () => { if (isHidden) hidden.delete(t.id); else hidden.add(t.id); save(); redraw(); }, text: isHidden ? "↺" : "▴" })),
+    h("div", { class: "msgs" }, ...t.messages.map((m, i) => messageEl(m, i === 0))),
+    replying === t.id ? h("div", { class: "replyarea" }, box,
+      h("div", { class: "row" },
+        h("button", { class: "btn primary", onclick: () => reply(t.id, true), text: "Add and ask Claude" }),
+        h("button", { class: "btn", onclick: () => reply(t.id, false), text: "Add comment" }),
+        h("button", { class: "btn", onclick: () => { replying = null; replyDraft = ""; redraw(); }, text: "Cancel" })))
+      : h("button", { class: "btn replybtn", onclick: () => { replying = t.id; replyDraft = ""; wantReplyFocus = t.id; redraw(); }, text: "Reply" }));
+}
 
 /** The list the rail opens. @returns {HTMLElement[]} */
 function panel() {
-  const fresh = notes.filter((n) => !n.copiedAt), copied = notes.length - fresh.length;
+  const { threads } = AN.threadsOf(SAVED, drafts);
+  const last = (/** @type {import("../../core/annotations.cjs").Thread} */ t) => t.messages[t.messages.length - 1].at;
+  const sorted = [...threads].sort((a, b) => (last(a) < last(b) ? 1 : last(a) > last(b) ? -1 : 0));
+  const shown = sorted.filter((t) => showHidden || !hidden.has(t.id));
+  const hiddenCount = sorted.filter((t) => hidden.has(t.id)).length;
+  const copyNew = toCarry(false).list.length, copyAgain = toCarry(true).list.length;
+  const pendingIds = new Set(drafts.map((d) => d.thread));
+  const answered = sorted.filter((t) => !hidden.has(t.id) && AN.stateOf(t).kind === "answered" && !pendingIds.has(t.id));
   const target = currentTarget();
   onLabel = h("span", { class: "on", text: targetName(target) });
-  const box = h("textarea", { id: "note-box", rows: "3", placeholder: "What do you think about this? Ctrl+Enter adds it.", "aria-label": "Write a note",
-    oninput: (ev) => { draft = ev.target.value; }, onkeydown: (ev) => { if (ev.key === "Enter" && (ev.ctrlKey || ev.metaKey)) { ev.preventDefault(); commit(); } } });
+  const box = h("textarea", { id: "note-box", rows: "3", placeholder: "What do you think about this? Ctrl+Enter asks Claude, Ctrl+Shift+Enter leaves a comment.", "aria-label": "Write a note",
+    oninput: (/** @type {any} */ ev) => { draft = ev.target.value; } });
   box.value = draft;
+  keysOf(box, () => commit(true), () => commit(false));
   /** @type {HTMLElement[]} */
   const out = [
-    h("div", { class: "note", text: "Write down what you notice as you read. Copy them all to Claude: it changes the map's file and rebuilds the page. Then reload." }),
+    h("div", { class: "note", text: "Write down what you notice as you read, and ask Claude about it or leave a comment for the people who read this map. Copy the threads that have something new to Claude: it saves your messages, answers them, and changes the map's file when you ask. Then reload." }),
     h("div", { class: "notebox" },
       h("div", { class: "row" }, editing ? h("span", { class: "tag warn", text: "editing" }) : "On: ", editing ? "" : onLabel),
       box,
       h("div", { class: "row" },
-        h("button", { class: "btn primary", onclick: commit, text: editing ? "Save" : "Add note" }),
+        h("button", { class: "btn primary", id: "note-ask", onclick: () => commit(true), text: editing ? "Save" : "Add and ask Claude" }),
+        editing ? null : h("button", { class: "btn", id: "note-comment", onclick: () => commit(false), text: "Add comment" }),
         editing ? h("button", { class: "btn", onclick: () => { draft = ""; editing = null; redraw(); }, text: "Cancel" }) : null)),
     h("div", { class: "noteacts" },
-      h("button", { class: "btn primary", id: "note-copy", disabled: !fresh.length, onclick: () => void copy(false),
-        text: fresh.length ? `Copy ${count(fresh.length, "note", "notes")} for Claude` : "Nothing new to copy" }),
-      copied ? h("button", { class: "btn", onclick: () => void copy(true), text: "Copy all again" }) : null,
-      copied ? h("button", { class: "btn", id: "note-clear", onclick: () => { notes = notes.filter((n) => !n.copiedAt); save(); message = ""; manual = null; redraw(); }, text: `Clear ${count(copied, "copied note", "copied notes")}` }) : null),
+      h("button", { class: "btn primary", id: "note-copy", disabled: !copyNew, onclick: () => void copy(false),
+        text: copyNew ? `Copy ${count(copyNew, "thread", "threads")} for Claude` : "Nothing new to copy" }),
+      copyAgain > copyNew ? h("button", { class: "btn", id: "note-again", onclick: () => void copy(true), text: "Copy all again" }) : null,
+      answered.length ? h("button", { class: "btn", id: "note-hide", onclick: () => { for (const t of answered) hidden.add(t.id); save(); message = ""; manual = null; redraw(); }, text: `Hide ${count(answered.length, "answered thread", "answered threads")}` }) : null,
+      hiddenCount ? h("button", { class: "btn", id: "note-showhidden", onclick: () => { showHidden = !showHidden; redraw(); }, text: showHidden ? "Hide the hidden again" : `Show hidden (${hiddenCount})` }) : null),
   ];
   if (message) out.push(h("div", { class: "note notemsg", role: "status", text: message }));
   if (manual) {
@@ -140,23 +260,22 @@ function panel() {
     out.push(t);
     queueMicrotask(() => { t.focus(); t.select(); });
   }
-  out.push(h("div", { class: "sect", text: `Notes (${notes.length})` }));
-  if (!notes.length) out.push(h("div", { class: "empty", text: "No notes yet. Select something and write one." }));
-  for (const n of [...notes].reverse()) {
-    const t = n.target;
-    const gone = !!t && kindOf(t.id) !== t.type;
-    out.push(h("div", { class: "card notecard", "data-note": n.id },
-      h("div", { class: "row" },
-        h("div", { class: "chiprow notetags" },
-          t && !gone ? h("button", { class: "tag goes", title: "Go to it", onclick: () => A.actions.select(t.type, t.id), text: trunc(targetName(t), 36) })
-            : h("span", { class: "tag", text: t ? `${trunc(n.label || t.id, 30)} (not in the map now)` : "whole map" }),
-          n.copiedAt ? h("span", { class: "tag ok", text: "copied" }) : null),
-        h("button", { class: "icon-btn", "aria-label": "Edit this note", title: "Edit", onclick: () => { editing = n.id; draft = n.text; wantFocus = true; redraw(); }, text: "✎" }),
-        h("button", { class: "icon-btn", "aria-label": "Delete this note", title: "Delete", onclick: () => { notes = notes.filter((x) => x.id !== n.id); if (editing === n.id) { editing = null; draft = ""; } save(); redraw(); }, text: "✕" })),
-      h("div", { class: "txt notetext", text: n.text })));
-  }
+  out.push(h("div", { class: "sect", text: `Notes (${count(shown.length, "thread", "threads")})` }));
+  if (!shown.length) out.push(h("div", { class: "empty", text: "No notes yet. Select something and write one." }));
+  for (const t of shown) out.push(threadCard(t));
   if (wantFocus) { wantFocus = false; queueMicrotask(() => { box.focus(); box.setSelectionRange(box.value.length, box.value.length); }); }
   return out;
+}
+
+/** The reader's name, in Settings. @returns {HTMLElement} */
+function settingsSection() {
+  const file = `${(SOURCE.threadsDir || `.mapo/features/${SOURCE.id}/threads`).replace(/\/+$/, "")}/${AN.slug(author())}.json`;
+  const input = /** @type {HTMLInputElement} */ (h("input", { type: "text", "aria-label": "Your name for notes", placeholder: M.author || "reader", maxlength: "60" }));
+  input.value = authorChoice;
+  input.addEventListener("change", () => { authorChoice = input.value.trim(); save(); redraw(); if (S.settings) A.views.settings.fill(); });
+  return h("div", {},
+    h("label", { class: "row" }, "Your name", input),
+    h("div", { class: "note", text: `Your messages are written under this name, in ${file}. It is a label, not a login.` }));
 }
 
 /** Opens the list with the cursor in the box (the details card's button and the n key). */
@@ -169,5 +288,5 @@ function open() {
 // what the next note would be about follows the selection, without drawing the box again (the reader may be in the middle of a sentence)
 appState.subscribe((changed) => { if (changed.includes("sel") && onLabel && onLabel.isConnected) onLabel.textContent = targetName(currentTarget()); });
 
-A.views.notes = { panel, open, count: () => notes.length };
+A.views.notes = { panel, open, settingsSection, count: () => AN.threadsOf(SAVED, drafts).threads.filter((t) => !hidden.has(t.id)).length };
 })();

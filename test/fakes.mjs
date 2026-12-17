@@ -96,7 +96,7 @@ export function fakePorts({ git = {}, files = {}, env = {}, hash, browser } = {}
   const fs = fakeFs(files);
   const e = { cwd: "/", dir: "/.mapo", repo: "/", config: {}, featuresDir: "/.mapo/features", ...env };
   for (const n of FS_METHODS) if (typeof fs[/** @type {keyof typeof fs} */ (n)] !== "function") throw new Error(`fakeFs lacks ${n}`);
-  return { git: fakeGit(git), fs, browser: fakeBrowser(browser), hash: hash ?? ((/** @type {string} */ t) => `h${String(t).length}`), env: e, featurePaths: (/** @type {string} */ id) => ({ dir: `${e.featuresDir}/${id}`, feature: `${e.featuresDir}/${id}/feature.json`, derived: `${e.featuresDir}/${id}/derived.json` }), log: (/** @type {unknown[]} */ ...a) => void logs.push(a.join(" ")), logs };
+  return { git: fakeGit(git), fs, browser: fakeBrowser(browser), hash: hash ?? ((/** @type {string} */ t) => `h${String(t).length}`), env: e, featurePaths: (/** @type {string} */ id) => ({ dir: `${e.featuresDir}/${id}`, feature: `${e.featuresDir}/${id}/feature.json`, derived: `${e.featuresDir}/${id}/derived.json`, threads: `${e.featuresDir}/${id}/threads` }), log: (/** @type {unknown[]} */ ...a) => void logs.push(a.join(" ")), logs };
 }
 
 /**

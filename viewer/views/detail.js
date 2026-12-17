@@ -643,5 +643,8 @@ function intro() {
     h("p", { class: "note", text: "Drift = the design (planned) compared with git (actual). Status comes from the feature's commit list, not from tests." }));
 }
 
-A.views.detail = { render: renderDetail, chip, statusChip, localTag, intro };
+/** Markdown as page nodes, built with text nodes only (the notes draw an assistant's answers with it). @param {string} text @returns {Kid[]} */
+const markdown = (text) => blockNodes(MDP.parse(text));
+
+A.views.detail = { render: renderDetail, chip, statusChip, localTag, intro, markdown };
 })();

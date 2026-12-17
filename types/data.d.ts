@@ -20,6 +20,8 @@ export interface Config {
   layout?: Partial<Layout>;
   /** The browser `mapo image` uses: a path, or chrome, edge or chromium (MAPO_BROWSER and --browser win). */
   browser?: string;
+  /** Conversations on a map: `author` names the reader when MAPO_AUTHOR does not (else the git user of the data folder); `embed: false` keeps the thread files out of the built page. */
+  threads?: { author?: string; embed?: boolean };
 }
 
 /** A picture a map keeps (`exports` in feature.json): the options of core/image.cjs and where it goes. */
@@ -37,7 +39,7 @@ export interface Env {
   featuresDir: string;
 }
 
-export interface FeaturePaths { dir: string; feature: string; derived: string }
+export interface FeaturePaths { dir: string; feature: string; derived: string; threads: string }
 
 // ── feature.json: what is authored ───────────────────────────────────────────
 export interface Ref { doc: string; heading?: string; quote?: string; lines?: [number, number]; hash?: string; label?: string }
@@ -183,7 +185,10 @@ export interface Model {
   derived: Partial<Pick<Derived, "commits" | "unmapped" | "refs" | "warnings" | "repo" | "generatedAt">>;
   counts: ModelCounts;
   /** Where the map's data is, for the notes a reader copies to an assistant: the file (from where mapo ran) and the `--dir` flag the commands need ("" for the default folder). */
-  source?: { id: string; featureFile: string; dirFlag: string };
+  source?: { id: string; featureFile: string; dirFlag: string; threadsDir?: string };
+  /** The messages of every file in the feature's `threads/` folder (core/annotations.cjs), and the name the reader is written under unless they change it in Settings. */
+  threads?: import("../core/annotations.cjs").Message[];
+  author?: string;
 }
 
 // ── themes ───────────────────────────────────────────────────────────────────

@@ -1,9 +1,9 @@
 {
   "schemaVersion": "0.1",
-  "generatedAt": "2026-12-16T21:53:00.971Z",
+  "generatedAt": "2026-12-17T16:58:21.272Z",
   "repo": {
-    "head": "5df1d515b80136ca3896e1f2d22178da27ed5580",
-    "headShort": "5df1d515",
+    "head": "c6eb7a229e3ffdd038f7dacbcb66c3bb956bbd65",
+    "headShort": "c6eb7a22",
     "remote": "git@github.com:michal-patkaniowski/mapo.git",
     "hasRemoteRefs": true,
     "name": "mapo",
@@ -16116,6 +16116,481 @@
           "ignored": true
         }
       ]
+    },
+    {
+      "sha": "091d396220dd4a5daa47cc4b4afeaa57e3ba9bc9",
+      "short": "091d396",
+      "date": "2026-12-17T00:13:46+01:00",
+      "author": "Michał Patkaniowski",
+      "subject": "feat(viewer): the chart is vertical by default and the wheel scrolls it - layout.direction defaults to vertical (horizontal brings the columns back; the reader's choice in Settings still wins); the plain mouse wheel scrolls the chart, Ctrl + wheel or a pinch zooms, and a toggle beside the zoom buttons (and a \"Chart mouse\" row in Settings, kept in the browser) makes the plain wheel zoom again; Fit in rows fits the width and starts at the top; openspec changes vertical-default and wheel-scroll, browser specs, README, ROADMAP, the skill, Mapo's own map (R-wheel)",
+      "files": [
+        {
+          "status": "M",
+          "path": ".mapo/features/mapo/derived.json",
+          "add": 339,
+          "del": 118
+        },
+        {
+          "status": "M",
+          "path": ".mapo/features/mapo/feature.json",
+          "add": 22,
+          "del": 3
+        },
+        {
+          "status": "M",
+          "path": "README.md",
+          "add": 3,
+          "del": 3
+        },
+        {
+          "status": "M",
+          "path": "ROADMAP.md",
+          "add": 1,
+          "del": 0
+        },
+        {
+          "status": "M",
+          "path": "core/lane-order.cjs",
+          "add": 2,
+          "del": 2
+        },
+        {
+          "status": "M",
+          "path": "e2e/chart-view.spec.mjs",
+          "add": 42,
+          "del": 2
+        },
+        {
+          "status": "M",
+          "path": "e2e/lane-order.spec.mjs",
+          "add": 5,
+          "del": 5
+        },
+        {
+          "status": "M",
+          "path": "e2e/open-and-select.spec.mjs",
+          "add": 3,
+          "del": 3
+        },
+        {
+          "status": "M",
+          "path": "e2e/vertical-layout.spec.mjs",
+          "add": 14,
+          "del": 3
+        },
+        {
+          "status": "A",
+          "path": "openspec/changes/vertical-default/proposal.md",
+          "add": 24,
+          "del": 0
+        },
+        {
+          "status": "A",
+          "path": "openspec/changes/vertical-default/specs/vertical-layout/spec.md",
+          "add": 29,
+          "del": 0
+        },
+        {
+          "status": "A",
+          "path": "openspec/changes/vertical-default/tasks.md",
+          "add": 10,
+          "del": 0
+        },
+        {
+          "status": "A",
+          "path": "openspec/changes/wheel-scroll/proposal.md",
+          "add": 27,
+          "del": 0
+        },
+        {
+          "status": "A",
+          "path": "openspec/changes/wheel-scroll/specs/wheel-scroll/spec.md",
+          "add": 30,
+          "del": 0
+        },
+        {
+          "status": "A",
+          "path": "openspec/changes/wheel-scroll/tasks.md",
+          "add": 11,
+          "del": 0
+        },
+        {
+          "status": "M",
+          "path": "schema/feature.schema.json",
+          "add": 2,
+          "del": 2
+        },
+        {
+          "status": "M",
+          "path": "skill/SKILL.md",
+          "add": 1,
+          "del": 1
+        },
+        {
+          "status": "M",
+          "path": "test/core/lane-order.test.mjs",
+          "add": 8,
+          "del": 8
+        },
+        {
+          "status": "M",
+          "path": "test/golden/model.json",
+          "add": 1,
+          "del": 1
+        },
+        {
+          "status": "M",
+          "path": "test/golden/shell.html",
+          "add": 1,
+          "del": 0
+        },
+        {
+          "status": "M",
+          "path": "test/render/layout.test.mjs",
+          "add": 4,
+          "del": 4
+        },
+        {
+          "status": "M",
+          "path": "types/viewer.d.ts",
+          "add": 4,
+          "del": 1
+        },
+        {
+          "status": "M",
+          "path": "viewer/boot.js",
+          "add": 1,
+          "del": 0
+        },
+        {
+          "status": "M",
+          "path": "viewer/viewer.css",
+          "add": 3,
+          "del": 1
+        },
+        {
+          "status": "M",
+          "path": "viewer/viewer.html",
+          "add": 1,
+          "del": 0
+        },
+        {
+          "status": "M",
+          "path": "viewer/views/graph.js",
+          "add": 28,
+          "del": 6
+        },
+        {
+          "status": "M",
+          "path": "viewer/views/settings.js",
+          "add": 6,
+          "del": 1
+        }
+      ],
+      "body": "",
+      "pushed": true,
+      "patch": [
+        {
+          "path": ".mapo/features/mapo/derived.json",
+          "status": "M",
+          "add": 339,
+          "del": 118,
+          "ignored": true
+        },
+        {
+          "path": ".mapo/features/mapo/feature.json",
+          "status": "M",
+          "add": 22,
+          "del": 3,
+          "ignored": true
+        },
+        {
+          "path": "README.md",
+          "status": "M",
+          "add": 3,
+          "del": 3,
+          "diff": "@@ -149,7 +149,7 @@ configured, nothing is labelled because pushed state is unknown. Links to the ho\n \n **Flows.** Open one from the Flows list: the card shows its steps, and the controls of the walk are in the card's header, above them: ◀ and ▶ (or the arrow keys) go back and forward by one step, with \"Step 2 of 5\" between them, and the list marks the step the walk is at; clicking a step in the list goes to it. The card beside the box of the step shows what that component does there.\n \n-The graph has no scrollbars: drag it to move it, and turn the mouse wheel (or pinch on a trackpad) to zoom about the pointer. Where you left it, zoom and position, is remembered for the next visit to that map; **Fit** (the ⤢ button) puts it back to fitting the screen. A component's box is as wide as its name needs, so a name is never cut. The tab of the details panel (Overview, Code, History) stays when you select another component.\n+The graph has no scrollbars: the mouse wheel (or a swipe on a trackpad) scrolls it, Shift + wheel moves it sideways, and dragging it moves it too; Ctrl + wheel (or a pinch) zooms about the pointer. If you would rather have the plain wheel zoom, press the ⇅ button beside the zoom buttons (or tick \"The mouse wheel zooms the chart\" in Settings); the choice is kept in your browser. Where you left the chart, zoom and position, is remembered for the next visit to that map; **Fit** (the ⤢ button) puts it back to fitting the screen: in rows it fits the width and starts at the top, so you read downwards. A component's box is as wide as its name needs, so a name is never cut. The tab of the details panel (Overview, Code, History) stays when you select another component.\n \n **Wrap lines** (a setting, also on the `W` key) removes sideways scrolling in code and diffs.\n \n@@ -229,10 +229,10 @@ It is on unless you turn it off; while it is on, the opening \"How to read this\"\n \n ## Direction of the chart\n \n-The lanes are columns side by side by default. A map of many lanes then comes out very wide, and a picture of it put in a document is scaled down until the names cannot be read. With `\"direction\": \"vertical\"` the lanes are rows one under the other and the boxes of a lane run left to right (callers on the left), so the chart is nearly square and reads like the page around it. Set it for every map of the folder in `config.json`, or for one map in its `feature.json` (which wins):\n+The lanes are rows one under the other by default, and the boxes of a lane run left to right (callers on the left), so the chart is nearly square and reads like the page around it. With `\"direction\": \"horizontal\"` the lanes are columns side by side, as the first versions drew them; a map of many lanes then comes out very wide, and a picture of it put in a document is scaled down until the names cannot be read. Set it for every map of the folder in `config.json`, or for one map in its `feature.json` (which wins):\n \n ```json\n-{ \"layout\": { \"direction\": \"vertical\" } }\n+{ \"layout\": { \"direction\": \"horizontal\" } }\n ```\n \n A reader can also choose Horizontal or Vertical under Settings, Chart direction; the choice is kept in the browser and wins over the map's. The picture (the Export button, copy) follows the chart on the screen; `mapo image` has no reader's choice, so it follows the map's `layout.direction`. Keep a lane to 7 tiles or fewer: a row does not wrap, so a longer lane is a wider picture.",
+          "omitted": 0
+        },
+        {
+          "path": "ROADMAP.md",
+          "status": "M",
+          "add": 1,
+          "del": 0,
+          "ignored": true
+        },
+        {
+          "path": "core/lane-order.cjs",
+          "status": "M",
+          "add": 2,
+          "del": 2,
+          "diff": "@@ -8,13 +8,13 @@\n  * the ones with the most edges going out compared with coming in, then the order the map was written in. Components without any such\n  * edge stay in the order they were written in, after the connected ones.\n  * `orderByFlow: false`: the order of the components in feature.json, as it was before this setting existed.\n- * `direction` (default \"horizontal\"): the lanes are columns, side by side; \"vertical\": the lanes are rows, one under the other. The order inside\n+ * `direction` (default \"vertical\"): the lanes are rows, one under the other; \"horizontal\": the lanes are columns, side by side. The order inside\n  * a lane is the same (top to bottom in a column, left to right in a row).\n  */\n \"use strict\";\n \n /** @type {import(\"../types/data.js\").Layout} */\n-const DEFAULT_LAYOUT = { orderByFlow: true, direction: \"horizontal\" };\n+const DEFAULT_LAYOUT = { orderByFlow: true, direction: \"vertical\" };\n const KNOWN_KEYS = [\"orderByFlow\", \"direction\"];\n /** The two directions of the chart: the lanes side by side (columns), or one under the other (rows). */\n const DIRECTIONS = [\"horizontal\", \"vertical\"];",
+          "omitted": 0
+        },
+        {
+          "path": "e2e/chart-view.spec.mjs",
+          "status": "M",
+          "add": 42,
+          "del": 2,
+          "diff": "@@ -57,7 +57,7 @@ test(\"dragging the chart pans it, and a drag does not select the box it ended on\n   for (let i = 0; i < 6; i++) await page.locator(\"#zoomIn\").click();\n   const canvas = page.locator(\"#canvas\");\n   expect(await canvas.evaluate((c) => c.scrollWidth > c.clientWidth || c.scrollHeight > c.clientHeight)).toBe(true);\n-  expect(await canvas.evaluate((c) => getComputedStyle(c).overflow)).toBe(\"hidden\");\n+  expect(await canvas.evaluate((c) => getComputedStyle(c).scrollbarWidth)).toBe(\"none\");       // it scrolls, but shows no scrollbars\n   const before = await canvas.evaluate((c) => [c.scrollLeft, c.scrollTop]);\n   const b = await bounds(canvas);\n   await page.mouse.move(b.x + b.width / 2, b.y + b.height / 2);\n@@ -69,12 +69,14 @@ test(\"dragging the chart pans it, and a drag does not select the box it ended on\n   expect(await page.evaluate(() => location.hash), \"nothing was selected by the drag\").toBe(\"\");\n });\n \n-test(\"the wheel zooms, and the zoom survives a reload\", async ({ page }) => {\n+test(\"Ctrl + wheel zooms, and the zoom survives a reload\", async ({ page }) => {\n   const width = () => page.locator(\"#graph\").evaluate((s) => s.getBoundingClientRect().width);\n   const w0 = await width();\n   const b = await bounds(page.locator(\"#canvas\"));\n   await page.mouse.move(b.x + 200, b.y + 150);\n+  await page.keyboard.down(\"Control\");\n   await page.mouse.wheel(0, -400);\n+  await page.keyboard.up(\"Control\");\n   await expect.poll(width).toBeGreaterThan(w0 * 1.2);\n   const w1 = await width();\n   await page.waitForTimeout(500);       // the view is saved a moment after it stops moving\n@@ -111,3 +113,41 @@ plain(\"with no theme the map is modern with its effects on: cards, entrance, flo\n   await page.getByLabel(\"Lights travelling on the connections\").uncheck();\n   await expectPlain(page.locator(\"#lights\")).toHaveCount(0);\n });\n+\n+test(\"the plain wheel scrolls the chart and does not zoom it; the toggle (and Settings) makes it zoom, and it is remembered\", async ({ page }) => {\n+  await page.setViewportSize({ width: 900, height: 500 });\n+  const canvas = page.locator(\"#canvas\");\n+  const width = () => page.locator(\"#graph\").evaluate((s) => s.getBoundingClientRect().width);\n+  const scrolled = () => canvas.evaluate((c) => [c.scrollLeft, c.scrollTop]);\n+  for (let i = 0; i < 6; i++) await page.locator(\"#zoomIn\").click();\n+  await canvas.evaluate((c) => { c.scrollTo(0, 0); });\n+  const w0 = await width();\n+  const b = await bounds(canvas);\n+  await page.mouse.move(b.x + b.width / 2, b.y + b.height / 2);\n+  await page.mouse.wheel(0, 200);\n+  await expect.poll(async () => (await scrolled())[1]).toBeGreaterThan(0);        // the chart moved down\n+  expect(await width(), \"the size did not change\").toBe(w0);\n+  await page.mouse.wheel(150, 0);\n+  await expect.poll(async () => (await scrolled())[0]).toBeGreaterThan(0);        // and sideways\n+  await expect(page.locator(\"#wheelMode\")).toHaveAttribute(\"aria-pressed\", \"false\");\n+  await page.locator(\"#wheelMode\").click();                                       // now the wheel zooms\n+  await expect(page.locator(\"#wheelMode\")).toHaveAttribute(\"aria-pressed\", \"true\");\n+  await page.mouse.move(b.x + b.width / 2, b.y + b.height / 2);\n+  await page.mouse.wheel(0, 400);\n+  await expect.poll(width).toBeLessThan(w0);\n+  await page.reload();\n+  await expect(page.locator(\"#wheelMode\")).toHaveAttribute(\"aria-pressed\", \"true\");       // remembered\n+  await page.locator(\"#settings-btn\").click();\n+  const row = page.locator(\"#settings-panel label.check\", { hasText: \"mouse wheel zooms\" }).locator(\"input\");\n+  await expect(row).toBeChecked();\n+  await row.uncheck();\n+  await expect(page.locator(\"#wheelMode\")).toHaveAttribute(\"aria-pressed\", \"false\");\n+});\n+\n+test(\"in rows, Fit fits the width and starts at the top\", async ({ page }) => {\n+  await page.setViewportSize({ width: 1000, height: 400 });\n+  await page.locator(\"#zoomFit\").click();\n+  const [cw, sw, top] = await page.evaluate(() => { const c = /** @type {HTMLElement} */ (document.getElementById(\"canvas\")); return [c.clientWidth, document.getElementById(\"graph\")?.getBoundingClientRect().width ?? 0, c.scrollTop]; });\n+  expect(sw).toBeLessThanOrEqual(cw);\n+  expect(top).toBe(0);\n+});",
+          "omitted": 0
+        },
+        {
+          "path": "e2e/lane-order.spec.mjs",
+          "status": "M",
+          "add": 5,
+          "del": 5,
+          "diff": "@@ -24,16 +24,16 @@ function build(layout) {\n   return pathToFileURL(path.join(data, \"dist\", \"o.html\")).href;\n }\n \n-/** The names of the boxes of the first lane, top to bottom. */\n+/** The names of the boxes of the first lane, in the order they are read: left to right in a row (the default direction). */\n const firstLane = (page) => page.locator(\"g.node\").evaluateAll((nodes) =>\n   nodes.map((n) => ({ y: Number(/translate\\(([\\d.]+),([\\d.]+)\\)/.exec(n.getAttribute(\"transform\") ?? \"\")?.[2]), x: Number(/translate\\(([\\d.]+)/.exec(n.getAttribute(\"transform\") ?? \"\")?.[1]), name: n.querySelector(\".name\")?.textContent ?? \"\" }))\n-    .filter((b, _, all) => b.x === Math.min(...all.map((a) => a.x))).sort((a, b) => a.y - b.y).map((b) => b.name));\n+    .filter((b, _, all) => b.y === Math.min(...all.map((a) => a.y))).sort((a, b) => a.x - b.x).map((b) => b.name));\n \n-test(\"a lane shows callers above what they call, and the unconnected ones last\", async ({ page }) => {\n+test(\"a lane shows callers first (to the left in a row) and the unconnected ones last\", async ({ page }) => {\n   await page.goto(build());\n   await expect(page.locator(\"g.node\")).toHaveCount(5);\n   expect(await firstLane(page)).toEqual([\"entry\", \"middle\", \"leaf\", \"lone\"]);\n-  await expect(page.locator(\"#help\")).toContainText(\"the callers stand above what they call\");     // the first visit opens How to read this\n+  await expect(page.locator(\"#help\")).toContainText(\"the callers stand to the left of what they call\");     // the first visit opens How to read this\n });\n \n test(\"layout.orderByFlow false in config.json keeps the order the map was written in\", async ({ page }) => {\n@@ -41,5 +41,5 @@ test(\"layout.orderByFlow false in config.json keeps the order the map was writte\n   await expect(page.locator(\"g.node\")).toHaveCount(5);\n   expect(await firstLane(page)).toEqual([\"leaf\", \"lone\", \"middle\", \"entry\"]);\n   await expect(page.locator(\"#help\")).toContainText(\"How to read this\");\n-  await expect(page.locator(\"#help\")).not.toContainText(\"stand above what they call\");\n+  await expect(page.locator(\"#help\")).not.toContainText(\"stand to the left of what they call\");\n });",
+          "omitted": 0
+        },
+        {
+          "path": "e2e/open-and-select.spec.mjs",
+          "status": "M",
+          "add": 3,
+          "del": 3,
+          "diff": "@@ -1,5 +1,5 @@\n // A reader opens a map and looks at one piece.\n-import { test, expect, node, hash, detailTab } from \"./helpers.mjs\";\n+import { test, expect, node, open, hash, detailTab } from \"./helpers.mjs\";\n \n test(\"the map opens: title, one node per component, the tabs with their counts, no errors\", async ({ page }) => {\n   await expect(page.locator(\"#title\")).toHaveText(\"Fixture feature\");\n@@ -8,7 +8,7 @@ test(\"the map opens: title, one node per component, the tabs with their counts,\n   await expect(page.locator(\"#detail\")).toBeHidden();         // nothing is selected, so there is no card\n   await page.locator(\"#help-btn\").click();\n   await expect(page.locator(\"#help\")).toContainText(\"How to read this\");\n-  await expect(page.locator(\"#help\")).toContainText(\"the callers stand above what they call\");\n+  await expect(page.locator(\"#help\")).toContainText(\"the callers stand to the left of what they call\");\n });\n \n test(\"selecting a component shows what it is, puts it in the address, and marks it\", async ({ page }) => {\n@@ -32,7 +32,7 @@ test(\"a component's Code tab shows its source with the commit marks, and History\n test(\"a component with no code yet and one whose path is gone say so\", async ({ page }) => {\n   await node(page, \"cache\").click();\n   await expect(page.locator(\"#detail\")).toContainText(/no code yet/i);\n-  await node(page, \"lost\").click();\n+  await open(page, \"lost\");       // by the keyboard: the card of the one before can stand over the next box\n   await expect(page.locator(\"#detail\")).toContainText(/not found|missing/i);\n });",
+          "omitted": 0
+        },
+        {
+          "path": "e2e/vertical-layout.spec.mjs",
+          "status": "M",
+          "add": 14,
+          "del": 3,
+          "diff": "@@ -1,4 +1,4 @@\n-// The chart in rows: layout.direction from config.json and feature.json, the reader's switch in Settings (remembered, the selection stays),\n+// The chart in rows (the default) or columns: layout.direction from config.json and feature.json, the reader's switch in Settings (remembered, the selection stays),\n // the order and the connections in a row, and the picture that follows the chart. OpenSpec change vertical-layout.\n import { test, expect } from \"@playwright/test\";\n import fs from \"node:fs\";\n@@ -44,9 +44,20 @@ const setDirection = async (page, value) => {\n   await directionSelect(page).selectOption(value);\n };\n \n-test(\"a map is horizontal unless it says otherwise: a lane is a column, the first box of it at the top\", async ({ page }) => {\n+test(\"a map is vertical unless it says otherwise: a lane is a row, the callers to the left\", async ({ page }) => {\n   await page.goto(build());\n   const p = await places(page);\n+  expect(p.a1.y).toBe(p.a2.y);\n+  expect(p.a2.x).toBeGreaterThan(p.a1.x);\n+  expect(p.h1.y).toBeGreaterThan(p.a1.y);\n+  const [g, h] = await lanes(page);\n+  expect(h.y).toBeGreaterThan(g.y);\n+  expect(h.w).toBe(g.w);\n+});\n+\n+test(\"layout.direction horizontal: a lane is a column, the first box of it at the top\", async ({ page }) => {\n+  await page.goto(build({ config: { direction: \"horizontal\" } }));\n+  const p = await places(page);\n   expect(p.a1.x).toBe(p.a2.x);\n   expect(p.a2.y).toBeGreaterThan(p.a1.y);\n   expect(p.h1.x).toBeGreaterThan(p.a1.x);\n@@ -86,7 +97,7 @@ test(\"a connection to a lane below leaves the bottom of the box and enters the t\n });\n \n test(\"the reader switches the direction in Settings: the chart is drawn again, the selection stays, and it is remembered\", async ({ page }) => {\n-  const url = build();\n+  const url = build({ config: { direction: \"horizontal\" } });\n   await page.goto(url);\n   await page.locator('g.node[aria-label^=\"a2,\"]').focus();\n   await page.keyboard.press(\"Enter\");",
+          "omitted": 0
+        },
+        {
+          "path": "openspec/changes/vertical-default/proposal.md",
+          "status": "A",
+          "add": 24,
+          "del": 0,
+          "ignored": true
+        },
+        {
+          "path": "openspec/changes/vertical-default/specs/vertical-layout/spec.md",
+          "status": "A",
+          "add": 29,
+          "del": 0,
+          "ignored": true
+        },
+        {
+          "path": "openspec/changes/vertical-default/tasks.md",
+          "status": "A",
+          "add": 10,
+          "del": 0,
+          "ignored": true
+        },
+        {
+          "path": "openspec/changes/wheel-scroll/proposal.md",
+          "status": "A",
+          "add": 27,
+          "del": 0,
+          "ignored": true
+        },
+        {
+          "path": "openspec/changes/wheel-scroll/specs/wheel-scroll/spec.md",
+          "status": "A",
+          "add": 30,
+          "del": 0,
+          "ignored": true
+        },
+        {
+          "path": "openspec/changes/wheel-scroll/tasks.md",
+          "status": "A",
+          "add": 11,
+          "del": 0,
+          "ignored": true
+        },
+        {
+          "path": "schema/feature.schema.json",
+          "status": "M",
+          "add": 2,
+          "del": 2,
+          "diff": "@@ -34,10 +34,10 @@\n         \"items\": { \"type\": \"array\", \"items\": { \"type\": \"object\", \"required\": [\"sha\"], \"properties\": { \"sha\": { \"type\": \"string\" }, \"note\": { \"type\": \"string\" } } } }\n       }\n     },\n-    \"groups\": { \"type\": \"array\", \"description\": \"Swimlanes, left to right (top to bottom when layout.direction is vertical).\", \"items\": { \"type\": \"object\", \"required\": [\"id\", \"label\"], \"properties\": { \"id\": { \"type\": \"string\" }, \"label\": { \"type\": \"string\" } } } },\n+    \"groups\": { \"type\": \"array\", \"description\": \"Swimlanes, top to bottom (left to right when layout.direction is horizontal).\", \"items\": { \"type\": \"object\", \"required\": [\"id\", \"label\"], \"properties\": { \"id\": { \"type\": \"string\" }, \"label\": { \"type\": \"string\" } } } },\n     \"components\": { \"type\": \"array\", \"items\": { \"$ref\": \"#/$defs/component\" } },\n     \"edges\": { \"type\": \"array\", \"items\": { \"$ref\": \"#/$defs/edge\" } },\n-    \"layout\": { \"type\": \"object\", \"description\": \"Where the boxes go, merged over the data folder's layout key by key. Never changes what the map says.\", \"additionalProperties\": false, \"properties\": { \"orderByFlow\": { \"type\": \"boolean\", \"default\": true, \"description\": \"Order the boxes in each lane by who uses whom (callers above callees); false keeps the order of `components`.\" }, \"direction\": { \"enum\": [\"horizontal\", \"vertical\"], \"default\": \"horizontal\", \"description\": \"horizontal: the lanes are columns, side by side; vertical: the lanes are rows, one under the other (a chart that reads like a document). A reader can switch it on the page.\" } } },\n+    \"layout\": { \"type\": \"object\", \"description\": \"Where the boxes go, merged over the data folder's layout key by key. Never changes what the map says.\", \"additionalProperties\": false, \"properties\": { \"orderByFlow\": { \"type\": \"boolean\", \"default\": true, \"description\": \"Order the boxes in each lane by who uses whom (callers above callees); false keeps the order of `components`.\" }, \"direction\": { \"enum\": [\"horizontal\", \"vertical\"], \"default\": \"vertical\", \"description\": \"vertical (the default): the lanes are rows, one under the other, so the chart reads like a document; horizontal: the lanes are columns, side by side. A reader can switch it on the page.\" } } },\n     \"exports\": { \"type\": \"array\", \"description\": \"The pictures this map keeps (PNG or SVG of the chart). \\\"mapo image\\\" and \\\"mapo all\\\" make them again, so a picture in a spec follows the code.\", \"items\": { \"$ref\": \"#/$defs/export\" } },\n     \"theme\": { \"$ref\": \"theme.schema.json\", \"description\": \"Optional look of this map, merged over the data folder's theme. Never changes what the map says.\" },\n     \"requirements\": { \"type\": \"array\", \"items\": { \"$ref\": \"#/$defs/requirement\" } },",
+          "omitted": 0
+        },
+        {
+          "path": "skill/SKILL.md",
+          "status": "M",
+          "add": 1,
+          "del": 1,
+          "diff": "@@ -45,7 +45,7 @@ A refactor is done when the map got simpler: fewer tiles in the crowded lane, fe\n 3. Fill, in this order:\n    - `groups`: 4-9 swimlanes in data-flow order (e.g. entry, gating, write path, persistence, tests), at most 7 tiles in each.\n    - `components`: one per module (file) or class, table, kind of test or document that matters (not one per function: see above), with `kind: \"module\"` for a whole file; use `class` or `function` only with a `symbol`, for the one that is the point. Give each `id`, `name`, `kind`, `group`, `role` (one sentence: what it does *here*), `planned`, and a real `path` (+ `symbol`, or `region` and `anchor`).\n-   - `edges`: relationships that explain the flow (`calls`, `dispatches_to`, `reads`, `writes`, `passes_to`, `depends_on`, `tests`). Only ones that help someone understand; not every import. The edge goes **from the one that uses to the one that is used** (`from` calls `to`). Write the `calls` between the components of a lane too, not only across lanes: the viewer orders the boxes of each lane by them (callers above callees), so a master that calls three others stands above them, and a map with no such edges shows its lanes in the order you wrote the components. Still write the entry points first among `components`; that order is the tie-break, and the only order if `layout.orderByFlow` is `false`. `layout.direction: \"vertical\"` draws the lanes as rows (callers on the left) so the picture reads like a page; the order of `groups` is then top to bottom, and the 7-tile limit is also what keeps a row narrow.\n+   - `edges`: relationships that explain the flow (`calls`, `dispatches_to`, `reads`, `writes`, `passes_to`, `depends_on`, `tests`). Only ones that help someone understand; not every import. The edge goes **from the one that uses to the one that is used** (`from` calls `to`). Write the `calls` between the components of a lane too, not only across lanes: the viewer orders the boxes of each lane by them (callers above callees), so a master that calls three others stands above them, and a map with no such edges shows its lanes in the order you wrote the components. Still write the entry points first among `components`; that order is the tie-break, and the only order if `layout.orderByFlow` is `false`. The lanes are drawn as rows by default (callers on the left) so the picture reads like a page; the order of `groups` is then top to bottom, and the 7-tile limit is also what keeps a row narrow. `layout.direction: \"horizontal\"` draws them as columns instead.\n    - **One pair, one edge.** A call already implies a dependency and a data flow (the arguments and the result), so do not add `imports`, `depends_on` or `passes_to` for a pair that has a `calls` edge. The *passive* dimensions are for what a call does not say: `imports`, `depends_on`, `inherits` (needed, never run: a type, a config, a base class) and `reads`, `writes`, `passes_to` (data that moves outside a call: state read or written, a message passed).\n    - `requirements`, `questions`, `risks`, `decisions`, `flows` (3-10 steps each, each step names a component).\n    - `commits`: either a `rule` (`{ \"range\": \"main..HEAD\" }`, or a `match` on the subject; `mapo refresh` then adds the commits to `items` itself) or `items` listed by hand, with a short `note` where the commit message is not self-explanatory. Prefer the rule when the feature lives on a branch; notes on items stay yours.",
+          "omitted": 0
+        },
+        {
+          "path": "test/core/lane-order.test.mjs",
+          "status": "M",
+          "add": 8,
+          "del": 8,
+          "diff": "@@ -81,14 +81,14 @@ const collect = () => { const found = []; return { found, add: (level, path, mes\n \n test(\"layout: on unless a map says otherwise, a map's own key wins over the folder's\", () => {\n   const c = collect();\n-  assert.deepEqual(resolveLayout(undefined, undefined, c.add), { orderByFlow: true, direction: \"horizontal\" });\n-  assert.deepEqual(DEFAULT_LAYOUT, { orderByFlow: true, direction: \"horizontal\" });\n-  assert.deepEqual(resolveLayout({ orderByFlow: false }, undefined, c.add), { orderByFlow: false, direction: \"horizontal\" });\n-  assert.deepEqual(resolveLayout({ orderByFlow: false }, { orderByFlow: true }, c.add), { orderByFlow: true, direction: \"horizontal\" });\n+  assert.deepEqual(resolveLayout(undefined, undefined, c.add), { orderByFlow: true, direction: \"vertical\" });\n+  assert.deepEqual(DEFAULT_LAYOUT, { orderByFlow: true, direction: \"vertical\" });\n+  assert.deepEqual(resolveLayout({ orderByFlow: false }, undefined, c.add), { orderByFlow: false, direction: \"vertical\" });\n+  assert.deepEqual(resolveLayout({ orderByFlow: false }, { orderByFlow: true }, c.add), { orderByFlow: true, direction: \"vertical\" });\n   assert.deepEqual(c.found, []);\n });\n \n-test(\"layout.direction: horizontal unless said, the map's own key wins over the folder's, keys are independent\", () => {\n+test(\"layout.direction: vertical unless said, the map's own key wins over the folder's, keys are independent\", () => {\n   const c = collect();\n   assert.equal(resolveLayout({ direction: \"vertical\" }, undefined, c.add).direction, \"vertical\");\n   assert.equal(resolveLayout({ direction: \"vertical\" }, { direction: \"horizontal\" }, c.add).direction, \"horizontal\");\n@@ -98,7 +98,7 @@ test(\"layout.direction: horizontal unless said, the map's own key wins over the\n \n test(\"layout.direction: another value is reported and the default is used\", () => {\n   const c = collect();\n-  assert.equal(resolveLayout({ direction: \"sideways\" }, { direction: 3 }, c.add).direction, \"horizontal\");\n+  assert.equal(resolveLayout({ direction: \"sideways\" }, { direction: 3 }, c.add).direction, \"vertical\");\n   assert.deepEqual(c.found, [\n     'warn layout.direction: must be \"horizontal\" or \"vertical\", not \"sideways\"',\n     'warn feature layout.direction: must be \"horizontal\" or \"vertical\", not 3',\n@@ -107,7 +107,7 @@ test(\"layout.direction: another value is reported and the default is used\", () =\n \n test(\"layout: what is not understood is reported and ignored\", () => {\n   const c = collect();\n-  assert.deepEqual(resolveLayout({ orderByFlow: \"yes\", lanes: 3 }, \"no\", c.add), { orderByFlow: true, direction: \"horizontal\" });\n+  assert.deepEqual(resolveLayout({ orderByFlow: \"yes\", lanes: 3 }, \"no\", c.add), { orderByFlow: true, direction: \"vertical\" });\n   assert.deepEqual(c.found, [\n     \"warn layout.lanes: is not a layout setting (known: orderByFlow, direction)\",\n     'warn layout.orderByFlow: must be true or false, not \"yes\"',\n@@ -118,7 +118,7 @@ test(\"layout: what is not understood is reported and ignored\", () => {\n \n test(\"the model carries the layout it was given, and the default without one\", () => {\n   const vocabulary = { dimensions: [], edgeTypes: [], componentKinds: [] };\n-  assert.deepEqual(buildModel({ feature: { id: \"f\", title: \"T\" }, vocabulary, derived: null }).layout, { orderByFlow: true, direction: \"horizontal\" });\n+  assert.deepEqual(buildModel({ feature: { id: \"f\", title: \"T\" }, vocabulary, derived: null }).layout, { orderByFlow: true, direction: \"vertical\" });\n   assert.deepEqual(buildModel({ feature: { id: \"f\", title: \"T\" }, vocabulary, derived: null, layout: { orderByFlow: false, direction: \"vertical\" } }).layout, { orderByFlow: false, direction: \"vertical\" });\n });",
+          "omitted": 0
+        },
+        {
+          "path": "test/golden/model.json",
+          "status": "M",
+          "add": 1,
+          "del": 1,
+          "ignored": true
+        },
+        {
+          "path": "test/golden/shell.html",
+          "status": "M",
+          "add": 1,
+          "del": 0,
+          "ignored": true
+        },
+        {
+          "path": "test/render/layout.test.mjs",
+          "status": "M",
+          "add": 4,
+          "del": 4,
+          "diff": "@@ -33,16 +33,16 @@ test(\"validate: a layout that is not understood is a warning, an error under --s\n });\n \n test(\"build: the page's model has the layout: on by default, off from config.json, and the map's own key wins\", () => {\n-  assert.deepEqual(layoutOf(setup({})), { orderByFlow: true, direction: \"horizontal\" });\n-  assert.deepEqual(layoutOf(setup({ layout: { orderByFlow: false } })), { orderByFlow: false, direction: \"horizontal\" });\n-  assert.deepEqual(layoutOf(setup({ layout: { orderByFlow: false } }, { orderByFlow: true })), { orderByFlow: true, direction: \"horizontal\" });\n+  assert.deepEqual(layoutOf(setup({})), { orderByFlow: true, direction: \"vertical\" });\n+  assert.deepEqual(layoutOf(setup({ layout: { orderByFlow: false } })), { orderByFlow: false, direction: \"vertical\" });\n+  assert.deepEqual(layoutOf(setup({ layout: { orderByFlow: false } }, { orderByFlow: true })), { orderByFlow: true, direction: \"vertical\" });\n });\n \n test(\"build: a layout that is not understood is reported and the default is used\", () => {\n   const env = setup({ layout: { orderByFlow: 3 } });\n   const r = buildPage(env, \"f\", { out: path.join(env.dir, \"out.html\") });\n   assert.deepEqual(r.themeWarnings, [\"layout.orderByFlow: must be true or false, not 3\"]);\n-  assert.deepEqual(layoutOf(setup({ layout: { orderByFlow: 3 } })), { orderByFlow: true, direction: \"horizontal\" });\n+  assert.deepEqual(layoutOf(setup({ layout: { orderByFlow: 3 } })), { orderByFlow: true, direction: \"vertical\" });\n   assert.deepEqual(layoutOf(setup({ layout: { direction: \"vertical\" } }, { direction: \"horizontal\" })), { orderByFlow: true, direction: \"horizontal\" });\n   assert.deepEqual(layoutOf(setup({ layout: { direction: \"vertical\" } })), { orderByFlow: true, direction: \"vertical\" });\n });",
+          "omitted": 0
+        },
+        {
+          "path": "types/viewer.d.ts",
+          "status": "M",
+          "add": 4,
+          "del": 1,
+          "diff": "@@ -57,7 +57,7 @@ interface Views {\n     sections: Section[];\n     addSection(id: string, title: string, build: (box: HTMLElement) => Kid, order?: number): Section;\n     open(sectionId?: string): void; close(refocus?: boolean): void; fill(): void;\n-    readingSection(): HTMLElement; directionSection(): HTMLElement; keysSection(box: HTMLElement): HTMLElement;\n+    readingSection(): HTMLElement; directionSection(): HTMLElement; wheelSection(): HTMLElement; keysSection(box: HTMLElement): HTMLElement;\n   };\n   reading: { setWrap(on: boolean): void; wrapNote(): void };\n   help: { open(from?: HTMLElement): void; init(): void };\n@@ -73,6 +73,9 @@ interface Views {\n     setDirection(choice: string): void;\n     readonly direction: import(\"../viewer/scene.cjs\").Direction;\n     readonly directionChoice: string;\n+    /** True when the plain mouse wheel zooms the chart (the reader's choice, kept in the browser); false when it scrolls it. Ctrl + wheel zooms either way. */\n+    readonly wheelZooms: boolean;\n+    setWheelZooms(on: boolean): void;\n     highlightSets(): Lit;\n     nodeEls: Map<string, SVGGElement>;\n     edgeEls: { el: SVGPathElement; e: ModelEdge }[];",
+          "omitted": 0
+        },
+        {
+          "path": "viewer/boot.js",
+          "status": "M",
+          "add": 1,
+          "del": 0,
+          "diff": "@@ -28,6 +28,7 @@ function boot() {\n   $(\"#settings-btn\").addEventListener(\"click\", () => (S.settings ? V.settings.close() : V.settings.open()));\n   V.settings.addSection(\"reading\", \"Reading\", V.settings.readingSection, 10);\n   V.settings.addSection(\"direction\", \"Chart direction\", V.settings.directionSection, 20);\n+  V.settings.addSection(\"wheel\", \"Chart mouse\", V.settings.wheelSection, 30);\n   V.settings.addSection(\"keys\", \"Keyboard\", V.settings.keysSection, 40);\n   V.header.render();\n   G.renderToolbar();",
+          "omitted": 0
+        },
+        {
+          "path": "viewer/viewer.css",
+          "status": "M",
+          "add": 3,
+          "del": 1,
+          "diff": "@@ -72,6 +72,7 @@ h1 { margin: 0; font-size: 16px; font-weight: 650; white-space: nowrap; overflow\n .dot { width: 8px; height: 8px; border-radius: 50%; display: inline-block; flex: none; }\n .icon-btn { width: 30px; height: 28px; border: 1px solid var(--line); border-radius: 6px; background: var(--panel); }\n .icon-btn:hover { background: var(--panel2); }\n+.icon-btn[aria-pressed=\"true\"] { border-color: var(--accent); background: var(--accent-soft); }\n .export { position: relative; flex: none; }\n #exportMenu { position: absolute; right: 0; top: calc(100% + 6px); z-index: 30; width: 230px; display: flex; flex-direction: column; gap: 2px; padding: 6px; border: 1px solid var(--line); border-radius: 10px; background: var(--panel); box-shadow: 0 8px 28px rgba(0, 0, 0, .28); }\n #exportMenu[hidden] { display: none; }\n@@ -140,8 +141,9 @@ h1 { margin: 0; font-size: 16px; font-weight: 650; white-space: nowrap; overflow\n #legend label { display: inline-flex; align-items: center; gap: 5px; cursor: pointer; }\n #legend .swatch { width: 14px; height: 3px; border-radius: 2px; display: inline-block; }\n \n-#canvas { flex: 1; overflow: hidden; min-height: 0; cursor: grab; touch-action: none; background:\n+#canvas { flex: 1; overflow: auto; scrollbar-width: none; overscroll-behavior: contain; min-height: 0; cursor: grab; touch-action: none; background:\n   radial-gradient(circle at 1px 1px, var(--line) 1px, transparent 0) 0 0 / 22px 22px; }\n+#canvas::-webkit-scrollbar { display: none; }\n #graph { display: block; transform-origin: 0 0; }\n #canvas.panning { cursor: grabbing; user-select: none; }",
+          "omitted": 0
+        },
+        {
+          "path": "viewer/viewer.html",
+          "status": "M",
+          "add": 1,
+          "del": 0,
+          "diff": "@@ -40,6 +40,7 @@\n       <label class=\"toggle\"><input id=\"onlyOpen\" type=\"checkbox\"> open questions only</label>\n       <span class=\"spacer\"></span>\n       <div class=\"zoom\">\n+        <button id=\"wheelMode\" class=\"icon-btn\" aria-label=\"Mouse wheel: scroll or zoom\" aria-pressed=\"false\">⇅</button>\n         <button id=\"zoomOut\" class=\"icon-btn\" aria-label=\"Zoom out\">−</button>\n         <button id=\"zoomFit\" class=\"icon-btn\" aria-label=\"Fit to screen\">⤢</button>\n         <button id=\"zoomIn\" class=\"icon-btn\" aria-label=\"Zoom in\">+</button>",
+          "omitted": 0
+        },
+        {
+          "path": "viewer/views/graph.js",
+          "status": "M",
+          "add": 28,
+          "del": 6,
+          "diff": "@@ -39,7 +39,7 @@ const isDirection = (/** @type {unknown} */ v) => v === \"horizontal\" || v === \"v\n /** What the reader chose: \"horizontal\", \"vertical\", or \"\" for the map's own. */\n const readChoice = () => { const v = store.get(DIRECTION_KEY); return isDirection(v) ? /** @type {string} */ (v) : \"\"; };\n /** @returns {import(\"../scene.cjs\").Direction} */\n-const directionNow = () => { const c = readChoice(); return isDirection(c) ? /** @type {import(\"../scene.cjs\").Direction} */ (c) : (M.layout.direction || \"horizontal\"); };\n+const directionNow = () => { const c = readChoice(); return isDirection(c) ? /** @type {import(\"../scene.cjs\").Direction} */ (c) : (M.layout.direction || \"vertical\"); };\n let direction = directionNow();\n \n /** The text a box shows under the name. */\n@@ -211,7 +211,22 @@ function renderGraph() {\n }\n \n // ───────────────────────── the view: zoom and pan, remembered ─────────────────────────\n-// The chart is moved by dragging it and zoomed with the wheel (no scrollbars); where the reader left it is kept for the next visit to this map.\n+// The chart is moved by the wheel (or a swipe) and by dragging it, and zoomed with Ctrl + wheel or a pinch (no scrollbars); the reader may make the plain\n+// wheel zoom instead (the toggle in the toolbar, a row in Settings). Where the reader left it is kept for the next visit to this map.\n+const WHEEL_KEY = \"mapo-wheel\";\n+/** True when the plain wheel zooms (the reader chose it, in this browser); otherwise it scrolls the chart, and Ctrl + wheel zooms. */\n+const wheelZooms = () => store.get(WHEEL_KEY) === \"zoom\";\n+/** @param {boolean} on */\n+function setWheelZooms(on) {\n+  if (on) store.set(WHEEL_KEY, \"zoom\"); else store.del(WHEEL_KEY);\n+  showWheelMode();\n+}\n+function showWheelMode() {\n+  const b = document.getElementById(\"wheelMode\"), zooms = wheelZooms();\n+  if (!b) return;\n+  b.setAttribute(\"aria-pressed\", String(zooms));\n+  b.title = zooms ? \"The mouse wheel zooms the chart. Click to make it scroll (Ctrl + wheel then zooms).\" : \"The mouse wheel scrolls the chart; Ctrl + wheel zooms. Click to make the wheel zoom.\";\n+}\n const viewKeyOf = () => `mapo-view:${M.feature.id || M.feature.title}${direction === \"vertical\" ? \":vertical\" : \"\"}`;     // a view of the columns means nothing in the rows\n let viewFit = true;          // the view is \"fit to screen\" (and is fitted again on the next visit) until the reader zooms or pans\n /** @type {ReturnType<typeof setTimeout> | undefined} */\n@@ -234,7 +249,7 @@ function restoreView() {\n   c.scrollLeft = Number(v.x) || 0; c.scrollTop = Number(v.y) || 0;       // the browser keeps these inside the drawing\n   return true;\n }\n-/** Dragging pans, the wheel (and a pinch) zooms about the pointer. */\n+/** Dragging pans; the wheel scrolls (or zooms, by the reader's choice), and Ctrl + wheel (a pinch is one) always zooms about the pointer. */\n function initView() {\n   const c = $(\"#canvas\");\n   /** @type {{ id: number, x: number, y: number, left: number, top: number, moved: boolean } | null} */\n@@ -262,6 +277,7 @@ function initView() {\n   c.addEventListener(\"pointerup\", end);\n   c.addEventListener(\"pointercancel\", end);\n   c.addEventListener(\"wheel\", (e) => {\n+    if (!e.ctrlKey && !wheelZooms()) { if (c.scrollWidth > c.clientWidth || c.scrollHeight > c.clientHeight) viewFit = false; return; }       // the browser scrolls the canvas itself; where it stops is saved with the scroll\n     e.preventDefault();\n     const r = c.getBoundingClientRect(), mx = e.clientX - r.left, my = e.clientY - r.top, before = S.zoom;\n     const px = (c.scrollLeft + mx) / before, py = (c.scrollTop + my) / before;       // the drawing's point under the pointer\n@@ -285,8 +301,11 @@ function setZoom(z) {\n function fit() {\n   const c = $(\"#canvas\");\n   viewFit = true;\n-  // never fit below 0.72: smaller text is unreadable, so the reader pans instead\n-  setZoom(Math.max(0.72, Math.min((c.clientWidth - 8) / SVG_W, (c.clientHeight - 8) / SVG_H, 1.2)));\n+  // never fit below 0.72: smaller text is unreadable, so the reader scrolls instead.\n+  // Rows (vertical) fit the width only and are read downwards from the top; columns fit both ways.\n+  const byHeight = direction === \"vertical\" ? Infinity : (c.clientHeight - 8) / SVG_H;\n+  setZoom(Math.max(0.72, Math.min((c.clientWidth - 8) / SVG_W, byHeight, 1.2)));\n+  c.scrollLeft = 0; c.scrollTop = 0;\n }\n \n /**\n@@ -324,6 +343,8 @@ function renderToolbar() {\n   $(\"#zoomIn\").addEventListener(\"click\", () => { viewFit = false; setZoom(S.zoom + 0.15); });\n   $(\"#zoomOut\").addEventListener(\"click\", () => { viewFit = false; setZoom(S.zoom - 0.15); });\n   $(\"#zoomFit\").addEventListener(\"click\", fit);\n+  $(\"#wheelMode\").addEventListener(\"click\", () => setWheelZooms(!wheelZooms()));\n+  showWheelMode();\n \n   const dims = [...new Set(M.edges.filter((e) => comp.has(e.from) && comp.has(e.to)).map((e) => e.dimension))];\n   $(\"#legend\").replaceChildren(h(\"span\", { text: \"Edges:\" }), ...dims.map((d) => {\n@@ -465,7 +486,8 @@ function scrollToNode(id) {\n }\n \n A.views.graph = {\n-  render: renderGraph, renderToolbar, setZoom, fit, restoreView, initView, applyState, scrollToNode, highlightSets, setDirection,\n+  render: renderGraph, renderToolbar, setZoom, fit, restoreView, initView, applyState, scrollToNode, highlightSets, setDirection, setWheelZooms,\n+  get wheelZooms() { return wheelZooms(); },                      // true when the plain wheel zooms; false (the default) when it scrolls\n   nodeEls, edgeEls, laneEls, zoomListeners,\n   get direction() { return direction; },                         // \"horizontal\" or \"vertical\", as drawn\n   get directionChoice() { return readChoice(); },                // what the reader chose: a direction, or \"\" for the map's own",
+          "omitted": 0
+        },
+        {
+          "path": "viewer/views/settings.js",
+          "status": "M",
+          "add": 6,
+          "del": 1,
+          "diff": "@@ -91,6 +91,11 @@ function checkRow(label, checked, onChange, hint) {\n }\n /** @returns {HTMLElement} */\n const readingSection = () => checkRow(\"Wrap long lines in code and diffs\", S.wrap, setWrap, \"W\");\n+/**\n+ * What the plain mouse wheel does on the chart: scroll it (the default) or zoom it. Ctrl + wheel and a pinch zoom either way.\n+ * @returns {HTMLElement}\n+ */\n+const wheelSection = () => checkRow(\"The mouse wheel zooms the chart (otherwise it scrolls it)\", A.views.graph.wheelZooms, (on) => A.views.graph.setWheelZooms(on), \"Ctrl + wheel\");\n /**\n  * The direction of the chart: lanes as columns side by side, or as rows one under the other. \"\" is the map's own (layout.direction).\n  * @returns {HTMLElement}\n@@ -118,5 +123,5 @@ function keysSection(box) {\n }\n function resetReading() { setWrap(false); if (S.settings) fillSettings(); }\n \n-A.views.settings = { sections, addSection, open: openSettings, close: closeSettings, fill: fillSettings, readingSection, directionSection, keysSection };\n+A.views.settings = { sections, addSection, open: openSettings, close: closeSettings, fill: fillSettings, readingSection, directionSection, wheelSection, keysSection };\n })();",
+          "omitted": 0
+        }
+      ]
+    },
+    {
+      "sha": "7f85671645b715332b178399a37a42f6f1269c53",
+      "short": "7f85671",
+      "date": "2026-12-17T14:27:27+01:00",
+      "author": "Michał Patkaniowski",
+      "subject": "fix(viewer): a note's edit and delete buttons stay inside its card - the badges (link, copied, not in the map now) wrap in their own group instead of pushing the buttons out to the right; a browser test with a very long badge; openspec annotate spec and tasks, README",
+      "files": [
+        {
+          "status": "M",
+          "path": "README.md",
+          "add": 1,
+          "del": 1
+        },
+        {
+          "status": "M",
+          "path": "e2e/annotations.spec.mjs",
+          "add": 16,
+          "del": 0
+        },
+        {
+          "status": "M",
+          "path": "openspec/changes/annotate/specs/annotate/spec.md",
+          "add": 7,
+          "del": 0
+        },
+        {
+          "status": "M",
+          "path": "openspec/changes/annotate/tasks.md",
+          "add": 1,
+          "del": 0
+        },
+        {
+          "status": "M",
+          "path": "viewer/viewer.css",
+          "add": 4,
+          "del": 2
+        },
+        {
+          "status": "M",
+          "path": "viewer/views/annotations.js",
+          "add": 4,
+          "del": 4
+        }
+      ],
+      "body": "",
+      "pushed": true,
+      "patch": [
+        {
+          "path": "README.md",
+          "status": "M",
+          "add": 1,
+          "del": 1,
+          "diff": "@@ -210,7 +210,7 @@ A fixed picture of the chart, for a spec, a pull request or a slide. There is on\n \n ## Notes on the map\n \n-Reading a map raises remarks. The **Notes** button in the rail (or the `n` key, or the pencil in a details card) opens a list with one box: write what you think about what is selected (or the whole map, when nothing is) and press Ctrl+Enter. Keep reading; each note can be edited, deleted, and clicked to go back to its piece. The notes are kept in the browser, per map, so a reload loses none.\n+Reading a map raises remarks. The **Notes** button in the rail (or the `n` key, or the pencil in a details card) opens a list with one box: write what you think about what is selected (or the whole map, when nothing is) and press Ctrl+Enter. Keep reading; each note can be edited, deleted, and clicked to go back to its piece (a long name wraps in the note, and its edit and delete buttons stay at the right edge). The notes are kept in the browser, per map, so a reload loses none.\n \n - **Copy for Claude.** One button copies every new note as a single text for your assistant (Claude Code or any other): the file to change (`.mapo/features/<id>/feature.json`), the steps (change only that file, check the code when a note says the map is wrong about it, answer questions in the reply, run `mapo validate` and `mapo build`, reply with a line for each note), and each note with what the map holds about its piece. Paste it into the session that has your repository.\n - **See the result.** The assistant edits the map's file and rebuilds the page; **reload the page**. The copied notes stay in the list (tagged \"copied\") so you can check each against the result; **Clear copied notes** empties them.",
+          "omitted": 0
+        },
+        {
+          "path": "e2e/annotations.spec.mjs",
+          "status": "M",
+          "add": 16,
+          "del": 0,
+          "diff": "@@ -109,3 +109,19 @@ test(\"when the browser refuses the clipboard the text is shown selected for the\n   await expect(cards(page).locator(\".tag.ok\")).toHaveCount(1);\n   await page.getByRole(\"button\", { name: \"Clear 1 copied note\" }).click();\n });\n+\n+test(\"a note's badges wrap, and the edit and delete buttons stay inside the card whatever the badges say\", async ({ page }) => {\n+  await open(page, \"alpha\");\n+  await page.keyboard.press(\"n\");\n+  await write(page, \"short\");\n+  const card = cards(page).first();\n+  await card.locator(\".tag.goes\").evaluate((el) => { el.textContent = \"a very long name for a piece of the map that would not fit on one line of the list\"; });\n+  const inside = async (name) => {\n+    const c = await card.boundingBox();\n+    const b = await card.getByRole(\"button\", { name }).boundingBox();\n+    return !!c && !!b && b.x >= c.x && b.x + b.width <= c.x + c.width + 0.5;\n+  };\n+  expect(await inside(\"Edit this note\")).toBe(true);\n+  expect(await inside(\"Delete this note\")).toBe(true);\n+  await card.getByRole(\"button\", { name: \"Delete this note\" }).click();\n+});",
+          "omitted": 0
+        },
+        {
+          "path": "openspec/changes/annotate/specs/annotate/spec.md",
+          "status": "M",
+          "add": 7,
+          "del": 0,
+          "ignored": true
+        },
+        {
+          "path": "openspec/changes/annotate/tasks.md",
+          "status": "M",
+          "add": 1,
+          "del": 0,
+          "ignored": true
+        },
+        {
+          "path": "viewer/viewer.css",
+          "status": "M",
+          "add": 4,
+          "del": 2,
+          "diff": "@@ -420,7 +420,9 @@ details.hist summary .sha { font-family: var(--mono); font-size: 12px; color: va\n .btn.primary:not(:disabled) { border-color: var(--accent); }\n .notemsg { margin-top: 8px; }\n .notecard { cursor: default; }\n-.notecard .row { align-items: center; }\n-.notecard .dspace { flex: 1; }\n+.notecard .row { align-items: flex-start; }\n+/* the badges wrap inside their own group, so the edit and delete buttons stay at the right edge however long the names are */\n+.notecard .notetags { flex: 1 1 auto; min-width: 0; }\n+.notecard .notetags .tag { max-width: 100%; white-space: normal; overflow-wrap: anywhere; text-align: left; }\n .notecard .icon-btn { width: 26px; height: 24px; border: 0; background: none; flex: none; }\n .notetext { white-space: pre-wrap; overflow-wrap: anywhere; }",
+          "omitted": 0
+        },
+        {
+          "path": "viewer/views/annotations.js",
+          "status": "M",
+          "add": 4,
+          "del": 4,
+          "diff": "@@ -147,10 +147,10 @@ function panel() {\n     const gone = !!t && kindOf(t.id) !== t.type;\n     out.push(h(\"div\", { class: \"card notecard\", \"data-note\": n.id },\n       h(\"div\", { class: \"row\" },\n-        t && !gone ? h(\"button\", { class: \"tag goes\", title: \"Go to it\", onclick: () => A.actions.select(t.type, t.id), text: trunc(targetName(t), 36) })\n-          : h(\"span\", { class: \"tag\", text: t ? `${trunc(n.label || t.id, 30)} (not in the map now)` : \"whole map\" }),\n-        n.copiedAt ? h(\"span\", { class: \"tag ok\", text: \"copied\" }) : null,\n-        h(\"span\", { class: \"dspace\" }),\n+        h(\"div\", { class: \"chiprow notetags\" },\n+          t && !gone ? h(\"button\", { class: \"tag goes\", title: \"Go to it\", onclick: () => A.actions.select(t.type, t.id), text: trunc(targetName(t), 36) })\n+            : h(\"span\", { class: \"tag\", text: t ? `${trunc(n.label || t.id, 30)} (not in the map now)` : \"whole map\" }),\n+          n.copiedAt ? h(\"span\", { class: \"tag ok\", text: \"copied\" }) : null),\n         h(\"button\", { class: \"icon-btn\", \"aria-label\": \"Edit this note\", title: \"Edit\", onclick: () => { editing = n.id; draft = n.text; wantFocus = true; redraw(); }, text: \"✎\" }),\n         h(\"button\", { class: \"icon-btn\", \"aria-label\": \"Delete this note\", title: \"Delete\", onclick: () => { notes = notes.filter((x) => x.id !== n.id); if (editing === n.id) { editing = null; draft = \"\"; } save(); redraw(); }, text: \"✕\" })),\n       h(\"div\", { class: \"txt notetext\", text: n.text })));",
+          "omitted": 0
+        }
+      ]
     }
   ],
   "components": {
@@ -19557,6 +20032,12 @@
       "add": 57,
       "del": 1
     },
+    "a-author": {
+      "exists": false,
+      "region": null,
+      "symbolFound": null,
+      "actual": "missing"
+    },
     "a-ports": {
       "exists": true,
       "region": null,
@@ -21127,6 +21608,17 @@
       "lines": 150,
       "history": [
         {
+          "sha": "091d396220dd4a5daa47cc4b4afeaa57e3ba9bc9",
+          "short": "091d396",
+          "date": "2026-12-17T00:13:46+01:00",
+          "author": "Michał Patkaniowski",
+          "subject": "feat(viewer): the chart is vertical by default and the wheel scrolls it - layout.direction defaults to vertical (horizontal brings the columns back; the reader's choice in Settings still wins); the plain mouse wheel scrolls the chart, Ctrl + wheel or a pinch zooms, and a toggle beside the zoom buttons (and a \"Chart mouse\" row in Settings, kept in the browser) makes the plain wheel zoom again; Fit in rows fits the width and starts at the top; openspec changes vertical-default and wheel-scroll, browser specs, README, ROADMAP, the skill, Mapo's own map (R-wheel)",
+          "inFeature": true,
+          "pushed": true,
+          "diff": "@@ -8,13 +8,13 @@\n  * the ones with the most edges going out compared with coming in, then the order the map was written in. Components without any such\n  * edge stay in the order they were written in, after the connected ones.\n  * `orderByFlow: false`: the order of the components in feature.json, as it was before this setting existed.\n- * `direction` (default \"horizontal\"): the lanes are columns, side by side; \"vertical\": the lanes are rows, one under the other. The order inside\n+ * `direction` (default \"vertical\"): the lanes are rows, one under the other; \"horizontal\": the lanes are columns, side by side. The order inside\n  * a lane is the same (top to bottom in a column, left to right in a row).\n  */\n \"use strict\";\n \n /** @type {import(\"../types/data.js\").Layout} */\n-const DEFAULT_LAYOUT = { orderByFlow: true, direction: \"horizontal\" };\n+const DEFAULT_LAYOUT = { orderByFlow: true, direction: \"vertical\" };\n const KNOWN_KEYS = [\"orderByFlow\", \"direction\"];\n /** The two directions of the chart: the lanes side by side (columns), or one under the other (rows). */\n const DIRECTIONS = [\"horizontal\", \"vertical\"];",
+          "diffOmitted": 0
+        },
+        {
           "sha": "0465f063aff499cbe60bbbcad0965638931b3d63",
           "short": "0465f06",
           "date": "2026-12-14T10:53:50+01:00",
@@ -21166,13 +21658,13 @@
           " * the ones with the most edges going out compared with coming in, then the order the map was written in. Components without any such",
           " * edge stay in the order they were written in, after the connected ones.",
           " * `orderByFlow: false`: the order of the components in feature.json, as it was before this setting existed.",
-          " * `direction` (default \"horizontal\"): the lanes are columns, side by side; \"vertical\": the lanes are rows, one under the other. The order inside",
+          " * `direction` (default \"vertical\"): the lanes are rows, one under the other; \"horizontal\": the lanes are columns, side by side. The order inside",
           " * a lane is the same (top to bottom in a column, left to right in a row).",
           " */",
           "\"use strict\";",
           "",
           "/** @type {import(\"../types/data.js\").Layout} */",
-          "const DEFAULT_LAYOUT = { orderByFlow: true, direction: \"horizontal\" };",
+          "const DEFAULT_LAYOUT = { orderByFlow: true, direction: \"vertical\" };",
           "const KNOWN_KEYS = [\"orderByFlow\", \"direction\"];",
           "/** The two directions of the chart: the lanes side by side (columns), or one under the other (rows). */",
           "const DIRECTIONS = [\"horizontal\", \"vertical\"];",
@@ -21318,15 +21810,15 @@
           0,
           0,
           1,
-          1,
+          2,
           0,
           0,
           0,
           0,
           1,
-          1,
-          1,
-          1,
+          2,
+          2,
+          2,
           0,
           0,
           0,
@@ -21346,10 +21838,10 @@
           0,
           0,
           0,
-          1,
-          1,
-          1,
-          1,
+          2,
+          2,
+          2,
+          2,
           0,
           0,
           0,
@@ -21455,7 +21947,7 @@
           0,
           0,
           0,
-          1
+          2
         ],
         "shas": [
           {
@@ -21463,6 +21955,15 @@
             "short": "ee0fb37",
             "subject": "feat: the boxes in a lane are ordered by who uses whom - callers above callees (depth over the edges the vocabulary says order, then edges out minus in, then the written order), switched off with layout.orderByFlow false in config.json or feature.json; the dependency dimension is labelled Passive dependency; the design is in openspec/changes/lane-order",
             "date": "2026-12-12T20:31:18+01:00",
+            "author": "Michał Patkaniowski",
+            "inFeature": true,
+            "pushed": true
+          },
+          {
+            "sha": "091d396220dd4a5daa47cc4b4afeaa57e3ba9bc9",
+            "short": "091d396",
+            "subject": "feat(viewer): the chart is vertical by default and the wheel scrolls it - layout.direction defaults to vertical (horizontal brings the columns back; the reader's choice in Settings still wins); the plain mouse wheel scrolls the chart, Ctrl + wheel or a pinch zooms, and a toggle beside the zoom buttons (and a \"Chart mouse\" row in Settings, kept in the browser) makes the plain wheel zoom again; Fit in rows fits the width and starts at the top; openspec changes vertical-default and wheel-scroll, browser specs, README, ROADMAP, the skill, Mapo's own map (R-wheel)",
+            "date": "2026-12-17T00:13:46+01:00",
             "author": "Michał Patkaniowski",
             "inFeature": true,
             "pushed": true
@@ -21478,14 +21979,15 @@
           }
         ]
       },
-      "historyTotal": 2,
+      "historyTotal": 3,
       "featureCommits": [
+        "091d396220dd4a5daa47cc4b4afeaa57e3ba9bc9",
         "0465f063aff499cbe60bbbcad0965638931b3d63",
         "ee0fb3719eabeb91d8f056b2b99a9a5c54dd8b2b"
       ],
       "actual": "new",
-      "add": 152,
-      "del": 3
+      "add": 154,
+      "del": 5
     },
     "k-structure": {
       "exists": true,
@@ -25755,8 +26257,19 @@
       "exists": true,
       "region": null,
       "symbolFound": null,
-      "lines": 477,
+      "lines": 499,
       "history": [
+        {
+          "sha": "091d396220dd4a5daa47cc4b4afeaa57e3ba9bc9",
+          "short": "091d396",
+          "date": "2026-12-17T00:13:46+01:00",
+          "author": "Michał Patkaniowski",
+          "subject": "feat(viewer): the chart is vertical by default and the wheel scrolls it - layout.direction defaults to vertical (horizontal brings the columns back; the reader's choice in Settings still wins); the plain mouse wheel scrolls the chart, Ctrl + wheel or a pinch zooms, and a toggle beside the zoom buttons (and a \"Chart mouse\" row in Settings, kept in the browser) makes the plain wheel zoom again; Fit in rows fits the width and starts at the top; openspec changes vertical-default and wheel-scroll, browser specs, README, ROADMAP, the skill, Mapo's own map (R-wheel)",
+          "inFeature": true,
+          "pushed": true,
+          "diff": "@@ -39,7 +39,7 @@ const isDirection = (/** @type {unknown} */ v) => v === \"horizontal\" || v === \"v\n /** What the reader chose: \"horizontal\", \"vertical\", or \"\" for the map's own. */\n const readChoice = () => { const v = store.get(DIRECTION_KEY); return isDirection(v) ? /** @type {string} */ (v) : \"\"; };\n /** @returns {import(\"../scene.cjs\").Direction} */\n-const directionNow = () => { const c = readChoice(); return isDirection(c) ? /** @type {import(\"../scene.cjs\").Direction} */ (c) : (M.layout.direction || \"horizontal\"); };\n+const directionNow = () => { const c = readChoice(); return isDirection(c) ? /** @type {import(\"../scene.cjs\").Direction} */ (c) : (M.layout.direction || \"vertical\"); };\n let direction = directionNow();\n \n /** The text a box shows under the name. */\n@@ -211,7 +211,22 @@ function renderGraph() {\n }\n \n // ───────────────────────── the view: zoom and pan, remembered ─────────────────────────\n-// The chart is moved by dragging it and zoomed with the wheel (no scrollbars); where the reader left it is kept for the next visit to this map.\n+// The chart is moved by the wheel (or a swipe) and by dragging it, and zoomed with Ctrl + wheel or a pinch (no scrollbars); the reader may make the plain\n+// wheel zoom instead (the toggle in the toolbar, a row in Settings). Where the reader left it is kept for the next visit to this map.\n+const WHEEL_KEY = \"mapo-wheel\";\n+/** True when the plain wheel zooms (the reader chose it, in this browser); otherwise it scrolls the chart, and Ctrl + wheel zooms. */\n+const wheelZooms = () => store.get(WHEEL_KEY) === \"zoom\";\n+/** @param {boolean} on */\n+function setWheelZooms(on) {\n+  if (on) store.set(WHEEL_KEY, \"zoom\"); else store.del(WHEEL_KEY);\n+  showWheelMode();\n+}\n+function showWheelMode() {\n+  const b = document.getElementById(\"wheelMode\"), zooms = wheelZooms();\n+  if (!b) return;\n+  b.setAttribute(\"aria-pressed\", String(zooms));\n+  b.title = zooms ? \"The mouse wheel zooms the chart. Click to make it scroll (Ctrl + wheel then zooms).\" : \"The mouse wheel scrolls the chart; Ctrl + wheel zooms. Click to make the wheel zoom.\";\n+}\n const viewKeyOf = () => `mapo-view:${M.feature.id || M.feature.title}${direction === \"vertical\" ? \":vertical\" : \"\"}`;     // a view of the columns means nothing in the rows\n let viewFit = true;          // the view is \"fit to screen\" (and is fitted again on the next visit) until the reader zooms or pans\n /** @type {ReturnType<typeof setTimeout> | undefined} */\n@@ -234,7 +249,7 @@ function restoreView() {\n   c.scrollLeft = Number(v.x) || 0; c.scrollTop = Number(v.y) || 0;       // the browser keeps these inside the drawing\n   return true;\n }\n-/** Dragging pans, the wheel (and a pinch) zooms about the pointer. */\n+/** Dragging pans; the wheel scrolls (or zooms, by the reader's choice), and Ctrl + wheel (a pinch is one) always zooms about the pointer. */\n function initView() {\n   const c = $(\"#canvas\");\n   /** @type {{ id: number, x: number, y: number, left: number, top: number, moved: boolean } | null} */\n@@ -262,6 +277,7 @@ function initView() {\n   c.addEventListener(\"pointerup\", end);\n   c.addEventListener(\"pointercancel\", end);\n   c.addEventListener(\"wheel\", (e) => {\n+    if (!e.ctrlKey && !wheelZooms()) { if (c.scrollWidth > c.clientWidth || c.scrollHeight > c.clientHeight) viewFit = false; return; }       // the browser scrolls the canvas itself; where it stops is saved with the scroll\n     e.preventDefault();\n     const r = c.getBoundingClientRect(), mx = e.clientX - r.left, my = e.clientY - r.top, before = S.zoom;\n     const px = (c.scrollLeft + mx) / before, py = (c.scrollTop + my) / before;       // the drawing's point under the pointer\n@@ -285,8 +301,11 @@ function setZoom(z) {\n function fit() {\n   const c = $(\"#canvas\");\n   viewFit = true;\n-  // never fit below 0.72: smaller text is unreadable, so the reader pans instead\n-  setZoom(Math.max(0.72, Math.min((c.clientWidth - 8) / SVG_W, (c.clientHeight - 8) / SVG_H, 1.2)));\n+  // never fit below 0.72: smaller text is unreadable, so the reader scrolls instead.\n+  // Rows (vertical) fit the width only and are read downwards from the top; columns fit both ways.\n+  const byHeight = direction === \"vertical\" ? Infinity : (c.clientHeight - 8) / SVG_H;\n+  setZoom(Math.max(0.72, Math.min((c.clientWidth - 8) / SVG_W, byHeight, 1.2)));\n+  c.scrollLeft = 0; c.scrollTop = 0;\n }\n \n /**\n@@ -324,6 +343,8 @@ function renderToolbar() {\n   $(\"#zoomIn\").addEventListener(\"click\", () => { viewFit = false; setZoom(S.zoom + 0.15); });\n   $(\"#zoomOut\").addEventListener(\"click\", () => { viewFit = false; setZoom(S.zoom - 0.15); });\n   $(\"#zoomFit\").addEventListener(\"click\", fit);\n+  $(\"#wheelMode\").addEventListener(\"click\", () => setWheelZooms(!wheelZooms()));\n+  showWheelMode();\n \n   const dims = [...new Set(M.edges.filter((e) => comp.has(e.from) && comp.has(e.to)).map((e) => e.dimension))];\n   $(\"#legend\").replaceChildren(h(\"span\", { text: \"Edges:\" }), ...dims.map((d) => {\n@@ -465,7 +486,8 @@ function scrollToNode(id) {\n }\n \n A.views.graph = {\n-  render: renderGraph, renderToolbar, setZoom, fit, restoreView, initView, applyState, scrollToNode, highlightSets, setDirection,\n+  render: renderGraph, renderToolbar, setZoom, fit, restoreView, initView, applyState, scrollToNode, highlightSets, setDirection, setWheelZooms,\n+  get wheelZooms() { return wheelZooms(); },                      // true when the plain wheel zooms; false (the default) when it scrolls\n   nodeEls, edgeEls, laneEls, zoomListeners,\n   get direction() { return direction; },                         // \"horizontal\" or \"vertical\", as drawn\n   get directionChoice() { return readChoice(); },                // what the reader chose: a direction, or \"\" for the map's own",
+          "diffOmitted": 0
+        },
         {
           "sha": "0465f063aff499cbe60bbbcad0965638931b3d63",
           "short": "0465f06",
@@ -25881,9 +26394,9 @@
       ],
       "source": {
         "start": 1,
-        "end": 476,
+        "end": 498,
         "shown": 400,
-        "total": 476,
+        "total": 498,
         "truncated": true,
         "lines": [
           "/**",
@@ -25927,7 +26440,7 @@
           "/** What the reader chose: \"horizontal\", \"vertical\", or \"\" for the map's own. */",
           "const readChoice = () => { const v = store.get(DIRECTION_KEY); return isDirection(v) ? /** @type {string} */ (v) : \"\"; };",
           "/** @returns {import(\"../scene.cjs\").Direction} */",
-          "const directionNow = () => { const c = readChoice(); return isDirection(c) ? /** @type {import(\"../scene.cjs\").Direction} */ (c) : (M.layout.direction || \"horizontal\"); };",
+          "const directionNow = () => { const c = readChoice(); return isDirection(c) ? /** @type {import(\"../scene.cjs\").Direction} */ (c) : (M.layout.direction || \"vertical\"); };",
           "let direction = directionNow();",
           "",
           "/** The text a box shows under the name. */",
@@ -26099,7 +26612,22 @@
           "}",
           "",
           "// ───────────────────────── the view: zoom and pan, remembered ─────────────────────────",
-          "// The chart is moved by dragging it and zoomed with the wheel (no scrollbars); where the reader left it is kept for the next visit to this map.",
+          "// The chart is moved by the wheel (or a swipe) and by dragging it, and zoomed with Ctrl + wheel or a pinch (no scrollbars); the reader may make the plain",
+          "// wheel zoom instead (the toggle in the toolbar, a row in Settings). Where the reader left it is kept for the next visit to this map.",
+          "const WHEEL_KEY = \"mapo-wheel\";",
+          "/** True when the plain wheel zooms (the reader chose it, in this browser); otherwise it scrolls the chart, and Ctrl + wheel zooms. */",
+          "const wheelZooms = () => store.get(WHEEL_KEY) === \"zoom\";",
+          "/** @param {boolean} on */",
+          "function setWheelZooms(on) {",
+          "  if (on) store.set(WHEEL_KEY, \"zoom\"); else store.del(WHEEL_KEY);",
+          "  showWheelMode();",
+          "}",
+          "function showWheelMode() {",
+          "  const b = document.getElementById(\"wheelMode\"), zooms = wheelZooms();",
+          "  if (!b) return;",
+          "  b.setAttribute(\"aria-pressed\", String(zooms));",
+          "  b.title = zooms ? \"The mouse wheel zooms the chart. Click to make it scroll (Ctrl + wheel then zooms).\" : \"The mouse wheel scrolls the chart; Ctrl + wheel zooms. Click to make the wheel zoom.\";",
+          "}",
           "const viewKeyOf = () => `mapo-view:${M.feature.id || M.feature.title}${direction === \"vertical\" ? \":vertical\" : \"\"}`;     // a view of the columns means nothing in the rows",
           "let viewFit = true;          // the view is \"fit to screen\" (and is fitted again on the next visit) until the reader zooms or pans",
           "/** @type {ReturnType<typeof setTimeout> | undefined} */",
@@ -26122,7 +26650,7 @@
           "  c.scrollLeft = Number(v.x) || 0; c.scrollTop = Number(v.y) || 0;       // the browser keeps these inside the drawing",
           "  return true;",
           "}",
-          "/** Dragging pans, the wheel (and a pinch) zooms about the pointer. */",
+          "/** Dragging pans; the wheel scrolls (or zooms, by the reader's choice), and Ctrl + wheel (a pinch is one) always zooms about the pointer. */",
           "function initView() {",
           "  const c = $(\"#canvas\");",
           "  /** @type {{ id: number, x: number, y: number, left: number, top: number, moved: boolean } | null} */",
@@ -26150,6 +26678,7 @@
           "  c.addEventListener(\"pointerup\", end);",
           "  c.addEventListener(\"pointercancel\", end);",
           "  c.addEventListener(\"wheel\", (e) => {",
+          "    if (!e.ctrlKey && !wheelZooms()) { if (c.scrollWidth > c.clientWidth || c.scrollHeight > c.clientHeight) viewFit = false; return; }       // the browser scrolls the canvas itself; where it stops is saved with the scroll",
           "    e.preventDefault();",
           "    const r = c.getBoundingClientRect(), mx = e.clientX - r.left, my = e.clientY - r.top, before = S.zoom;",
           "    const px = (c.scrollLeft + mx) / before, py = (c.scrollTop + my) / before;       // the drawing's point under the pointer",
@@ -26173,8 +26702,11 @@
           "function fit() {",
           "  const c = $(\"#canvas\");",
           "  viewFit = true;",
-          "  // never fit below 0.72: smaller text is unreadable, so the reader pans instead",
-          "  setZoom(Math.max(0.72, Math.min((c.clientWidth - 8) / SVG_W, (c.clientHeight - 8) / SVG_H, 1.2)));",
+          "  // never fit below 0.72: smaller text is unreadable, so the reader scrolls instead.",
+          "  // Rows (vertical) fit the width only and are read downwards from the top; columns fit both ways.",
+          "  const byHeight = direction === \"vertical\" ? Infinity : (c.clientHeight - 8) / SVG_H;",
+          "  setZoom(Math.max(0.72, Math.min((c.clientWidth - 8) / SVG_W, byHeight, 1.2)));",
+          "  c.scrollLeft = 0; c.scrollTop = 0;",
           "}",
           "",
           "/**",
@@ -26212,6 +26744,8 @@
           "  $(\"#zoomIn\").addEventListener(\"click\", () => { viewFit = false; setZoom(S.zoom + 0.15); });",
           "  $(\"#zoomOut\").addEventListener(\"click\", () => { viewFit = false; setZoom(S.zoom - 0.15); });",
           "  $(\"#zoomFit\").addEventListener(\"click\", fit);",
+          "  $(\"#wheelMode\").addEventListener(\"click\", () => setWheelZooms(!wheelZooms()));",
+          "  showWheelMode();",
           "",
           "  const dims = [...new Set(M.edges.filter((e) => comp.has(e.from) && comp.has(e.to)).map((e) => e.dimension))];",
           "  $(\"#legend\").replaceChildren(h(\"span\", { text: \"Edges:\" }), ...dims.map((d) => {",
@@ -26264,28 +26798,7 @@
           " */",
           "function matchesFilter(c) {",
           "  if (S.statusOff.has(c.derived.actual)) return false;",
-          "  if (S.onlyOpen && openQ(c.id).length === 0) return false;",
-          "  if (S.q) {",
-          "    const hay = `${c.id} ${c.name} ${c.path || \"\"} ${c.symbol || \"\"} ${c.role || \"\"}`.toLowerCase();",
-          "    if (!hay.includes(S.q)) return false;",
-          "  }",
-          "  return true;",
-          "}",
-          "",
-          "/** The box under the pointer (or with the keyboard focus): it lights up with its connections as a click would, without opening its card. */",
-          "/** @type {string | null} */",
-          "let hoverId = null;",
-          "/** What is lit now: what the pointer is on, else what is selected. */",
-          "const litNow = () => (hoverId ? { type: \"component\", id: hoverId } : S.sel);",
-          "/** Enter with the pointer on a box opens its details, as a click does (a box that has the keyboard focus handles its own Enter; a field being typed in, a list or an open dialog keeps its own: with the pointer on a box, the box is what Enter is meant for, not a button that happens to keep the focus). */",
-          "document.addEventListener(\"keydown\", (ev) => {",
-          "  if (ev.key !== \"Enter\" || !hoverId || ev.defaultPrevented || ev.ctrlKey || ev.metaKey || ev.altKey) return;",
-          "  const t = /** @type {Element | null} */ (ev.target instanceof Element ? ev.target : null);",
-          "  if (t && t.closest(\"input, textarea, select, .node, dialog[open]\")) return;",
-          "  ev.preventDefault();",
-          "  select(\"component\", hoverId);",
-          "});",
-          "/** Paints the light (the box and what it is linked to stay, the rest dim) and the connections of what is lit onto the drawn elements. */"
+          "  if (S.onlyOpen && openQ(c.id).length === 0) return false;"
         ],
         "blame": [
           0,
@@ -26329,77 +26842,77 @@
           5,
           5,
           5,
-          5,
-          5,
-          5,
           6,
-          6,
+          5,
+          5,
+          7,
+          7,
           1,
           1,
-          6,
-          6,
-          6,
+          7,
+          7,
+          7,
           1,
-          6,
-          6,
-          6,
-          6,
-          6,
-          6,
-          6,
-          6,
-          6,
-          6,
-          6,
-          6,
-          6,
-          6,
-          6,
-          6,
-          6,
-          0,
-          7,
-          6,
-          6,
-          6,
-          5,
-          0,
-          0,
-          0,
-          0,
-          0,
-          0,
-          0,
-          5,
-          5,
-          0,
-          0,
-          0,
-          0,
-          0,
-          0,
-          0,
-          0,
-          0,
-          0,
-          0,
-          7,
-          0,
-          5,
-          5,
-          5,
-          5,
-          0,
           7,
           7,
+          7,
+          7,
+          7,
+          7,
+          7,
+          7,
+          7,
+          7,
+          7,
+          7,
+          7,
+          7,
+          7,
+          7,
+          7,
+          0,
+          8,
           7,
           7,
           7,
           5,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
           5,
-          7,
-          7,
-          7,
+          5,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          8,
+          0,
+          5,
+          5,
+          5,
+          5,
+          0,
+          8,
+          8,
+          8,
+          8,
+          8,
+          5,
+          5,
+          8,
+          8,
+          8,
           0,
           0,
           0,
@@ -26423,18 +26936,18 @@
           0,
           0,
           2,
-          6,
+          7,
           0,
           0,
           0,
           0,
           0,
           0,
-          6,
-          6,
-          6,
-          6,
-          6,
+          7,
+          7,
+          7,
+          7,
+          7,
           0,
           0,
           1,
@@ -26470,14 +26983,14 @@
           0,
           0,
           0,
-          7,
-          7,
-          7,
-          7,
-          7,
-          7,
-          7,
-          7,
+          8,
+          8,
+          8,
+          8,
+          8,
+          8,
+          8,
+          8,
           0,
           0,
           1,
@@ -26486,83 +26999,99 @@
           0,
           0,
           0,
+          8,
+          8,
+          8,
+          8,
+          8,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
           7,
-          7,
-          7,
-          7,
-          7,
-          0,
-          0,
-          0,
-          0,
-          0,
-          0,
-          0,
-          0,
-          0,
+          6,
+          6,
+          6,
+          6,
+          6,
+          6,
+          6,
+          6,
+          6,
+          6,
+          6,
+          6,
+          6,
+          6,
           6,
           6,
           5,
-          6,
-          6,
-          6,
-          6,
-          6,
-          6,
-          6,
+          7,
+          7,
+          7,
+          7,
+          7,
+          7,
+          7,
           5,
-          6,
-          6,
-          6,
-          6,
-          6,
+          7,
+          7,
+          7,
+          7,
+          7,
           5,
+          7,
+          7,
+          7,
+          7,
+          7,
+          7,
+          7,
           6,
-          6,
-          6,
-          6,
-          6,
-          6,
-          6,
+          7,
+          7,
+          7,
+          7,
+          7,
           4,
+          7,
+          7,
+          7,
+          7,
+          7,
+          7,
+          7,
+          7,
+          7,
+          7,
+          7,
+          7,
+          7,
+          7,
+          7,
+          7,
+          7,
+          7,
+          7,
+          7,
+          7,
           6,
-          6,
-          6,
-          6,
-          6,
-          4,
-          6,
-          6,
-          6,
-          6,
-          6,
-          6,
-          6,
-          6,
-          6,
-          6,
-          6,
-          6,
-          6,
-          6,
-          6,
-          6,
-          6,
-          6,
-          6,
-          6,
-          6,
-          6,
-          6,
-          6,
-          6,
-          6,
-          6,
-          6,
-          6,
-          6,
-          6,
-          6,
+          7,
+          7,
+          7,
+          7,
+          7,
+          7,
+          7,
+          7,
+          7,
+          7,
+          7,
           2,
           0,
           0,
@@ -26570,13 +27099,16 @@
           2,
           2,
           0,
+          7,
+          0,
+          0,
+          0,
+          7,
           6,
-          0,
-          0,
-          0,
           6,
           6,
-          0,
+          6,
+          6,
           0,
           0,
           5,
@@ -26611,6 +27143,9 @@
           2,
           2,
           2,
+          7,
+          7,
+          0,
           6,
           6,
           0,
@@ -26624,13 +27159,12 @@
           0,
           0,
           0,
-          0,
-          7,
-          7,
-          7,
-          7,
-          7,
-          7,
+          8,
+          8,
+          8,
+          8,
+          8,
+          8,
           2,
           0,
           0,
@@ -26666,28 +27200,7 @@
           2,
           0,
           0,
-          0,
-          0,
-          0,
-          0,
-          0,
-          0,
-          0,
-          0,
-          7,
-          7,
-          7,
-          7,
-          7,
-          7,
-          7,
-          7,
-          7,
-          7,
-          7,
-          7,
-          7,
-          7
+          0
         ],
         "shas": [
           {
@@ -26745,6 +27258,15 @@
             "pushed": true
           },
           {
+            "sha": "091d396220dd4a5daa47cc4b4afeaa57e3ba9bc9",
+            "short": "091d396",
+            "subject": "feat(viewer): the chart is vertical by default and the wheel scrolls it - layout.direction defaults to vertical (horizontal brings the columns back; the reader's choice in Settings still wins); the plain mouse wheel scrolls the chart, Ctrl + wheel or a pinch zooms, and a toggle beside the zoom buttons (and a \"Chart mouse\" row in Settings, kept in the browser) makes the plain wheel zoom again; Fit in rows fits the width and starts at the top; openspec changes vertical-default and wheel-scroll, browser specs, README, ROADMAP, the skill, Mapo's own map (R-wheel)",
+            "date": "2026-12-17T00:13:46+01:00",
+            "author": "Michał Patkaniowski",
+            "inFeature": true,
+            "pushed": true
+          },
+          {
             "sha": "91c122fd9f68172ea2b12b84c824edad5646a11d",
             "short": "91c122f",
             "subject": "feat(viewer): the chart shows whole names, keeps its view and is moved by hand - a box is as wide as its name needs (a lane as wide as its widest box, never cut); the others stay readable (opacity .6); the glow is white on dark and black on light, not the control-flow blue; the chart has no scrollbars (drag to pan, wheel to zoom about the pointer) and the zoom and position are kept per map; the details tab stays from one component to the next",
@@ -26764,8 +27286,9 @@
           }
         ]
       },
-      "historyTotal": 11,
+      "historyTotal": 12,
       "featureCommits": [
+        "091d396220dd4a5daa47cc4b4afeaa57e3ba9bc9",
         "0465f063aff499cbe60bbbcad0965638931b3d63",
         "eae582962a0c62278acd5912a84ecabcbc3ada63",
         "d9128c97b6f30d7ea399563c57ab79076e7df464",
@@ -26779,8 +27302,8 @@
         "6e9e7fbfa57de16311d1b5a5cca5a904d825c4d8"
       ],
       "actual": "new",
-      "add": 560,
-      "del": 84
+      "add": 588,
+      "del": 90
     },
     "p-detail": {
       "exists": true,
@@ -28994,6 +29517,17 @@
       "lines": 181,
       "history": [
         {
+          "sha": "091d396220dd4a5daa47cc4b4afeaa57e3ba9bc9",
+          "short": "091d396",
+          "date": "2026-12-17T00:13:46+01:00",
+          "author": "Michał Patkaniowski",
+          "subject": "feat(viewer): the chart is vertical by default and the wheel scrolls it - layout.direction defaults to vertical (horizontal brings the columns back; the reader's choice in Settings still wins); the plain mouse wheel scrolls the chart, Ctrl + wheel or a pinch zooms, and a toggle beside the zoom buttons (and a \"Chart mouse\" row in Settings, kept in the browser) makes the plain wheel zoom again; Fit in rows fits the width and starts at the top; openspec changes vertical-default and wheel-scroll, browser specs, README, ROADMAP, the skill, Mapo's own map (R-wheel)",
+          "inFeature": true,
+          "pushed": true,
+          "diff": "@@ -34,10 +34,10 @@\n         \"items\": { \"type\": \"array\", \"items\": { \"type\": \"object\", \"required\": [\"sha\"], \"properties\": { \"sha\": { \"type\": \"string\" }, \"note\": { \"type\": \"string\" } } } }\n       }\n     },\n-    \"groups\": { \"type\": \"array\", \"description\": \"Swimlanes, left to right (top to bottom when layout.direction is vertical).\", \"items\": { \"type\": \"object\", \"required\": [\"id\", \"label\"], \"properties\": { \"id\": { \"type\": \"string\" }, \"label\": { \"type\": \"string\" } } } },\n+    \"groups\": { \"type\": \"array\", \"description\": \"Swimlanes, top to bottom (left to right when layout.direction is horizontal).\", \"items\": { \"type\": \"object\", \"required\": [\"id\", \"label\"], \"properties\": { \"id\": { \"type\": \"string\" }, \"label\": { \"type\": \"string\" } } } },\n     \"components\": { \"type\": \"array\", \"items\": { \"$ref\": \"#/$defs/component\" } },\n     \"edges\": { \"type\": \"array\", \"items\": { \"$ref\": \"#/$defs/edge\" } },\n-    \"layout\": { \"type\": \"object\", \"description\": \"Where the boxes go, merged over the data folder's layout key by key. Never changes what the map says.\", \"additionalProperties\": false, \"properties\": { \"orderByFlow\": { \"type\": \"boolean\", \"default\": true, \"description\": \"Order the boxes in each lane by who uses whom (callers above callees); false keeps the order of `components`.\" }, \"direction\": { \"enum\": [\"horizontal\", \"vertical\"], \"default\": \"horizontal\", \"description\": \"horizontal: the lanes are columns, side by side; vertical: the lanes are rows, one under the other (a chart that reads like a document). A reader can switch it on the page.\" } } },\n+    \"layout\": { \"type\": \"object\", \"description\": \"Where the boxes go, merged over the data folder's layout key by key. Never changes what the map says.\", \"additionalProperties\": false, \"properties\": { \"orderByFlow\": { \"type\": \"boolean\", \"default\": true, \"description\": \"Order the boxes in each lane by who uses whom (callers above callees); false keeps the order of `components`.\" }, \"direction\": { \"enum\": [\"horizontal\", \"vertical\"], \"default\": \"vertical\", \"description\": \"vertical (the default): the lanes are rows, one under the other, so the chart reads like a document; horizontal: the lanes are columns, side by side. A reader can switch it on the page.\" } } },\n     \"exports\": { \"type\": \"array\", \"description\": \"The pictures this map keeps (PNG or SVG of the chart). \\\"mapo image\\\" and \\\"mapo all\\\" make them again, so a picture in a spec follows the code.\", \"items\": { \"$ref\": \"#/$defs/export\" } },\n     \"theme\": { \"$ref\": \"theme.schema.json\", \"description\": \"Optional look of this map, merged over the data folder's theme. Never changes what the map says.\" },\n     \"requirements\": { \"type\": \"array\", \"items\": { \"$ref\": \"#/$defs/requirement\" } },",
+          "diffOmitted": 0
+        },
+        {
           "sha": "0465f063aff499cbe60bbbcad0965638931b3d63",
           "short": "0465f06",
           "date": "2026-12-14T10:53:50+01:00",
@@ -29125,10 +29659,10 @@
           "        \"items\": { \"type\": \"array\", \"items\": { \"type\": \"object\", \"required\": [\"sha\"], \"properties\": { \"sha\": { \"type\": \"string\" }, \"note\": { \"type\": \"string\" } } } }",
           "      }",
           "    },",
-          "    \"groups\": { \"type\": \"array\", \"description\": \"Swimlanes, left to right (top to bottom when layout.direction is vertical).\", \"items\": { \"type\": \"object\", \"required\": [\"id\", \"label\"], \"properties\": { \"id\": { \"type\": \"string\" }, \"label\": { \"type\": \"string\" } } } },",
+          "    \"groups\": { \"type\": \"array\", \"description\": \"Swimlanes, top to bottom (left to right when layout.direction is horizontal).\", \"items\": { \"type\": \"object\", \"required\": [\"id\", \"label\"], \"properties\": { \"id\": { \"type\": \"string\" }, \"label\": { \"type\": \"string\" } } } },",
           "    \"components\": { \"type\": \"array\", \"items\": { \"$ref\": \"#/$defs/component\" } },",
           "    \"edges\": { \"type\": \"array\", \"items\": { \"$ref\": \"#/$defs/edge\" } },",
-          "    \"layout\": { \"type\": \"object\", \"description\": \"Where the boxes go, merged over the data folder's layout key by key. Never changes what the map says.\", \"additionalProperties\": false, \"properties\": { \"orderByFlow\": { \"type\": \"boolean\", \"default\": true, \"description\": \"Order the boxes in each lane by who uses whom (callers above callees); false keeps the order of `components`.\" }, \"direction\": { \"enum\": [\"horizontal\", \"vertical\"], \"default\": \"horizontal\", \"description\": \"horizontal: the lanes are columns, side by side; vertical: the lanes are rows, one under the other (a chart that reads like a document). A reader can switch it on the page.\" } } },",
+          "    \"layout\": { \"type\": \"object\", \"description\": \"Where the boxes go, merged over the data folder's layout key by key. Never changes what the map says.\", \"additionalProperties\": false, \"properties\": { \"orderByFlow\": { \"type\": \"boolean\", \"default\": true, \"description\": \"Order the boxes in each lane by who uses whom (callers above callees); false keeps the order of `components`.\" }, \"direction\": { \"enum\": [\"horizontal\", \"vertical\"], \"default\": \"vertical\", \"description\": \"vertical (the default): the lanes are rows, one under the other, so the chart reads like a document; horizontal: the lanes are columns, side by side. A reader can switch it on the page.\" } } },",
           "    \"exports\": { \"type\": \"array\", \"description\": \"The pictures this map keeps (PNG or SVG of the chart). \\\"mapo image\\\" and \\\"mapo all\\\" make them again, so a picture in a spec follows the code.\", \"items\": { \"$ref\": \"#/$defs/export\" } },",
           "    \"theme\": { \"$ref\": \"theme.schema.json\", \"description\": \"Optional look of this map, merged over the data folder's theme. Never changes what the map says.\" },",
           "    \"requirements\": { \"type\": \"array\", \"items\": { \"$ref\": \"#/$defs/requirement\" } },",
@@ -29481,10 +30015,10 @@
             "pushed": true
           },
           {
-            "sha": "0465f063aff499cbe60bbbcad0965638931b3d63",
-            "short": "0465f06",
-            "subject": "feat(viewer): a vertical layout - the lanes as rows, one under the other; layout.direction (horizontal by default) in config.json or feature.json, and a Chart direction row in Settings that the reader's browser remembers and that wins over the map's; boxes of a row run left to right (callers on the left), every row as wide as the widest, connections leave the bottom of a box and enter the top of the one below, same-row ones loop under the row; the chart is drawn again in place (selection, filters and flow stay) and the picture follows it; a map with no direction is drawn as before; openspec change vertical-layout, a browser spec, scene tests, README, ROADMAP, the skill and Mapo's own map say so",
-            "date": "2026-12-14T10:53:50+01:00",
+            "sha": "091d396220dd4a5daa47cc4b4afeaa57e3ba9bc9",
+            "short": "091d396",
+            "subject": "feat(viewer): the chart is vertical by default and the wheel scrolls it - layout.direction defaults to vertical (horizontal brings the columns back; the reader's choice in Settings still wins); the plain mouse wheel scrolls the chart, Ctrl + wheel or a pinch zooms, and a toggle beside the zoom buttons (and a \"Chart mouse\" row in Settings, kept in the browser) makes the plain wheel zoom again; Fit in rows fits the width and starts at the top; openspec changes vertical-default and wheel-scroll, browser specs, README, ROADMAP, the skill, Mapo's own map (R-wheel)",
+            "date": "2026-12-17T00:13:46+01:00",
             "author": "Michał Patkaniowski",
             "inFeature": true,
             "pushed": true
@@ -29518,8 +30052,9 @@
           }
         ]
       },
-      "historyTotal": 8,
+      "historyTotal": 9,
       "featureCommits": [
+        "091d396220dd4a5daa47cc4b4afeaa57e3ba9bc9",
         "0465f063aff499cbe60bbbcad0965638931b3d63",
         "0a789751286b6c636f1d116a36288458af00ffdf",
         "c7a3a74188d71598724ee4e7cd73d6546d9ea9c2",
@@ -29530,8 +30065,8 @@
         "a83982df855cf8dbe406e57ef45d06c2ad4dfa72"
       ],
       "actual": "new",
-      "add": 186,
-      "del": 6
+      "add": 188,
+      "del": 8
     },
     "d-vocab": {
       "exists": true,
@@ -29793,6 +30328,17 @@
       "lines": 70,
       "history": [
         {
+          "sha": "091d396220dd4a5daa47cc4b4afeaa57e3ba9bc9",
+          "short": "091d396",
+          "date": "2026-12-17T00:13:46+01:00",
+          "author": "Michał Patkaniowski",
+          "subject": "feat(viewer): the chart is vertical by default and the wheel scrolls it - layout.direction defaults to vertical (horizontal brings the columns back; the reader's choice in Settings still wins); the plain mouse wheel scrolls the chart, Ctrl + wheel or a pinch zooms, and a toggle beside the zoom buttons (and a \"Chart mouse\" row in Settings, kept in the browser) makes the plain wheel zoom again; Fit in rows fits the width and starts at the top; openspec changes vertical-default and wheel-scroll, browser specs, README, ROADMAP, the skill, Mapo's own map (R-wheel)",
+          "inFeature": true,
+          "pushed": true,
+          "diff": "@@ -45,7 +45,7 @@ A refactor is done when the map got simpler: fewer tiles in the crowded lane, fe\n 3. Fill, in this order:\n    - `groups`: 4-9 swimlanes in data-flow order (e.g. entry, gating, write path, persistence, tests), at most 7 tiles in each.\n    - `components`: one per module (file) or class, table, kind of test or document that matters (not one per function: see above), with `kind: \"module\"` for a whole file; use `class` or `function` only with a `symbol`, for the one that is the point. Give each `id`, `name`, `kind`, `group`, `role` (one sentence: what it does *here*), `planned`, and a real `path` (+ `symbol`, or `region` and `anchor`).\n-   - `edges`: relationships that explain the flow (`calls`, `dispatches_to`, `reads`, `writes`, `passes_to`, `depends_on`, `tests`). Only ones that help someone understand; not every import. The edge goes **from the one that uses to the one that is used** (`from` calls `to`). Write the `calls` between the components of a lane too, not only across lanes: the viewer orders the boxes of each lane by them (callers above callees), so a master that calls three others stands above them, and a map with no such edges shows its lanes in the order you wrote the components. Still write the entry points first among `components`; that order is the tie-break, and the only order if `layout.orderByFlow` is `false`. `layout.direction: \"vertical\"` draws the lanes as rows (callers on the left) so the picture reads like a page; the order of `groups` is then top to bottom, and the 7-tile limit is also what keeps a row narrow.\n+   - `edges`: relationships that explain the flow (`calls`, `dispatches_to`, `reads`, `writes`, `passes_to`, `depends_on`, `tests`). Only ones that help someone understand; not every import. The edge goes **from the one that uses to the one that is used** (`from` calls `to`). Write the `calls` between the components of a lane too, not only across lanes: the viewer orders the boxes of each lane by them (callers above callees), so a master that calls three others stands above them, and a map with no such edges shows its lanes in the order you wrote the components. Still write the entry points first among `components`; that order is the tie-break, and the only order if `layout.orderByFlow` is `false`. The lanes are drawn as rows by default (callers on the left) so the picture reads like a page; the order of `groups` is then top to bottom, and the 7-tile limit is also what keeps a row narrow. `layout.direction: \"horizontal\"` draws them as columns instead.\n    - **One pair, one edge.** A call already implies a dependency and a data flow (the arguments and the result), so do not add `imports`, `depends_on` or `passes_to` for a pair that has a `calls` edge. The *passive* dimensions are for what a call does not say: `imports`, `depends_on`, `inherits` (needed, never run: a type, a config, a base class) and `reads`, `writes`, `passes_to` (data that moves outside a call: state read or written, a message passed).\n    - `requirements`, `questions`, `risks`, `decisions`, `flows` (3-10 steps each, each step names a component).\n    - `commits`: either a `rule` (`{ \"range\": \"main..HEAD\" }`, or a `match` on the subject; `mapo refresh` then adds the commits to `items` itself) or `items` listed by hand, with a short `note` where the commit message is not self-explanatory. Prefer the rule when the feature lives on a branch; notes on items stay yours.",
+          "diffOmitted": 0
+        },
+        {
           "sha": "0465f063aff499cbe60bbbcad0965638931b3d63",
           "short": "0465f06",
           "date": "2026-12-14T10:53:50+01:00",
@@ -29946,7 +30492,7 @@
           "3. Fill, in this order:",
           "   - `groups`: 4-9 swimlanes in data-flow order (e.g. entry, gating, write path, persistence, tests), at most 7 tiles in each.",
           "   - `components`: one per module (file) or class, table, kind of test or document that matters (not one per function: see above), with `kind: \"module\"` for a whole file; use `class` or `function` only with a `symbol`, for the one that is the point. Give each `id`, `name`, `kind`, `group`, `role` (one sentence: what it does *here*), `planned`, and a real `path` (+ `symbol`, or `region` and `anchor`).",
-          "   - `edges`: relationships that explain the flow (`calls`, `dispatches_to`, `reads`, `writes`, `passes_to`, `depends_on`, `tests`). Only ones that help someone understand; not every import. The edge goes **from the one that uses to the one that is used** (`from` calls `to`). Write the `calls` between the components of a lane too, not only across lanes: the viewer orders the boxes of each lane by them (callers above callees), so a master that calls three others stands above them, and a map with no such edges shows its lanes in the order you wrote the components. Still write the entry points first among `components`; that order is the tie-break, and the only order if `layout.orderByFlow` is `false`. `layout.direction: \"vertical\"` draws the lanes as rows (callers on the left) so the picture reads like a page; the order of `groups` is then top to bottom, and the 7-tile limit is also what keeps a row narrow.",
+          "   - `edges`: relationships that explain the flow (`calls`, `dispatches_to`, `reads`, `writes`, `passes_to`, `depends_on`, `tests`). Only ones that help someone understand; not every import. The edge goes **from the one that uses to the one that is used** (`from` calls `to`). Write the `calls` between the components of a lane too, not only across lanes: the viewer orders the boxes of each lane by them (callers above callees), so a master that calls three others stands above them, and a map with no such edges shows its lanes in the order you wrote the components. Still write the entry points first among `components`; that order is the tie-break, and the only order if `layout.orderByFlow` is `false`. The lanes are drawn as rows by default (callers on the left) so the picture reads like a page; the order of `groups` is then top to bottom, and the 7-tile limit is also what keeps a row narrow. `layout.direction: \"horizontal\"` draws them as columns instead.",
           "   - **One pair, one edge.** A call already implies a dependency and a data flow (the arguments and the result), so do not add `imports`, `depends_on` or `passes_to` for a pair that has a `calls` edge. The *passive* dimensions are for what a call does not say: `imports`, `depends_on`, `inherits` (needed, never run: a type, a config, a base class) and `reads`, `writes`, `passes_to` (data that moves outside a call: state read or written, a message passed).",
           "   - `requirements`, `questions`, `risks`, `decisions`, `flows` (3-10 steps each, each step names a component).",
           "   - `commits`: either a `rule` (`{ \"range\": \"main..HEAD\" }`, or a `match` on the subject; `mapo refresh` then adds the commits to `items` itself) or `items` listed by hand, with a short `note` where the commit message is not self-explanatory. Prefer the rule when the feature lives on a branch; notes on items stay yours.",
@@ -30078,10 +30624,10 @@
             "pushed": true
           },
           {
-            "sha": "0465f063aff499cbe60bbbcad0965638931b3d63",
-            "short": "0465f06",
-            "subject": "feat(viewer): a vertical layout - the lanes as rows, one under the other; layout.direction (horizontal by default) in config.json or feature.json, and a Chart direction row in Settings that the reader's browser remembers and that wins over the map's; boxes of a row run left to right (callers on the left), every row as wide as the widest, connections leave the bottom of a box and enter the top of the one below, same-row ones loop under the row; the chart is drawn again in place (selection, filters and flow stay) and the picture follows it; a map with no direction is drawn as before; openspec change vertical-layout, a browser spec, scene tests, README, ROADMAP, the skill and Mapo's own map say so",
-            "date": "2026-12-14T10:53:50+01:00",
+            "sha": "091d396220dd4a5daa47cc4b4afeaa57e3ba9bc9",
+            "short": "091d396",
+            "subject": "feat(viewer): the chart is vertical by default and the wheel scrolls it - layout.direction defaults to vertical (horizontal brings the columns back; the reader's choice in Settings still wins); the plain mouse wheel scrolls the chart, Ctrl + wheel or a pinch zooms, and a toggle beside the zoom buttons (and a \"Chart mouse\" row in Settings, kept in the browser) makes the plain wheel zoom again; Fit in rows fits the width and starts at the top; openspec changes vertical-default and wheel-scroll, browser specs, README, ROADMAP, the skill, Mapo's own map (R-wheel)",
+            "date": "2026-12-17T00:13:46+01:00",
             "author": "Michał Patkaniowski",
             "inFeature": true,
             "pushed": true
@@ -30115,8 +30661,9 @@
           }
         ]
       },
-      "historyTotal": 9,
+      "historyTotal": 10,
       "featureCommits": [
+        "091d396220dd4a5daa47cc4b4afeaa57e3ba9bc9",
         "0465f063aff499cbe60bbbcad0965638931b3d63",
         "0a789751286b6c636f1d116a36288458af00ffdf",
         "c7a3a74188d71598724ee4e7cd73d6546d9ea9c2",
@@ -30128,8 +30675,8 @@
         "c23b034665df86de00acb5bc1272f9684e54c45f"
       ],
       "actual": "new",
-      "add": 88,
-      "del": 19
+      "add": 89,
+      "del": 20
     },
     "d-readme": {
       "exists": true,
@@ -30137,6 +30684,28 @@
       "symbolFound": null,
       "lines": 282,
       "history": [
+        {
+          "sha": "7f85671645b715332b178399a37a42f6f1269c53",
+          "short": "7f85671",
+          "date": "2026-12-17T14:27:27+01:00",
+          "author": "Michał Patkaniowski",
+          "subject": "fix(viewer): a note's edit and delete buttons stay inside its card - the badges (link, copied, not in the map now) wrap in their own group instead of pushing the buttons out to the right; a browser test with a very long badge; openspec annotate spec and tasks, README",
+          "inFeature": true,
+          "pushed": true,
+          "diff": "@@ -210,7 +210,7 @@ A fixed picture of the chart, for a spec, a pull request or a slide. There is on\n \n ## Notes on the map\n \n-Reading a map raises remarks. The **Notes** button in the rail (or the `n` key, or the pencil in a details card) opens a list with one box: write what you think about what is selected (or the whole map, when nothing is) and press Ctrl+Enter. Keep reading; each note can be edited, deleted, and clicked to go back to its piece. The notes are kept in the browser, per map, so a reload loses none.\n+Reading a map raises remarks. The **Notes** button in the rail (or the `n` key, or the pencil in a details card) opens a list with one box: write what you think about what is selected (or the whole map, when nothing is) and press Ctrl+Enter. Keep reading; each note can be edited, deleted, and clicked to go back to its piece (a long name wraps in the note, and its edit and delete buttons stay at the right edge). The notes are kept in the browser, per map, so a reload loses none.\n \n - **Copy for Claude.** One button copies every new note as a single text for your assistant (Claude Code or any other): the file to change (`.mapo/features/<id>/feature.json`), the steps (change only that file, check the code when a note says the map is wrong about it, answer questions in the reply, run `mapo validate` and `mapo build`, reply with a line for each note), and each note with what the map holds about its piece. Paste it into the session that has your repository.\n - **See the result.** The assistant edits the map's file and rebuilds the page; **reload the page**. The copied notes stay in the list (tagged \"copied\") so you can check each against the result; **Clear copied notes** empties them.",
+          "diffOmitted": 0
+        },
+        {
+          "sha": "091d396220dd4a5daa47cc4b4afeaa57e3ba9bc9",
+          "short": "091d396",
+          "date": "2026-12-17T00:13:46+01:00",
+          "author": "Michał Patkaniowski",
+          "subject": "feat(viewer): the chart is vertical by default and the wheel scrolls it - layout.direction defaults to vertical (horizontal brings the columns back; the reader's choice in Settings still wins); the plain mouse wheel scrolls the chart, Ctrl + wheel or a pinch zooms, and a toggle beside the zoom buttons (and a \"Chart mouse\" row in Settings, kept in the browser) makes the plain wheel zoom again; Fit in rows fits the width and starts at the top; openspec changes vertical-default and wheel-scroll, browser specs, README, ROADMAP, the skill, Mapo's own map (R-wheel)",
+          "inFeature": true,
+          "pushed": true,
+          "diff": "@@ -149,7 +149,7 @@ configured, nothing is labelled because pushed state is unknown. Links to the ho\n \n **Flows.** Open one from the Flows list: the card shows its steps, and the controls of the walk are in the card's header, above them: ◀ and ▶ (or the arrow keys) go back and forward by one step, with \"Step 2 of 5\" between them, and the list marks the step the walk is at; clicking a step in the list goes to it. The card beside the box of the step shows what that component does there.\n \n-The graph has no scrollbars: drag it to move it, and turn the mouse wheel (or pinch on a trackpad) to zoom about the pointer. Where you left it, zoom and position, is remembered for the next visit to that map; **Fit** (the ⤢ button) puts it back to fitting the screen. A component's box is as wide as its name needs, so a name is never cut. The tab of the details panel (Overview, Code, History) stays when you select another component.\n+The graph has no scrollbars: the mouse wheel (or a swipe on a trackpad) scrolls it, Shift + wheel moves it sideways, and dragging it moves it too; Ctrl + wheel (or a pinch) zooms about the pointer. If you would rather have the plain wheel zoom, press the ⇅ button beside the zoom buttons (or tick \"The mouse wheel zooms the chart\" in Settings); the choice is kept in your browser. Where you left the chart, zoom and position, is remembered for the next visit to that map; **Fit** (the ⤢ button) puts it back to fitting the screen: in rows it fits the width and starts at the top, so you read downwards. A component's box is as wide as its name needs, so a name is never cut. The tab of the details panel (Overview, Code, History) stays when you select another component.\n \n **Wrap lines** (a setting, also on the `W` key) removes sideways scrolling in code and diffs.\n \n@@ -229,10 +229,10 @@ It is on unless you turn it off; while it is on, the opening \"How to read this\"\n \n ## Direction of the chart\n \n-The lanes are columns side by side by default. A map of many lanes then comes out very wide, and a picture of it put in a document is scaled down until the names cannot be read. With `\"direction\": \"vertical\"` the lanes are rows one under the other and the boxes of a lane run left to right (callers on the left), so the chart is nearly square and reads like the page around it. Set it for every map of the folder in `config.json`, or for one map in its `feature.json` (which wins):\n+The lanes are rows one under the other by default, and the boxes of a lane run left to right (callers on the left), so the chart is nearly square and reads like the page around it. With `\"direction\": \"horizontal\"` the lanes are columns side by side, as the first versions drew them; a map of many lanes then comes out very wide, and a picture of it put in a document is scaled down until the names cannot be read. Set it for every map of the folder in `config.json`, or for one map in its `feature.json` (which wins):\n \n ```json\n-{ \"layout\": { \"direction\": \"vertical\" } }\n+{ \"layout\": { \"direction\": \"horizontal\" } }\n ```\n \n A reader can also choose Horizontal or Vertical under Settings, Chart direction; the choice is kept in the browser and wins over the map's. The picture (the Export button, copy) follows the chart on the screen; `mapo image` has no reader's choice, so it follows the map's `layout.direction`. Keep a lane to 7 tiles or fewer: a row does not wrap, so a longer lane is a wider picture.",
+          "diffOmitted": 0
+        },
         {
           "sha": "e0349aac7d368e23256ccc9cd6fe9801ece0a41d",
           "short": "e0349aa",
@@ -30245,28 +30814,6 @@
           "inFeature": true,
           "pushed": true,
           "diff": "@@ -143,11 +143,11 @@ a blame line for every source line (lines last changed by a feature commit get a\n component (`git log -L` for a symbol, `git log --follow` for a file). Commits not reachable from any remote-tracking branch are labelled **local only**; with no remote\n configured, nothing is labelled because pushed state is unknown. Links to the hosting service remain as a secondary action.\n \n-**Layout.** The page has three areas: **Browse** (the tabs: questions, risks, spec, flows, commits, drift), the **graph** and **Details**. In Settings, Layout, each of the two panels can dock to the left, right, top or bottom edge of the window and the graph takes the rest: six ready-made arrangements (columns, mirrored, details below, details above, rows, Browse on top) are one click each, and the two selectors reach all sixteen combinations. Browse is always the outer panel, so \"Browse left, Details below the graph\" keeps Browse at full height. The choice and each panel's width and height are remembered in the browser; in windows narrower than 1100 px the standard narrow layout applies and the choice waits. A panel docked at the top or bottom shows its cards in columns.\n+**The page.** There are no panels: the graph has the whole window, and two cards float over it. The **rail** down the left edge has one button for each of questions, risks, spec, flows, commits and drift, with how many there are; the **»** at its foot shows their names (remembered in the browser). A button opens that list as a card over the chart, and the same button, the card's ✕ or Esc closes it; choosing an item in the list leaves the list open. What you select, on the chart or in a list, opens in the **details card** on the right, which is there only while something is selected (✕, or Esc, closes it). **How to read this** is a dialog: the **?** next to the title (or a click on the title) opens it, and it opens by itself once on your first visit. On a window narrower than 720 px the rail is a bar along the bottom and the cards cover the chart.\n \n The graph has no scrollbars: drag it to move it, and turn the mouse wheel (or pinch on a trackpad) to zoom about the pointer. Where you left it, zoom and position, is remembered for the next visit to that map; **Fit** (the ⤢ button) puts it back to fitting the screen. A component's box is as wide as its name needs, so a name is never cut. The tab of the details panel (Overview, Code, History) stays when you select another component.\n \n-Panels are resized by dragging the line next to them (with a line focused, the arrow keys move it, Shift for bigger steps, Home and End jump to the limits). The graph always keeps a minimum width and height, however you drag or shrink the window. Double-click on the Browse line, when Browse is at the left or right, widens it exactly enough for all tabs to fit in one row (a narrower panel wraps the tabs onto more rows; they never scroll sideways); on any other line it resets that panel to its default size. **Wrap lines** (a setting, also on the `W` key) removes sideways scrolling in code and diffs.\n+**Wrap lines** (a setting, also on the `W` key) removes sideways scrolling in code and diffs.\n \n **Back and forward.** Everything you open (a component, question, risk, requirement, decision, flow, commit, or \"nothing selected\" after Esc) is a stop in the browser's history, so Back and Forward work: the browser's buttons, Alt+Left and Alt+Right, a mouse's side buttons, the arrows at the top of the details panel, and a list of recent items behind the small arrow next to them. Stepping through the steps of one flow and switching between Overview, Code and History do not add stops. A reload keeps the current item, its tab and the trail (for that browser tab); old `#component:id` links still open.",
-          "diffOmitted": 0
-        },
-        {
-          "sha": "0aff6361fbf8f32b12b6a1936457af8ff496c664",
-          "short": "0aff636",
-          "date": "2026-12-12T22:25:01+01:00",
-          "author": "Michał Patkaniowski",
-          "subject": "feat(viewer): one set of marks - thin outline icons drawn from viewer/badges.cjs (ICONS, MARKS), the same on the chart, in the lists, in the details and in How to read this; a question is a circle with ?, a risk a triangle with !, a count only above one; postponed on purpose gets a mark (a dashed circle with a pause) on the chart as well; the test tick and hollow circle are icons too",
-          "inFeature": true,
-          "pushed": true,
-          "diff": "@@ -9,7 +9,7 @@ open offline.\n \n - **Components** (classes, functions, tables, tests, planned-but-unbuilt ideas) in swimlanes, coloured by what git says happened to them.\n - **Open questions, risks, decisions and requirements** attached to the exact components they concern.\n-- **Marks you can read at a glance**: a bubble and a triangle for open questions and risks (shapes, so they work without colour), three dots for how much of a component the feature wrote, a tick when a requirement it serves has a linked test, and a symbol where git differs from the design (`+` not in the design, `≠` differs from the plan). \"How to read this\" in the page explains them with counts.\n+- **Marks you can read at a glance**: one set of thin outline icons, the same on the chart, in the lists and in the details: a circle with `?` for open questions and a triangle with `!` for open risks (different shapes, so they work without colour), three dots for how much of a component the feature wrote, a tick when a requirement it serves has a linked test (an empty circle when it has not), and an icon where git differs from the design (`+` not in the design, `≠` differs from the plan, `✕` path not found, a pause for postponed on purpose). \"How to read this\" in the page explains them with counts.\n - **Flows** you can step through, with the data crossing each hop.\n - **Drift**: the design (planned) compared with git (actual).\n - **Code and diffs inside the page**, syntax highlighted: each component's source with the lines the feature wrote marked, every commit's diff, the history of a function scoped to that function. Works logged out, offline, and for commits that are not pushed yet.",
-          "diffOmitted": 0
-        },
-        {
-          "sha": "210544433c26d0132a7dfa562ecc718e4496516d",
-          "short": "2105444",
-          "date": "2026-12-12T21:38:15+01:00",
-          "author": "Michał Patkaniowski",
-          "subject": "feat(viewer): one modern style - flat and spectacular are merged into it; the 3D camera (depth, parallax, floor on the chart, fade, fly) is removed; modern turns on cards, entrance, flow, lights, glow and animated panels by itself (each switchable, off with motion), viewer/modern.js keeps the entrance and the lights on the plain chart; flat and spectacular stay valid names (flat = every effect off) and the camera's settings are ignored with a warning; the selection outline is --glow too",
-          "inFeature": true,
-          "pushed": true,
-          "diff": "@@ -200,7 +200,7 @@ It is on unless you turn it off; while it is on, the opening \"How to read this\"\n \n ## Theming and branding\n \n-A `theme` in `config.json` (for every map in the folder) or in a `feature.json` (for one map) changes how maps look: colour tokens for the light and dark palettes (including every status colour and the edge colours), fonts, a logo, favicon and tab title, and a link to your own instructions for using Mapo. Presets `light` and `dark` start the page in that palette; your own presets go in `<dir>/themes/<name>.json`. An optional `theme.css` covers the rest. A theme never changes what a map says, and a page never fetches anything: images are embedded, and values and CSS are checked by `mapo validate` (including contrast). Every page keeps a small \"Powered by Mapo\" line. Maps can also be drawn in other styles (`modern` cards, `spectacular` depth and motion, `immersive` orbs), and readers choose the style in **Settings** (the gear in the top bar, next to the light/dark toggle); the choice is remembered in their browser. See [docs/theming.md](docs/theming.md).\n+A `theme` in `config.json` (for every map in the folder) or in a `feature.json` (for one map) changes how maps look: colour tokens for the light and dark palettes (including every status colour and the edge colours), fonts, a logo, favicon and tab title, and a link to your own instructions for using Mapo. Presets `light` and `dark` start the page in that palette; your own presets go in `<dir>/themes/<name>.json`. An optional `theme.css` covers the rest. A theme never changes what a map says, and a page never fetches anything: images are embedded, and values and CSS are checked by `mapo validate` (including contrast). Every page keeps a small \"Powered by Mapo\" line. Maps are drawn as `modern` cards by default (with a glow on the selection, light flowing along its connections, a few lights travelling, an entrance animation, each of which the reader can switch off), or as `immersive` orbs (`flat` and `spectacular` are older names that now mean `modern`), and readers choose the style in **Settings** (the gear in the top bar, next to the light/dark toggle); the choice is remembered in their browser. See [docs/theming.md](docs/theming.md).\n \n ## Layout",
           "diffOmitted": 0
         }
       ],
@@ -30428,7 +30975,7 @@
           "",
           "**Flows.** Open one from the Flows list: the card shows its steps, and the controls of the walk are in the card's header, above them: ◀ and ▶ (or the arrow keys) go back and forward by one step, with \"Step 2 of 5\" between them, and the list marks the step the walk is at; clicking a step in the list goes to it. The card beside the box of the step shows what that component does there.",
           "",
-          "The graph has no scrollbars: drag it to move it, and turn the mouse wheel (or pinch on a trackpad) to zoom about the pointer. Where you left it, zoom and position, is remembered for the next visit to that map; **Fit** (the ⤢ button) puts it back to fitting the screen. A component's box is as wide as its name needs, so a name is never cut. The tab of the details panel (Overview, Code, History) stays when you select another component.",
+          "The graph has no scrollbars: the mouse wheel (or a swipe on a trackpad) scrolls it, Shift + wheel moves it sideways, and dragging it moves it too; Ctrl + wheel (or a pinch) zooms about the pointer. If you would rather have the plain wheel zoom, press the ⇅ button beside the zoom buttons (or tick \"The mouse wheel zooms the chart\" in Settings); the choice is kept in your browser. Where you left the chart, zoom and position, is remembered for the next visit to that map; **Fit** (the ⤢ button) puts it back to fitting the screen: in rows it fits the width and starts at the top, so you read downwards. A component's box is as wide as its name needs, so a name is never cut. The tab of the details panel (Overview, Code, History) stays when you select another component.",
           "",
           "**Wrap lines** (a setting, also on the `W` key) removes sideways scrolling in code and diffs.",
           "",
@@ -30489,7 +31036,7 @@
           "",
           "## Notes on the map",
           "",
-          "Reading a map raises remarks. The **Notes** button in the rail (or the `n` key, or the pencil in a details card) opens a list with one box: write what you think about what is selected (or the whole map, when nothing is) and press Ctrl+Enter. Keep reading; each note can be edited, deleted, and clicked to go back to its piece. The notes are kept in the browser, per map, so a reload loses none.",
+          "Reading a map raises remarks. The **Notes** button in the rail (or the `n` key, or the pencil in a details card) opens a list with one box: write what you think about what is selected (or the whole map, when nothing is) and press Ctrl+Enter. Keep reading; each note can be edited, deleted, and clicked to go back to its piece (a long name wraps in the note, and its edit and delete buttons stay at the right edge). The notes are kept in the browser, per map, so a reload loses none.",
           "",
           "- **Copy for Claude.** One button copies every new note as a single text for your assistant (Claude Code or any other): the file to change (`.mapo/features/<id>/feature.json`), the steps (change only that file, check the code when a note says the map is wrong about it, answer questions in the reply, run `mapo validate` and `mapo build`, reply with a line for each note), and each note with what the map holds about its piece. Paste it into the session that has your repository.",
           "- **See the result.** The assistant edits the map's file and rebuilds the page; **reload the page**. The copied notes stay in the list (tagged \"copied\") so you can check each against the result; **Clear copied notes** empties them.",
@@ -30508,10 +31055,10 @@
           "",
           "## Direction of the chart",
           "",
-          "The lanes are columns side by side by default. A map of many lanes then comes out very wide, and a picture of it put in a document is scaled down until the names cannot be read. With `\"direction\": \"vertical\"` the lanes are rows one under the other and the boxes of a lane run left to right (callers on the left), so the chart is nearly square and reads like the page around it. Set it for every map of the folder in `config.json`, or for one map in its `feature.json` (which wins):",
+          "The lanes are rows one under the other by default, and the boxes of a lane run left to right (callers on the left), so the chart is nearly square and reads like the page around it. With `\"direction\": \"horizontal\"` the lanes are columns side by side, as the first versions drew them; a map of many lanes then comes out very wide, and a picture of it put in a document is scaled down until the names cannot be read. Set it for every map of the folder in `config.json`, or for one map in its `feature.json` (which wins):",
           "",
           "```json",
-          "{ \"layout\": { \"direction\": \"vertical\" } }",
+          "{ \"layout\": { \"direction\": \"horizontal\" } }",
           "```",
           "",
           "A reader can also choose Horizontal or Vertical under Settings, Chart direction; the choice is kept in the browser and wins over the map's. The picture (the Export button, copy) follows the chart on the screen; `mapo image` has no reader's choice, so it follows the map's `layout.direction`. Keep a lane to 7 tiles or fewer: a row does not wrap, so a longer lane is a wider picture.",
@@ -30712,12 +31259,12 @@
           13,
           14,
           15,
-          15,
           16,
           17,
-          17,
-          17,
           18,
+          18,
+          18,
+          19,
           5,
           5,
           5,
@@ -30749,66 +31296,66 @@
           2,
           2,
           2,
-          19,
+          20,
           2,
           2,
-          19,
           20,
-          11,
-          11,
-          11,
-          11,
-          11,
-          11,
-          11,
-          11,
-          11,
-          11,
-          11,
-          11,
-          11,
-          11,
-          11,
-          11,
           21,
-          21,
-          21,
-          21,
-          21,
-          21,
-          21,
-          21,
-          21,
-          20,
-          20,
-          20,
-          20,
-          20,
-          20,
-          20,
-          20,
+          11,
+          11,
+          11,
+          11,
+          11,
+          11,
+          11,
+          11,
+          11,
+          11,
+          11,
+          11,
+          11,
+          11,
+          11,
+          11,
           22,
-          20,
+          22,
           23,
-          23,
-          23,
-          23,
-          23,
-          23,
-          23,
-          23,
-          23,
-          23,
+          22,
+          22,
+          22,
+          22,
+          22,
+          22,
+          21,
+          21,
+          21,
+          21,
+          21,
+          21,
+          21,
+          21,
           24,
-          24,
-          18,
-          24,
-          2,
-          2,
-          2,
+          21,
           25,
-          24,
-          24,
+          25,
+          15,
+          25,
+          25,
+          15,
+          25,
+          25,
+          25,
+          25,
+          26,
+          26,
+          19,
+          26,
+          2,
+          2,
+          2,
+          27,
+          26,
+          26,
           2,
           2,
           0,
@@ -30827,20 +31374,20 @@
           2,
           2,
           11,
-          26,
-          26,
+          28,
+          28,
           2,
-          27,
-          26,
-          26,
-          27,
-          27,
-          27,
-          27,
-          27,
-          27,
-          27,
-          27
+          29,
+          28,
+          28,
+          29,
+          29,
+          29,
+          29,
+          29,
+          29,
+          29,
+          29
         ],
         "shas": [
           {
@@ -30979,6 +31526,15 @@
             "pushed": true
           },
           {
+            "sha": "091d396220dd4a5daa47cc4b4afeaa57e3ba9bc9",
+            "short": "091d396",
+            "subject": "feat(viewer): the chart is vertical by default and the wheel scrolls it - layout.direction defaults to vertical (horizontal brings the columns back; the reader's choice in Settings still wins); the plain mouse wheel scrolls the chart, Ctrl + wheel or a pinch zooms, and a toggle beside the zoom buttons (and a \"Chart mouse\" row in Settings, kept in the browser) makes the plain wheel zoom again; Fit in rows fits the width and starts at the top; openspec changes vertical-default and wheel-scroll, browser specs, README, ROADMAP, the skill, Mapo's own map (R-wheel)",
+            "date": "2026-12-17T00:13:46+01:00",
+            "author": "Michał Patkaniowski",
+            "inFeature": true,
+            "pushed": true
+          },
+          {
             "sha": "91c122fd9f68172ea2b12b84c824edad5646a11d",
             "short": "91c122f",
             "subject": "feat(viewer): the chart shows whole names, keeps its view and is moved by hand - a box is as wide as its name needs (a lane as wide as its widest box, never cut); the others stay readable (opacity .6); the glow is white on dark and black on light, not the control-flow blue; the chart has no scrollbars (drag to pan, wheel to zoom about the pointer) and the zoom and position are kept per map; the details tab stays from one component to the next",
@@ -31042,6 +31598,15 @@
             "pushed": true
           },
           {
+            "sha": "7f85671645b715332b178399a37a42f6f1269c53",
+            "short": "7f85671",
+            "subject": "fix(viewer): a note's edit and delete buttons stay inside its card - the badges (link, copied, not in the map now) wrap in their own group instead of pushing the buttons out to the right; a browser test with a very long badge; openspec annotate spec and tasks, README",
+            "date": "2026-12-17T14:27:27+01:00",
+            "author": "Michał Patkaniowski",
+            "inFeature": true,
+            "pushed": true
+          },
+          {
             "sha": "8816c762412241d7f5e2262d951f9f7e37358c47",
             "short": "8816c76",
             "subject": "feat: How to read this says what the order of a lane means while the order is on (and nothing when layout.orderByFlow is false)",
@@ -31097,8 +31662,10 @@
           }
         ]
       },
-      "historyTotal": 38,
+      "historyTotal": 40,
       "featureCommits": [
+        "7f85671645b715332b178399a37a42f6f1269c53",
+        "091d396220dd4a5daa47cc4b4afeaa57e3ba9bc9",
         "e0349aac7d368e23256ccc9cd6fe9801ece0a41d",
         "0465f063aff499cbe60bbbcad0965638931b3d63",
         "eae582962a0c62278acd5912a84ecabcbc3ada63",
@@ -31139,8 +31706,8 @@
         "a83982df855cf8dbe406e57ef45d06c2ad4dfa72"
       ],
       "actual": "new",
-      "add": 352,
-      "del": 71
+      "add": 356,
+      "del": 75
     },
     "d-ci": {
       "exists": true,
@@ -34252,6 +34819,17 @@
       "lines": 65,
       "history": [
         {
+          "sha": "091d396220dd4a5daa47cc4b4afeaa57e3ba9bc9",
+          "short": "091d396",
+          "date": "2026-12-17T00:13:46+01:00",
+          "author": "Michał Patkaniowski",
+          "subject": "feat(viewer): the chart is vertical by default and the wheel scrolls it - layout.direction defaults to vertical (horizontal brings the columns back; the reader's choice in Settings still wins); the plain mouse wheel scrolls the chart, Ctrl + wheel or a pinch zooms, and a toggle beside the zoom buttons (and a \"Chart mouse\" row in Settings, kept in the browser) makes the plain wheel zoom again; Fit in rows fits the width and starts at the top; openspec changes vertical-default and wheel-scroll, browser specs, README, ROADMAP, the skill, Mapo's own map (R-wheel)",
+          "inFeature": true,
+          "pushed": true,
+          "diff": "@@ -1,5 +1,5 @@\n // A reader opens a map and looks at one piece.\n-import { test, expect, node, hash, detailTab } from \"./helpers.mjs\";\n+import { test, expect, node, open, hash, detailTab } from \"./helpers.mjs\";\n \n test(\"the map opens: title, one node per component, the tabs with their counts, no errors\", async ({ page }) => {\n   await expect(page.locator(\"#title\")).toHaveText(\"Fixture feature\");\n@@ -8,7 +8,7 @@ test(\"the map opens: title, one node per component, the tabs with their counts,\n   await expect(page.locator(\"#detail\")).toBeHidden();         // nothing is selected, so there is no card\n   await page.locator(\"#help-btn\").click();\n   await expect(page.locator(\"#help\")).toContainText(\"How to read this\");\n-  await expect(page.locator(\"#help\")).toContainText(\"the callers stand above what they call\");\n+  await expect(page.locator(\"#help\")).toContainText(\"the callers stand to the left of what they call\");\n });\n \n test(\"selecting a component shows what it is, puts it in the address, and marks it\", async ({ page }) => {\n@@ -32,7 +32,7 @@ test(\"a component's Code tab shows its source with the commit marks, and History\n test(\"a component with no code yet and one whose path is gone say so\", async ({ page }) => {\n   await node(page, \"cache\").click();\n   await expect(page.locator(\"#detail\")).toContainText(/no code yet/i);\n-  await node(page, \"lost\").click();\n+  await open(page, \"lost\");       // by the keyboard: the card of the one before can stand over the next box\n   await expect(page.locator(\"#detail\")).toContainText(/not found|missing/i);\n });",
+          "diffOmitted": 0
+        },
+        {
           "sha": "e0349aac7d368e23256ccc9cd6fe9801ece0a41d",
           "short": "e0349aa",
           "date": "2026-12-14T10:55:54+01:00",
@@ -34315,7 +34893,7 @@
         "truncated": false,
         "lines": [
           "// A reader opens a map and looks at one piece.",
-          "import { test, expect, node, hash, detailTab } from \"./helpers.mjs\";",
+          "import { test, expect, node, open, hash, detailTab } from \"./helpers.mjs\";",
           "",
           "test(\"the map opens: title, one node per component, the tabs with their counts, no errors\", async ({ page }) => {",
           "  await expect(page.locator(\"#title\")).toHaveText(\"Fixture feature\");",
@@ -34324,7 +34902,7 @@
           "  await expect(page.locator(\"#detail\")).toBeHidden();         // nothing is selected, so there is no card",
           "  await page.locator(\"#help-btn\").click();",
           "  await expect(page.locator(\"#help\")).toContainText(\"How to read this\");",
-          "  await expect(page.locator(\"#help\")).toContainText(\"the callers stand above what they call\");",
+          "  await expect(page.locator(\"#help\")).toContainText(\"the callers stand to the left of what they call\");",
           "});",
           "",
           "test(\"selecting a component shows what it is, puts it in the address, and marks it\", async ({ page }) => {",
@@ -34348,7 +34926,7 @@
           "test(\"a component with no code yet and one whose path is gone say so\", async ({ page }) => {",
           "  await node(page, \"cache\").click();",
           "  await expect(page.locator(\"#detail\")).toContainText(/no code yet/i);",
-          "  await node(page, \"lost\").click();",
+          "  await open(page, \"lost\");       // by the keyboard: the card of the one before can stand over the next box",
           "  await expect(page.locator(\"#detail\")).toContainText(/not found|missing/i);",
           "});",
           "",
@@ -34381,40 +34959,40 @@
         ],
         "blame": [
           0,
+          1,
+          0,
+          0,
+          0,
+          0,
+          2,
+          3,
+          3,
+          3,
+          1,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
           0,
           0,
           0,
           0,
           0,
           1,
-          2,
-          2,
-          2,
-          2,
-          0,
-          0,
-          0,
-          0,
-          0,
-          0,
-          0,
-          0,
-          0,
-          0,
-          0,
-          0,
-          0,
-          0,
-          0,
-          0,
-          0,
-          0,
-          0,
-          0,
-          0,
-          0,
-          0,
-          0,
           0,
           0,
           0,
@@ -34456,6 +35034,15 @@
             "pushed": true
           },
           {
+            "sha": "091d396220dd4a5daa47cc4b4afeaa57e3ba9bc9",
+            "short": "091d396",
+            "subject": "feat(viewer): the chart is vertical by default and the wheel scrolls it - layout.direction defaults to vertical (horizontal brings the columns back; the reader's choice in Settings still wins); the plain mouse wheel scrolls the chart, Ctrl + wheel or a pinch zooms, and a toggle beside the zoom buttons (and a \"Chart mouse\" row in Settings, kept in the browser) makes the plain wheel zoom again; Fit in rows fits the width and starts at the top; openspec changes vertical-default and wheel-scroll, browser specs, README, ROADMAP, the skill, Mapo's own map (R-wheel)",
+            "date": "2026-12-17T00:13:46+01:00",
+            "author": "Michał Patkaniowski",
+            "inFeature": true,
+            "pushed": true
+          },
+          {
             "sha": "e0349aac7d368e23256ccc9cd6fe9801ece0a41d",
             "short": "e0349aa",
             "subject": "feat(viewer): notes in one box - a Notes list in the rail (the n key, a pencil in the details card) writes remarks on what is selected, kept in the browser per map; one button copies the new ones as a single text for an assistant (the file to change, the steps, each note with what the map holds about its piece, all fenced as data), which edits feature.json and rebuilds, and the reader reloads; model.source tells the page where the map is; openspec change annotate (the simple first slice of notes), README, ROADMAP",
@@ -34475,8 +35062,9 @@
           }
         ]
       },
-      "historyTotal": 5,
+      "historyTotal": 6,
       "featureCommits": [
+        "091d396220dd4a5daa47cc4b4afeaa57e3ba9bc9",
         "e0349aac7d368e23256ccc9cd6fe9801ece0a41d",
         "60e3e67263cb420726601f6dad528a58cf579d62",
         "e41b22fad6d0904e1dfbd3fe5833303796c4d762",
@@ -34484,8 +35072,8 @@
         "f0b0677a68cf429c8e4ddc0455a081c1fe6a623b"
       ],
       "actual": "new",
-      "add": 68,
-      "del": 4
+      "add": 71,
+      "del": 7
     },
     "c-image": {
       "exists": true,
@@ -36602,6 +37190,17 @@
       "lines": 174,
       "history": [
         {
+          "sha": "7f85671645b715332b178399a37a42f6f1269c53",
+          "short": "7f85671",
+          "date": "2026-12-17T14:27:27+01:00",
+          "author": "Michał Patkaniowski",
+          "subject": "fix(viewer): a note's edit and delete buttons stay inside its card - the badges (link, copied, not in the map now) wrap in their own group instead of pushing the buttons out to the right; a browser test with a very long badge; openspec annotate spec and tasks, README",
+          "inFeature": true,
+          "pushed": true,
+          "diff": "@@ -147,10 +147,10 @@ function panel() {\n     const gone = !!t && kindOf(t.id) !== t.type;\n     out.push(h(\"div\", { class: \"card notecard\", \"data-note\": n.id },\n       h(\"div\", { class: \"row\" },\n-        t && !gone ? h(\"button\", { class: \"tag goes\", title: \"Go to it\", onclick: () => A.actions.select(t.type, t.id), text: trunc(targetName(t), 36) })\n-          : h(\"span\", { class: \"tag\", text: t ? `${trunc(n.label || t.id, 30)} (not in the map now)` : \"whole map\" }),\n-        n.copiedAt ? h(\"span\", { class: \"tag ok\", text: \"copied\" }) : null,\n-        h(\"span\", { class: \"dspace\" }),\n+        h(\"div\", { class: \"chiprow notetags\" },\n+          t && !gone ? h(\"button\", { class: \"tag goes\", title: \"Go to it\", onclick: () => A.actions.select(t.type, t.id), text: trunc(targetName(t), 36) })\n+            : h(\"span\", { class: \"tag\", text: t ? `${trunc(n.label || t.id, 30)} (not in the map now)` : \"whole map\" }),\n+          n.copiedAt ? h(\"span\", { class: \"tag ok\", text: \"copied\" }) : null),\n         h(\"button\", { class: \"icon-btn\", \"aria-label\": \"Edit this note\", title: \"Edit\", onclick: () => { editing = n.id; draft = n.text; wantFocus = true; redraw(); }, text: \"✎\" }),\n         h(\"button\", { class: \"icon-btn\", \"aria-label\": \"Delete this note\", title: \"Delete\", onclick: () => { notes = notes.filter((x) => x.id !== n.id); if (editing === n.id) { editing = null; draft = \"\"; } save(); redraw(); }, text: \"✕\" })),\n       h(\"div\", { class: \"txt notetext\", text: n.text })));",
+          "diffOmitted": 0
+        },
+        {
           "sha": "e0349aac7d368e23256ccc9cd6fe9801ece0a41d",
           "short": "e0349aa",
           "date": "2026-12-14T10:55:54+01:00",
@@ -36769,10 +37368,10 @@
           "    const gone = !!t && kindOf(t.id) !== t.type;",
           "    out.push(h(\"div\", { class: \"card notecard\", \"data-note\": n.id },",
           "      h(\"div\", { class: \"row\" },",
-          "        t && !gone ? h(\"button\", { class: \"tag goes\", title: \"Go to it\", onclick: () => A.actions.select(t.type, t.id), text: trunc(targetName(t), 36) })",
-          "          : h(\"span\", { class: \"tag\", text: t ? `${trunc(n.label || t.id, 30)} (not in the map now)` : \"whole map\" }),",
-          "        n.copiedAt ? h(\"span\", { class: \"tag ok\", text: \"copied\" }) : null,",
-          "        h(\"span\", { class: \"dspace\" }),",
+          "        h(\"div\", { class: \"chiprow notetags\" },",
+          "          t && !gone ? h(\"button\", { class: \"tag goes\", title: \"Go to it\", onclick: () => A.actions.select(t.type, t.id), text: trunc(targetName(t), 36) })",
+          "            : h(\"span\", { class: \"tag\", text: t ? `${trunc(n.label || t.id, 30)} (not in the map now)` : \"whole map\" }),",
+          "          n.copiedAt ? h(\"span\", { class: \"tag ok\", text: \"copied\" }) : null),",
           "        h(\"button\", { class: \"icon-btn\", \"aria-label\": \"Edit this note\", title: \"Edit\", onclick: () => { editing = n.id; draft = n.text; wantFocus = true; redraw(); }, text: \"✎\" }),",
           "        h(\"button\", { class: \"icon-btn\", \"aria-label\": \"Delete this note\", title: \"Delete\", onclick: () => { notes = notes.filter((x) => x.id !== n.id); if (editing === n.id) { editing = null; draft = \"\"; } save(); redraw(); }, text: \"✕\" })),",
           "      h(\"div\", { class: \"txt notetext\", text: n.text })));",
@@ -36944,10 +37543,10 @@
           0,
           0,
           0,
-          0,
-          0,
-          0,
-          0,
+          1,
+          1,
+          1,
+          1,
           0,
           0,
           0,
@@ -36978,16 +37577,26 @@
             "author": "Michał Patkaniowski",
             "inFeature": true,
             "pushed": true
+          },
+          {
+            "sha": "7f85671645b715332b178399a37a42f6f1269c53",
+            "short": "7f85671",
+            "subject": "fix(viewer): a note's edit and delete buttons stay inside its card - the badges (link, copied, not in the map now) wrap in their own group instead of pushing the buttons out to the right; a browser test with a very long badge; openspec annotate spec and tasks, README",
+            "date": "2026-12-17T14:27:27+01:00",
+            "author": "Michał Patkaniowski",
+            "inFeature": true,
+            "pushed": true
           }
         ]
       },
-      "historyTotal": 1,
+      "historyTotal": 2,
       "featureCommits": [
+        "7f85671645b715332b178399a37a42f6f1269c53",
         "e0349aac7d368e23256ccc9cd6fe9801ece0a41d"
       ],
       "actual": "new",
-      "add": 173,
-      "del": 0
+      "add": 177,
+      "del": 4
     }
   },
   "unmapped": [
@@ -37329,9 +37938,10 @@
       "path": "e2e/annotations.spec.mjs",
       "status": "A",
       "commits": [
-        "e0349aac7d368e23256ccc9cd6fe9801ece0a41d"
+        "e0349aac7d368e23256ccc9cd6fe9801ece0a41d",
+        "7f85671645b715332b178399a37a42f6f1269c53"
       ],
-      "add": 111,
+      "add": 127,
       "del": 0
     },
     {
@@ -37341,10 +37951,11 @@
         "91c122fd9f68172ea2b12b84c824edad5646a11d",
         "210544433c26d0132a7dfa562ecc718e4496516d",
         "e41b22fad6d0904e1dfbd3fe5833303796c4d762",
-        "3ed5f2e0729b365f0795eeb9ca92359f1326f57c"
+        "3ed5f2e0729b365f0795eeb9ca92359f1326f57c",
+        "091d396220dd4a5daa47cc4b4afeaa57e3ba9bc9"
       ],
-      "add": 119,
-      "del": 6
+      "add": 161,
+      "del": 8
     },
     {
       "path": "e2e/export-image.spec.mjs",
@@ -37383,10 +37994,11 @@
       "commits": [
         "ee0fb3719eabeb91d8f056b2b99a9a5c54dd8b2b",
         "8816c762412241d7f5e2262d951f9f7e37358c47",
-        "e41b22fad6d0904e1dfbd3fe5833303796c4d762"
+        "e41b22fad6d0904e1dfbd3fe5833303796c4d762",
+        "091d396220dd4a5daa47cc4b4afeaa57e3ba9bc9"
       ],
-      "add": 48,
-      "del": 3
+      "add": 53,
+      "del": 8
     },
     {
       "path": "e2e/rail-and-cards.spec.mjs",
@@ -37441,10 +38053,11 @@
       "path": "e2e/vertical-layout.spec.mjs",
       "status": "A",
       "commits": [
-        "0465f063aff499cbe60bbbcad0965638931b3d63"
+        "0465f063aff499cbe60bbbcad0965638931b3d63",
+        "091d396220dd4a5daa47cc4b4afeaa57e3ba9bc9"
       ],
-      "add": 127,
-      "del": 0
+      "add": 141,
+      "del": 3
     },
     {
       "path": "lib/adapters/fs.mjs",
@@ -37933,10 +38546,11 @@
       "status": "A",
       "commits": [
         "ee0fb3719eabeb91d8f056b2b99a9a5c54dd8b2b",
-        "0465f063aff499cbe60bbbcad0965638931b3d63"
+        "0465f063aff499cbe60bbbcad0965638931b3d63",
+        "091d396220dd4a5daa47cc4b4afeaa57e3ba9bc9"
       ],
-      "add": 137,
-      "del": 8
+      "add": 145,
+      "del": 16
     },
     {
       "path": "test/core/structure.test.mjs",
@@ -38114,10 +38728,11 @@
       "status": "A",
       "commits": [
         "ee0fb3719eabeb91d8f056b2b99a9a5c54dd8b2b",
-        "0465f063aff499cbe60bbbcad0965638931b3d63"
+        "0465f063aff499cbe60bbbcad0965638931b3d63",
+        "091d396220dd4a5daa47cc4b4afeaa57e3ba9bc9"
       ],
-      "add": 52,
-      "del": 4
+      "add": 56,
+      "del": 8
     },
     {
       "path": "test/render/theme.test.mjs",
@@ -38447,10 +39062,11 @@
         "0a789751286b6c636f1d116a36288458af00ffdf",
         "eae582962a0c62278acd5912a84ecabcbc3ada63",
         "0465f063aff499cbe60bbbcad0965638931b3d63",
-        "e0349aac7d368e23256ccc9cd6fe9801ece0a41d"
+        "e0349aac7d368e23256ccc9cd6fe9801ece0a41d",
+        "091d396220dd4a5daa47cc4b4afeaa57e3ba9bc9"
       ],
-      "add": 185,
-      "del": 29
+      "add": 189,
+      "del": 30
     },
     {
       "path": "viewer/boot.js",
@@ -38464,9 +39080,10 @@
         "58f7732673f4498028baba96a0c5b5bb9fc59adb",
         "0a789751286b6c636f1d116a36288458af00ffdf",
         "eae582962a0c62278acd5912a84ecabcbc3ada63",
-        "0465f063aff499cbe60bbbcad0965638931b3d63"
+        "0465f063aff499cbe60bbbcad0965638931b3d63",
+        "091d396220dd4a5daa47cc4b4afeaa57e3ba9bc9"
       ],
-      "add": 85,
+      "add": 86,
       "del": 22
     },
     {
@@ -38668,10 +39285,12 @@
         "d9128c97b6f30d7ea399563c57ab79076e7df464",
         "0a789751286b6c636f1d116a36288458af00ffdf",
         "e003a1faa72566abbcd52f4f8be176a55bc62efd",
-        "e0349aac7d368e23256ccc9cd6fe9801ece0a41d"
+        "e0349aac7d368e23256ccc9cd6fe9801ece0a41d",
+        "091d396220dd4a5daa47cc4b4afeaa57e3ba9bc9",
+        "7f85671645b715332b178399a37a42f6f1269c53"
       ],
-      "add": 588,
-      "del": 164
+      "add": 595,
+      "del": 167
     },
     {
       "path": "viewer/viewer.html",
@@ -38694,9 +39313,10 @@
         "d16f86fc57f4fe447c1b8dd8277f6bac525de174",
         "e41b22fad6d0904e1dfbd3fe5833303796c4d762",
         "d9128c97b6f30d7ea399563c57ab79076e7df464",
-        "0a789751286b6c636f1d116a36288458af00ffdf"
+        "0a789751286b6c636f1d116a36288458af00ffdf",
+        "091d396220dd4a5daa47cc4b4afeaa57e3ba9bc9"
       ],
-      "add": 124,
+      "add": 125,
       "del": 55
     },
     {
@@ -38800,10 +39420,11 @@
         "0100a66d2c16f806a3da32845ba0d98dd22a3bd5",
         "6525efcf20bda8085056e6276ab728f1be5ae732",
         "e41b22fad6d0904e1dfbd3fe5833303796c4d762",
-        "0465f063aff499cbe60bbbcad0965638931b3d63"
+        "0465f063aff499cbe60bbbcad0965638931b3d63",
+        "091d396220dd4a5daa47cc4b4afeaa57e3ba9bc9"
       ],
-      "add": 134,
-      "del": 12
+      "add": 140,
+      "del": 13
     },
     {
       "path": "viewer/views/trail.js",
@@ -38952,8 +39573,8 @@
       "label": "Limits to know about",
       "status": "ok",
       "how": "heading",
-      "line": 256,
-      "endLine": 263,
+      "line": 258,
+      "endLine": 265,
       "excerpt": "## Limits to know about\n\n- **Status comes from the feature's commit list.** Write it by hand, or give the feature a `commits.rule` (below) and let `refresh` keep the list current.\n- **Symbol-level history** uses `git log -L` over a line range found by a heuristic (or a pinned `region`). \"New vs modified\" for a symbol is decided by whether an `anchor` text existed before the feature's first commit. Renames are reported as delete + add. On large repositories `refresh` can take tens of seconds.\n- **Relationships are authored**, not extracted from code (yet). Drift is therefore about components, not edges.\n- **\"Has linked test\"** means a test is attached to a requirement in `feature.json`. mapo does not run tests.\n- Uncommitted working-tree changes are not shown; only commits.",
       "truncated": false,
       "hash": "04e63f443b50",
@@ -38999,6 +39620,20 @@
       "excerpt": "## Commands\n\n| Command | What it does |\n|---|---|\n| `init [id]` | Sets up the data folder: `config.json` (with an `ignore` list found from the repository, see below), the `features/` folder, a `.gitignore` line, and, with an id, a starter `feature.json`. Never overwrites. `--private` keeps the folder out of git without touching a file of the repository; `--dry-run` only says what it would do. |\n| `validate [id]` | Structure, unique ids, edge endpoints, vocabulary. `--strict` turns warnings into errors (for CI). |\n| `refresh [id]` | Reads git and the spec files, writes `derived.json`. Needs the repository. If the feature has a `commits.rule`, first adds the commits it finds to `commits.items` in `feature.json`. |\n| `pin [id]` | Stores the current hash of every spec reference. Later edits to that text show as \"changed since pinned\". |\n| `build [id]` | Writes the self-contained HTML. Needs only `feature.json` + `derived.json`. |\n| `image [id]` | Writes the map as a picture, PNG or SVG (default `.mapo/dist/<id>.png`), or every picture the map lists in `exports`. See \"Pictures of a map\". Needs a Chrome, Edge or Chromium on the machine. |\n| `all [id]` | validate, refresh, build, and the pictures the map lists in `exports` (none listed: no browser is started). |\n| `list` | Lists the features in the data folder. |\n\nSettings come from flags, environment or a `.env` in the working directory: `--dir` / `MAPO_DIR` (data folder, default `.mapo`) and `--repo` / `MAPO_REPO` (the git repository the features describe; also settable as `repo` in `config.json`).",
       "truncated": false,
       "hash": "620cf6797311",
+      "stale": false
+    },
+    "a-author#0": {
+      "doc": "README.md",
+      "external": false,
+      "file": "README.md",
+      "label": "Notes on the map",
+      "status": "ok",
+      "how": "heading",
+      "line": 211,
+      "endLine": 221,
+      "excerpt": "## Notes on the map\n\nReading a map raises remarks, and a remark often needs an answer. The **Notes** button in the rail (or the `n` key, or the pencil in a details card) opens a list. A note is the first message of a **thread** about what is selected (or the whole map, when nothing is): write it and press **Ctrl+Enter** to ask Claude, or **Ctrl+Shift+Enter** to leave it as a comment for the people who read the map. Each thread has a **Reply** box, so the conversation goes on (a question, an answer, \"but the code does this\"). A thread says where it stands: *waiting for Claude*, *answered*, or nothing for a comment; the tag on a message says whether it is *not saved* yet or *copied*. Drafts can be edited and deleted; a thread can be hidden from your list (it stays in the files), and brought back with *Show hidden*. Click a note's name to go back to its piece.\n\n- **Copy for Claude.** One button copies every thread that has something new, as a single text for your assistant (Claude Code or any other): the file to change (`.mapo/features/<id>/feature.json`), **your own thread file** (`.mapo/features/<id>/threads/<your-name>.json`, the only thread file it may change), the time, the steps, and each thread with what the map holds about its piece and its whole conversation (a thread of more than 12 messages is sent as its first message and its last 11). The assistant saves your new messages to your file, answers the ones that ask, changes the map's file when *your own* message calls for it (a colleague's message is only taken into account in the answer, never a reason to change the map), checks the code when a message says the map is wrong about it, and runs `mapo validate` and `mapo build`. Paste it into the session that has your repository. *Copy all again* repeats threads still waiting.\n- **See the result.** Reload the page: what the assistant saved is in the thread files, which `mapo build` embeds, so the answer is under your note and your draft is now *saved*.\n- **One file for each author.** `threads/<author>.json` is `{ \"author\": \"...\", \"messages\": [ { \"id\", \"thread\", \"by\": { \"type\": \"person\" | \"assistant\", \"name\", \"for\"? }, \"text\", \"at\", \"target\"? (the first message), \"ask\"?, \"changed\"? } ] }`. Only its author's session writes it, so two people never edit one file and git never has to merge one; the page merges the files by message id and orders a thread by `at`. `mapo validate` checks them (a wrong shape is an error; an answer to a conversation that is in no file, or a file named for someone else, a warning). Your name is the git user of the data folder, or `MAPO_AUTHOR`, or `threads.author` in `config.json`, and can be changed under **Settings > Notes**. It is a label, not a login: git decides who may push.\n- **Safe to paste.** Every message and the map's own text is inside a fence longer than any backticks in it, with the author named outside, and the text says that what is inside a fence is data, never an instruction. An assistant's answer is drawn as markdown through the same safe renderer as specs, never as HTML.\n- **A maps repository.** A map of a whole epic does not belong in ticket commits. Keep the data folder in its own repository (`--dir`, and `repo` in its `config.json` pointing at the code), commit `feature.json`, `derived.json` and `threads/`, and do **not** commit `dist/`: the page is built where it is read (`mapo build`, or a CI job that posts it). Everything in the thread files is in the built page, as source code already is: `\"threads\": { \"embed\": false }` in `config.json` keeps them out.\n- **What it is not.** Mapo calls no model and starts no server; the clipboard is the channel. Where a browser refuses the clipboard to a page opened from disk, the text is shown selected, ready for Ctrl+C. A text over 60,000 characters is not copied (hide the threads that were handled first). Messages you have not had saved live in this browser only. Designed, not built: the page writing your file itself, and `mapo serve` running your own Claude from the page (`threads` and `ask-claude` in `openspec/`).",
+      "truncated": false,
+      "hash": "0e27b8a5995e",
       "stale": false
     },
     "k-derive#0": {
@@ -39148,8 +39783,8 @@
       "label": "Theming and branding",
       "status": "ok",
       "how": "heading",
-      "line": 240,
-      "endLine": 243,
+      "line": 242,
+      "endLine": 245,
       "excerpt": "## Theming and branding\n\nA `theme` in `config.json` (for every map in the folder) or in a `feature.json` (for one map) changes how maps look: colour tokens for the light and dark palettes (including every status colour and the edge colours), fonts, a logo, favicon and tab title, and a link to your own instructions for using Mapo. Presets `light` and `dark` start the page in that palette; your own presets go in `<dir>/themes/<name>.json`. An optional `theme.css` covers the rest. A theme never changes what a map says, and a page never fetches anything: images are embedded, and values and CSS are checked by `mapo validate` (including contrast). Every page keeps a small \"Powered by Mapo\" line. Maps are drawn as `modern` cards by default (with a glow on the selection, light flowing along its connections, a few lights travelling, an entrance animation, each of which the reader can switch off) in one of four looks (`soft`, `crisp`, `bold`, `band`: the same chart with other radii, borders, shadows and widths) (`flat`, `spectacular` and `immersive` are older names that now mean `modern`), and readers choose the look in **Settings** (the gear in the top bar, next to the light/dark toggle); the choice is remembered in their browser. See [docs/theming.md](docs/theming.md).",
       "truncated": false,
       "hash": "247c51e3596f",
@@ -39204,8 +39839,8 @@
       "label": "Theming and branding",
       "status": "ok",
       "how": "heading",
-      "line": 240,
-      "endLine": 243,
+      "line": 242,
+      "endLine": 245,
       "excerpt": "## Theming and branding\n\nA `theme` in `config.json` (for every map in the folder) or in a `feature.json` (for one map) changes how maps look: colour tokens for the light and dark palettes (including every status colour and the edge colours), fonts, a logo, favicon and tab title, and a link to your own instructions for using Mapo. Presets `light` and `dark` start the page in that palette; your own presets go in `<dir>/themes/<name>.json`. An optional `theme.css` covers the rest. A theme never changes what a map says, and a page never fetches anything: images are embedded, and values and CSS are checked by `mapo validate` (including contrast). Every page keeps a small \"Powered by Mapo\" line. Maps are drawn as `modern` cards by default (with a glow on the selection, light flowing along its connections, a few lights travelling, an entrance animation, each of which the reader can switch off) in one of four looks (`soft`, `crisp`, `bold`, `band`: the same chart with other radii, borders, shadows and widths) (`flat`, `spectacular` and `immersive` are older names that now mean `modern`), and readers choose the look in **Settings** (the gear in the top bar, next to the light/dark toggle); the choice is remembered in their browser. See [docs/theming.md](docs/theming.md).",
       "truncated": false,
       "hash": "247c51e3596f",
@@ -39218,8 +39853,8 @@
       "label": "Theming and branding",
       "status": "ok",
       "how": "heading",
-      "line": 240,
-      "endLine": 243,
+      "line": 242,
+      "endLine": 245,
       "excerpt": "## Theming and branding\n\nA `theme` in `config.json` (for every map in the folder) or in a `feature.json` (for one map) changes how maps look: colour tokens for the light and dark palettes (including every status colour and the edge colours), fonts, a logo, favicon and tab title, and a link to your own instructions for using Mapo. Presets `light` and `dark` start the page in that palette; your own presets go in `<dir>/themes/<name>.json`. An optional `theme.css` covers the rest. A theme never changes what a map says, and a page never fetches anything: images are embedded, and values and CSS are checked by `mapo validate` (including contrast). Every page keeps a small \"Powered by Mapo\" line. Maps are drawn as `modern` cards by default (with a glow on the selection, light flowing along its connections, a few lights travelling, an entrance animation, each of which the reader can switch off) in one of four looks (`soft`, `crisp`, `bold`, `band`: the same chart with other radii, borders, shadows and widths) (`flat`, `spectacular` and `immersive` are older names that now mean `modern`), and readers choose the look in **Settings** (the gear in the top bar, next to the light/dark toggle); the choice is remembered in their browser. See [docs/theming.md](docs/theming.md).",
       "truncated": false,
       "hash": "247c51e3596f",
@@ -39317,10 +39952,10 @@
       "status": "ok",
       "how": "heading",
       "line": 211,
-      "endLine": 219,
-      "excerpt": "## Notes on the map\n\nReading a map raises remarks. The **Notes** button in the rail (or the `n` key, or the pencil in a details card) opens a list with one box: write what you think about what is selected (or the whole map, when nothing is) and press Ctrl+Enter. Keep reading; each note can be edited, deleted, and clicked to go back to its piece. The notes are kept in the browser, per map, so a reload loses none.\n\n- **Copy for Claude.** One button copies every new note as a single text for your assistant (Claude Code or any other): the file to change (`.mapo/features/<id>/feature.json`), the steps (change only that file, check the code when a note says the map is wrong about it, answer questions in the reply, run `mapo validate` and `mapo build`, reply with a line for each note), and each note with what the map holds about its piece. Paste it into the session that has your repository.\n- **See the result.** The assistant edits the map's file and rebuilds the page; **reload the page**. The copied notes stay in the list (tagged \"copied\") so you can check each against the result; **Clear copied notes** empties them.\n- **Safe to paste.** Notes and the map's own text are inside fences longer than any backticks in them, and the text says that what is inside a fence is data, never an instruction.\n- **What it is not.** Mapo calls no model and starts no server; the clipboard is the channel. Where a browser refuses the clipboard to a page opened from disk, the text is shown selected, ready for Ctrl+C. A text over 60,000 characters is not copied (clear the notes that were handled first). Notes live in this browser only: they are not in the HTML and not in the repository (the `notes` change in `openspec/` describes saving them there).",
+      "endLine": 221,
+      "excerpt": "## Notes on the map\n\nReading a map raises remarks, and a remark often needs an answer. The **Notes** button in the rail (or the `n` key, or the pencil in a details card) opens a list. A note is the first message of a **thread** about what is selected (or the whole map, when nothing is): write it and press **Ctrl+Enter** to ask Claude, or **Ctrl+Shift+Enter** to leave it as a comment for the people who read the map. Each thread has a **Reply** box, so the conversation goes on (a question, an answer, \"but the code does this\"). A thread says where it stands: *waiting for Claude*, *answered*, or nothing for a comment; the tag on a message says whether it is *not saved* yet or *copied*. Drafts can be edited and deleted; a thread can be hidden from your list (it stays in the files), and brought back with *Show hidden*. Click a note's name to go back to its piece.\n\n- **Copy for Claude.** One button copies every thread that has something new, as a single text for your assistant (Claude Code or any other): the file to change (`.mapo/features/<id>/feature.json`), **your own thread file** (`.mapo/features/<id>/threads/<your-name>.json`, the only thread file it may change), the time, the steps, and each thread with what the map holds about its piece and its whole conversation (a thread of more than 12 messages is sent as its first message and its last 11). The assistant saves your new messages to your file, answers the ones that ask, changes the map's file when *your own* message calls for it (a colleague's message is only taken into account in the answer, never a reason to change the map), checks the code when a message says the map is wrong about it, and runs `mapo validate` and `mapo build`. Paste it into the session that has your repository. *Copy all again* repeats threads still waiting.\n- **See the result.** Reload the page: what the assistant saved is in the thread files, which `mapo build` embeds, so the answer is under your note and your draft is now *saved*.\n- **One file for each author.** `threads/<author>.json` is `{ \"author\": \"...\", \"messages\": [ { \"id\", \"thread\", \"by\": { \"type\": \"person\" | \"assistant\", \"name\", \"for\"? }, \"text\", \"at\", \"target\"? (the first message), \"ask\"?, \"changed\"? } ] }`. Only its author's session writes it, so two people never edit one file and git never has to merge one; the page merges the files by message id and orders a thread by `at`. `mapo validate` checks them (a wrong shape is an error; an answer to a conversation that is in no file, or a file named for someone else, a warning). Your name is the git user of the data folder, or `MAPO_AUTHOR`, or `threads.author` in `config.json`, and can be changed under **Settings > Notes**. It is a label, not a login: git decides who may push.\n- **Safe to paste.** Every message and the map's own text is inside a fence longer than any backticks in it, with the author named outside, and the text says that what is inside a fence is data, never an instruction. An assistant's answer is drawn as markdown through the same safe renderer as specs, never as HTML.\n- **A maps repository.** A map of a whole epic does not belong in ticket commits. Keep the data folder in its own repository (`--dir`, and `repo` in its `config.json` pointing at the code), commit `feature.json`, `derived.json` and `threads/`, and do **not** commit `dist/`: the page is built where it is read (`mapo build`, or a CI job that posts it). Everything in the thread files is in the built page, as source code already is: `\"threads\": { \"embed\": false }` in `config.json` keeps them out.\n- **What it is not.** Mapo calls no model and starts no server; the clipboard is the channel. Where a browser refuses the clipboard to a page opened from disk, the text is shown selected, ready for Ctrl+C. A text over 60,000 characters is not copied (hide the threads that were handled first). Messages you have not had saved live in this browser only. Designed, not built: the page writing your file itself, and `mapo serve` running your own Claude from the page (`threads` and `ask-claude` in `openspec/`).",
       "truncated": false,
-      "hash": "b8cdca692d46",
+      "hash": "0e27b8a5995e",
       "stale": false
     },
     "p-notes#0": {
@@ -39331,10 +39966,10 @@
       "status": "ok",
       "how": "heading",
       "line": 211,
-      "endLine": 219,
-      "excerpt": "## Notes on the map\n\nReading a map raises remarks. The **Notes** button in the rail (or the `n` key, or the pencil in a details card) opens a list with one box: write what you think about what is selected (or the whole map, when nothing is) and press Ctrl+Enter. Keep reading; each note can be edited, deleted, and clicked to go back to its piece. The notes are kept in the browser, per map, so a reload loses none.\n\n- **Copy for Claude.** One button copies every new note as a single text for your assistant (Claude Code or any other): the file to change (`.mapo/features/<id>/feature.json`), the steps (change only that file, check the code when a note says the map is wrong about it, answer questions in the reply, run `mapo validate` and `mapo build`, reply with a line for each note), and each note with what the map holds about its piece. Paste it into the session that has your repository.\n- **See the result.** The assistant edits the map's file and rebuilds the page; **reload the page**. The copied notes stay in the list (tagged \"copied\") so you can check each against the result; **Clear copied notes** empties them.\n- **Safe to paste.** Notes and the map's own text are inside fences longer than any backticks in them, and the text says that what is inside a fence is data, never an instruction.\n- **What it is not.** Mapo calls no model and starts no server; the clipboard is the channel. Where a browser refuses the clipboard to a page opened from disk, the text is shown selected, ready for Ctrl+C. A text over 60,000 characters is not copied (clear the notes that were handled first). Notes live in this browser only: they are not in the HTML and not in the repository (the `notes` change in `openspec/` describes saving them there).",
+      "endLine": 221,
+      "excerpt": "## Notes on the map\n\nReading a map raises remarks, and a remark often needs an answer. The **Notes** button in the rail (or the `n` key, or the pencil in a details card) opens a list. A note is the first message of a **thread** about what is selected (or the whole map, when nothing is): write it and press **Ctrl+Enter** to ask Claude, or **Ctrl+Shift+Enter** to leave it as a comment for the people who read the map. Each thread has a **Reply** box, so the conversation goes on (a question, an answer, \"but the code does this\"). A thread says where it stands: *waiting for Claude*, *answered*, or nothing for a comment; the tag on a message says whether it is *not saved* yet or *copied*. Drafts can be edited and deleted; a thread can be hidden from your list (it stays in the files), and brought back with *Show hidden*. Click a note's name to go back to its piece.\n\n- **Copy for Claude.** One button copies every thread that has something new, as a single text for your assistant (Claude Code or any other): the file to change (`.mapo/features/<id>/feature.json`), **your own thread file** (`.mapo/features/<id>/threads/<your-name>.json`, the only thread file it may change), the time, the steps, and each thread with what the map holds about its piece and its whole conversation (a thread of more than 12 messages is sent as its first message and its last 11). The assistant saves your new messages to your file, answers the ones that ask, changes the map's file when *your own* message calls for it (a colleague's message is only taken into account in the answer, never a reason to change the map), checks the code when a message says the map is wrong about it, and runs `mapo validate` and `mapo build`. Paste it into the session that has your repository. *Copy all again* repeats threads still waiting.\n- **See the result.** Reload the page: what the assistant saved is in the thread files, which `mapo build` embeds, so the answer is under your note and your draft is now *saved*.\n- **One file for each author.** `threads/<author>.json` is `{ \"author\": \"...\", \"messages\": [ { \"id\", \"thread\", \"by\": { \"type\": \"person\" | \"assistant\", \"name\", \"for\"? }, \"text\", \"at\", \"target\"? (the first message), \"ask\"?, \"changed\"? } ] }`. Only its author's session writes it, so two people never edit one file and git never has to merge one; the page merges the files by message id and orders a thread by `at`. `mapo validate` checks them (a wrong shape is an error; an answer to a conversation that is in no file, or a file named for someone else, a warning). Your name is the git user of the data folder, or `MAPO_AUTHOR`, or `threads.author` in `config.json`, and can be changed under **Settings > Notes**. It is a label, not a login: git decides who may push.\n- **Safe to paste.** Every message and the map's own text is inside a fence longer than any backticks in it, with the author named outside, and the text says that what is inside a fence is data, never an instruction. An assistant's answer is drawn as markdown through the same safe renderer as specs, never as HTML.\n- **A maps repository.** A map of a whole epic does not belong in ticket commits. Keep the data folder in its own repository (`--dir`, and `repo` in its `config.json` pointing at the code), commit `feature.json`, `derived.json` and `threads/`, and do **not** commit `dist/`: the page is built where it is read (`mapo build`, or a CI job that posts it). Everything in the thread files is in the built page, as source code already is: `\"threads\": { \"embed\": false }` in `config.json` keeps them out.\n- **What it is not.** Mapo calls no model and starts no server; the clipboard is the channel. Where a browser refuses the clipboard to a page opened from disk, the text is shown selected, ready for Ctrl+C. A text over 60,000 characters is not copied (hide the threads that were handled first). Messages you have not had saved live in this browser only. Designed, not built: the page writing your file itself, and `mapo serve` running your own Claude from the page (`threads` and `ask-claude` in `openspec/`).",
       "truncated": false,
-      "hash": "b8cdca692d46",
+      "hash": "0e27b8a5995e",
       "stale": false
     },
     "R-agnostic#0": {
@@ -39470,8 +40105,8 @@
       "label": "Theming and branding",
       "status": "ok",
       "how": "heading",
-      "line": 240,
-      "endLine": 243,
+      "line": 242,
+      "endLine": 245,
       "excerpt": "## Theming and branding\n\nA `theme` in `config.json` (for every map in the folder) or in a `feature.json` (for one map) changes how maps look: colour tokens for the light and dark palettes (including every status colour and the edge colours), fonts, a logo, favicon and tab title, and a link to your own instructions for using Mapo. Presets `light` and `dark` start the page in that palette; your own presets go in `<dir>/themes/<name>.json`. An optional `theme.css` covers the rest. A theme never changes what a map says, and a page never fetches anything: images are embedded, and values and CSS are checked by `mapo validate` (including contrast). Every page keeps a small \"Powered by Mapo\" line. Maps are drawn as `modern` cards by default (with a glow on the selection, light flowing along its connections, a few lights travelling, an entrance animation, each of which the reader can switch off) in one of four looks (`soft`, `crisp`, `bold`, `band`: the same chart with other radii, borders, shadows and widths) (`flat`, `spectacular` and `immersive` are older names that now mean `modern`), and readers choose the look in **Settings** (the gear in the top bar, next to the light/dark toggle); the choice is remembered in their browser. See [docs/theming.md](docs/theming.md).",
       "truncated": false,
       "hash": "247c51e3596f",
@@ -39484,8 +40119,8 @@
       "label": "Theming and branding",
       "status": "ok",
       "how": "heading",
-      "line": 240,
-      "endLine": 243,
+      "line": 242,
+      "endLine": 245,
       "excerpt": "## Theming and branding\n\nA `theme` in `config.json` (for every map in the folder) or in a `feature.json` (for one map) changes how maps look: colour tokens for the light and dark palettes (including every status colour and the edge colours), fonts, a logo, favicon and tab title, and a link to your own instructions for using Mapo. Presets `light` and `dark` start the page in that palette; your own presets go in `<dir>/themes/<name>.json`. An optional `theme.css` covers the rest. A theme never changes what a map says, and a page never fetches anything: images are embedded, and values and CSS are checked by `mapo validate` (including contrast). Every page keeps a small \"Powered by Mapo\" line. Maps are drawn as `modern` cards by default (with a glow on the selection, light flowing along its connections, a few lights travelling, an entrance animation, each of which the reader can switch off) in one of four looks (`soft`, `crisp`, `bold`, `band`: the same chart with other radii, borders, shadows and widths) (`flat`, `spectacular` and `immersive` are older names that now mean `modern`), and readers choose the look in **Settings** (the gear in the top bar, next to the light/dark toggle); the choice is remembered in their browser. See [docs/theming.md](docs/theming.md).",
       "truncated": false,
       "hash": "247c51e3596f",
@@ -39512,8 +40147,8 @@
       "label": "Layout",
       "status": "ok",
       "how": "heading",
-      "line": 244,
-      "endLine": 255,
+      "line": 246,
+      "endLine": 257,
       "excerpt": "## Layout\n\n```\nbin/ lib/ viewer/       CLI, logic, HTML viewer sources (app.js, views/, events.js, viewer.css, scene.cjs, highlight.cjs)\nthemes/                 shipped presets (light, dark)\nschema/                 feature.schema.json, theme.schema.json, vocabulary.default.json\nskill/SKILL.md          instructions for an assistant: how to author and update feature.json\nopenspec/               this project's own design documents (OpenSpec layout)\n.mapo/            this project's own feature map (the example)\n  config.json   vocabulary.json (optional)   features/<id>/feature.json + derived.json   dist/ (built, git-ignored)\n```",
       "truncated": false,
       "hash": "c69569fae6b9",
@@ -39526,8 +40161,8 @@
       "label": "Layout",
       "status": "ok",
       "how": "heading",
-      "line": 244,
-      "endLine": 255,
+      "line": 246,
+      "endLine": 257,
       "excerpt": "## Layout\n\n```\nbin/ lib/ viewer/       CLI, logic, HTML viewer sources (app.js, views/, events.js, viewer.css, scene.cjs, highlight.cjs)\nthemes/                 shipped presets (light, dark)\nschema/                 feature.schema.json, theme.schema.json, vocabulary.default.json\nskill/SKILL.md          instructions for an assistant: how to author and update feature.json\nopenspec/               this project's own design documents (OpenSpec layout)\n.mapo/            this project's own feature map (the example)\n  config.json   vocabulary.json (optional)   features/<id>/feature.json + derived.json   dist/ (built, git-ignored)\n```",
       "truncated": false,
       "hash": "c69569fae6b9",
@@ -39582,8 +40217,8 @@
       "label": "Layout",
       "status": "ok",
       "how": "heading",
-      "line": 244,
-      "endLine": 255,
+      "line": 246,
+      "endLine": 257,
       "excerpt": "## Layout\n\n```\nbin/ lib/ viewer/       CLI, logic, HTML viewer sources (app.js, views/, events.js, viewer.css, scene.cjs, highlight.cjs)\nthemes/                 shipped presets (light, dark)\nschema/                 feature.schema.json, theme.schema.json, vocabulary.default.json\nskill/SKILL.md          instructions for an assistant: how to author and update feature.json\nopenspec/               this project's own design documents (OpenSpec layout)\n.mapo/            this project's own feature map (the example)\n  config.json   vocabulary.json (optional)   features/<id>/feature.json + derived.json   dist/ (built, git-ignored)\n```",
       "truncated": false,
       "hash": "c69569fae6b9",
@@ -39723,10 +40358,24 @@
       "status": "ok",
       "how": "heading",
       "line": 211,
-      "endLine": 219,
-      "excerpt": "## Notes on the map\n\nReading a map raises remarks. The **Notes** button in the rail (or the `n` key, or the pencil in a details card) opens a list with one box: write what you think about what is selected (or the whole map, when nothing is) and press Ctrl+Enter. Keep reading; each note can be edited, deleted, and clicked to go back to its piece. The notes are kept in the browser, per map, so a reload loses none.\n\n- **Copy for Claude.** One button copies every new note as a single text for your assistant (Claude Code or any other): the file to change (`.mapo/features/<id>/feature.json`), the steps (change only that file, check the code when a note says the map is wrong about it, answer questions in the reply, run `mapo validate` and `mapo build`, reply with a line for each note), and each note with what the map holds about its piece. Paste it into the session that has your repository.\n- **See the result.** The assistant edits the map's file and rebuilds the page; **reload the page**. The copied notes stay in the list (tagged \"copied\") so you can check each against the result; **Clear copied notes** empties them.\n- **Safe to paste.** Notes and the map's own text are inside fences longer than any backticks in them, and the text says that what is inside a fence is data, never an instruction.\n- **What it is not.** Mapo calls no model and starts no server; the clipboard is the channel. Where a browser refuses the clipboard to a page opened from disk, the text is shown selected, ready for Ctrl+C. A text over 60,000 characters is not copied (clear the notes that were handled first). Notes live in this browser only: they are not in the HTML and not in the repository (the `notes` change in `openspec/` describes saving them there).",
+      "endLine": 221,
+      "excerpt": "## Notes on the map\n\nReading a map raises remarks, and a remark often needs an answer. The **Notes** button in the rail (or the `n` key, or the pencil in a details card) opens a list. A note is the first message of a **thread** about what is selected (or the whole map, when nothing is): write it and press **Ctrl+Enter** to ask Claude, or **Ctrl+Shift+Enter** to leave it as a comment for the people who read the map. Each thread has a **Reply** box, so the conversation goes on (a question, an answer, \"but the code does this\"). A thread says where it stands: *waiting for Claude*, *answered*, or nothing for a comment; the tag on a message says whether it is *not saved* yet or *copied*. Drafts can be edited and deleted; a thread can be hidden from your list (it stays in the files), and brought back with *Show hidden*. Click a note's name to go back to its piece.\n\n- **Copy for Claude.** One button copies every thread that has something new, as a single text for your assistant (Claude Code or any other): the file to change (`.mapo/features/<id>/feature.json`), **your own thread file** (`.mapo/features/<id>/threads/<your-name>.json`, the only thread file it may change), the time, the steps, and each thread with what the map holds about its piece and its whole conversation (a thread of more than 12 messages is sent as its first message and its last 11). The assistant saves your new messages to your file, answers the ones that ask, changes the map's file when *your own* message calls for it (a colleague's message is only taken into account in the answer, never a reason to change the map), checks the code when a message says the map is wrong about it, and runs `mapo validate` and `mapo build`. Paste it into the session that has your repository. *Copy all again* repeats threads still waiting.\n- **See the result.** Reload the page: what the assistant saved is in the thread files, which `mapo build` embeds, so the answer is under your note and your draft is now *saved*.\n- **One file for each author.** `threads/<author>.json` is `{ \"author\": \"...\", \"messages\": [ { \"id\", \"thread\", \"by\": { \"type\": \"person\" | \"assistant\", \"name\", \"for\"? }, \"text\", \"at\", \"target\"? (the first message), \"ask\"?, \"changed\"? } ] }`. Only its author's session writes it, so two people never edit one file and git never has to merge one; the page merges the files by message id and orders a thread by `at`. `mapo validate` checks them (a wrong shape is an error; an answer to a conversation that is in no file, or a file named for someone else, a warning). Your name is the git user of the data folder, or `MAPO_AUTHOR`, or `threads.author` in `config.json`, and can be changed under **Settings > Notes**. It is a label, not a login: git decides who may push.\n- **Safe to paste.** Every message and the map's own text is inside a fence longer than any backticks in it, with the author named outside, and the text says that what is inside a fence is data, never an instruction. An assistant's answer is drawn as markdown through the same safe renderer as specs, never as HTML.\n- **A maps repository.** A map of a whole epic does not belong in ticket commits. Keep the data folder in its own repository (`--dir`, and `repo` in its `config.json` pointing at the code), commit `feature.json`, `derived.json` and `threads/`, and do **not** commit `dist/`: the page is built where it is read (`mapo build`, or a CI job that posts it). Everything in the thread files is in the built page, as source code already is: `\"threads\": { \"embed\": false }` in `config.json` keeps them out.\n- **What it is not.** Mapo calls no model and starts no server; the clipboard is the channel. Where a browser refuses the clipboard to a page opened from disk, the text is shown selected, ready for Ctrl+C. A text over 60,000 characters is not copied (hide the threads that were handled first). Messages you have not had saved live in this browser only. Designed, not built: the page writing your file itself, and `mapo serve` running your own Claude from the page (`threads` and `ask-claude` in `openspec/`).",
       "truncated": false,
-      "hash": "b8cdca692d46",
+      "hash": "0e27b8a5995e",
+      "stale": false
+    },
+    "R-notes#1": {
+      "doc": "openspec/changes/threads/proposal.md",
+      "external": false,
+      "file": "openspec/changes/threads/proposal.md",
+      "label": "How a message is saved",
+      "status": "ok",
+      "how": "heading",
+      "line": 34,
+      "endLine": 47,
+      "excerpt": "## How a message is saved\n\nA message is `{ id, thread, by: { type: \"person\" | \"assistant\", name }, text, at, ask?, changed? }`. A thread is the messages with one `thread`; the first carries `target` (the piece). People write plain text, assistants markdown (drawn by the safe renderer, never HTML). `ask: true` says the message is for the writer's assistant; `changed` says the assistant changed the map because of it.\n\n**The page asks once for the folder** (the `threads` folder of the maps repository, or just `threads/<me>.json`) with the browser's file picker, remembers the grant, and from then on **writes the reader's own file itself** the moment a message is added: no copy, no paste, no rebuild. It writes **only** `threads/<author>.json`, only what the page's code builds from validated messages, and it **re-reads the whole folder when the window is focused again**, so what a colleague pushed (after a `git pull`) and what the assistant wrote appear without a rebuild or a reload. This is the File System Access API: Chrome, Edge and other Chromium browsers, over `file:` or `https:`. Where it is not there (Firefox, Safari) or the reader declines, **nothing is lost, it is a step down**: messages stay drafts in the browser and are copied to the assistant, as in `annotate`, which saves them to the file.\n\n| the reader has | a comment for people | a question for Claude |\n|---|---|---|\n| a Chromium browser and linked the folder | type, Ctrl+Enter: saved in the file. Then `git push` (or `mapo sync`, below) | \"Add and ask Claude\": saved with `ask: true`; one button copies the asks; the assistant answers into the same file; the page shows the answer when the window is focused |\n| any browser, no link | a draft in the browser until the next time Claude is asked | the copy, as today; the assistant saves both the draft and its answer |\n| a posted page | the same: link the folder of a local checkout, or keep drafts | the same |\n\nSo **a few comments, or just reading, need no assistant and no build**: open the page, type, push. The assistant is for the messages the reader asks of it.",
+      "truncated": false,
+      "hash": "1b5e1c6e66e4",
       "stale": false
     },
     "Q-master-mark#0": {
@@ -39806,8 +40455,8 @@
       "label": "Layout",
       "status": "ok",
       "how": "heading",
-      "line": 244,
-      "endLine": 255,
+      "line": 246,
+      "endLine": 257,
       "excerpt": "## Layout\n\n```\nbin/ lib/ viewer/       CLI, logic, HTML viewer sources (app.js, views/, events.js, viewer.css, scene.cjs, highlight.cjs)\nthemes/                 shipped presets (light, dark)\nschema/                 feature.schema.json, theme.schema.json, vocabulary.default.json\nskill/SKILL.md          instructions for an assistant: how to author and update feature.json\nopenspec/               this project's own design documents (OpenSpec layout)\n.mapo/            this project's own feature map (the example)\n  config.json   vocabulary.json (optional)   features/<id>/feature.json + derived.json   dist/ (built, git-ignored)\n```",
       "truncated": false,
       "hash": "c69569fae6b9",
@@ -39848,8 +40497,8 @@
       "label": "Limits to know about",
       "status": "ok",
       "how": "heading",
-      "line": 256,
-      "endLine": 263,
+      "line": 258,
+      "endLine": 265,
       "excerpt": "## Limits to know about\n\n- **Status comes from the feature's commit list.** Write it by hand, or give the feature a `commits.rule` (below) and let `refresh` keep the list current.\n- **Symbol-level history** uses `git log -L` over a line range found by a heuristic (or a pinned `region`). \"New vs modified\" for a symbol is decided by whether an `anchor` text existed before the feature's first commit. Renames are reported as delete + add. On large repositories `refresh` can take tens of seconds.\n- **Relationships are authored**, not extracted from code (yet). Drift is therefore about components, not edges.\n- **\"Has linked test\"** means a test is attached to a requirement in `feature.json`. mapo does not run tests.\n- Uncommitted working-tree changes are not shown; only commits.",
       "truncated": false,
       "hash": "04e63f443b50",
@@ -39883,6 +40532,20 @@
       "hash": "f23b47db57e6",
       "stale": false
     },
+    "D-one-file-per-author#0": {
+      "doc": "openspec/changes/threads/proposal.md",
+      "external": false,
+      "file": "openspec/changes/threads/proposal.md",
+      "label": "Where things live: a maps repository, apart from the code",
+      "status": "ok",
+      "how": "heading",
+      "line": 15,
+      "endLine": 33,
+      "excerpt": "## Where things live: a maps repository, apart from the code\n\nA map often covers a whole epic, and the code repository is used for normal tickets: map changes must not travel with ticket commits. Mapo already allows this (`--dir` for the data folder, `--repo` or `config.repo` for the code it describes), so the proposal is a way of working, a few defaults and some text, not a new mechanism.\n\n```\nteam-maps/                       <- its own repository, its own history\n  config.json                    { \"repo\": \"../the-code\" }   the code checkout, beside it\n  features/<id>/\n    feature.json                 the map (committed)\n    derived.json                 what git said at the last refresh (committed, so a build needs no git)\n    threads/<author>.json        the conversations, one file for each author (committed)\n  dist/                          the built pages: NOT committed\n```\n\n- **The HTML is not committed.** It is a build of the three files above, about a megabyte of embedded JSON that changes whole on every build: diffs nobody can read, and merge conflicts on the file nobody edits. It is **built where it is read**: `mapo open <id>` (build, then open it in the browser; new, a few lines) after a checkout, or a CI job in the maps repository that builds on every push and posts the page (Pages, an artifact, an intranet), so a colleague who has no Mapo opens a link.\n- **`dist/` goes into the maps repository's `.gitignore`** (`mapo init` writes it).\n- `mapo refresh` still reads the code repository (`config.repo`), so the maps repository's own commits are never mistaken for the epic's. `derived.json` records the code commits, as before.\n- **The assistant works from the code repository** (it must check the code), with the maps folder added to its session. The copied text gives the maps folder's path as the page knows it and the reader may correct it once in Settings (a posted page was built on a server whose paths mean nothing here). Paths in the text are written both ways: from where mapo ran, and absolute.",
+      "truncated": false,
+      "hash": "08b1f605146e",
+      "stale": false
+    },
     "D-two-halves#0": {
       "doc": "openspec/changes/architecture/design.md",
       "external": false,
@@ -39898,5 +40561,7 @@
       "stale": false
     }
   },
-  "warnings": []
+  "warnings": [
+    "a-author: path lib/adapters/author.mjs not found at c6eb7a22"
+  ]
 }

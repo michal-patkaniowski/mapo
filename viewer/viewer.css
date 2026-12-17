@@ -426,3 +426,17 @@ details.hist summary .sha { font-family: var(--mono); font-size: 12px; color: va
 .notecard .notetags .tag { max-width: 100%; white-space: normal; overflow-wrap: anywhere; text-align: left; }
 .notecard .icon-btn { width: 26px; height: 24px; border: 0; background: none; flex: none; }
 .notetext { white-space: pre-wrap; overflow-wrap: anywhere; }
+/* a thread: its messages one under the other, a person's plain and an assistant's set apart; the buttons of a message stay inside its row */
+.msgs { display: flex; flex-direction: column; gap: 8px; margin-top: 8px; }
+.msg { border-left: 3px solid var(--line); padding: 2px 0 2px 8px; min-width: 0; }
+.msg.assistant { border-left-color: var(--accent); }
+.msgmeta { display: flex; flex-wrap: wrap; gap: 4px 6px; align-items: center; color: var(--muted); font-size: 11px; }
+.msgmeta .who { color: var(--text); font-weight: 600; overflow-wrap: anywhere; }
+.msgmeta .msgacts { margin-left: auto; display: inline-flex; flex: none; }
+.notemd { overflow-wrap: anywhere; }
+.notemd p { margin: 4px 0; }
+.replyarea { margin-top: 8px; display: flex; flex-direction: column; gap: 6px; }
+.replyarea .row { display: flex; gap: 6px; flex-wrap: wrap; }
+.replybox { width: 100%; box-sizing: border-box; padding: 6px 8px; border: 1px solid var(--line); border-radius: 6px; background: var(--bg); color: var(--text); font: inherit; resize: vertical; }
+.replybtn { margin-top: 8px; }
+.notecard.hid { opacity: .6; }

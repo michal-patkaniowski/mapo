@@ -1,6 +1,6 @@
 # Change: Threads - every note is a conversation, kept in a maps repository, saved by the page itself
 
-> **Status:** proposed (refined twice, not built). It replaces the first sketch (`replies.json`, one answer per note), and takes from the `notes` change the files of the repository, one for each author. Where it differs from `annotate`, this is the next step.
+> **Status:** the first slice is **built** (17 Dec 2026): threads and replies in the Notes list, the copy with the whole conversation, `threads/<author>.json` read, checked and embedded by the build, hide, the reader's name in Settings, `threads.embed`. **Not built yet:** the page writing the reader's file itself and reading the folder on focus (behind the spike, and `ask-claude`'s `mapo serve` may make it unnecessary), `mapo open`, `mapo sync`, `dist/` in the maps repository's `.gitignore` from `mapo init`, the maps folder in Settings, a JSON Schema file for the thread files (the checks are in `core/annotations.cjs`). It was refined twice before it was built. It replaces the first sketch (`replies.json`, one answer per note), and takes from the `notes` change the files of the repository, one for each author. Where it differs from `annotate`, this is the next step.
 
 ## Why
 
