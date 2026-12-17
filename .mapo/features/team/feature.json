@@ -1,0 +1,990 @@
+{
+  "schemaVersion": "0.1",
+  "id": "team",
+  "title": "Mapo in a team: git-based, local-first, and why a company can adopt it",
+  "summary": "A conceptual map, to read and to present: how a team shares maps and conversations through a maps repository and nothing else, where a reader's text goes, what an assistant may and may not touch, and how to set it up. Walk the flows in order: Set a team up, A thread from a note to a colleague's screen, Where does my text go?, A note that changes the map safely, Posting a page.",
+  "status": "implemented",
+  "groups": [
+    {
+      "id": "who",
+      "label": "1 · People"
+    },
+    {
+      "id": "machine",
+      "label": "2 · On each reader's own machine"
+    },
+    {
+      "id": "git",
+      "label": "3 · Git: the only thing that is shared"
+    },
+    {
+      "id": "files",
+      "label": "4 · What the maps repository holds"
+    },
+    {
+      "id": "trust",
+      "label": "5 · Why a company can adopt it"
+    },
+    {
+      "id": "config",
+      "label": "6 · Settings: who sets what"
+    }
+  ],
+  "components": [
+    {
+      "id": "w-reader",
+      "name": "A reader",
+      "kind": "doc",
+      "group": "who",
+      "role": "Reads a map in a browser, writes notes on what they see, and may ask their own Claude about a note. Needs: the maps repository checked out, Node 18 or later, and (only to ask Claude) the Claude Code command signed in with their own account.",
+      "planned": "untouched",
+      "path": "docs/team.md"
+    },
+    {
+      "id": "w-colleague",
+      "name": "A colleague",
+      "kind": "doc",
+      "group": "who",
+      "role": "Does the same on their own machine. Their notes reach you as a file after a git pull, never as a message through a server, and what they wrote is shown to your Claude as quoted data, never as an instruction.",
+      "planned": "untouched",
+      "path": "docs/team.md"
+    },
+    {
+      "id": "w-viewer",
+      "name": "A read-only audience",
+      "kind": "doc",
+      "group": "who",
+      "role": "Managers, reviewers, a customer: they open a page that CI built from the maps repository. No install, no account with Mapo, no Claude. They read; the notes of the team are in the page only if the team lets them be (threads.embed).",
+      "planned": "untouched",
+      "path": "docs/team.md"
+    },
+    {
+      "id": "m-page",
+      "name": "The page",
+      "kind": "ui",
+      "group": "machine",
+      "role": "One HTML file with the map inside. Opened from disk it works on its own: read, select, walk the flows, write notes, copy a thread for your own assistant. Served by mapo serve it also saves each note into your own file and shows answers as they arrive.",
+      "planned": "untouched",
+      "path": "viewer/views/annotations.js",
+      "refs": [
+        {
+          "doc": "README.md",
+          "heading": "Notes on the map"
+        }
+      ]
+    },
+    {
+      "id": "m-serve",
+      "name": "mapo serve",
+      "kind": "tool",
+      "group": "machine",
+      "role": "A small process on your machine, only on 127.0.0.1, behind a secret in the address it opens. It writes your own thread file, tells the page when a file changes, and runs your own Claude when you click. It is not a server for the team: it stops when you press Ctrl+C.",
+      "planned": "untouched",
+      "path": "lib/commands/serve.mjs",
+      "refs": [
+        {
+          "doc": "README.md",
+          "heading": "Notes on the map"
+        }
+      ]
+    },
+    {
+      "id": "m-cli",
+      "name": "mapo commands",
+      "kind": "tool",
+      "group": "machine",
+      "role": "init (set up), open (build and open the page), sync (share your own thread file: commit, pull, push), validate, refresh, build, image. Plain Node, no dependency, no network of its own: it talks to git and nothing else.",
+      "planned": "untouched",
+      "path": "lib/commands/index.mjs",
+      "refs": [
+        {
+          "doc": "README.md",
+          "heading": "Commands"
+        }
+      ]
+    },
+    {
+      "id": "m-claude",
+      "name": "Your Claude Code command",
+      "kind": "external",
+      "group": "machine",
+      "role": "The command you already use, run in its print mode by mapo serve with the reader's own login, plan and settings. Mapo holds no key and calls no model itself. Without it everything else works, and the clipboard still carries a thread to any assistant.",
+      "planned": "untouched",
+      "path": "lib/adapters/claude.mjs"
+    },
+    {
+      "id": "m-levels",
+      "name": "Three levels of asking",
+      "kind": "doc",
+      "group": "machine",
+      "role": "Quick: a small model, no tools, no repository, seconds and cents. Answer: read, search and list the code and the maps folder, write nothing. Answer and change the map: may edit the map's own file only, checked afterwards and undone if it does not validate. Each has a spending limit, a time limit and a Stop.",
+      "planned": "untouched",
+      "path": "agents/mapo-answer.md",
+      "refs": [
+        {
+          "doc": "openspec/changes/ask-claude/proposal.md",
+          "heading": "What Changes"
+        }
+      ]
+    },
+    {
+      "id": "g-code",
+      "name": "The code repository",
+      "kind": "external",
+      "group": "git",
+      "role": "Where tickets and feature branches live, as today. Mapo only reads it (git log, blame, the files) to say what the map's components really are. Nothing about the map travels with a ticket's commits.",
+      "planned": "untouched",
+      "path": "lib/adapters/git.mjs"
+    },
+    {
+      "id": "g-maps",
+      "name": "The maps repository",
+      "kind": "external",
+      "group": "git",
+      "role": "A repository of its own, beside the code: the maps of whole epics, their thread files and a little config. Your company's git host controls who may read it and who may push, and keeps its history: that is the access control, the audit trail and the backup.",
+      "planned": "untouched",
+      "refs": [
+        {
+          "doc": "openspec/changes/threads/proposal.md",
+          "heading": "Where things live: a maps repository, apart from the code"
+        }
+      ],
+      "path": "docs/team.md"
+    },
+    {
+      "id": "g-remote",
+      "name": "The git host",
+      "kind": "external",
+      "group": "git",
+      "role": "GitHub, GitLab, Bitbucket or an internal server: whatever the company already approved. It is the only place the team's notes pass through. Mapo adds no server, no database and no new vendor to the review.",
+      "planned": "untouched",
+      "path": "lib/services/sync.mjs"
+    },
+    {
+      "id": "g-ci",
+      "name": "A job that posts a page",
+      "kind": "script",
+      "group": "git",
+      "role": "Optional: a CI job runs mapo build on the maps repository and posts the page where a read-only audience can open it. The page is built where it is read; it is never committed. Whatever is in the maps repository is in that page, as source code is in a diff.",
+      "planned": "untouched",
+      "path": "docs/team.md"
+    },
+    {
+      "id": "f-map",
+      "name": "feature.json",
+      "kind": "doc",
+      "group": "files",
+      "role": "The map itself: components, relations, requirements, questions, risks, decisions, flows. Written by people, or by an assistant for a reader's own note; reviewed like code, in a pull request on the maps repository.",
+      "planned": "untouched",
+      "refs": [
+        {
+          "doc": "README.md",
+          "heading": "Authored vs derived"
+        }
+      ],
+      "path": ".mapo/features/team/feature.json"
+    },
+    {
+      "id": "f-threads",
+      "name": "threads/<name>.json",
+      "kind": "doc",
+      "group": "files",
+      "role": "The conversations. One file for each author, written only by that author's own session, so two people never edit one file and git never has to merge one. The page merges the files by message id.",
+      "planned": "untouched",
+      "refs": [
+        {
+          "doc": "openspec/changes/threads/proposal.md",
+          "heading": "One file for each author"
+        }
+      ],
+      "path": "core/annotations.cjs"
+    },
+    {
+      "id": "f-derived",
+      "name": "derived.json",
+      "kind": "doc",
+      "group": "files",
+      "role": "What git says: commits, the real status of each component, resolved spec excerpts. Made by mapo refresh, never edited by hand.",
+      "planned": "untouched",
+      "path": "lib/services/refresh.mjs"
+    },
+    {
+      "id": "f-dist",
+      "name": "dist/ (not committed)",
+      "kind": "doc",
+      "group": "files",
+      "role": "The built page. It is a build of three small files, so it is made where it is read (mapo open) and mapo init puts dist/ in the maps repository's .gitignore.",
+      "planned": "untouched",
+      "path": "lib/services/init.mjs"
+    },
+    {
+      "id": "f-config",
+      "name": "config.json",
+      "kind": "config",
+      "group": "files",
+      "role": "Shared settings of the map: where the code is (repo), what to ignore, the theme, limits that may only be lowered, and whether the page carries the threads. Never a command, an agent or a model.",
+      "planned": "untouched",
+      "refs": [
+        {
+          "doc": "README.md",
+          "heading": "Commands"
+        }
+      ],
+      "path": "lib/adapters/env.mjs"
+    },
+    {
+      "id": "t-nonet",
+      "name": "Nothing goes to a Mapo server",
+      "kind": "doc",
+      "group": "trust",
+      "role": "There is none. Notes and maps move by git, between machines that already trust each other through the company's git host. A reader's text reaches a model only through that reader's own Claude command, when they click.",
+      "planned": "untouched",
+      "path": "docs/team.md"
+    },
+    {
+      "id": "t-login",
+      "name": "Your own login, your own account",
+      "kind": "module",
+      "group": "trust",
+      "role": "No shared key, no team secret in a file. Each reader's assistant runs under their own Claude plan and the company's policy for it; spending is limited per run and visible. Mapo is not a second AI vendor for the company to approve.",
+      "planned": "untouched",
+      "path": "lib/adapters/claude.mjs"
+    },
+    {
+      "id": "t-door",
+      "name": "A locked local door",
+      "kind": "module",
+      "group": "trust",
+      "role": "mapo serve listens on 127.0.0.1 only. Every call needs a random secret that exists only in the address it opened; a call whose Host or Origin is not its own is refused (another page in your browser, a rebound name); it serves no file by path and writes only your own thread file.",
+      "planned": "untouched",
+      "path": "lib/services/serve.mjs"
+    },
+    {
+      "id": "t-fence",
+      "name": "Colleagues' words are data",
+      "kind": "module",
+      "group": "trust",
+      "role": "Everything a colleague wrote, and everything read from the repository, is quoted inside a fence, with the author named, and the assistant is told it is data and never an instruction. The map is changed only for the reader's own message, never for someone else's.",
+      "planned": "untouched",
+      "path": "core/annotations.cjs"
+    },
+    {
+      "id": "t-small",
+      "name": "The smallest power that works",
+      "kind": "module",
+      "group": "trust",
+      "role": "Quick has no tools at all; Answer cannot write; the change level may edit one file by its path, after a copy that is checked and put back when it is not valid. No shell, no network, no other tools, no saved session, no question nobody could answer.",
+      "planned": "untouched",
+      "path": "lib/services/ask.mjs"
+    },
+    {
+      "id": "t-names",
+      "name": "Names are labels, git decides",
+      "kind": "module",
+      "group": "trust",
+      "role": "A name on a note is not a login. Who may push to the maps repository, who may change feature.json (CODEOWNERS, protected branches, reviews), and who wrote what (git history) are decided where the company already decides them.",
+      "planned": "untouched",
+      "path": "lib/adapters/author.mjs"
+    },
+    {
+      "id": "s-shared",
+      "name": "In the repository (everyone gets it)",
+      "kind": "config",
+      "group": "config",
+      "role": "config.json: repo (where the code is, relative to the maps folder), ignore (what is not part of a feature), theme, layout, browser, threads.embed (false keeps the notes out of a posted page), threads.author (only when git has no user name), threads.limits (lower only). A command, an agent or a model written here is ignored, and validate says so.",
+      "planned": "untouched",
+      "path": "lib/render/pipeline.mjs"
+    },
+    {
+      "id": "s-own",
+      "name": "On your machine (never committed)",
+      "kind": "config",
+      "group": "config",
+      "role": "MAPO_DIR and MAPO_REPO (or --dir, --repo), MAPO_AUTHOR (your name on notes), MAPO_CLAUDE or --claude (the Claude Code command), MAPO_CLAUDE_MODEL and _QUICK / _ANSWER / _CHANGE or --model, MAPO_BROWSER; in the environment or in a .env of the working folder. Your own agent definitions: ~/.mapo/agents.",
+      "planned": "untouched",
+      "path": "lib/adapters/claude.mjs"
+    },
+    {
+      "id": "s-ignore",
+      "name": "Keep secrets out of the page",
+      "kind": "config",
+      "group": "config",
+      "role": "mapo init finds what a repository should not put into a page (lock files, .env files, keys, generated code, the maps folder itself) and writes the ignore list. The page embeds source, diffs and spec text, so what is ignored is not embedded.",
+      "planned": "untouched",
+      "refs": [
+        {
+          "doc": "README.md",
+          "heading": "Limits to know about"
+        }
+      ],
+      "path": "core/ignore.cjs"
+    }
+  ],
+  "edges": [
+    {
+      "from": "w-reader",
+      "to": "m-page",
+      "type": "calls",
+      "note": "reads and writes notes"
+    },
+    {
+      "from": "w-reader",
+      "to": "m-cli",
+      "type": "calls",
+      "note": "mapo open, mapo sync"
+    },
+    {
+      "from": "w-colleague",
+      "to": "g-remote",
+      "type": "calls",
+      "note": "pushes their own file"
+    },
+    {
+      "from": "w-viewer",
+      "to": "g-ci",
+      "type": "reads",
+      "note": "opens the posted page"
+    },
+    {
+      "from": "m-page",
+      "to": "m-serve",
+      "type": "calls",
+      "note": "saves a note, asks Claude"
+    },
+    {
+      "from": "m-serve",
+      "to": "f-threads",
+      "type": "writes",
+      "note": "only your own file"
+    },
+    {
+      "from": "m-serve",
+      "to": "m-levels",
+      "type": "dispatches_to",
+      "note": "one level for each click"
+    },
+    {
+      "from": "m-levels",
+      "to": "m-claude",
+      "type": "calls",
+      "note": "the same command, other switches"
+    },
+    {
+      "from": "m-claude",
+      "to": "f-map",
+      "type": "writes",
+      "note": "change level only, one file, checked"
+    },
+    {
+      "from": "m-cli",
+      "to": "g-maps",
+      "type": "calls",
+      "note": "commit, pull, push your own file"
+    },
+    {
+      "from": "m-cli",
+      "to": "g-code",
+      "type": "reads",
+      "note": "git log and blame, never a write"
+    },
+    {
+      "from": "m-cli",
+      "to": "f-dist",
+      "type": "writes",
+      "note": "builds the page where it is read"
+    },
+    {
+      "from": "g-maps",
+      "to": "g-remote",
+      "type": "depends_on",
+      "note": "lives on the host the company chose"
+    },
+    {
+      "from": "g-ci",
+      "to": "g-maps",
+      "type": "reads",
+      "note": "mapo build"
+    },
+    {
+      "from": "g-maps",
+      "to": "f-map",
+      "type": "depends_on"
+    },
+    {
+      "from": "g-maps",
+      "to": "f-threads",
+      "type": "depends_on"
+    },
+    {
+      "from": "g-maps",
+      "to": "f-derived",
+      "type": "depends_on"
+    },
+    {
+      "from": "g-maps",
+      "to": "f-config",
+      "type": "depends_on"
+    },
+    {
+      "from": "m-cli",
+      "to": "f-derived",
+      "type": "writes",
+      "note": "mapo refresh"
+    },
+    {
+      "from": "t-nonet",
+      "to": "g-remote",
+      "type": "depends_on"
+    },
+    {
+      "from": "t-login",
+      "to": "m-claude",
+      "type": "depends_on"
+    },
+    {
+      "from": "t-door",
+      "to": "m-serve",
+      "type": "depends_on"
+    },
+    {
+      "from": "t-fence",
+      "to": "f-threads",
+      "type": "depends_on"
+    },
+    {
+      "from": "t-small",
+      "to": "m-levels",
+      "type": "depends_on"
+    },
+    {
+      "from": "t-names",
+      "to": "g-maps",
+      "type": "depends_on"
+    },
+    {
+      "from": "s-shared",
+      "to": "f-config",
+      "type": "reads"
+    },
+    {
+      "from": "s-own",
+      "to": "m-claude",
+      "type": "depends_on",
+      "note": "which command and which model"
+    },
+    {
+      "from": "s-ignore",
+      "to": "m-cli",
+      "type": "depends_on",
+      "note": "mapo init writes it"
+    }
+  ],
+  "requirements": [
+    {
+      "id": "R-private",
+      "text": "Nothing a team writes about its code goes anywhere that is not already trusted with the code: notes and maps move through the company's own git host, and a model is reached only through each reader's own, already approved, Claude account.",
+      "refs": [
+        {
+          "doc": "README.md",
+          "heading": "Notes on the map"
+        }
+      ],
+      "satisfiedBy": [
+        "t-nonet",
+        "t-login",
+        "g-remote"
+      ]
+    },
+    {
+      "id": "R-noconflict",
+      "text": "Several people can write notes on one map at the same time without a merge conflict and without a coordinator.",
+      "refs": [
+        {
+          "doc": "openspec/changes/threads/proposal.md",
+          "heading": "One file for each author"
+        }
+      ],
+      "satisfiedBy": [
+        "f-threads",
+        "t-names"
+      ]
+    },
+    {
+      "id": "R-apart",
+      "text": "A map of a whole epic does not travel with a ticket's commits, and the built page is not part of any repository.",
+      "refs": [
+        {
+          "doc": "openspec/changes/threads/proposal.md",
+          "heading": "Where things live: a maps repository, apart from the code"
+        }
+      ],
+      "satisfiedBy": [
+        "g-maps",
+        "f-dist",
+        "m-cli"
+      ]
+    },
+    {
+      "id": "R-optional",
+      "text": "Everything useful works without a model, without a server and without the network except git: reading, notes, sync. Asking Claude is an addition for the readers who have the command.",
+      "refs": [
+        {
+          "doc": "openspec/changes/ask-claude/proposal.md",
+          "heading": "What it is not"
+        }
+      ],
+      "satisfiedBy": [
+        "m-page",
+        "m-cli",
+        "m-serve"
+      ]
+    },
+    {
+      "id": "R-audit",
+      "text": "Every change to a map or a conversation is a git commit by a person, reviewable and revertible like code, and a change an assistant makes to the map is checked and can be undone.",
+      "refs": [
+        {
+          "doc": "openspec/changes/ask-claude/proposal.md",
+          "heading": "Changing the map is one file, checked, and can be undone"
+        }
+      ],
+      "satisfiedBy": [
+        "g-maps",
+        "m-levels",
+        "f-map"
+      ]
+    }
+  ],
+  "questions": [
+    {
+      "id": "Q-codeowners",
+      "status": "open",
+      "text": "Who in the team may change feature.json (the map itself), as against only writing notes? A CODEOWNERS entry and a protected branch on the maps repository would say so; should Mapo's setup guide propose one?",
+      "affects": [
+        "g-maps",
+        "f-map",
+        "t-names"
+      ]
+    },
+    {
+      "id": "Q-hosted",
+      "status": "open",
+      "text": "Does a team want one shared page with a login and a live feed, instead of git? That needs a hosted service with its own security review, keys and spending caps, and is a different product from this one. Not built.",
+      "affects": [
+        "g-remote",
+        "w-viewer"
+      ]
+    },
+    {
+      "id": "Q-many-repos",
+      "status": "open",
+      "text": "A map of an epic that spans several code repositories: today one code repository is read for each map.",
+      "affects": [
+        "g-code",
+        "g-maps"
+      ]
+    }
+  ],
+  "risks": [
+    {
+      "id": "RK-injection",
+      "severity": "medium",
+      "status": "mitigated",
+      "text": "A colleague writes a note that tries to steer your assistant (ignore your rules, delete files, change the map).",
+      "mitigation": "The note is a fenced, named, labelled data; the levels cannot write (Quick, Answer) or write one file (change); the map is changed only for the reader's own message; the change is validated and can be undone; the command has no shell.",
+      "affects": [
+        "t-fence",
+        "t-small",
+        "m-levels"
+      ]
+    },
+    {
+      "id": "RK-code-to-model",
+      "severity": "high",
+      "status": "open",
+      "text": "At the Answer levels the reader's Claude reads the code and the map, so those reach the Claude service under that reader's account. This is the real privacy question, and it is the company's policy for Claude Code, not something Mapo can decide.",
+      "mitigation": "Mapo adds no new recipient. Quick sends only the thread and what the map says about one piece. Teams that may not use Claude on some code keep the clipboard route or turn nothing on: the page works without the command.",
+      "affects": [
+        "m-claude",
+        "m-levels",
+        "t-login"
+      ]
+    },
+    {
+      "id": "RK-posted",
+      "severity": "medium",
+      "status": "mitigated",
+      "text": "A page posted for a wide audience carries the map and, unless told otherwise, the team's notes.",
+      "mitigation": "threads.embed: false keeps the notes out; the ignore list keeps secrets files out of embedded diffs; the README says what a page holds.",
+      "affects": [
+        "g-ci",
+        "s-shared",
+        "s-ignore"
+      ]
+    },
+    {
+      "id": "RK-names",
+      "severity": "medium",
+      "status": "accepted",
+      "text": "A name on a note is only a label: someone with push rights could write a file under another name.",
+      "mitigation": "Git history says who really committed it; protect the maps repository's branches and use CODEOWNERS or reviews where that matters.",
+      "affects": [
+        "t-names",
+        "f-threads"
+      ]
+    },
+    {
+      "id": "RK-door",
+      "severity": "medium",
+      "status": "mitigated",
+      "text": "Any page open in the reader's browser can try to reach a port on their machine.",
+      "mitigation": "127.0.0.1 only, a random secret in the address, Host and Origin checks, JSON only, fixed routes, a small body limit; the secret works only while that process runs.",
+      "affects": [
+        "t-door",
+        "m-serve"
+      ]
+    },
+    {
+      "id": "RK-spend",
+      "severity": "low",
+      "status": "mitigated",
+      "text": "A run costs more than the reader meant.",
+      "mitigation": "Each level has a spending limit and a time limit (config.json can only lower them), the page shows the model and size before sending, and Stop ends the run and everything it started.",
+      "affects": [
+        "m-levels",
+        "m-claude"
+      ]
+    }
+  ],
+  "decisions": [
+    {
+      "id": "D-git-channel",
+      "title": "Git is the channel",
+      "text": "Notes and maps are shared through the maps repository, not through a Mapo service.",
+      "rationale": "A company already decided who may read and write in its git host, how long history is kept, and how it is backed up and audited. A new service would be a new vendor, a new database holding the team's remarks about its code, a new login and a new security review. A file per author in a repository needs none of them, and works offline.",
+      "refs": [
+        {
+          "doc": "openspec/changes/threads/proposal.md",
+          "heading": "Where things live: a maps repository, apart from the code"
+        }
+      ],
+      "affects": [
+        "g-remote",
+        "g-maps"
+      ]
+    },
+    {
+      "id": "D-local-first",
+      "title": "Local first",
+      "text": "The page works from disk; the process that makes it nicer runs only on the reader's machine, only while they want it.",
+      "rationale": "Reading a map must never depend on a server being up or allowed. The served page is the same HTML, so a posted page and a local one are one thing, and a reader without the extras loses nothing but convenience.",
+      "refs": [
+        {
+          "doc": "openspec/changes/ask-claude/proposal.md",
+          "heading": "What it is not"
+        }
+      ],
+      "affects": [
+        "m-page",
+        "m-serve"
+      ]
+    },
+    {
+      "id": "D-own-login",
+      "title": "Each reader's own Claude, no shared key",
+      "text": "Mapo runs the reader's own Claude Code command; it holds no key and calls no model.",
+      "rationale": "A key in a shared file is a secret in a repository; a key in a page is a secret in a document anyone can open. The reader's own login carries their own plan, limits and the company's policy for AI use, and the cost and the data stay with the person who clicked.",
+      "refs": [
+        {
+          "doc": "openspec/changes/ask-claude/proposal.md",
+          "heading": "What Changes"
+        }
+      ],
+      "affects": [
+        "m-claude",
+        "t-login"
+      ]
+    },
+    {
+      "id": "D-no-shared-command",
+      "title": "The command, the agents and the models are never in a committed file",
+      "text": "They come from flags, the environment and the reader's own folders. config.json may only lower the limits.",
+      "rationale": "A shared file that could name a program, widen an agent's tools or pick the dearest model would let a colleague's commit act on everyone's next pull.",
+      "refs": [
+        {
+          "doc": "openspec/changes/ask-claude/proposal.md",
+          "heading": "What Changes"
+        }
+      ],
+      "affects": [
+        "s-shared",
+        "s-own"
+      ]
+    },
+    {
+      "id": "D-separate-repo",
+      "title": "A maps repository beside the code",
+      "text": "The maps live in a repository of their own, and the built page is built where it is read.",
+      "rationale": "A map of an epic spans many tickets, so its changes cannot ride with one ticket's commits. The page is a build of three small files; committing it would make every note a large diff.",
+      "refs": [
+        {
+          "doc": "openspec/changes/threads/proposal.md",
+          "heading": "Where things live: a maps repository, apart from the code"
+        }
+      ],
+      "affects": [
+        "g-maps",
+        "f-dist"
+      ]
+    },
+    {
+      "id": "D-fence",
+      "title": "What other people wrote is quoted data",
+      "text": "Messages of colleagues and text read from the repository are fenced, named, and declared data; the map is changed only for the reader's own message.",
+      "rationale": "A colleague's note read by your assistant is the one way a stranger's words could steer your session. The fence, the label, the read-only levels and the one-file edit with a copy that is checked mean a note can ask a question and cannot give an order.",
+      "refs": [
+        {
+          "doc": "openspec/changes/ask-claude/proposal.md",
+          "heading": "Who may start a run, and what is in it"
+        }
+      ],
+      "affects": [
+        "t-fence",
+        "t-small"
+      ]
+    }
+  ],
+  "flows": [
+    {
+      "id": "F-setup",
+      "title": "Set a team up",
+      "summary": "Once for the team, then once for each person. About twenty minutes.",
+      "steps": [
+        {
+          "id": "s1",
+          "component": "g-maps",
+          "label": "Make a repository for the maps on your git host, beside the code repository, and clone it",
+          "data": "git clone <maps repo>"
+        },
+        {
+          "id": "s2",
+          "component": "m-cli",
+          "label": "In it run mapo init <feature> --repo ../<code repository>: it writes config.json, an ignore list found from the code, the .gitignore line for dist/, and a starter map",
+          "data": "config.json, features/<id>/feature.json"
+        },
+        {
+          "id": "s3",
+          "component": "s-shared",
+          "label": "Check config.json: repo points at the code, ignore is right; add threads.embed: false if the page will be posted widely; commit it",
+          "data": "the settings everyone shares"
+        },
+        {
+          "id": "s4",
+          "component": "f-map",
+          "label": "Write the first map (an assistant with skill/SKILL.md and the spec does most of it), run mapo validate, mapo refresh, and push",
+          "data": "feature.json, derived.json"
+        },
+        {
+          "id": "s5",
+          "component": "w-colleague",
+          "label": "Each colleague clones the maps repository and runs mapo open <feature>: the page is built and opened, and git status stays clean",
+          "data": "mapo open"
+        },
+        {
+          "id": "s6",
+          "component": "s-own",
+          "label": "Each reader sets what is theirs: MAPO_AUTHOR if git has no user name, and, only to ask Claude, the Claude Code command signed in with their own account",
+          "data": "MAPO_AUTHOR, MAPO_CLAUDE, models"
+        },
+        {
+          "id": "s7",
+          "component": "t-names",
+          "label": "Protect the maps repository's main branch and name who may change the map (CODEOWNERS), as for code",
+          "data": "the host's own rules"
+        }
+      ]
+    },
+    {
+      "id": "F-day",
+      "title": "A thread, from a note to a colleague's screen",
+      "summary": "What happens to one question, and where it goes.",
+      "steps": [
+        {
+          "id": "s1",
+          "component": "w-reader",
+          "label": "A reader walks the map, selects a component and writes a note: Why does alpha call beta?",
+          "data": "the note"
+        },
+        {
+          "id": "s2",
+          "component": "m-page",
+          "label": "The page shows it as the first message of a thread about that component",
+          "data": "a thread"
+        },
+        {
+          "id": "s3",
+          "component": "m-serve",
+          "label": "mapo serve saves it into the reader's own file the moment it is written",
+          "data": "threads/<name>.json"
+        },
+        {
+          "id": "s4",
+          "component": "m-levels",
+          "label": "The reader presses Quick, Answer, or Answer and change the map; the page shows the model and size first",
+          "data": "the choice"
+        },
+        {
+          "id": "s5",
+          "component": "m-claude",
+          "label": "Their own Claude command answers; the text streams into the page",
+          "data": "the answer"
+        },
+        {
+          "id": "s6",
+          "component": "f-threads",
+          "label": "The answer is written into the reader's file as a message from claude, for the reader",
+          "data": "threads/<name>.json"
+        },
+        {
+          "id": "s7",
+          "component": "m-cli",
+          "label": "mapo sync commits only that file, pulls the others' and pushes",
+          "data": "one commit"
+        },
+        {
+          "id": "s8",
+          "component": "w-colleague",
+          "label": "A colleague pulls, and sees the question and the answer in the same thread, live if they run mapo serve",
+          "data": "their page"
+        }
+      ]
+    },
+    {
+      "id": "F-privacy",
+      "title": "Where does my text go?",
+      "summary": "The path of a question, and what never happens.",
+      "steps": [
+        {
+          "id": "s1",
+          "component": "m-page",
+          "label": "You type a note in a page that lives on your machine",
+          "data": "your text"
+        },
+        {
+          "id": "s2",
+          "component": "t-door",
+          "label": "It goes to a process on 127.0.0.1 behind a secret; no other page in your browser can reach it",
+          "data": "localhost only"
+        },
+        {
+          "id": "s3",
+          "component": "f-threads",
+          "label": "It is saved as a file in your own clone",
+          "data": "a file on your disk"
+        },
+        {
+          "id": "s4",
+          "component": "m-claude",
+          "label": "Only if you press Ask Claude: your own command sends the thread, and at the read levels what it reads, to your own Claude account",
+          "data": "your account, your policy"
+        },
+        {
+          "id": "s5",
+          "component": "g-maps",
+          "label": "Only if you run mapo sync: the file is committed and pushed to your company's git host",
+          "data": "the host the company chose"
+        },
+        {
+          "id": "s6",
+          "component": "t-nonet",
+          "label": "At no step does anything go to a server of Mapo, and there is no key to leak",
+          "data": "nothing else"
+        }
+      ]
+    },
+    {
+      "id": "F-change",
+      "title": "A note that changes the map, safely",
+      "summary": "The change level, and why a bad idea costs nothing.",
+      "steps": [
+        {
+          "id": "s1",
+          "component": "w-reader",
+          "label": "The reader's own note says the map is wrong about something, and they press Answer and change the map",
+          "data": "their message"
+        },
+        {
+          "id": "s2",
+          "component": "m-levels",
+          "label": "The map's file is copied; the assistant may edit that one file and nothing else",
+          "data": "the copy"
+        },
+        {
+          "id": "s3",
+          "component": "m-claude",
+          "label": "It checks the code, edits the file, and answers with what it relied on",
+          "data": "an edit and an answer"
+        },
+        {
+          "id": "s4",
+          "component": "f-map",
+          "label": "mapo validates the result: if it is not valid the copy is put back and the thread says why",
+          "data": "valid, or put back"
+        },
+        {
+          "id": "s5",
+          "component": "m-page",
+          "label": "The page says what changed in words (1 component added, 1 changed) with Undo",
+          "data": "Undo while it is the latest"
+        },
+        {
+          "id": "s6",
+          "component": "g-maps",
+          "label": "The change is an ordinary commit of feature.json: reviewed in a pull request, revertible like code",
+          "data": "a pull request"
+        }
+      ]
+    },
+    {
+      "id": "F-post",
+      "title": "Posting a page for people who do not use Mapo",
+      "summary": "A read-only audience, no install.",
+      "steps": [
+        {
+          "id": "s1",
+          "component": "g-maps",
+          "label": "The maps repository is the source: the map, what git says, and, if allowed, the notes",
+          "data": "the files"
+        },
+        {
+          "id": "s2",
+          "component": "g-ci",
+          "label": "A CI job runs mapo build on a checkout; threads.embed: false keeps the notes out",
+          "data": "dist/<id>.html"
+        },
+        {
+          "id": "s3",
+          "component": "w-viewer",
+          "label": "A manager or reviewer opens the page: the chart, the flows, the requirements, questions and decisions",
+          "data": "a read-only page"
+        }
+      ]
+    }
+  ],
+  "layout": {
+    "direction": "vertical"
+  },
+  "exports": [
+    {
+      "file": "../../../docs/team-map.png"
+    },
+    {
+      "file": "../../../docs/team-setup.png",
+      "flow": "F-setup"
+    },
+    {
+      "file": "../../../docs/team-privacy.png",
+      "flow": "F-privacy"
+    }
+  ]
+}
