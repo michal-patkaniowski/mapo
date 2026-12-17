@@ -16,8 +16,10 @@ const AN = window.MapoAnnotations;
 const KEY = `mapo-notes:${M.feature.id || M.feature.title}`;
 // the text cannot say where the map is without the build's answer; an older page has none, and the usual place is the best guess
 const SOURCE = M.source || { id: M.feature.id, featureFile: `.mapo/features/${M.feature.id}/feature.json`, dirFlag: "" };
-/** the messages that are in the map's thread files (saved) */
-const SAVED = M.threads || [];
+/** the messages that are in the map's thread files (saved): the build's, then what `mapo serve` says when the page is served by it */
+let SAVED = M.threads || [];
+/** @type {{ author: string, file: string } | null} the process of `mapo serve`, when this page is served by one: it saves the reader's messages and says when a file changes */
+let served = null;
 
 const stored = AN.parseStored(store.get(KEY), M.author || "reader");
 /** @type {import("../../core/annotations.cjs").Draft[]} what the reader wrote and no file holds yet */
@@ -42,7 +44,7 @@ let wantReplyFocus = null;
 /** @type {HTMLElement | null} */
 let onLabel = null;
 
-const author = () => authorChoice || M.author || "reader";
+const author = () => (served ? served.author : authorChoice || M.author || "reader");
 function save() { store.set(KEY, AN.serialize({ drafts, hidden: [...hidden], author: authorChoice })); }
 function redraw() { A.views.tabs.render(); }
 const forget = () => { drafts = AN.threadsOf(SAVED, drafts).pending; }; // a draft that a file now holds is saved: the browser's copy is not needed
@@ -88,6 +90,30 @@ function add({ text, ask, thread }) {
     if (target) m.label = targetName(target);
   }
   drafts.push(m);
+  persist(m);
+}
+
+/** When served: saves a message through the process, so it is in the reader's thread file at once; it stays a draft (and says so) if that fails. @param {import("../../core/annotations.cjs").Draft} m */
+function persist(m) {
+  if (!served) return;
+  A.views.serve.saveMessage(m).then((messages) => { SAVED = messages; forget(); save(); redraw(); },
+    (/** @type {Error} */ e) => { message = `Not saved to your file (${e.message}): it stays in this browser, and "Copy for Claude" still carries it.`; redraw(); });
+}
+
+/** Starts using the process: the saved messages are the files', now and when they change. @param {{ author: string, file: string }} info */
+async function serveOn(info) {
+  served = info;
+  await reload();
+}
+
+/** Reads the thread files again (the process says one changed), and keeps the drafts the files do not hold. */
+async function reload() {
+  if (!served) return;
+  try { SAVED = await A.views.serve.threads(); } catch (_) { return; }  // the process is gone or busy: what is drawn stays, the next change tries again
+  const before = drafts.length;
+  forget();
+  if (drafts.length !== before) save();
+  redraw();
 }
 
 /** Adds the note in the box (asked of Claude or only a comment), or saves the edit. @param {boolean} ask */
@@ -138,7 +164,8 @@ const count = (n, one, many) => `${n} ${n === 1 ? one : many}`;
 /** @param {boolean} again @returns {{ list: import("../../core/annotations.cjs").Thread[], pending: import("../../core/annotations.cjs").Draft[] }} what a copy would carry */
 function toCarry(again) {
   const { threads, pending } = AN.threadsOf(SAVED, drafts);
-  const list = AN.toCopy(threads, pending, author(), again);
+  // served: the messages are saved when they are written, so what there is to carry is what waits for the reader's assistant (nothing is "new" in the browser)
+  const list = AN.toCopy(threads, pending, author(), again || served !== null);
   const ids = new Set(list.map((t) => t.id));
   return { list, pending: pending.filter((d) => ids.has(d.thread)) };
 }
@@ -269,6 +296,7 @@ function panel() {
 
 /** The reader's name, in Settings. @returns {HTMLElement} */
 function settingsSection() {
+  if (served) return h("div", {}, h("div", { class: "row", text: `Your name: ${served.author}` }), h("div", { class: "note", text: `This page is served by mapo serve: your messages are saved as you write them, in ${served.file}, under this name (start it with --author to change it).` }));
   const file = `${(SOURCE.threadsDir || `.mapo/features/${SOURCE.id}/threads`).replace(/\/+$/, "")}/${AN.slug(author())}.json`;
   const input = /** @type {HTMLInputElement} */ (h("input", { type: "text", "aria-label": "Your name for notes", placeholder: M.author || "reader", maxlength: "60" }));
   input.value = authorChoice;
@@ -288,5 +316,5 @@ function open() {
 // what the next note would be about follows the selection, without drawing the box again (the reader may be in the middle of a sentence)
 appState.subscribe((changed) => { if (changed.includes("sel") && onLabel && onLabel.isConnected) onLabel.textContent = targetName(currentTarget()); });
 
-A.views.notes = { panel, open, settingsSection, count: () => AN.threadsOf(SAVED, drafts).threads.filter((t) => !hidden.has(t.id)).length };
+A.views.notes = { panel, open, settingsSection, serveOn, reload, count: () => AN.threadsOf(SAVED, drafts).threads.filter((t) => !hidden.has(t.id)).length };
 })();

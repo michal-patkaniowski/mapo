@@ -1007,6 +1007,44 @@
       ]
     },
     {
+      "id": "c-serve",
+      "name": "serve",
+      "kind": "module",
+      "group": "commands",
+      "role": "mapo serve: starts the local process, prints and opens its address with the secret, stops on Ctrl+C.",
+      "path": "lib/commands/serve.mjs",
+      "planned": "new",
+      "refs": [
+        {
+          "doc": "README.md",
+          "heading": "Notes on the map"
+        },
+        {
+          "doc": "openspec/changes/ask-claude/proposal.md",
+          "heading": "The process is a door: keeping it shut"
+        }
+      ]
+    },
+    {
+      "id": "s-serve",
+      "name": "serve rules",
+      "kind": "module",
+      "group": "services",
+      "role": "The rules of the local process as plain data in and out: Host, Origin and token checks in that order, the fixed routes, saving a message into the reader's own thread file merged by id, reading everyone's files, a snapshot that changes when one does.",
+      "path": "lib/services/serve.mjs",
+      "planned": "new",
+      "refs": [
+        {
+          "doc": "README.md",
+          "heading": "Notes on the map"
+        },
+        {
+          "doc": "openspec/changes/ask-claude/proposal.md",
+          "heading": "The process is a door: keeping it shut"
+        }
+      ]
+    },
+    {
       "id": "c-sync",
       "name": "sync",
       "kind": "module",
@@ -1079,6 +1117,25 @@
       "role": "The only code that finds Chrome, Edge or Chromium on the machine and runs it headless with a temporary profile; never a dependency. Also opens a built page for the reader (mapo open), by the system's own way or the browser they named."
     },
     {
+      "id": "a-server",
+      "name": "server",
+      "kind": "module",
+      "group": "adapters",
+      "role": "The sockets of mapo serve: listens on 127.0.0.1 only, hands each request to the rules as plain data, limits the body, and tells pages by server-sent events when a thread file changed.",
+      "path": "lib/adapters/server.mjs",
+      "planned": "new",
+      "refs": [
+        {
+          "doc": "README.md",
+          "heading": "Notes on the map"
+        },
+        {
+          "doc": "openspec/changes/ask-claude/proposal.md",
+          "heading": "The process is a door: keeping it shut"
+        }
+      ]
+    },
+    {
       "kind": "module",
       "planned": "new",
       "refs": [
@@ -1137,6 +1194,25 @@
         }
       ],
       "role": "The Notes list in the rail: one box that adds a note on what is selected, a Reply box in each thread (a question for Claude or a comment), messages from the thread files and drafts kept in the browser per map, the state of each thread, the copy for an assistant (the clipboard, or the text selected when it is refused), hiding handled threads, and the reader's name in Settings."
+    },
+    {
+      "id": "p-serve",
+      "name": "serve (page side)",
+      "kind": "module",
+      "group": "viewer",
+      "role": "Finds the process behind its own address (only on http://127.0.0.1 with the secret), saves messages through it, reads the thread files again on an event; from disk it does nothing.",
+      "path": "viewer/views/serve.js",
+      "planned": "new",
+      "refs": [
+        {
+          "doc": "README.md",
+          "heading": "Notes on the map"
+        },
+        {
+          "doc": "openspec/changes/ask-claude/proposal.md",
+          "heading": "The process is a door: keeping it shut"
+        }
+      ]
     }
   ],
   "edges": [
@@ -1765,6 +1841,75 @@
       "from": "t-lib",
       "to": "s-open",
       "type": "tests"
+    },
+    {
+      "from": "c-main",
+      "to": "c-serve",
+      "type": "calls"
+    },
+    {
+      "from": "c-serve",
+      "to": "s-serve",
+      "type": "calls"
+    },
+    {
+      "from": "c-serve",
+      "to": "a-server",
+      "type": "calls",
+      "note": "the sockets"
+    },
+    {
+      "from": "c-serve",
+      "to": "r-pipeline",
+      "type": "calls",
+      "note": "builds the page it serves"
+    },
+    {
+      "from": "c-serve",
+      "to": "a-author",
+      "type": "calls"
+    },
+    {
+      "from": "s-serve",
+      "to": "v-notes",
+      "type": "calls",
+      "note": "readMessage and the file's name from the author"
+    },
+    {
+      "from": "a-server",
+      "to": "s-serve",
+      "type": "calls",
+      "note": "hands it each request"
+    },
+    {
+      "from": "p-serve",
+      "to": "p-notes",
+      "type": "calls",
+      "note": "saved messages come back to the Notes list"
+    },
+    {
+      "from": "p-notes",
+      "to": "p-serve",
+      "type": "calls",
+      "note": "saves a message through the process"
+    },
+    {
+      "from": "t-lib",
+      "to": "s-serve",
+      "type": "tests",
+      "note": "test/services/serve.test.mjs, over plain data and real sockets"
+    },
+    {
+      "from": "t-browser",
+      "to": "p-serve",
+      "type": "tests",
+      "note": "e2e/serve.spec.mjs"
+    },
+    {
+      "from": "c-serve",
+      "to": "s-open",
+      "type": "calls",
+      "note": "opens the address"
     }
   ],
   "requirements": [
@@ -2246,7 +2391,7 @@
     },
     {
       "id": "R-notes",
-      "text": "Notes written while reading the map are conversations: each is the first message of a thread, kept in one file for each author, and the threads that have something new reach the assistant as one text that names the map file and the reader's own thread file, with everything from people and the repository fenced as data; the assistant saves the messages, answers them, changes the map only for the reader's own messages, rebuilds, and the reader reloads; a maps repository is read with mapo open (the page is built where it is read) and shared with mapo sync, which commits the reader's own thread file and nothing else. Mapo calls no model and starts no server",
+      "text": "Notes written while reading the map are conversations: each is the first message of a thread, kept in one file for each author, and the threads that have something new reach the assistant as one text that names the map file and the reader's own thread file, with everything from people and the repository fenced as data; the assistant saves the messages, answers them, changes the map only for the reader's own messages, rebuilds, and the reader reloads; a maps repository is read with mapo open (the page is built where it is read) and shared with mapo sync, or saved as it is written when the page is served by mapo serve (a local process behind a secret), which commits the reader's own thread file and nothing else. Mapo calls no model and starts no server",
       "refs": [
         {
           "doc": "README.md",
@@ -2265,7 +2410,11 @@
         "a-author",
         "c-open",
         "c-sync",
-        "s-sync"
+        "s-sync",
+        "c-serve",
+        "s-serve",
+        "a-server",
+        "p-serve"
       ],
       "verifiedBy": [
         "t-core",
@@ -2696,6 +2845,18 @@
         {
           "doc": "openspec/changes/threads/proposal.md",
           "heading": "Where things live: a maps repository, apart from the code"
+        }
+      ]
+    },
+    {
+      "id": "D-local-process-not-app",
+      "date": "2026-12-17",
+      "text": "The page reaches the reader's machine through mapo serve: a process on 127.0.0.1 behind a secret in the address, with Host and Origin checks and fixed routes; not an app, not an extension, not a hosted service.",
+      "rationale": "A page cannot write a file or run a program, and any page the reader has open can knock on a local port, so the door has locks (address, Host, Origin, secret, no path from outside) and writes only the reader's own thread file. The same HTML opened from disk finds no process and works as before. Polling a snapshot once a second for the events avoids file watchers that differ between systems.",
+      "refs": [
+        {
+          "doc": "openspec/changes/ask-claude/proposal.md",
+          "heading": "The process is a door: keeping it shut"
         }
       ]
     }

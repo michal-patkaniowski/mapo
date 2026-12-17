@@ -43,6 +43,7 @@ function boot() {
   if (!G.restoreView()) G.fit();
   V.export.init();
   A.events.start();
+  void V.serve.start();       // looks for the process of `mapo serve`; from disk there is none and nothing changes
 }
 boot();
 if (request) void V.export.answer(request);       // opened by `mapo image`: make the picture and write it into the page

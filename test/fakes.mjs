@@ -51,6 +51,7 @@ export function fakeFs(files = {}) {
     files: data, bytes: raw, times,
     exists: (p) => data.has(key(p)) || raw.has(key(p)) || dirs.has(key(p)),
     writeBytes: (p, b) => { raw.set(key(p), b); addDirs(p); touch(p); },
+    list: (d) => { const base = key(d) + path.sep; return [...new Set([...data.keys(), ...raw.keys(), ...dirs].filter((k) => k.startsWith(base)).map((k) => k.slice(base.length).split(path.sep)[0]))].sort(); },
     mtimeMs: (p) => (times.has(key(p)) ? /** @type {number} */ (times.get(key(p))) : null),
     readText: (p) => { if (!data.has(key(p))) throw missing(p); return /** @type {string} */ (data.get(key(p))); },
     writeText: (p, text) => { data.set(key(p), String(text)); addDirs(p); touch(p); },

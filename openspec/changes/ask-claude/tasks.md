@@ -16,9 +16,9 @@
 - [ ] 1.5 Order: `threads` with the copy first; then `serve` with saving and live reading; then Ask Claude
 
 ## 2. The process
-- [ ] 2.1 `lib/services/serve.mjs`: routes, the token, the `Host` and `Origin` checks, the fixed paths, one run at a time; tested with real requests: no token, a wrong origin, a rebound host, a path, a good call
-- [ ] 2.2 `lib/commands/serve.mjs`: the port, the address with the token, opening the browser (as `image` finds one), a clean exit
-- [ ] 2.3 Saving a message through the process into `threads/<author>.json`, merged by id; the folder watched, `/api/events`
+- [x] 2.1 `lib/services/serve.mjs`: routes, the token, the `Host` and `Origin` checks, the fixed paths (one run at a time comes with the runs); the rules are plain data in and out, tried without a network, and again over real sockets in `lib/adapters/server.mjs`: no token, a wrong one, a rebound host, another origin, a path, a body too large, a good call, only this machine's own address
+- [x] 2.2 `lib/commands/serve.mjs`: the port, the address with the token, opening the browser (the system's way, or the one named, as `open` does), a clean exit on Ctrl+C
+- [x] 2.3 Saving a message through the process into `threads/<author>.json`, merged by id (the name is the one the process started with; an assistant's message is refused); `/api/threads`, and `/api/events` (server-sent events, from a snapshot of the thread files once a second while a page listens: no watcher that differs between systems)
 
 ## 3. The assistant
 - [ ] 3.1 `lib/adapters/claude.mjs`: find (`--claude`, `MAPO_CLAUDE`, PATH; never `config.json`), the switches of each level, run, stream, stop, the time and spending limits; a fake command in the tests that echoes, runs long, fails and writes a bad `feature.json`
@@ -29,7 +29,7 @@
 - [ ] 3.6 `mapo agents install`: copy the definitions to the reader's own agent folder, never over a file that is there without saying so
 
 ## 4. The page
-- [ ] 4.1 Find the process; the buttons (Quick, Answer, Answer and change the map); the model and size before the send; the stream into the thread; Stop; the change summary with Undo; "answered without looking at the code" on a Quick message
+- [ ] 4.1 (found: the page asks `/api/hello`, saves through `/api/message`, reads again on an event; **not built:** the buttons, the model and size, the stream, Stop, Undo) Find the process; the buttons (Quick, Answer, Answer and change the map); the model and size before the send; the stream into the thread; Stop; the change summary with Undo; "answered without looking at the code" on a Quick message
 - [ ] 4.2 Browser tests against a real `serve` with the fake assistant: each level, stream, a bad change restored, undo, stop, a colleague's ask does not run, the page from disk has none of it
 
 ## 5. Docs

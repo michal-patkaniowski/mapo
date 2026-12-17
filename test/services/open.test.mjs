@@ -34,3 +34,8 @@ test("openPage: a browser named by a flag or config.json is found and used", () 
     assert.deepEqual(calls[1], "/x/edge");
   } finally { if (saved !== undefined) process.env.MAPO_BROWSER = saved; }
 });
+
+test("openCommand: an address is opened as it is, not as a file", () => {
+  assert.deepEqual(openCommand("linux", "http://127.0.0.1:5000/?t=x", "/usr/bin/chromium").args, ["http://127.0.0.1:5000/?t=x"]);
+  assert.deepEqual(openCommand("win32", "http://127.0.0.1:5000/?t=x"), { command: "rundll32", args: ["url.dll,FileProtocolHandler", "http://127.0.0.1:5000/?t=x"] });
+});

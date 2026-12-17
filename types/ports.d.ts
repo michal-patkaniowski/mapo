@@ -16,7 +16,7 @@ export interface FeatureContext extends CommandContext { id: string }
 /** A command; `false` from run means it failed (a perFeature command's failure sets the exit code after all features ran). */
 export interface Command {
   perFeature?: boolean;
-  run(ctx: CommandContext): boolean | void; // a perFeature command takes a FeatureContext (method syntax: the parameter may be the narrower type)
+  run(ctx: CommandContext): boolean | void | Promise<void>; // a perFeature command takes a FeatureContext (method syntax: the parameter may be the narrower type)
 }
 
 // ── the ports a service receives ─────────────────────────────────────────────
@@ -31,6 +31,8 @@ export interface FsPort {
   writeJson(p: string, value: unknown): void;
   /** Written whole or not at all (to a neighbour, then renamed), the folders above made. */
   writeBytes(p: string, bytes: Uint8Array): void;
+  /** The names in a folder, sorted; none when there is no such folder. */
+  list(dir: string): string[];
   /** When the file was last written, in milliseconds; null when there is none. */
   mtimeMs(p: string): number | null;
 }
@@ -50,3 +52,11 @@ export interface Ports {
   featurePaths(id: string): FeaturePaths;
   log(...parts: unknown[]): void;
 }
+
+// ── mapo serve: what the rules (lib/services/serve.mjs) and the sockets (lib/adapters/server.mjs) pass each other ──
+/** A request as plain data: header names are lower case. */
+export interface ServeRequest { method: string; url: string; headers: Record<string, string | undefined>; body: string }
+/** A response as plain data; `events` asks the sockets to keep the connection for server-sent events; `note` is a line for the terminal. */
+export interface ServeResponse { status: number; type?: string; body?: string; headers?: Record<string, string>; events?: true; note?: string }
+/** The rules of the process: what to answer a request, and a text that changes when a thread file does. */
+export interface ServeApi { handle(req: ServeRequest, port: number): ServeResponse; snapshot(): string }

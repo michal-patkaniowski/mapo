@@ -24,6 +24,7 @@
     "viewer/views/flowbar.js",
     "viewer/views/tabs.js",
     "viewer/views/annotations.js",
+    "viewer/views/serve.js",
     "viewer/views/graph.js",
     "viewer/views/export.js",
     "viewer/views/placement.js",

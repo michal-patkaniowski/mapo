@@ -16,6 +16,7 @@ export default function globalSetup() {
   // the name the reader writes under does not depend on the machine's git setting
   const mapo = (...args) => execFileSync("node", [path.join(root, "bin", "mapo.mjs"), "--dir", path.join(repo, ".mapo"), "--repo", repo, ...args], { cwd: repo, stdio: "pipe", env: { ...process.env, MAPO_AUTHOR: "Reader One" } });
   mapo("all", "fx");
+  process.env.MAPO_E2E_REPO = repo; // the tests of `mapo serve` make a copy of it: serving builds the page again, and the others read it
   process.env.MAPO_E2E_PAGE = pathToFileURL(path.join(repo, ".mapo", "dist", "fx.html")).href;
 
   // a second page of the same map with conversations in its thread files: one thread answered and asked again, a colleague's comment and ask, a hostile answer

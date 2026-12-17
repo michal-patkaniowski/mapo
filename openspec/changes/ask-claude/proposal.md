@@ -1,6 +1,6 @@
 # Change: Ask Claude - the page asks the reader's own Claude directly, through a small local process
 
-> **Status:** proposed (refined, not built). It builds on `threads` (messages, the file for each author, the text for the assistant) and is **optional**: a page opened from disk works as `threads` describes, with the clipboard. Nothing here forbids that, and nothing here makes Mapo a hosted service.
+> **Status:** the process is **built** (17 Dec 2026): `mapo serve` with the locks, saving the reader's messages into their own file, and the page reading the thread files again when they change. **Not built:** the assistant (`lib/adapters/claude.mjs`, the agents, the three levels, the buttons, Stop, Undo). It builds on `threads` (messages, the file for each author, the text for the assistant) and is **optional**: a page opened from disk works as `threads` describes, with the clipboard. Nothing here forbids that, and nothing here makes Mapo a hosted service.
 
 ## The two questions first
 
