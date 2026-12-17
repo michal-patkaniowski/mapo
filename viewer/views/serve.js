@@ -11,7 +11,7 @@ const AN = window.MapoAnnotations;
 
 /** the secret in the address the process opened; a page from disk, or from anywhere else, has none and asks nothing */
 const token = location.protocol === "http:" && ["127.0.0.1", "localhost"].includes(location.hostname) ? new URLSearchParams(location.search).get("t") : null;
-/** @type {{ author: string, file: string } | null} */
+/** @type {{ author: string, file: string, ask?: any } | null} */
 let info = null;
 /** @type {EventSource | null} */
 let events = null;
@@ -46,18 +46,27 @@ async function saveMessage(m) {
   return AN.combine(files);
 }
 
+/** @param {string} path @param {object} body @returns {Promise<any>} */
+const post = (path, body) => call(path, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(body) });
+/** Asks the process for a run (`dry`: only what it would send). @param {{ thread: string, level: string, described: Record<string, string>, dry?: boolean }} o */
+const ask = (o) => post("/api/ask", o);
+const stop = () => post("/api/stop", {});
+/** @param {string} run */
+const undo = (run) => post("/api/undo", { run });
+
 /** Looks for the process; when it answers, the notes use it. */
 async function start() {
   if (!token) return;
   try {
     const hello = await call("/api/hello");
     if (!hello || hello.mapo !== 1) return;
-    info = { author: hello.author, file: hello.file };
+    info = { author: hello.author, file: hello.file, ask: hello.ask };
   } catch (_) { return; }  // no process behind this address: the page works as it does from disk
   await A.views.notes.serveOn(info);
   events = new EventSource(`/api/events?t=${encodeURIComponent(token)}`);
   events.addEventListener("threads", () => { void A.views.notes.reload(); });
+  events.addEventListener("run", (/** @type {MessageEvent} */ ev) => { try { A.views.notes.onRun(JSON.parse(ev.data)); } catch (_) { /* a line that is not JSON is not ours */ } });
 }
 
-A.views.serve = { start, threads, saveMessage, get info() { return info; } };
+A.views.serve = { start, threads, saveMessage, ask, stop, undo, get info() { return info; } };
 })();

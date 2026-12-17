@@ -49,14 +49,17 @@ test("serve: its own Host and Origin, localhost too, with the token in a header 
   assert.equal(page.body, "<html>the page</html>");
   assert.equal(page.headers?.["Cache-Control"], "no-store");
   assert.equal(page.headers?.["Referrer-Policy"], "no-referrer");
-  assert.deepEqual(json(serve.handle(req("/api/hello"), PORT)), { mapo: 1, feature: "e", author: "Reader One", file: "threads/reader-one.json" });
+  const hello = json(serve.handle(req("/api/hello"), PORT));
+  assert.deepEqual({ mapo: hello.mapo, feature: hello.feature, author: hello.author, file: hello.file }, { mapo: 1, feature: "e", author: "Reader One", file: "threads/reader-one.json" });
+  assert.equal(hello.ask.available, false, "no assistant was given to this one");
 });
 
 test("serve: only the fixed routes; a path to a file of the disk is not one", () => {
   const { serve } = setup();
   for (const p of ["/../../.ssh/id_rsa", "/etc/passwd", "/.mapo/features/e/feature.json", "/api/ask", "/index.html", "/api/hello/", "//api/hello"]) assert.equal(serve.handle(req(p), PORT).status, 404, p);
   assert.equal(serve.handle(req("/api/hello", { method: "DELETE" }), PORT).status, 405);
-  assert.equal(serve.handle(req("/api/hello", { method: "POST" }), PORT).status, 404, "a route answers to its own method only");
+  assert.equal(serve.handle(req("/api/hello", { method: "POST", headers: { host: `127.0.0.1:${PORT}`, "x-mapo-token": TOKEN, "content-type": "application/json" } }), PORT).status, 404, "a route answers to its own method only");
+  assert.equal(serve.handle(req("/api/hello", { method: "POST" }), PORT).status, 415, "a post that is not JSON is refused before anything else");
   assert.equal(serve.handle(req("/api/message"), PORT).status, 404, "saving is a POST");
 });
 

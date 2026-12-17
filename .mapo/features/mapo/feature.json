@@ -1014,7 +1014,7 @@
       "name": "serve",
       "kind": "module",
       "group": "commands",
-      "role": "mapo serve: starts the local process, prints and opens its address with the secret, stops on Ctrl+C.",
+      "role": "mapo serve: starts the local process, prints and opens its address with the secret, stops on Ctrl+C. Builds the assistant from the flags and the reader's own environment, and says at start whether Ask Claude is on.",
       "path": "lib/commands/serve.mjs",
       "planned": "new",
       "refs": [
@@ -1029,11 +1029,30 @@
       ]
     },
     {
+      "id": "c-agents",
+      "name": "agents install",
+      "kind": "module",
+      "group": "commands",
+      "role": "mapo agents install: copies Mapo's three agent definitions to the reader's own Claude Code agent folder, never over a file that is there.",
+      "path": "lib/commands/agents.mjs",
+      "planned": "new",
+      "refs": [
+        {
+          "doc": "README.md",
+          "heading": "Notes on the map"
+        },
+        {
+          "doc": "openspec/changes/ask-claude/proposal.md",
+          "heading": "What Changes"
+        }
+      ]
+    },
+    {
       "id": "s-serve",
       "name": "serve rules",
       "kind": "module",
       "group": "services",
-      "role": "The rules of the local process as plain data in and out: Host, Origin and token checks in that order, the fixed routes, saving a message into the reader's own thread file merged by id, reading everyone's files, a snapshot that changes when one does.",
+      "role": "The rules of the local process as plain data in and out: Host, Origin and token checks in that order, the fixed routes, saving a message into the reader's own thread file merged by id, reading everyone's files, a snapshot that changes when one does. Routes for Ask Claude: hello says whether an assistant exists, /api/ask (dry for the model and size), /api/stop, /api/undo; run events go to every page that listens.",
       "path": "lib/services/serve.mjs",
       "planned": "new",
       "refs": [
@@ -1044,6 +1063,25 @@
         {
           "doc": "openspec/changes/ask-claude/proposal.md",
           "heading": "The process is a door: keeping it shut"
+        }
+      ]
+    },
+    {
+      "id": "s-ask",
+      "name": "ask rules",
+      "kind": "module",
+      "group": "services",
+      "role": "One run on one thread, as plain data in and out: only the reader's own waiting ask, one run at a time, the same text as the copy in a run's words, the answer saved as a message, a change to feature.json copied first, validated after, put back if it fails, undone on request.",
+      "path": "lib/services/ask.mjs",
+      "planned": "new",
+      "refs": [
+        {
+          "doc": "README.md",
+          "heading": "Notes on the map"
+        },
+        {
+          "doc": "openspec/changes/ask-claude/proposal.md",
+          "heading": "What Changes"
         }
       ]
     },
@@ -1139,6 +1177,44 @@
       ]
     },
     {
+      "id": "a-claude",
+      "name": "assistant (Claude Code command)",
+      "kind": "module",
+      "group": "adapters",
+      "role": "The reader's own Claude Code command in print mode: finds it (--claude, MAPO_CLAUDE, the PATH, never config.json), the switches of each level (tools, folders, permissions, budget), the agent definitions, the stream and Stop (the whole process tree is ended). Holds no key and calls no model.",
+      "path": "lib/adapters/claude.mjs",
+      "planned": "new",
+      "refs": [
+        {
+          "doc": "README.md",
+          "heading": "Notes on the map"
+        },
+        {
+          "doc": "openspec/changes/ask-claude/proposal.md",
+          "heading": "What Changes"
+        }
+      ]
+    },
+    {
+      "id": "d-agents",
+      "name": "agent definitions",
+      "kind": "module",
+      "group": "adapters",
+      "role": "mapo-quick (no tools, a small model), mapo-answer (read, search, list) and mapo-change (and edit the map's file): what is inside a fence is data, answer short, name what you relied on, say what you could not check. Shipped with Mapo and passed on the command line; the process also passes each level's tools itself.",
+      "path": "agents/mapo-answer.md",
+      "planned": "new",
+      "refs": [
+        {
+          "doc": "README.md",
+          "heading": "Notes on the map"
+        },
+        {
+          "doc": "openspec/changes/ask-claude/proposal.md",
+          "heading": "What Changes"
+        }
+      ]
+    },
+    {
       "kind": "module",
       "planned": "new",
       "refs": [
@@ -1196,14 +1272,14 @@
           "heading": "Notes on the map"
         }
       ],
-      "role": "The Notes list in the rail: one box that adds a note on what is selected, a Reply box in each thread (a question for Claude or a comment), messages from the thread files and drafts kept in the browser per map, the state of each thread, the copy for an assistant (the clipboard, or the text selected when it is refused), hiding handled threads, and the reader's name in Settings."
+      "role": "The Notes list in the rail: one box that adds a note on what is selected, a Reply box in each thread (a question for Claude or a comment), messages from the thread files and drafts kept in the browser per map, the state of each thread, the copy for an assistant (the clipboard, or the text selected when it is refused), hiding handled threads, and the reader's name in Settings. In a served page, a thread that waits for the reader's own assistant offers Quick, Answer and Answer and change the map: the model and size first, the text as it streams, Stop, and what changed with Undo."
     },
     {
       "id": "p-serve",
       "name": "serve (page side)",
       "kind": "module",
       "group": "viewer",
-      "role": "Finds the process behind its own address (only on http://127.0.0.1 with the secret), saves messages through it, reads the thread files again on an event; from disk it does nothing.",
+      "role": "Finds the process behind its own address (only on http://127.0.0.1 with the secret), saves messages through it, reads the thread files again on an event; from disk it does nothing. Also asks the process for a run, stops it, undoes a change, and passes the run's events to the Notes list.",
       "path": "viewer/views/serve.js",
       "planned": "new",
       "refs": [
@@ -1913,6 +1989,65 @@
       "to": "s-open",
       "type": "calls",
       "note": "opens the address"
+    },
+    {
+      "from": "c-main",
+      "to": "c-agents",
+      "type": "calls"
+    },
+    {
+      "from": "c-serve",
+      "to": "a-claude",
+      "type": "calls",
+      "note": "builds the assistant the rules are given"
+    },
+    {
+      "from": "s-serve",
+      "to": "s-ask",
+      "type": "calls",
+      "note": "the run routes"
+    },
+    {
+      "from": "s-ask",
+      "to": "v-notes",
+      "type": "calls",
+      "note": "buildPrompt with run: the same text as the copy"
+    },
+    {
+      "from": "a-claude",
+      "to": "d-agents",
+      "type": "reads",
+      "note": "the definitions it passes with --agents"
+    },
+    {
+      "from": "c-agents",
+      "to": "d-agents",
+      "type": "reads",
+      "note": "copies them"
+    },
+    {
+      "from": "p-serve",
+      "to": "p-notes",
+      "type": "calls",
+      "note": "run events: the answer as it arrives"
+    },
+    {
+      "from": "t-lib",
+      "to": "s-ask",
+      "type": "tests",
+      "note": "test/services/ask.test.mjs, against a fake assistant"
+    },
+    {
+      "from": "t-lib",
+      "to": "a-claude",
+      "type": "tests",
+      "note": "test/adapters/claude.test.mjs, against a fake command that acts as told"
+    },
+    {
+      "from": "t-browser",
+      "to": "s-ask",
+      "type": "tests",
+      "note": "e2e/serve.spec.mjs: Quick, change and Undo, an invalid change, Stop"
     }
   ],
   "requirements": [
@@ -2417,12 +2552,39 @@
         "c-serve",
         "s-serve",
         "a-server",
-        "p-serve"
+        "p-serve",
+        "s-ask",
+        "a-claude",
+        "d-agents",
+        "c-agents"
       ],
       "verifiedBy": [
         "t-core",
         "t-browser",
         "t-lib"
+      ]
+    },
+    {
+      "id": "R-ask-claude",
+      "text": "A reader who runs mapo serve can ask their own Claude about a thread from the page, at three levels that are the same command with other switches: Quick (no tools, no repository), Answer (read only) and Answer and change the map (one file, copied, checked, undoable); only their own waiting question starts a run, only by their click; every run has a spending limit, a time limit and a Stop; the command, the agents and the models never come from a committed file.",
+      "refs": [
+        {
+          "doc": "openspec/changes/ask-claude/proposal.md",
+          "heading": "What Changes"
+        }
+      ],
+      "satisfiedBy": [
+        "s-ask",
+        "a-claude",
+        "d-agents",
+        "s-serve",
+        "p-serve",
+        "p-notes",
+        "c-serve"
+      ],
+      "verifiedBy": [
+        "t-lib",
+        "t-browser"
       ]
     }
   ],
@@ -2860,6 +3022,30 @@
         {
           "doc": "openspec/changes/ask-claude/proposal.md",
           "heading": "The process is a door: keeping it shut"
+        }
+      ]
+    },
+    {
+      "id": "D-levels-are-switches",
+      "date": "2026-12-17",
+      "text": "The three levels of Ask Claude are the same command (claude -p) with other switches and a named agent each: no API client, no key, no second code path.",
+      "rationale": "The command takes --model, --tools, --add-dir, --allowedTools and --agents, so a cheap model with no tools and a short text (Quick) is a level of the same run. The spike measured Quick at 3-4 s and about a tenth of a cent against 35k tokens of context for default tools. The process passes each level's tools and folders itself, so a definition that is edited or replaced cannot give a run more than its level.",
+      "refs": [
+        {
+          "doc": "openspec/changes/ask-claude/proposal.md",
+          "heading": "What Changes"
+        }
+      ]
+    },
+    {
+      "id": "D-command-never-from-config",
+      "date": "2026-12-17",
+      "text": "The assistant's command, its agent definitions and its models are never read from config.json or from a folder the repository supplies; the repository may only lower the limits.",
+      "rationale": "Those files are committed and shared: a colleague's commit that named a program, widened an agent's tools or chose the dearest model would act on the next pull. The command is --claude, MAPO_CLAUDE or the PATH; the models are flags and the environment; the definitions are Mapo's own or the reader's own folder. validate warns about such a key and says it is ignored.",
+      "refs": [
+        {
+          "doc": "openspec/changes/ask-claude/proposal.md",
+          "heading": "What Changes"
         }
       ]
     }

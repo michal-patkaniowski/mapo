@@ -59,4 +59,14 @@ export interface ServeRequest { method: string; url: string; headers: Record<str
 /** A response as plain data; `events` asks the sockets to keep the connection for server-sent events; `note` is a line for the terminal. */
 export interface ServeResponse { status: number; type?: string; body?: string; headers?: Record<string, string>; events?: true; note?: string }
 /** The rules of the process: what to answer a request, and a text that changes when a thread file does. */
-export interface ServeApi { handle(req: ServeRequest, port: number): ServeResponse; snapshot(): string }
+export interface ServeApi { handle(req: ServeRequest, port: number): ServeResponse; snapshot(): string; subscribe(listener: (name: string, data: unknown) => void): () => void }
+
+// ── mapo serve, Ask Claude: the reader's own assistant, as the rules in lib/services/ask.mjs see it ──
+export interface AssistantPlan { model: string | null; usd: number; minutes: number; tools: string[] }
+export interface AssistantResult { ok: boolean; kind: "done" | "stopped" | "time" | "budget" | "failed" | "start"; text: string; error: string; cost: number; turns: number }
+/** What a run is given by the rules, and what the command that starts the real assistant answers. */
+export interface Assistant {
+  available(): { ok: true; command: string } | { ok: false; why: string };
+  plan(level: "quick" | "answer" | "change"): AssistantPlan;
+  start(run: { level: "quick" | "answer" | "change"; text: string; featureFile: string; onText: (delta: string) => void }): { stop(): void; done: Promise<AssistantResult> };
+}

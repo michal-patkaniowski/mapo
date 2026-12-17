@@ -20,6 +20,17 @@ const SOURCE = M.source || { id: M.feature.id, featureFile: `.mapo/features/${M.
 let SAVED = M.threads || [];
 /** @type {{ author: string, file: string } | null} the process of `mapo serve`, when this page is served by one: it saves the reader's messages and says when a file changes */
 let served = null;
+/** @typedef {{ id: string, model: string | null, usd: number, minutes: number, tools: string[] }} LevelInfo */
+/** What Ask Claude can do on this page: from the process's hello. @type {{ available: boolean, why?: string, command?: string, levels?: LevelInfo[] } | null} */
+let askInfo = null;
+/** Where the process says a run stands, as hello told it: a run going, or a change that can still be undone. @type {{ run?: { thread: string, level: string, status: string } | null, undo?: { run: string, thread: string, summary: string } | null } | null} */
+let askState = null;
+/**
+ * The one run the page shows, if any: a question about to be sent (the model and the size are shown first), a run going (its text as it arrives), or how the last ended.
+ * @type {null | { thread: string, level: string, phase: "confirm" | "running" | "ended", plan?: any, size?: number, text: string, status?: string, error?: string, undo?: { run: string, summary: string } | null, changed?: boolean, busy?: boolean }}
+ */
+let runUi = null;
+const LEVEL_NAME = { quick: "Quick", answer: "Answer", change: "Answer and change the map" };
 
 const stored = AN.parseStored(store.get(KEY), M.author || "reader");
 /** @type {import("../../core/annotations.cjs").Draft[]} what the reader wrote and no file holds yet */
@@ -100,10 +111,111 @@ function persist(m) {
     (/** @type {Error} */ e) => { message = `Not saved to your file (${e.message}): it stays in this browser, and "Copy for Claude" still carries it.`; redraw(); });
 }
 
-/** Starts using the process: the saved messages are the files', now and when they change. @param {{ author: string, file: string }} info */
+/**
+ * Starts using the process: the saved messages are the files', now and when they change.
+ * @param {{ author: string, file: string, ask?: any }} info
+ */
 async function serveOn(info) {
   served = info;
+  askInfo = info.ask || null;
+  askState = info.ask || null;
+  if (askInfo && askInfo.available && askState) {
+    if (askState.run && askState.run.status === "running") runUi = { thread: askState.run.thread, level: askState.run.level, phase: "running", text: "" };
+    else if (askState.undo) runUi = { thread: askState.undo.thread, level: "change", phase: "ended", text: "", status: "done", changed: true, undo: { run: askState.undo.run, summary: askState.undo.summary } };
+  }
   await reload();
+}
+
+/** What the map holds about the piece a thread is on, for the run's text: the same lines the copy carries. @param {import("../../core/annotations.cjs").Thread} t @returns {Record<string, string>} */
+function describedFor(t) {
+  const target = t.root.target;
+  const text = target ? describe(target) : null;
+  return target && text ? { [`${target.type}:${target.id}`]: text } : {};
+}
+
+/** The reader pressed a level: asks the process what it would send (nothing starts), and shows the model and the size first. @param {import("../../core/annotations.cjs").Thread} t @param {string} level */
+async function askPreview(t, level) {
+  if (runUi && runUi.phase === "running") return;
+  runUi = { thread: t.id, level, phase: "confirm", text: "" };
+  redraw();
+  try {
+    const p = await A.views.serve.ask({ thread: t.id, level, described: describedFor(t), dry: true });
+    if (runUi && runUi.thread === t.id && runUi.phase === "confirm") { runUi.plan = p; runUi.size = p.size; }
+  } catch (/** @type {any} */ e) { runUi = { thread: t.id, level, phase: "ended", text: "", status: "failed", error: e.message }; }
+  redraw();
+}
+
+/** The reader pressed Send: the run starts; its text comes by events. @param {import("../../core/annotations.cjs").Thread} t */
+async function askSend(t) {
+  if (!runUi || runUi.thread !== t.id || runUi.busy) return;
+  const level = runUi.level;
+  runUi.busy = true;
+  try {
+    await A.views.serve.ask({ thread: t.id, level, described: describedFor(t) });
+    runUi = { thread: t.id, level, phase: "running", text: "" };
+  } catch (/** @type {any} */ e) { runUi = { thread: t.id, level, phase: "ended", text: "", status: "failed", error: e.message }; }
+  redraw();
+}
+
+/** A run's news from the process: its text as it arrives, how it ended, an undo done. @param {any} e */
+function onRun(e) {
+  if (!e || typeof e !== "object") return;
+  if (e.kind === "status" && e.status === "running") { runUi = { thread: e.thread, level: e.level, phase: "running", text: "" }; redraw(); return; }
+  if (e.kind === "text" && runUi && runUi.phase === "running") {
+    runUi.text += String(e.delta || "");
+    const el = document.querySelector("[data-run-text]"); // the text grows in place: the whole list is not drawn again for each word
+    if (el) { el.textContent = runUi.text; el.scrollTop = el.scrollHeight; } else redraw();
+    return;
+  }
+  if (e.kind === "end") {
+    runUi = { thread: e.thread, level: e.level, phase: "ended", text: runUi && runUi.thread === e.thread ? runUi.text : "", status: e.status, error: e.error, changed: !!e.changed, undo: e.undo || null };
+    void reload();
+    redraw();
+    return;
+  }
+  if (e.kind === "undone" && runUi) { runUi.undo = null; runUi.changed = false; runUi.error = "Undone: the map's file is as it was. Reload to see it."; redraw(); }
+}
+
+/** @param {() => Promise<unknown>} call */
+async function runAction(call) {
+  try { await call(); } catch (/** @type {any} */ e) { if (runUi) { runUi.error = e.message; redraw(); } }
+}
+
+/** What Ask Claude shows under a thread that waits for the reader's own assistant: the three levels, then the question about to be sent, the run going, or how it ended. @param {import("../../core/annotations.cjs").Thread} t @returns {HTMLElement | null} */
+function askRow(t) {
+  if (!served || !askInfo || !askInfo.available) return null;
+  const waiting = AN.stateOf(t);
+  const mineWaiting = waiting.kind === "waiting" && AN.sameName(waiting.by, author());
+  const own = runUi && runUi.thread === t.id ? runUi : null;
+  if (!own && !mineWaiting) return null;
+  const busy = !!runUi && runUi.phase === "running";
+  if (!own) {
+    return h("div", { class: "askrow" },
+      h("span", { class: "lbl", text: "Ask Claude:" }),
+      ...(askInfo.levels || []).map((l) => h("button", { class: "btn", disabled: busy, "data-level": l.id, onclick: () => void askPreview(t, l.id), text: LEVEL_NAME[/** @type {"quick"} */ (l.id)] || l.id })));
+  }
+  const lvl = LEVEL_NAME[/** @type {"quick"} */ (own.level)] || own.level;
+  if (own.phase === "confirm") {
+    const p = own.plan;
+    return h("div", { class: "runbox" },
+      h("div", { class: "note", text: p ? `${lvl}: ${p.model ? `model ${p.model}` : "the command's own model"}, ${p.size.toLocaleString("en")} characters, ${p.tools.length ? `may use ${p.tools.join(", ")}` : "no tools, no repository"}, at most $${p.usd} and ${p.minutes} min.` : "Asking what would be sent…" }),
+      h("div", { class: "row" },
+        h("button", { class: "btn primary", id: "ask-send", disabled: !p || !!own.busy, onclick: () => void askSend(t), text: "Send" }),
+        h("button", { class: "btn", onclick: () => { runUi = null; redraw(); }, text: "Cancel" })));
+  }
+  if (own.phase === "running") {
+    return h("div", { class: "runbox", role: "status" },
+      h("div", { class: "row" }, h("span", { class: "tag warn", text: `${lvl}: Claude is answering…` }), h("button", { class: "btn", id: "ask-stop", onclick: () => void runAction(() => A.views.serve.stop()), text: "Stop" })),
+      h("pre", { class: "runtext", "data-run-text": "", text: own.text }));
+  }
+  const ok = own.status === "done";
+  return h("div", { class: "runbox", role: "status" },
+    h("div", { class: "row" }, own.error && !ok ? h("span", { class: "tag warn", text: own.error }) : h("span", { class: "tag ok", text: `${lvl}: answered` }),
+      h("button", { class: "icon-btn", "aria-label": "Close this", title: "Close", onclick: () => { runUi = null; redraw(); }, text: "✕" })),
+    own.changed && own.undo ? h("div", { class: "note" }, `The map changed: ${own.undo.summary}. `,
+      h("button", { class: "btn", id: "ask-reload", onclick: () => location.reload(), text: "Reload to see it" }),
+      h("button", { class: "btn", id: "ask-undo", onclick: () => void runAction(() => A.views.serve.undo(own.undo ? own.undo.run : "")), text: "Undo" })) : null,
+    own.error && ok ? h("div", { class: "note", text: own.error }) : null);
 }
 
 /** Reads the thread files again (the process says one changed), and keeps the drafts the files do not hold. */
@@ -208,6 +320,7 @@ function messageEl(m, root) {
     h("span", { class: "who", text: whoText(m) }),
     m.at ? h("span", { class: "when", title: m.at, text: fmtDate(m.at) }) : null,
     m.ask ? h("span", { class: "tag", text: "asked Claude" }) : null,
+    m.level === "quick" ? h("span", { class: "tag", title: "Quick has no tools and no repository: it answered from the thread and what the map holds about the piece", text: "answered without looking at the code" }) : null,
     m.changed === true ? h("span", { class: "tag ok", text: "changed the map" }) : m.changed === false ? h("span", { class: "tag", text: "no change" }) : null,
     mine ? h("span", { class: "tag", text: "not saved" }) : null,
     mine && mine.copiedAt ? h("span", { class: "tag ok", text: "copied" }) : null,
@@ -239,6 +352,7 @@ function threadCard(t) {
       h("button", { class: "icon-btn", "aria-label": isHidden ? "Show this thread again" : "Hide this thread", title: isHidden ? "Show again" : "Hide: it stays in the files, only your list changes",
         onclick: () => { if (isHidden) hidden.delete(t.id); else hidden.add(t.id); save(); redraw(); }, text: isHidden ? "↺" : "▴" })),
     h("div", { class: "msgs" }, ...t.messages.map((m, i) => messageEl(m, i === 0))),
+    askRow(t),
     replying === t.id ? h("div", { class: "replyarea" }, box,
       h("div", { class: "row" },
         h("button", { class: "btn primary", onclick: () => reply(t.id, true), text: "Add and ask Claude" }),
@@ -280,6 +394,7 @@ function panel() {
       answered.length ? h("button", { class: "btn", id: "note-hide", onclick: () => { for (const t of answered) hidden.add(t.id); save(); message = ""; manual = null; redraw(); }, text: `Hide ${count(answered.length, "answered thread", "answered threads")}` }) : null,
       hiddenCount ? h("button", { class: "btn", id: "note-showhidden", onclick: () => { showHidden = !showHidden; redraw(); }, text: showHidden ? "Hide the hidden again" : `Show hidden (${hiddenCount})` }) : null),
   ];
+  if (served && askInfo && !askInfo.available && askInfo.why) out.push(h("div", { class: "note", text: askInfo.why }));
   if (message) out.push(h("div", { class: "note notemsg", role: "status", text: message }));
   if (manual) {
     const t = h("textarea", { class: "notemanual", readonly: true, rows: "6", "aria-label": "The text to copy" });
@@ -316,5 +431,5 @@ function open() {
 // what the next note would be about follows the selection, without drawing the box again (the reader may be in the middle of a sentence)
 appState.subscribe((changed) => { if (changed.includes("sel") && onLabel && onLabel.isConnected) onLabel.textContent = targetName(currentTarget()); });
 
-A.views.notes = { panel, open, settingsSection, serveOn, reload, count: () => AN.threadsOf(SAVED, drafts).threads.filter((t) => !hidden.has(t.id)).length };
+A.views.notes = { panel, open, settingsSection, serveOn, reload, onRun, count: () => AN.threadsOf(SAVED, drafts).threads.filter((t) => !hidden.has(t.id)).length };
 })();

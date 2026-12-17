@@ -51,8 +51,8 @@ interface Views {
   flowbar: { bar(): HTMLElement | null; stepFlow(d: number): void };
   tabs: { render(): void; initRail(): void; closeFlyout(): void };
   detail: { render(): void; chip(id: string, cls?: string): HTMLElement; statusChip(c: ModelComponent): HTMLElement; localTag(pushed: boolean | null | undefined): HTMLElement | null; intro(): HTMLElement; markdown(text: string): Kid[] };
-  notes: { panel(): HTMLElement[]; open(): void; count(): number; settingsSection(): HTMLElement; serveOn(info: { author: string; file: string }): Promise<void>; reload(): Promise<void> };
-  serve: { start(): Promise<void>; threads(): Promise<import("../core/annotations.cjs").Message[]>; saveMessage(m: import("../core/annotations.cjs").Draft): Promise<import("../core/annotations.cjs").Message[]>; readonly info: { author: string; file: string } | null };
+  notes: { panel(): HTMLElement[]; open(): void; count(): number; settingsSection(): HTMLElement; serveOn(info: { author: string; file: string; ask?: any }): Promise<void>; reload(): Promise<void>; onRun(event: unknown): void };
+  serve: { start(): Promise<void>; threads(): Promise<import("../core/annotations.cjs").Message[]>; saveMessage(m: import("../core/annotations.cjs").Draft): Promise<import("../core/annotations.cjs").Message[]>; ask(o: { thread: string; level: string; described: Record<string, string>; dry?: boolean }): Promise<any>; stop(): Promise<any>; undo(run: string): Promise<any>; readonly info: { author: string; file: string; ask?: any } | null };
   trail: { detailHead(): HTMLElement; openMenu(): void; closeMenu(): void; labelOf(e: Entry): string };
   settings: {
     sections: Section[];

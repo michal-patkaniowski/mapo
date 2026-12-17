@@ -21,7 +21,7 @@ export interface Config {
   /** The browser `mapo image` uses: a path, or chrome, edge or chromium (MAPO_BROWSER and --browser win). */
   browser?: string;
   /** Conversations on a map: `author` names the reader when MAPO_AUTHOR does not (else the git user of the data folder); `embed: false` keeps the thread files out of the built page. */
-  threads?: { author?: string; embed?: boolean };
+  threads?: { author?: string; embed?: boolean; limits?: Record<string, { usd?: number; minutes?: number }> };
 }
 
 /** A picture a map keeps (`exports` in feature.json): the options of core/image.cjs and where it goes. */

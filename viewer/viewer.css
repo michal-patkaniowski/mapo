@@ -440,3 +440,10 @@ details.hist summary .sha { font-family: var(--mono); font-size: 12px; color: va
 .replybox { width: 100%; box-sizing: border-box; padding: 6px 8px; border: 1px solid var(--line); border-radius: 6px; background: var(--bg); color: var(--text); font: inherit; resize: vertical; }
 .replybtn { margin-top: 8px; }
 .notecard.hid { opacity: .6; }
+
+/* Ask Claude, in a thread that waits for the reader's own assistant (served pages only) */
+.askrow { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; margin-top: 8px; }
+.askrow .lbl { font-size: 12px; color: var(--muted); }
+.runbox { margin-top: 8px; padding: 8px; border: 1px solid var(--line); border-radius: 6px; display: flex; flex-direction: column; gap: 6px; }
+.runbox .row { display: flex; gap: 6px; flex-wrap: wrap; align-items: center; }
+.runtext { margin: 0; max-height: 160px; overflow: auto; white-space: pre-wrap; overflow-wrap: anywhere; font: inherit; font-size: 12.5px; }

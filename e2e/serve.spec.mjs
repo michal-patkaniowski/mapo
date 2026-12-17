@@ -14,14 +14,19 @@ const bin = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..", "bi
 let child = null;
 let address = "";
 let threads = "";
+let control = "";
+let repoDir = "";
 
 base.describe.configure({ mode: "serial" });
 
 base.beforeAll(async () => {
   const repo = fs.mkdtempSync(path.join(os.tmpdir(), "mapo-e2e-serve-"));
   fs.cpSync(/** @type {string} */ (process.env.MAPO_E2E_REPO), repo, { recursive: true });
+  repoDir = repo;
   threads = path.join(repo, ".mapo", "features", "fx", "threads");
-  child = spawn(process.execPath, [bin, "serve", "fx", "--no-open", "--dir", path.join(repo, ".mapo"), "--repo", repo], { cwd: repo, env: { ...process.env, MAPO_AUTHOR: "Reader One" }, stdio: ["ignore", "pipe", "pipe"] });
+  control = path.join(repo, "fake-claude-mode.txt");
+  const fake = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "fake-claude.mjs");
+  child = spawn(process.execPath, [bin, "serve", "fx", "--no-open", "--claude", fake, "--dir", path.join(repo, ".mapo"), "--repo", repo], { cwd: repo, env: { ...process.env, MAPO_AUTHOR: "Reader One", FAKE_CLAUDE_CONTROL: control }, stdio: ["ignore", "pipe", "pipe"] });
   address = await new Promise((resolve, reject) => {
     let out = "";
     child?.stdout?.on("data", (c) => { out += c; const m = /(http:\/\/127\.0\.0\.1:\d+\/\?t=[\w-]+)/.exec(out); if (m) resolve(m[1]); });
@@ -108,4 +113,75 @@ test("a page opened from disk finds no process and works as before", async ({ pa
   await expect(page.getByLabel("Your name for notes")).toHaveCount(1);
   expect(requests).toEqual([]);
   await page.close();
+});
+
+/** Writes a note with Ctrl+Enter (asks Claude) in the open list. */
+async function note(page, text) {
+  await box(page).fill(text);
+  await box(page).press("Control+Enter");
+  await expect(cards(page).filter({ hasText: text })).toHaveCount(1);
+  await expect.poll(() => fs.existsSync(mine()) && read().messages.some((m) => m.text === text)).toBe(true);
+}
+const card = (page, text) => cards(page).filter({ hasText: text });
+
+test("Ask Claude, Quick: the model and the size are shown first, the text streams, and the answer is in the file with a tag that says it did not look at the code", async ({ page }) => {
+  fs.writeFileSync(control, "answer");
+  await open(page, "beta");
+  await page.keyboard.press("n");
+  await note(page, "What is beta for?");
+  const c = card(page, "What is beta for?");
+  await expect(c.getByRole("button", { name: "Quick" })).toBeVisible();
+  await expect(c.getByRole("button", { name: "Answer", exact: true })).toBeVisible();
+  await expect(c.getByRole("button", { name: "Answer and change the map" })).toBeVisible();
+  await c.getByRole("button", { name: "Quick" }).click();
+  await expect(c.locator(".runbox")).toContainText(/Quick: model haiku.*characters, no tools, no repository, at most \$0\.05 and 2 min/);
+  await c.locator("#ask-send").click();
+  await expect(c).toContainText("Because it answers.");                           // the answer, read from the file the process wrote
+  await expect(c.locator(".tag", { hasText: "answered without looking at the code" })).toBeVisible();
+  const m = read().messages.find((x) => x.by.type === "assistant" && x.thread === read().messages.find((y) => y.text === "What is beta for?").id);
+  expect(m).toMatchObject({ level: "quick", changed: false, by: { name: "claude", for: "Reader One" } });
+  await expect(c.getByRole("button", { name: "Quick" })).toHaveCount(0);           // nothing waits any more
+});
+
+test("Ask Claude, change: the map's file is edited, said in words, and Undo puts it back", async ({ page }) => {
+  fs.writeFileSync(control, "edit");
+  const file = path.join(repoDir, ".mapo", "features", "fx", "feature.json");
+  const before = fs.readFileSync(file, "utf8");
+  await tab(page, "Notes").click();
+  await note(page, "Please rename alpha");
+  const c = card(page, "Please rename alpha");
+  await c.getByRole("button", { name: "Answer and change the map" }).click();
+  await expect(c.locator(".runbox")).toContainText(/may use Read, Grep, Glob, Edit \(the map's file only\)/);
+  await c.locator("#ask-send").click();
+  await expect(c.locator(".runbox")).toContainText("The map changed: 1 component added, 1 component changed.");
+  expect(fs.readFileSync(file, "utf8")).not.toBe(before);
+  expect(JSON.parse(fs.readFileSync(file, "utf8")).components.map((x) => x.id)).toContain("added");
+  await c.locator("#ask-undo").click();
+  await expect(c.locator(".runbox")).toContainText("Undone");
+  expect(fs.readFileSync(file, "utf8")).toBe(before);
+  await expect(c.locator(".tag", { hasText: "changed the map" })).toBeVisible();   // the answer says it did, as it did when it was given
+});
+
+test("Ask Claude: a change that does not validate is put back and the thread says so; Stop ends a run", async ({ page }) => {
+  const file = path.join(repoDir, ".mapo", "features", "fx", "feature.json");
+  const before = fs.readFileSync(file, "utf8");
+  fs.writeFileSync(control, "bad-edit");
+  await tab(page, "Notes").click();
+  await note(page, "Break the map");
+  const c = card(page, "Break the map");
+  await c.getByRole("button", { name: "Answer and change the map" }).click();
+  await c.locator("#ask-send").click();
+  await expect(c).toContainText("did not validate, so it was undone");
+  expect(fs.readFileSync(file, "utf8")).toBe(before);
+  await expect(c.locator("#ask-undo")).toHaveCount(0);
+
+  fs.writeFileSync(control, "slow");
+  await note(page, "Take your time");
+  const d = card(page, "Take your time");
+  await d.getByRole("button", { name: "Answer", exact: true }).click();
+  await d.locator("#ask-send").click();
+  await expect(d.locator("#ask-stop")).toBeVisible();
+  await d.locator("#ask-stop").click();
+  await expect(d.locator(".runbox")).toContainText("stopped");
+  expect(read().messages.some((m) => m.by.type === "assistant" && m.thread === read().messages.find((y) => y.text === "Take your time").id)).toBe(false);
 });
