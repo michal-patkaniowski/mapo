@@ -33,7 +33,7 @@ test("mapo serve: prints its address, serves the page there, refuses without the
     assert.match(await page.text(), /const MODEL = /);
     assert.equal((await fetch(`${url.origin}/api/hello`)).status, 401, "no secret");
     assert.equal((await fetch(`${url.origin}/api/hello?t=wrong`)).status, 401);
-    const t = { "X-Mapo-Token": url.searchParams.get("t") };
+    const t = { "X-Mapo-Token": url.searchParams.get("t") ?? "" };
     assert.deepEqual(await (await fetch(`${url.origin}/api/hello`, { headers: t })).json(), { mapo: 1, feature: "fx", author: "Reader One", file: "threads/reader-one.json" });
     const saved = await fetch(`${url.origin}/api/message`, { method: "POST", headers: { ...t, "Content-Type": "application/json" }, body: JSON.stringify({ message: { id: "a1", text: "hello", by: { type: "person", name: "x" }, at: "2026-12-17T10:00:00Z" } }) });
     assert.equal(saved.status, 200);
