@@ -147,10 +147,10 @@ function panel() {
     const gone = !!t && kindOf(t.id) !== t.type;
     out.push(h("div", { class: "card notecard", "data-note": n.id },
       h("div", { class: "row" },
-        t && !gone ? h("button", { class: "tag goes", title: "Go to it", onclick: () => A.actions.select(t.type, t.id), text: trunc(targetName(t), 36) })
-          : h("span", { class: "tag", text: t ? `${trunc(n.label || t.id, 30)} (not in the map now)` : "whole map" }),
-        n.copiedAt ? h("span", { class: "tag ok", text: "copied" }) : null,
-        h("span", { class: "dspace" }),
+        h("div", { class: "chiprow notetags" },
+          t && !gone ? h("button", { class: "tag goes", title: "Go to it", onclick: () => A.actions.select(t.type, t.id), text: trunc(targetName(t), 36) })
+            : h("span", { class: "tag", text: t ? `${trunc(n.label || t.id, 30)} (not in the map now)` : "whole map" }),
+          n.copiedAt ? h("span", { class: "tag ok", text: "copied" }) : null),
         h("button", { class: "icon-btn", "aria-label": "Edit this note", title: "Edit", onclick: () => { editing = n.id; draft = n.text; wantFocus = true; redraw(); }, text: "✎" }),
         h("button", { class: "icon-btn", "aria-label": "Delete this note", title: "Delete", onclick: () => { notes = notes.filter((x) => x.id !== n.id); if (editing === n.id) { editing = null; draft = ""; } save(); redraw(); }, text: "✕" })),
       h("div", { class: "txt notetext", text: n.text })));

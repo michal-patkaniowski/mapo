@@ -12,6 +12,7 @@
 - [x] 4.2 The copy: only new notes, "Copy all again", the cap (60,000 characters), the clipboard with a selected-text fallback, "Clear copied notes"
 - [x] 4.3 The pencil in the details card and the `n` key (in the key table, so the legend shows it)
 - [x] 4.4 Browser tests: add on two pieces, edit, delete, reload, the text copied, the refused clipboard, clear
+- [x] 4.5 Fix: the badges of a note wrap in their own group so the edit and delete buttons never leave the card; a browser test with a very long badge
 
 ## 5. Docs
 - [x] 5.1 README, ROADMAP, the `notes` change points here

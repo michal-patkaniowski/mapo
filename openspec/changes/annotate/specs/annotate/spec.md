@@ -50,6 +50,13 @@ The page SHALL remove the copied notes only when the reader asks, so that after 
 - **WHEN** a feature `fx` is built with the default data folder
 - **THEN** `source` is `{ id: "fx", featureFile: ".mapo/features/fx/feature.json", dirFlag: "" }`
 
+### Requirement: A note's buttons are always reachable
+The page SHALL keep the edit and delete buttons of a note inside its card, whatever the badges beside them say: the badges (the link to the piece, "copied", "not in the map now") wrap inside their own group instead of pushing the buttons out of the list.
+
+#### Scenario: A long badge
+- **WHEN** the piece a note is on has a name too long for one line of the list
+- **THEN** the badge wraps, and the edit and delete buttons stay at the right edge of the card, within it
+
 ### Requirement: Mapo calls no model and starts no server
 The notes feature SHALL NOT call a model, start a server, fetch anything or run a command taken from a note.
 

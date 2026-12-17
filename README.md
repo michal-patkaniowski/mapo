@@ -210,7 +210,7 @@ A fixed picture of the chart, for a spec, a pull request or a slide. There is on
 
 ## Notes on the map
 
-Reading a map raises remarks. The **Notes** button in the rail (or the `n` key, or the pencil in a details card) opens a list with one box: write what you think about what is selected (or the whole map, when nothing is) and press Ctrl+Enter. Keep reading; each note can be edited, deleted, and clicked to go back to its piece. The notes are kept in the browser, per map, so a reload loses none.
+Reading a map raises remarks. The **Notes** button in the rail (or the `n` key, or the pencil in a details card) opens a list with one box: write what you think about what is selected (or the whole map, when nothing is) and press Ctrl+Enter. Keep reading; each note can be edited, deleted, and clicked to go back to its piece (a long name wraps in the note, and its edit and delete buttons stay at the right edge). The notes are kept in the browser, per map, so a reload loses none.
 
 - **Copy for Claude.** One button copies every new note as a single text for your assistant (Claude Code or any other): the file to change (`.mapo/features/<id>/feature.json`), the steps (change only that file, check the code when a note says the map is wrong about it, answer questions in the reply, run `mapo validate` and `mapo build`, reply with a line for each note), and each note with what the map holds about its piece. Paste it into the session that has your repository.
 - **See the result.** The assistant edits the map's file and rebuilds the page; **reload the page**. The copied notes stay in the list (tagged "copied") so you can check each against the result; **Clear copied notes** empties them.

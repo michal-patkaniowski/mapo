@@ -109,3 +109,19 @@ test("when the browser refuses the clipboard the text is shown selected for the 
   await expect(cards(page).locator(".tag.ok")).toHaveCount(1);
   await page.getByRole("button", { name: "Clear 1 copied note" }).click();
 });
+
+test("a note's badges wrap, and the edit and delete buttons stay inside the card whatever the badges say", async ({ page }) => {
+  await open(page, "alpha");
+  await page.keyboard.press("n");
+  await write(page, "short");
+  const card = cards(page).first();
+  await card.locator(".tag.goes").evaluate((el) => { el.textContent = "a very long name for a piece of the map that would not fit on one line of the list"; });
+  const inside = async (name) => {
+    const c = await card.boundingBox();
+    const b = await card.getByRole("button", { name }).boundingBox();
+    return !!c && !!b && b.x >= c.x && b.x + b.width <= c.x + c.width + 0.5;
+  };
+  expect(await inside("Edit this note")).toBe(true);
+  expect(await inside("Delete this note")).toBe(true);
+  await card.getByRole("button", { name: "Delete this note" }).click();
+});

@@ -420,7 +420,9 @@ details.hist summary .sha { font-family: var(--mono); font-size: 12px; color: va
 .btn.primary:not(:disabled) { border-color: var(--accent); }
 .notemsg { margin-top: 8px; }
 .notecard { cursor: default; }
-.notecard .row { align-items: center; }
-.notecard .dspace { flex: 1; }
+.notecard .row { align-items: flex-start; }
+/* the badges wrap inside their own group, so the edit and delete buttons stay at the right edge however long the names are */
+.notecard .notetags { flex: 1 1 auto; min-width: 0; }
+.notecard .notetags .tag { max-width: 100%; white-space: normal; overflow-wrap: anywhere; text-align: left; }
 .notecard .icon-btn { width: 26px; height: 24px; border: 0; background: none; flex: none; }
 .notetext { white-space: pre-wrap; overflow-wrap: anywhere; }
