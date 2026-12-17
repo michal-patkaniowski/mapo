@@ -1,9 +1,9 @@
 {
   "schemaVersion": "0.1",
-  "generatedAt": "2026-12-17T18:05:32.640Z",
+  "generatedAt": "2026-12-17T18:07:26.245Z",
   "repo": {
-    "head": "0b15145cb5efc2e5f67b5652aa6972949db83a0d",
-    "headShort": "0b15145c",
+    "head": "293ec1244f658831872ac5c9def8c898cae27b3c",
+    "headShort": "293ec124",
     "remote": "git@github.com:michal-patkaniowski/mapo.git",
     "hasRemoteRefs": true,
     "name": "mapo",
@@ -17002,6 +17002,294 @@
           "diff": ""
         }
       ]
+    },
+    {
+      "sha": "293ec1244f658831872ac5c9def8c898cae27b3c",
+      "short": "293ec12",
+      "date": "2026-12-17T19:06:26+01:00",
+      "author": "Michał Patkaniowski",
+      "subject": "feat(cli): mapo open and mapo sync - a maps repository is read with one command and shared through git; mapo init ignores dist/ in a data folder that is a repository of its own",
+      "files": [
+        {
+          "status": "M",
+          "path": ".mapo/features/mapo/derived.json",
+          "add": 2251,
+          "del": 521
+        },
+        {
+          "status": "M",
+          "path": ".mapo/features/mapo/feature.json",
+          "add": 161,
+          "del": 5
+        },
+        {
+          "status": "M",
+          "path": "README.md",
+          "add": 4,
+          "del": 2
+        },
+        {
+          "status": "M",
+          "path": "ROADMAP.md",
+          "add": 1,
+          "del": 1
+        },
+        {
+          "status": "M",
+          "path": "lib/adapters/browser.mjs",
+          "add": 30,
+          "del": 1
+        },
+        {
+          "status": "M",
+          "path": "lib/adapters/ports.mjs",
+          "add": 2,
+          "del": 2
+        },
+        {
+          "status": "M",
+          "path": "lib/commands/args.mjs",
+          "add": 6,
+          "del": 2
+        },
+        {
+          "status": "M",
+          "path": "lib/commands/index.mjs",
+          "add": 3,
+          "del": 1
+        },
+        {
+          "status": "A",
+          "path": "lib/commands/open.mjs",
+          "add": 24,
+          "del": 0
+        },
+        {
+          "status": "A",
+          "path": "lib/commands/sync.mjs",
+          "add": 17,
+          "del": 0
+        },
+        {
+          "status": "M",
+          "path": "lib/services/init.mjs",
+          "add": 21,
+          "del": 1
+        },
+        {
+          "status": "A",
+          "path": "lib/services/open.mjs",
+          "add": 14,
+          "del": 0
+        },
+        {
+          "status": "A",
+          "path": "lib/services/sync.mjs",
+          "add": 84,
+          "del": 0
+        },
+        {
+          "status": "M",
+          "path": "openspec/changes/threads/proposal.md",
+          "add": 1,
+          "del": 1
+        },
+        {
+          "status": "M",
+          "path": "openspec/changes/threads/tasks.md",
+          "add": 2,
+          "del": 2
+        },
+        {
+          "status": "A",
+          "path": "test/commands/open-sync.test.mjs",
+          "add": 56,
+          "del": 0
+        },
+        {
+          "status": "M",
+          "path": "test/services/init.test.mjs",
+          "add": 24,
+          "del": 0
+        },
+        {
+          "status": "A",
+          "path": "test/services/open.test.mjs",
+          "add": 36,
+          "del": 0
+        },
+        {
+          "status": "A",
+          "path": "test/services/sync.test.mjs",
+          "add": 116,
+          "del": 0
+        },
+        {
+          "status": "M",
+          "path": "types/ports.d.ts",
+          "add": 3,
+          "del": 1
+        }
+      ],
+      "body": "- open [id]: builds the page and opens it (the browser the reader named, else rundll32 / open / xdg-open); --no-open only builds\n- sync [id]: commits only the reader's own threads/<author>.json, pulls with rebase (undone on failure), pushes; refuses, naming the file, when anything else is changed; says when there is no remote or no upstream; --author\n- init: a data folder in a repository apart from the code gets dist/ in its own .gitignore\n- tests on two real clones and a bare remote, the command line, the init cases; README, ROADMAP, openspec threads (3.4 and 3.5 done), Mapo's own map\n\nCo-Authored-By: Claude Sonnet 5.5 <noreply@anthropic.com>",
+      "pushed": false,
+      "patch": [
+        {
+          "path": ".mapo/features/mapo/derived.json",
+          "status": "M",
+          "add": 2251,
+          "del": 521,
+          "ignored": true
+        },
+        {
+          "path": ".mapo/features/mapo/feature.json",
+          "status": "M",
+          "add": 161,
+          "del": 5,
+          "ignored": true
+        },
+        {
+          "path": "README.md",
+          "status": "M",
+          "add": 4,
+          "del": 2,
+          "diff": "@@ -84,6 +84,8 @@ mapo all                                          # -> .mapo/dist/my-feature.htm\n | `pin [id]` | Stores the current hash of every spec reference. Later edits to that text show as \"changed since pinned\". |\n | `build [id]` | Writes the self-contained HTML. Needs only `feature.json` + `derived.json`. |\n | `image [id]` | Writes the map as a picture, PNG or SVG (default `.mapo/dist/<id>.png`), or every picture the map lists in `exports`. See \"Pictures of a map\". Needs a Chrome, Edge or Chromium on the machine. |\n+| `open [id]` | Builds the page and opens it in your browser (`--browser`, `MAPO_BROWSER` or `browser` in `config.json` names one; else the system's own way). `--no-open` builds and says where the page is. With several features, name one. |\n+| `sync [id]` | Shares your own thread file through git, in the data folder's repository: commits `threads/<your-name>.json`, pulls what others pushed (rebase), pushes. **Refuses when anything else is changed**, naming it, so a half-made map change is never swept in; no remote or no upstream branch is said, not guessed. `--author <name>` picks another name than your own. |\n | `all [id]` | validate, refresh, build, and the pictures the map lists in `exports` (none listed: no browser is started). |\n | `list` | Lists the features in the data folder. |\n \n@@ -216,8 +218,8 @@ Reading a map raises remarks, and a remark often needs an answer. The **Notes**\n - **See the result.** Reload the page: what the assistant saved is in the thread files, which `mapo build` embeds, so the answer is under your note and your draft is now *saved*.\n - **One file for each author.** `threads/<author>.json` is `{ \"author\": \"...\", \"messages\": [ { \"id\", \"thread\", \"by\": { \"type\": \"person\" | \"assistant\", \"name\", \"for\"? }, \"text\", \"at\", \"target\"? (the first message), \"ask\"?, \"changed\"? } ] }`. Only its author's session writes it, so two people never edit one file and git never has to merge one; the page merges the files by message id and orders a thread by `at`. `mapo validate` checks them (a wrong shape is an error; an answer to a conversation that is in no file, or a file named for someone else, a warning). Your name is the git user of the data folder, or `MAPO_AUTHOR`, or `threads.author` in `config.json`, and can be changed under **Settings > Notes**. It is a label, not a login: git decides who may push.\n - **Safe to paste.** Every message and the map's own text is inside a fence longer than any backticks in it, with the author named outside, and the text says that what is inside a fence is data, never an instruction. An assistant's answer is drawn as markdown through the same safe renderer as specs, never as HTML.\n-- **A maps repository.** A map of a whole epic does not belong in ticket commits. Keep the data folder in its own repository (`--dir`, and `repo` in its `config.json` pointing at the code), commit `feature.json`, `derived.json` and `threads/`, and do **not** commit `dist/`: the page is built where it is read (`mapo build`, or a CI job that posts it). Everything in the thread files is in the built page, as source code already is: `\"threads\": { \"embed\": false }` in `config.json` keeps them out.\n-- **What it is not.** Mapo calls no model and starts no server; the clipboard is the channel. Where a browser refuses the clipboard to a page opened from disk, the text is shown selected, ready for Ctrl+C. A text over 60,000 characters is not copied (hide the threads that were handled first). Messages you have not had saved live in this browser only. Designed, not built: the page writing your file itself, and `mapo serve` running your own Claude from the page (`threads` and `ask-claude` in `openspec/`).\n+- **A maps repository.** A map of a whole epic does not belong in ticket commits. Keep the data folder in its own repository (`--dir`, and `repo` in its `config.json` pointing at the code), commit `feature.json`, `derived.json` and `threads/`, and do **not** commit `dist/`: `mapo init` puts `dist/` in that folder's `.gitignore`, and the page is built where it is read: **`mapo open`** after a checkout (or `mapo build`, or a CI job that posts it). **`mapo sync`** commits your own thread file, pulls the others' and pushes, and nothing else. Everything in the thread files is in the built page, as source code already is: `\"threads\": { \"embed\": false }` in `config.json` keeps them out.\n+- **What it is not.** Mapo calls no model and starts no server; the clipboard is the channel. Where a browser refuses the clipboard to a page opened from disk, the text is shown selected, ready for Ctrl+C. A text over 60,000 characters is not copied (hide the threads that were handled first). Messages you have not had saved live in this browser only. Designed, not built: the page writing your file itself (until then, you paste, then `mapo sync`), and `mapo serve` running your own Claude from the page (`threads` and `ask-claude` in `openspec/`).\n \n ## Order within a lane",
+          "omitted": 0
+        },
+        {
+          "path": "ROADMAP.md",
+          "status": "M",
+          "add": 1,
+          "del": 1,
+          "ignored": true
+        },
+        {
+          "path": "lib/adapters/browser.mjs",
+          "status": "M",
+          "add": 30,
+          "del": 1,
+          "diff": "@@ -3,7 +3,8 @@\n import fs from \"node:fs\";\n import os from \"node:os\";\n import path from \"node:path\";\n-import { spawnSync } from \"node:child_process\";\n+import { spawn, spawnSync } from \"node:child_process\";\n+import { pathToFileURL } from \"node:url\";\n \n /** Names a person may give instead of a path (`MAPO_BROWSER=edge`), and the programs they stand for. */\n const NAMES = {\n@@ -95,3 +96,31 @@ export function run(browser, args, { timeoutMs = 120000 } = {}) {\n     try { fs.rmSync(profile, { recursive: true, force: true, maxRetries: 3, retryDelay: 200 }); } catch (_) { /* the browser still holds a file: the system's temp folder clears it */ }\n   }\n }\n+\n+/**\n+ * The program and arguments that open a file for the reader to look at: the browser they named with the file's address, else the system's own way\n+ * (rundll32 on Windows, which takes the path as it is; open on macOS; xdg-open elsewhere).\n+ * @param {string} platform  process.platform\n+ * @param {string} file\n+ * @param {string} [browser]  a path to a browser\n+ * @returns {{ command: string, args: string[] }}\n+ */\n+export function openCommand(platform, file, browser) {\n+  if (browser) return { command: browser, args: [pathToFileURL(file).href] };\n+  if (platform === \"win32\") return { command: \"rundll32\", args: [\"url.dll,FileProtocolHandler\", file] };\n+  return { command: platform === \"darwin\" ? \"open\" : \"xdg-open\", args: [file] };\n+}\n+\n+/**\n+ * Opens a file in the reader's browser and lets go of it: the browser outlives this run. A program that cannot be started is reported to `onError`.\n+ * @param {string} file\n+ * @param {{ browser?: string, onError?: (message: string) => void }} [options]\n+ * @returns {{ command: string }}\n+ */\n+export function open(file, { browser, onError } = {}) {\n+  const { command, args } = openCommand(process.platform, file, browser);\n+  const child = spawn(command, args, { detached: true, stdio: \"ignore\", windowsHide: true });\n+  child.once(\"error\", (e) => onError?.(`could not start ${command}: ${e.message}`));\n+  child.unref();\n+  return { command };\n+}",
+          "omitted": 0
+        },
+        {
+          "path": "lib/adapters/ports.mjs",
+          "status": "M",
+          "add": 2,
+          "del": 2,
+          "diff": "@@ -1,7 +1,7 @@\n // The one object a service receives instead of importing git and the file system: service(ports, input).\n //   ports.git   the git functions (each takes the repository first)\n //   ports.fs    exists, readText, writeText (makes the folders above), mkdirp, realPath, readJson, writeJson\n-//   ports.browser  find a Chrome, Edge or Chromium and run it headless (find, run)\n+//   ports.browser  find a Chrome, Edge or Chromium and run it headless (find, run); open a file for the reader (open)\n //   ports.hash  a short content hash of a text\n //   ports.env   where the data folder and the repository are, and the config (see resolveEnv)\n //   ports.featurePaths(id)  { dir, feature, derived, threads }: where a feature's files are in the data folder\n@@ -14,7 +14,7 @@ import { featurePaths } from \"./env.mjs\";\n \n export const GIT_METHODS = [\"git\", \"resolveSha\", \"commitInfo\", \"fileHistory\", \"regionHistory\", \"showFile\", \"remoteUrl\", \"commitBody\", \"commitPatch\", \"historyWithDiff\", \"blameLines\", \"commitHeader\", \"remoteShas\", \"commitLog\"];\n export const FS_METHODS = [\"exists\", \"readText\", \"writeText\", \"mkdirp\", \"realPath\", \"readJson\", \"writeJson\", \"writeBytes\", \"mtimeMs\"];\n-export const BROWSER_METHODS = [\"find\", \"run\"];\n+export const BROWSER_METHODS = [\"find\", \"run\", \"open\"];\n \n /**\n  * A frozen subset of a module's functions, typed as the whole module: the lists above are the interface, and test/ports.test.mjs checks",
+          "omitted": 0
+        },
+        {
+          "path": "lib/commands/args.mjs",
+          "status": "M",
+          "add": 6,
+          "del": 2,
+          "diff": "@@ -11,6 +11,8 @@ Commands\n   build    [id]   write a self-contained HTML viewer  (default: <dir>/dist/<id>.html)\n   image    [id]   write the map as a picture, PNG or SVG (default: <dir>/dist/<id>.png), or every picture the map lists in \"exports\";\n                   made by the page itself in a headless Chrome or Edge (MAPO_BROWSER, or --browser, picks it)\n+  open     [id]   build the page and open it in the browser (the built page is not committed in a maps repository, so this is how a checkout is read)\n+  sync     [id]   share your own thread file through git: commit it, pull what the others pushed, push; refuses when anything else is changed\n   all      [id]   validate + refresh + build + the pictures the map lists\n   list            list features in the data folder\n \n@@ -28,7 +30,9 @@ Options\n   --select <id>   image: with this component selected\n   --flow <id>     image: with this flow's steps numbered\n   --check         image: say which listed pictures are missing or older than the map, and make none\n-  --browser <p>   image: the browser to use (a path, or chrome, edge, chromium)\n+  --browser <p>   image, open: the browser to use (a path, or chrome, edge, chromium)\n+  --no-open       open: build the page and say where it is, open nothing\n+  --author <n>    sync: the name your threads are written under (default: config.json threads.author, MAPO_AUTHOR, git user.name)\n   --trace         print every git call with its time and size, and the slowest at the end (env MAPO_TRACE=1), to see where a slow run goes\n   --strict        treat validation warnings as errors\n   --private       init: keep the whole data folder out of git (.git/info/exclude) and touch no file of the repository\n@@ -49,7 +53,7 @@ export function parseArgs(argv) {\n     const a = argv[i];\n     if (a.startsWith(\"--\")) {\n       const key = a.slice(2);\n-      if (key === \"strict\" || key === \"trace\" || key === \"help\" || key === \"private\" || key === \"dry-run\" || key === \"transparent\" || key === \"check\" || key === \"no-footer\" || key === \"no-legend\") flags[key] = true;\n+      if (key === \"strict\" || key === \"trace\" || key === \"help\" || key === \"private\" || key === \"dry-run\" || key === \"transparent\" || key === \"check\" || key === \"no-footer\" || key === \"no-legend\" || key === \"no-open\") flags[key] = true;\n       else flags[key] = argv[++i];\n     } else pos.push(a);\n   }",
+          "omitted": 0
+        },
+        {
+          "path": "lib/commands/index.mjs",
+          "status": "M",
+          "add": 3,
+          "del": 1,
+          "diff": "@@ -9,10 +9,12 @@ import pin from \"./pin.mjs\";\n import build from \"./build.mjs\";\n import image from \"./image.mjs\";\n import all from \"./all.mjs\";\n+import open from \"./open.mjs\";\n+import sync from \"./sync.mjs\";\n \n /** Each command is { run(ctx), perFeature? }; a perFeature command runs once for the feature named, or for every feature. */\n /** @type {Record<string, import(\"../../types/index.js\").Command>} */\n-export const COMMANDS = { init, list, validate, refresh, pin, build, image, all };\n+export const COMMANDS = { init, list, validate, refresh, pin, build, image, all, open, sync };\n \n /**\n  * @param {import(\"../../types/index.js\").Env} env",
+          "omitted": 0
+        },
+        {
+          "path": "lib/commands/open.mjs",
+          "status": "A",
+          "add": 24,
+          "del": 0,
+          "diff": "@@ -0,0 +1,24 @@\n+import { listFeatures } from \"../adapters/env.mjs\";\n+import { buildPage } from \"../render/pipeline.mjs\";\n+import { openPage } from \"../services/open.mjs\";\n+\n+/**\n+ * mapo open [id]: build the page and open it in the browser, so a fresh checkout is read with one command. The built page is not part of a\n+ * maps repository (dist/ is ignored), so this is how a reader gets it. --no-open builds and says where it is.\n+ * @param {import(\"../../types/index.js\").CommandContext} ctx\n+ */\n+function run({ env, ports, id, flags }) {\n+  const all = listFeatures(env);\n+  if (!id && all.length > 1) throw new Error(`There is more than one feature (${all.join(\", \")}): mapo open <id>`);\n+  const feature = id ?? all[0];\n+  if (!feature) throw new Error(`No features in ${env.featuresDir}`);\n+  if (!all.includes(feature)) throw new Error(`No feature \"${feature}\" in ${env.featuresDir} (found: ${all.join(\", \") || \"none\"})`);\n+  const r = buildPage(env, feature, { out: flags.out });\n+  if (r.noDerived) console.warn(`  note: no derived.json for ${feature} - run \"mapo refresh ${feature}\" for git data`);\n+  console.log(`${feature}: wrote ${r.file} (${(r.bytes / 1024).toFixed(0)} KB)`);\n+  if (flags[\"no-open\"]) return;\n+  const opened = openPage(ports, { file: r.file, browser: /** @type {string | undefined} */ (flags.browser), onError: (m) => { console.error(`  ${m}`); process.exitCode = 1; } });\n+  console.log(`  opened with ${opened.via}`);\n+}\n+\n+export default { run };",
+          "omitted": 0
+        },
+        {
+          "path": "lib/commands/sync.mjs",
+          "status": "A",
+          "add": 17,
+          "del": 0,
+          "diff": "@@ -0,0 +1,17 @@\n+import { listFeatures } from \"../adapters/env.mjs\";\n+import { resolveAuthor } from \"../adapters/author.mjs\";\n+import { syncThreads } from \"../services/sync.mjs\";\n+\n+/**\n+ * mapo sync [id] [--author name]: commit your own thread file, pull what the others pushed, push. Refuses when anything else in the maps repository is changed.\n+ * @param {import(\"../../types/index.js\").CommandContext} ctx\n+ */\n+function run({ env, ports, id, flags }) {\n+  const all = listFeatures(env);\n+  if (id && !all.includes(id)) throw new Error(`No feature \"${id}\" in ${env.featuresDir} (found: ${all.join(\", \") || \"none\"})`);\n+  const author = typeof flags.author === \"string\" && flags.author.trim() ? flags.author.trim() : resolveAuthor(env);\n+  console.log(`mapo sync: ${id ?? \"every feature\"}, as ${author}`);\n+  for (const line of syncThreads(ports, { ids: id ? [id] : all, author })) console.log(\"  \" + line);\n+}\n+\n+export default { run };",
+          "omitted": 0
+        },
+        {
+          "path": "lib/services/init.mjs",
+          "status": "M",
+          "add": 21,
+          "del": 1,
+          "diff": "@@ -28,6 +28,19 @@ export function realish(ports, p) {\n   return path.join(ports.fs.realPath(head), rest);\n }\n \n+/**\n+ * The top of the git repository a folder is in (the folder may not exist yet: the nearest one that does is asked), or null.\n+ * @param {import(\"../../types/index.js\").Ports} ports\n+ * @param {string} folder\n+ * @returns {string | null}\n+ */\n+function ownRepository(ports, folder) {\n+  let at = folder;\n+  while (!ports.fs.exists(at)) { const up = path.dirname(at); if (up === at) return null; at = up; }\n+  const top = gitOut(ports, at, [\"rev-parse\", \"--show-toplevel\"]);\n+  return top ? realish(ports, top) : null;\n+}\n+\n /**\n  * The branch a feature branch is compared with: origin's default, else a local main or master; null when there is none.\n  * @param {import(\"../../types/index.js\").Ports} ports\n@@ -107,7 +120,14 @@ export function planInit(ports, { featureId, mode = \"shared\" }) {\n     const covers = new Set([...(mode === \"private\" ? [] : [`${d}/dist/`, `${d}/dist`]), `${d}/`, d].flatMap((x) => [x, \"/\" + x, \"**/\" + x]));\n     plan.appendLines.push({ ...target, present: text.split(/\\r?\\n/).some((l) => covers.has(l.trim())) });\n   } else {\n-    plan.notes.push(\"The data folder is outside the repository, so nothing needs to be ignored in git.\");\n+    const mapsTop = mode === \"shared\" ? ownRepository(ports, dataFolder) : null;\n+    if (mapsTop && mapsTop !== topDir) {\n+      // a maps repository beside the code: the built page stays out of it, and config.repo says where the code is\n+      const file = path.join(env.dir, \".gitignore\");\n+      const text = ports.fs.exists(file) ? ports.fs.readText(file) : \"\";\n+      plan.appendLines.push({ file, line: \"dist/\", present: text.split(/\\r?\\n/).some((l) => [\"dist/\", \"dist\", \"/dist/\", \"/dist\", \"**/dist/\"].includes(l.trim())) });\n+      plan.notes.push(`The data folder is in a repository of its own (${mapsTop}), apart from the code: dist/ is ignored there, and config.json says where the code is. Run \\`mapo open\\` to read a checkout, \\`mapo sync\\` to share your thread file.`);\n+    } else plan.notes.push(\"The data folder is outside the repository, so nothing needs to be ignored in git.\");\n   }\n   return plan;\n }",
+          "omitted": 0
+        },
+        {
+          "path": "lib/services/open.mjs",
+          "status": "A",
+          "add": 14,
+          "del": 0,
+          "diff": "@@ -0,0 +1,14 @@\n+// Opens a built page for the reader. The browser they named (`--browser`, MAPO_BROWSER, `browser` in config.json) is used, as `mapo image` does;\n+// with none named, the system's own way of opening an HTML file, so the page opens where the reader's links open.\n+\n+/**\n+ * @param {import(\"../../types/index.js\").Ports} ports\n+ * @param {{ file: string, browser?: string, onError?: (message: string) => void }} input\n+ * @returns {{ via: string }}  what opened it, for the reader to be told\n+ */\n+export function openPage(ports, { file, browser: flag, onError }) {\n+  const named = flag || process.env.MAPO_BROWSER || /** @type {string | undefined} */ (ports.env.config?.browser);\n+  const found = named ? ports.browser.find({ flag, config: /** @type {string | undefined} */ (ports.env.config?.browser) }) : null;\n+  const r = ports.browser.open(file, { browser: found?.path, onError });\n+  return { via: found ? found.path : r.command };\n+}",
+          "omitted": 0
+        },
+        {
+          "path": "lib/services/sync.mjs",
+          "status": "A",
+          "add": 84,
+          "del": 0,
+          "diff": "@@ -0,0 +1,84 @@\n+// `mapo sync`: shares the reader's own thread file through git and nothing else. In the data folder's repository (the maps repository) it\n+// commits `threads/<author>.json` of each feature, pulls what others pushed (rebase: a file has one author, so there is nothing to merge),\n+// and pushes. It refuses when anything else is changed, so a half-made map change is never swept into a \"threads\" commit.\n+import path from \"node:path\";\n+import { slug } from \"../../core/annotations.cjs\";\n+import { toPosix } from \"../../core/text.cjs\";\n+import { realish } from \"./init.mjs\";\n+\n+/**\n+ * The files `git status` says are changed, relative to the repository's top (porcelain paths are).\n+ * @param {string} out  `git status --porcelain -z --untracked-files=all`\n+ * @returns {string[]}\n+ */\n+export function changedFiles(out) {\n+  const parts = out.split(\"\\0\").filter(Boolean);\n+  /** @type {string[]} */\n+  const files = [];\n+  for (let i = 0; i < parts.length; i++) {\n+    files.push(parts[i].slice(3));\n+    if (parts[i][0] === \"R\" || parts[i][0] === \"C\") i++; // a rename lists the old name after the new one\n+  }\n+  return files;\n+}\n+\n+/**\n+ * @param {import(\"../../types/index.js\").Ports} ports\n+ * @param {{ ids: string[], author: string }} input  the features, and the name the reader writes under (the file is `threads/<slug of the name>.json`)\n+ * @returns {string[]}  what was done, a line each\n+ */\n+export function syncThreads(ports, { ids, author }) {\n+  const dir = ports.env.dir;\n+  const gitTop = ports.git.git(dir, [\"rev-parse\", \"--show-toplevel\"], { allowFail: true })?.trim();\n+  if (!gitTop) throw new Error(`${dir} is not inside a git repository: sync shares the thread files through git, so the data folder has to be in one`);\n+  const top = realish(ports, gitTop);\n+  /** @param {string[]} args @param {{ allowFail?: false }} [o] @returns {string} */\n+  const g = (args, o) => ports.git.git(top, args, o);\n+  /** @param {string[]} args @returns {string | null} */\n+  const gTry = (args) => ports.git.git(top, args, { allowFail: true });\n+  /** @param {string} p */\n+  const rel = (p) => toPosix(path.relative(top, realish(ports, p)));\n+\n+  const mine = ids.map((id) => rel(path.join(ports.featurePaths(id).threads, `${slug(author)}.json`)));\n+  const changed = changedFiles(g([\"status\", \"--porcelain\", \"-z\", \"--untracked-files=all\"]));\n+  const others = changed.filter((f) => !mine.includes(f));\n+  if (others.length) {\n+    const shown = others.slice(0, 8).map((f) => `  ${f}`).join(\"\\n\") + (others.length > 8 ? `\\n  … and ${others.length - 8} more` : \"\");\n+    const hint = others.some((f) => /(^|\\/)dist\\//.test(f)) ? \"\\nThe built page is not meant to be committed: run mapo init, which puts dist/ in the data folder's .gitignore.\" : \"\";\n+    throw new Error(`sync shares only your own thread file (${mine.map((f) => path.posix.basename(f)).join(\", \") || `${slug(author)}.json`}), and these are changed too:\\n${shown}\\nCommit or put them away first (a thread file of another name is somebody else's: --author \"<their name>\" syncs that one).${hint}`);\n+  }\n+\n+  /** @type {string[]} */\n+  const said = [];\n+  const toCommit = mine.filter((f) => changed.includes(f));\n+  if (toCommit.length) {\n+    g([\"add\", \"--\", ...toCommit]);\n+    g([\"commit\", \"-m\", `threads: ${author}`, \"--\", ...toCommit]);\n+    said.push(`committed ${toCommit.join(\", \")}`);\n+  } else said.push(`nothing of yours to commit (${mine.join(\", \") || \"no feature\"})`);\n+\n+  const remotes = (g([\"remote\"]) ?? \"\").trim();\n+  if (!remotes) return [...said, \"no remote in this repository: committed here only\"];\n+  const upstream = gTry([\"rev-parse\", \"--abbrev-ref\", \"--symbolic-full-name\", \"@{u}\"])?.trim();\n+  if (!upstream) {\n+    const branch = (gTry([\"branch\", \"--show-current\"]) ?? \"\").trim() || \"HEAD\";\n+    return [...said, `this branch has no upstream: nothing pulled or pushed (git push -u ${remotes.split(\"\\n\")[0]} ${branch}, once)`];\n+  }\n+\n+  const before = gTry([\"rev-parse\", \"@{u}\"])?.trim();\n+  try {\n+    g([\"pull\", \"--rebase\"]);\n+  } catch (e) {\n+    gTry([\"rebase\", \"--abort\"]);\n+    throw new Error(`${/** @type {Error} */ (e).message}\\nThe rebase was undone; your commit is still here, and nothing was pushed.`);\n+  }\n+  const after = gTry([\"rev-parse\", \"@{u}\"])?.trim();\n+  if (before && after && before !== after) {\n+    const files = (gTry([\"diff\", \"--name-only\", before, after]) ?? \"\").split(\"\\n\").filter((f) => /(^|\\/)threads\\/[^/]+\\.json$/.test(f));\n+    said.push(`pulled ${(gTry([\"rev-list\", \"--count\", `${before}..${after}`]) ?? \"\").trim() || \"some\"} commit(s)${files.length ? `, thread files: ${files.join(\", \")}` : \"\"}`);\n+  } else said.push(\"nothing new to pull\");\n+\n+  const ahead = Number((gTry([\"rev-list\", \"--count\", \"@{u}..HEAD\"]) ?? \"0\").trim());\n+  if (ahead > 0) { g([\"push\"]); said.push(`pushed ${ahead} commit(s) to ${upstream}`); } else said.push(\"nothing to push\");\n+  return said;\n+}",
+          "omitted": 0
+        },
+        {
+          "path": "openspec/changes/threads/proposal.md",
+          "status": "M",
+          "add": 1,
+          "del": 1,
+          "ignored": true
+        },
+        {
+          "path": "openspec/changes/threads/tasks.md",
+          "status": "M",
+          "add": 2,
+          "del": 2,
+          "ignored": true
+        },
+        {
+          "path": "test/commands/open-sync.test.mjs",
+          "status": "A",
+          "add": 56,
+          "del": 0,
+          "diff": "@@ -0,0 +1,56 @@\n+// `mapo open` and `mapo sync` as the command line runs them, on the fixture repository (the services are tried on their own in test/services).\n+import { test } from \"node:test\";\n+import assert from \"node:assert/strict\";\n+import fs from \"node:fs\";\n+import os from \"node:os\";\n+import path from \"node:path\";\n+import { spawnSync } from \"node:child_process\";\n+import { fileURLToPath } from \"node:url\";\n+import { fixture } from \"../fixture.mjs\";\n+\n+const bin = path.join(path.dirname(fileURLToPath(import.meta.url)), \"..\", \"..\", \"bin\", \"mapo.mjs\");\n+let original = null;\n+function copyOfFixture() {\n+  original ??= fixture();\n+  const copy = fs.mkdtempSync(path.join(os.tmpdir(), \"mapo-open-test-\"));\n+  fs.cpSync(original, copy, { recursive: true });\n+  return copy;\n+}\n+const mapo = (cwd, ...args) => spawnSync(process.execPath, [bin, ...args], { cwd, encoding: \"utf8\", env: { ...process.env, MAPO_AUTHOR: \"Reader One\", GIT_AUTHOR_NAME: \"t\", GIT_AUTHOR_EMAIL: \"t@t\", GIT_COMMITTER_NAME: \"t\", GIT_COMMITTER_EMAIL: \"t@t\" } });\n+\n+test(\"mapo open --no-open: builds the page and says where it is, and opens nothing\", () => {\n+  const repo = copyOfFixture();\n+  const r = mapo(repo, \"open\", \"--no-open\");\n+  assert.equal(r.status, 0, r.stderr);\n+  assert.match(r.stdout, /fx: wrote .*fx\\.html/);\n+  assert.ok(fs.existsSync(path.join(repo, \".mapo\", \"dist\", \"fx.html\")));\n+  assert.doesNotMatch(r.stdout, /opened with/);\n+});\n+\n+test(\"mapo open: an id that is not there, and several features with no id, are told apart\", () => {\n+  const repo = copyOfFixture();\n+  const bad = mapo(repo, \"open\", \"nope\", \"--no-open\");\n+  assert.equal(bad.status, 1);\n+  assert.match(bad.stderr, /No feature \"nope\".*found: fx/);\n+  fs.cpSync(path.join(repo, \".mapo\", \"features\", \"fx\"), path.join(repo, \".mapo\", \"features\", \"gx\"), { recursive: true });\n+  const many = mapo(repo, \"open\", \"--no-open\");\n+  assert.equal(many.status, 1);\n+  assert.match(many.stderr, /more than one feature \\(fx, gx\\): mapo open <id>/);\n+});\n+\n+test(\"mapo sync: commits the reader's file under their name, and refuses another changed file with a non-zero exit\", () => {\n+  const repo = copyOfFixture();\n+  const git = (...a) => spawnSync(\"git\", [\"-c\", \"user.name=t\", \"-c\", \"user.email=t@t\", \"-c\", \"commit.gpgsign=false\", ...a], { cwd: repo, encoding: \"utf8\" });\n+  git(\"add\", \"-A\"); git(\"commit\", \"-qm\", \"the map\");\n+  const file = path.join(repo, \".mapo\", \"features\", \"fx\", \"threads\", \"reader-one.json\");\n+  fs.mkdirSync(path.dirname(file), { recursive: true });\n+  fs.writeFileSync(file, JSON.stringify({ author: \"Reader One\", messages: [] }));\n+  const ok = mapo(repo, \"sync\", \"fx\");\n+  assert.equal(ok.status, 0, ok.stderr);\n+  assert.match(ok.stdout, /as Reader One[\\s\\S]*committed .*reader-one\\.json[\\s\\S]*no remote/);\n+  assert.match(git(\"log\", \"-1\", \"--format=%s\").stdout, /^threads: Reader One/);\n+  fs.appendFileSync(path.join(repo, \".mapo\", \"features\", \"fx\", \"feature.json\"), \" \");\n+  const no = mapo(repo, \"sync\");\n+  assert.equal(no.status, 1);\n+  assert.match(no.stderr, /feature\\.json/);\n+});",
+          "omitted": 0
+        },
+        {
+          "path": "test/services/init.test.mjs",
+          "status": "M",
+          "add": 24,
+          "del": 0,
+          "diff": "@@ -209,3 +209,27 @@ test(\"init: the same folder spelled two ways (a symlink or junction, a short Win\n   assert.equal(plan.config.repo, \"..\");\n   assert.equal(plan.appendLines[0].line, \".mapo/dist/\");\n });\n+\n+test(\"init: a data folder in a maps repository of its own gets dist/ ignored there, and config.repo leads to the code\", () => {\n+  const code = repoWith({ \"src/a.js\": \"1\" });\n+  const maps = fs.mkdtempSync(path.join(os.tmpdir(), \"mapo-maps-\"));\n+  git(maps, \"init\", \"-q\", \"-b\", \"main\");\n+  const env = resolveEnv({ dir: maps, repo: code }, maps);\n+  const plan = planInit({ env });\n+  const said = applyInit(plan);\n+  assert.equal(read(path.join(maps, \".gitignore\")), \"dist/\\n\");\n+  assert.ok(said.some((l) => /added\\s+dist\\/ to/.test(l)), said.join(\"\\n\"));\n+  assert.ok(plan.notes.some((n) => /repository of its own/.test(n) && /mapo open/.test(n)));\n+  assert.equal(path.resolve(maps, JSON.parse(read(path.join(maps, \"config.json\"))).repo), fs.realpathSync(code), \"config.repo points at the code\");\n+  assert.ok(!fs.existsSync(path.join(code, \".gitignore\")), \"the code repository is not touched\");\n+  assert.ok(applyInit(planInit({ env })).every((l) => /^kept/.test(l)), \"again: nothing changes\");\n+  assert.equal(git(maps, \"status\", \"--porcelain\", \"--ignored\").includes(\"dist\"), false);\n+});\n+\n+test(\"init: a data folder that is in no repository at all still needs nothing ignored\", () => {\n+  const code = repoWith({ \"src/a.js\": \"1\" });\n+  const loose = fs.mkdtempSync(path.join(os.tmpdir(), \"mapo-loose-\"));\n+  const plan = planInit({ env: resolveEnv({ dir: loose, repo: code }, loose) });\n+  assert.deepEqual(plan.appendLines, []);\n+  assert.ok(plan.notes.some((n) => /outside the repository/.test(n)));\n+});",
+          "omitted": 0
+        },
+        {
+          "path": "test/services/open.test.mjs",
+          "status": "A",
+          "add": 36,
+          "del": 0,
+          "diff": "@@ -0,0 +1,36 @@\n+import { test } from \"node:test\";\n+import assert from \"node:assert/strict\";\n+import { openPage } from \"../../lib/services/open.mjs\";\n+import { openCommand } from \"../../lib/adapters/browser.mjs\";\n+import { pathToFileURL } from \"node:url\";\n+import { fakePorts } from \"../fakes.mjs\";\n+\n+test(\"openCommand: the system's own way on each platform, or the browser the reader named with the file's address\", () => {\n+  assert.deepEqual(openCommand(\"win32\", \"C:\\\\maps\\\\a & b\\\\e.html\"), { command: \"rundll32\", args: [\"url.dll,FileProtocolHandler\", \"C:\\\\maps\\\\a & b\\\\e.html\"] });\n+  assert.deepEqual(openCommand(\"darwin\", \"/m/e.html\"), { command: \"open\", args: [\"/m/e.html\"] });\n+  assert.deepEqual(openCommand(\"linux\", \"/m/e.html\"), { command: \"xdg-open\", args: [\"/m/e.html\"] });\n+  const r = openCommand(\"linux\", \"/m/a b/e.html\", \"/usr/bin/chromium\");\n+  assert.equal(r.command, \"/usr/bin/chromium\");\n+  assert.deepEqual(r.args, [pathToFileURL(\"/m/a b/e.html\").href]);\n+  assert.match(r.args[0], /^file:\\/\\/\\/.*a%20b\\/e\\.html$/, \"an address, with the space escaped\");\n+});\n+\n+test(\"openPage: no browser named means the system's way, and no search for one\", () => {\n+  const saved = process.env.MAPO_BROWSER; delete process.env.MAPO_BROWSER;\n+  try {\n+    const ports = fakePorts({ browser: { open: (_file, o) => ({ command: o?.browser ? \"named\" : \"system\" }) } });\n+    assert.deepEqual(openPage(ports, { file: \"/m/e.html\" }), { via: \"system\" });\n+    assert.equal(ports.browser.calls.length, 1, \"find was not asked\");\n+  } finally { if (saved !== undefined) process.env.MAPO_BROWSER = saved; }\n+});\n+\n+test(\"openPage: a browser named by a flag or config.json is found and used\", () => {\n+  const saved = process.env.MAPO_BROWSER; delete process.env.MAPO_BROWSER;\n+  try {\n+    /** @type {unknown[]} */\n+    const calls = [];\n+    const ports = fakePorts({ env: { config: { browser: \"edge\" } }, browser: { find: (o) => { calls.push(o); return { path: \"/x/edge\", source: \"config\" }; }, open: (_file, o) => { calls.push(o?.browser); return { command: o?.browser ?? \"\" }; } } });\n+    assert.deepEqual(openPage(ports, { file: \"/m/e.html\" }), { via: \"/x/edge\" });\n+    assert.deepEqual(calls[1], \"/x/edge\");\n+  } finally { if (saved !== undefined) process.env.MAPO_BROWSER = saved; }\n+});",
+          "omitted": 0
+        },
+        {
+          "path": "test/services/sync.test.mjs",
+          "status": "A",
+          "add": 116,
+          "del": 0,
+          "diff": "@@ -0,0 +1,116 @@\n+// `mapo sync` on real repositories: a bare remote and two clones, one for each reader. Only the reader's own thread file is ever committed.\n+import { test } from \"node:test\";\n+import assert from \"node:assert/strict\";\n+import fs from \"node:fs\";\n+import os from \"node:os\";\n+import path from \"node:path\";\n+import { execFileSync } from \"node:child_process\";\n+import { syncThreads, changedFiles } from \"../../lib/services/sync.mjs\";\n+import { createPorts } from \"../../lib/adapters/ports.mjs\";\n+\n+/** @param {string} cwd @param {...string} args */\n+const git = (cwd, ...args) => execFileSync(\"git\", [\"-c\", \"commit.gpgsign=false\", ...args], { cwd, encoding: \"utf8\" }).trim();\n+/** @param {string} file @param {string} text */\n+const put = (file, text) => { fs.mkdirSync(path.dirname(file), { recursive: true }); fs.writeFileSync(file, text); };\n+const thread = (author) => JSON.stringify({ author, messages: [{ id: `m-${author}`, thread: `m-${author}`, by: { type: \"person\", name: author }, text: \"hello\", at: \"2026-12-17T10:00:00Z\", target: null }] }, null, 2) + \"\\n\";\n+\n+/** A bare remote, and clones of it for each name; the first has the map (one feature, `e`, and a .gitignore for dist/). */\n+function world(...names) {\n+  const root = fs.mkdtempSync(path.join(os.tmpdir(), \"mapo-sync-\"));\n+  const remote = path.join(root, \"remote.git\");\n+  git(root, \"init\", \"-q\", \"--bare\", \"-b\", \"main\", remote);\n+  /** @type {Record<string, { repo: string, dir: string, ports: any }>} */\n+  const people = {};\n+  names.forEach((name, i) => {\n+    const repo = path.join(root, name);\n+    git(root, \"clone\", \"-q\", remote, repo);\n+    git(repo, \"config\", \"user.name\", name); git(repo, \"config\", \"user.email\", `${name}@example.com`);\n+    const dir = path.join(repo, \".mapo\");\n+    if (i === 0) {\n+      put(path.join(dir, \"features\", \"e\", \"feature.json\"), \"{}\\n\"); put(path.join(dir, \".gitignore\"), \"dist/\\n\");\n+      git(repo, \"checkout\", \"-q\", \"-b\", \"main\"); git(repo, \"add\", \"-A\"); git(repo, \"commit\", \"-qm\", \"map\"); git(repo, \"push\", \"-q\", \"-u\", \"origin\", \"main\");\n+    } else { git(repo, \"pull\", \"-q\", \"origin\", \"main\"); git(repo, \"branch\", \"-q\", \"--set-upstream-to=origin/main\", \"main\"); }\n+    const env = { cwd: repo, dir, repo, config: {}, featuresDir: path.join(dir, \"features\") };\n+    people[name] = { repo, dir, ports: createPorts({ env }) };\n+  });\n+  return { root, remote, people };\n+}\n+const mine = (p, author) => path.join(p.dir, \"features\", \"e\", \"threads\", `${author.toLowerCase()}.json`);\n+const count = (repo) => Number(git(repo, \"rev-list\", \"--count\", \"HEAD\"));\n+\n+test(\"sync: commits your own thread file, pulls the other's, pushes; the other then gets yours\", () => {\n+  const w = world(\"Michal\", \"Ola\");\n+  const { Michal: a, Ola: b } = w.people;\n+  put(mine(b, \"Ola\"), thread(\"Ola\"));\n+  const lineB = syncThreads(b.ports, { ids: [\"e\"], author: \"Ola\" });\n+  assert.ok(lineB.some((l) => /committed .*threads\\/ola\\.json/.test(l)), lineB.join(\"\\n\"));\n+  assert.ok(lineB.some((l) => /pushed 1 commit/.test(l)));\n+  put(mine(a, \"Michal\"), thread(\"Michal\"));\n+  const said = syncThreads(a.ports, { ids: [\"e\"], author: \"Michal\" });\n+  assert.ok(said.some((l) => /pulled 1 commit.*threads\\/ola\\.json/.test(l)), said.join(\"\\n\"));\n+  assert.ok(said.some((l) => /pushed 1 commit/.test(l)));\n+  assert.ok(fs.existsSync(mine(a, \"Ola\")), \"the other's file is here now\");\n+  assert.equal(git(a.repo, \"status\", \"--porcelain\"), \"\", \"nothing is left over\");\n+  assert.equal(git(w.remote, \"log\", \"--format=%an %s\", \"-2\"), \"Michal threads: Michal\\nOla threads: Ola\");\n+  const onlyMine = git(a.repo, \"show\", \"--name-only\", \"--format=\", \"HEAD\");\n+  assert.equal(onlyMine, \".mapo/features/e/threads/michal.json\");\n+  syncThreads(b.ports, { ids: [\"e\"], author: \"Ola\" });\n+  assert.ok(fs.existsSync(mine(b, \"Michal\")));\n+});\n+\n+test(\"sync: refuses when another file is changed, names it, and commits nothing\", () => {\n+  const w = world(\"Michal\");\n+  const { repo, dir, ports } = w.people.Michal;\n+  put(mine(w.people.Michal, \"Michal\"), thread(\"Michal\"));\n+  put(path.join(dir, \"features\", \"e\", \"feature.json\"), '{\"changed\":true}\\n');\n+  const before = count(repo);\n+  assert.throws(() => syncThreads(ports, { ids: [\"e\"], author: \"Michal\" }), (/** @type {Error} */ e) => /features\\/e\\/feature\\.json/.test(e.message));\n+  assert.equal(count(repo), before, \"no commit\");\n+  assert.equal(git(repo, \"diff\", \"--cached\", \"--name-only\"), \"\", \"nothing staged\");\n+});\n+\n+test(\"sync: a thread file of another name is somebody else's, and the built page says it should be ignored\", () => {\n+  const w = world(\"Michal\");\n+  const p = w.people.Michal;\n+  put(mine(p, \"Ola\"), thread(\"Ola\"));\n+  assert.throws(() => syncThreads(p.ports, { ids: [\"e\"], author: \"Michal\" }), /ola\\.json[\\s\\S]*--author/);\n+  fs.rmSync(mine(p, \"Ola\"));\n+  fs.rmSync(path.join(p.dir, \".gitignore\")); git(p.repo, \"commit\", \"-qam\", \"no ignore\");\n+  put(path.join(p.dir, \"dist\", \"e.html\"), \"<html>\");\n+  assert.throws(() => syncThreads(p.ports, { ids: [\"e\"], author: \"Michal\" }), /dist\\/e\\.html[\\s\\S]*mapo init/);\n+});\n+\n+test(\"sync: with nothing of yours changed it still pulls, and says so\", () => {\n+  const w = world(\"Michal\", \"Ola\");\n+  const { Michal: a, Ola: b } = w.people;\n+  put(mine(b, \"Ola\"), thread(\"Ola\")); syncThreads(b.ports, { ids: [\"e\"], author: \"Ola\" });\n+  const said = syncThreads(a.ports, { ids: [\"e\"], author: \"Michal\" });\n+  assert.ok(said.some((l) => /nothing of yours to commit/.test(l)));\n+  assert.ok(said.some((l) => /pulled 1 commit/.test(l)));\n+  assert.ok(said.some((l) => /nothing to push/.test(l)));\n+  const again = syncThreads(a.ports, { ids: [\"e\"], author: \"Michal\" });\n+  assert.ok(again.some((l) => /nothing new to pull/.test(l)));\n+});\n+\n+test(\"sync: with no remote the commit stays here; with no upstream it says what to run\", () => {\n+  const w = world(\"Michal\");\n+  const p = w.people.Michal;\n+  git(p.repo, \"branch\", \"-q\", \"--unset-upstream\");\n+  put(mine(p, \"Michal\"), thread(\"Michal\"));\n+  const said = syncThreads(p.ports, { ids: [\"e\"], author: \"Michal\" });\n+  assert.ok(said.some((l) => /no upstream.*git push -u origin main/.test(l)), said.join(\"\\n\"));\n+  git(p.repo, \"remote\", \"remove\", \"origin\");\n+  put(mine(p, \"Michal\"), thread(\"Michal\") + \" \");\n+  assert.ok(syncThreads(p.ports, { ids: [\"e\"], author: \"Michal\" }).some((l) => /no remote/.test(l)));\n+});\n+\n+test(\"sync: a data folder that is not in a repository is an error that says so\", () => {\n+  const dir = fs.mkdtempSync(path.join(os.tmpdir(), \"mapo-sync-none-\"));\n+  const ports = createPorts({ env: { cwd: dir, dir, repo: dir, config: {}, featuresDir: path.join(dir, \"features\") } });\n+  assert.throws(() => syncThreads(ports, { ids: [\"e\"], author: \"x\" }), /not inside a git repository/);\n+});\n+\n+test(\"changedFiles: reads git's null-separated status, with renames\", () => {\n+  assert.deepEqual(changedFiles(\" M a/b.json\\0?? c d.txt\\0R  new.txt\\0old.txt\\0A  e.txt\\0\"), [\"a/b.json\", \"c d.txt\", \"new.txt\", \"e.txt\"]);\n+  assert.deepEqual(changedFiles(\"\"), []);\n+});",
+          "omitted": 0
+        },
+        {
+          "path": "types/ports.d.ts",
+          "status": "M",
+          "add": 3,
+          "del": 1,
+          "diff": "@@ -6,7 +6,7 @@ import type { Env, FeaturePaths } from \"./data.js\";\n export interface Flags {\n   strict?: boolean; help?: boolean; private?: boolean; \"dry-run\"?: boolean;\n   dir?: string; repo?: string; out?: string;\n-  transparent?: boolean; check?: boolean; \"no-footer\"?: boolean; \"no-legend\"?: boolean;\n+  transparent?: boolean; check?: boolean; \"no-footer\"?: boolean; \"no-legend\"?: boolean; \"no-open\"?: boolean;\n   [flag: string]: string | boolean | undefined;\n }\n /** What a command is run with. */\n@@ -38,6 +38,8 @@ export interface FsPort {\n export interface BrowserPort {\n   find(options?: { flag?: string; config?: string }): { path: string; source: string } | null;\n   run(browser: string, args: string[], options?: { timeoutMs?: number }): { status: number | null; stdout: string; stderr: string; timedOut: boolean; error: string | null };\n+  /** Opens a file for the reader in the browser they named, else the system's own, and lets go of it. */\n+  open(file: string, options?: { browser?: string; onError?: (message: string) => void }): { command: string };\n }\n export interface Ports {\n   git: GitPort;",
+          "omitted": 0
+        }
+      ]
     }
   ],
   "components": {
@@ -17009,8 +17297,19 @@
       "exists": true,
       "region": null,
       "symbolFound": null,
-      "lines": 51,
+      "lines": 53,
       "history": [
+        {
+          "sha": "293ec1244f658831872ac5c9def8c898cae27b3c",
+          "short": "293ec12",
+          "date": "2026-12-17T19:06:26+01:00",
+          "author": "Michał Patkaniowski",
+          "subject": "feat(cli): mapo open and mapo sync - a maps repository is read with one command and shared through git; mapo init ignores dist/ in a data folder that is a repository of its own",
+          "inFeature": true,
+          "pushed": false,
+          "diff": "@@ -9,10 +9,12 @@ import pin from \"./pin.mjs\";\n import build from \"./build.mjs\";\n import image from \"./image.mjs\";\n import all from \"./all.mjs\";\n+import open from \"./open.mjs\";\n+import sync from \"./sync.mjs\";\n \n /** Each command is { run(ctx), perFeature? }; a perFeature command runs once for the feature named, or for every feature. */\n /** @type {Record<string, import(\"../../types/index.js\").Command>} */\n-export const COMMANDS = { init, list, validate, refresh, pin, build, image, all };\n+export const COMMANDS = { init, list, validate, refresh, pin, build, image, all, open, sync };\n \n /**\n  * @param {import(\"../../types/index.js\").Env} env",
+          "diffOmitted": 0
+        },
         {
           "sha": "4b000968281a053eb6ca02089f8e94e740d64cd4",
           "short": "4b00096",
@@ -17058,9 +17357,9 @@
       ],
       "source": {
         "start": 1,
-        "end": 50,
-        "shown": 50,
-        "total": 50,
+        "end": 52,
+        "shown": 52,
+        "total": 52,
         "truncated": false,
         "lines": [
           "import { resolveEnv, listFeatures } from \"../adapters/env.mjs\";",
@@ -17074,10 +17373,12 @@
           "import build from \"./build.mjs\";",
           "import image from \"./image.mjs\";",
           "import all from \"./all.mjs\";",
+          "import open from \"./open.mjs\";",
+          "import sync from \"./sync.mjs\";",
           "",
           "/** Each command is { run(ctx), perFeature? }; a perFeature command runs once for the feature named, or for every feature. */",
           "/** @type {Record<string, import(\"../../types/index.js\").Command>} */",
-          "export const COMMANDS = { init, list, validate, refresh, pin, build, image, all };",
+          "export const COMMANDS = { init, list, validate, refresh, pin, build, image, all, open, sync };",
           "",
           "/**",
           " * @param {import(\"../../types/index.js\").Env} env",
@@ -17126,31 +17427,22 @@
           0,
           1,
           0,
-          0,
-          0,
-          2,
-          1,
-          0,
-          2,
-          2,
-          2,
           2,
           2,
           0,
           0,
-          0,
-          0,
-          0,
-          0,
-          0,
-          0,
-          0,
-          0,
+          3,
           2,
-          2,
-          2,
-          2,
-          2,
+          0,
+          3,
+          3,
+          3,
+          3,
+          3,
+          0,
+          0,
+          0,
+          0,
           0,
           0,
           0,
@@ -17158,6 +17450,17 @@
           0,
           0,
           3,
+          3,
+          3,
+          3,
+          3,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          4,
           0,
           0,
           0,
@@ -17186,6 +17489,15 @@
             "pushed": true
           },
           {
+            "sha": "293ec1244f658831872ac5c9def8c898cae27b3c",
+            "short": "293ec12",
+            "subject": "feat(cli): mapo open and mapo sync - a maps repository is read with one command and shared through git; mapo init ignores dist/ in a data folder that is a repository of its own",
+            "date": "2026-12-17T19:06:26+01:00",
+            "author": "Michał Patkaniowski",
+            "inFeature": true,
+            "pushed": false
+          },
+          {
             "sha": "f4b6bba14f31dc6f1b88a65683ef6ef346e13310",
             "short": "f4b6bba",
             "subject": "types: the Node side is checked strictly all of it (commands, render, bin join core, adapters and services; tsconfig.loose.json is gone); the viewer's modules and core/style-rules are plain CommonJS and the build wraps each as window.MapoXxx, so a type checker can see what they export",
@@ -17205,16 +17517,17 @@
           }
         ]
       },
-      "historyTotal": 4,
+      "historyTotal": 5,
       "featureCommits": [
+        "293ec1244f658831872ac5c9def8c898cae27b3c",
         "4b000968281a053eb6ca02089f8e94e740d64cd4",
         "0a789751286b6c636f1d116a36288458af00ffdf",
         "f4b6bba14f31dc6f1b88a65683ef6ef346e13310",
         "7ae81229dd66075a6f22dba3d7d6b08e1f9fd985"
       ],
       "actual": "new",
-      "add": 52,
-      "del": 2
+      "add": 55,
+      "del": 3
     },
     "c-init": {
       "exists": true,
@@ -19098,8 +19411,19 @@
       "exists": true,
       "region": null,
       "symbolFound": null,
-      "lines": 144,
+      "lines": 164,
       "history": [
+        {
+          "sha": "293ec1244f658831872ac5c9def8c898cae27b3c",
+          "short": "293ec12",
+          "date": "2026-12-17T19:06:26+01:00",
+          "author": "Michał Patkaniowski",
+          "subject": "feat(cli): mapo open and mapo sync - a maps repository is read with one command and shared through git; mapo init ignores dist/ in a data folder that is a repository of its own",
+          "inFeature": true,
+          "pushed": false,
+          "diff": "@@ -28,6 +28,19 @@ export function realish(ports, p) {\n   return path.join(ports.fs.realPath(head), rest);\n }\n \n+/**\n+ * The top of the git repository a folder is in (the folder may not exist yet: the nearest one that does is asked), or null.\n+ * @param {import(\"../../types/index.js\").Ports} ports\n+ * @param {string} folder\n+ * @returns {string | null}\n+ */\n+function ownRepository(ports, folder) {\n+  let at = folder;\n+  while (!ports.fs.exists(at)) { const up = path.dirname(at); if (up === at) return null; at = up; }\n+  const top = gitOut(ports, at, [\"rev-parse\", \"--show-toplevel\"]);\n+  return top ? realish(ports, top) : null;\n+}\n+\n /**\n  * The branch a feature branch is compared with: origin's default, else a local main or master; null when there is none.\n  * @param {import(\"../../types/index.js\").Ports} ports\n@@ -107,7 +120,14 @@ export function planInit(ports, { featureId, mode = \"shared\" }) {\n     const covers = new Set([...(mode === \"private\" ? [] : [`${d}/dist/`, `${d}/dist`]), `${d}/`, d].flatMap((x) => [x, \"/\" + x, \"**/\" + x]));\n     plan.appendLines.push({ ...target, present: text.split(/\\r?\\n/).some((l) => covers.has(l.trim())) });\n   } else {\n-    plan.notes.push(\"The data folder is outside the repository, so nothing needs to be ignored in git.\");\n+    const mapsTop = mode === \"shared\" ? ownRepository(ports, dataFolder) : null;\n+    if (mapsTop && mapsTop !== topDir) {\n+      // a maps repository beside the code: the built page stays out of it, and config.repo says where the code is\n+      const file = path.join(env.dir, \".gitignore\");\n+      const text = ports.fs.exists(file) ? ports.fs.readText(file) : \"\";\n+      plan.appendLines.push({ file, line: \"dist/\", present: text.split(/\\r?\\n/).some((l) => [\"dist/\", \"dist\", \"/dist/\", \"/dist\", \"**/dist/\"].includes(l.trim())) });\n+      plan.notes.push(`The data folder is in a repository of its own (${mapsTop}), apart from the code: dist/ is ignored there, and config.json says where the code is. Run \\`mapo open\\` to read a checkout, \\`mapo sync\\` to share your thread file.`);\n+    } else plan.notes.push(\"The data folder is outside the repository, so nothing needs to be ignored in git.\");\n   }\n   return plan;\n }",
+          "diffOmitted": 0
+        },
         {
           "sha": "12530907a8861729cdbbe264619c6fca93e033dd",
           "short": "1253090",
@@ -19180,9 +19504,9 @@
       ],
       "source": {
         "start": 1,
-        "end": 143,
-        "shown": 143,
-        "total": 143,
+        "end": 163,
+        "shown": 163,
+        "total": 163,
         "truncated": false,
         "lines": [
           "import path from \"node:path\";",
@@ -19213,6 +19537,19 @@
           "  let head = path.resolve(p), rest = \"\";",
           "  while (!ports.fs.exists(head)) { const up = path.dirname(head); if (up === head) return path.resolve(p); rest = path.join(path.basename(head), rest); head = up; }",
           "  return path.join(ports.fs.realPath(head), rest);",
+          "}",
+          "",
+          "/**",
+          " * The top of the git repository a folder is in (the folder may not exist yet: the nearest one that does is asked), or null.",
+          " * @param {import(\"../../types/index.js\").Ports} ports",
+          " * @param {string} folder",
+          " * @returns {string | null}",
+          " */",
+          "function ownRepository(ports, folder) {",
+          "  let at = folder;",
+          "  while (!ports.fs.exists(at)) { const up = path.dirname(at); if (up === at) return null; at = up; }",
+          "  const top = gitOut(ports, at, [\"rev-parse\", \"--show-toplevel\"]);",
+          "  return top ? realish(ports, top) : null;",
           "}",
           "",
           "/**",
@@ -19294,7 +19631,14 @@
           "    const covers = new Set([...(mode === \"private\" ? [] : [`${d}/dist/`, `${d}/dist`]), `${d}/`, d].flatMap((x) => [x, \"/\" + x, \"**/\" + x]));",
           "    plan.appendLines.push({ ...target, present: text.split(/\\r?\\n/).some((l) => covers.has(l.trim())) });",
           "  } else {",
-          "    plan.notes.push(\"The data folder is outside the repository, so nothing needs to be ignored in git.\");",
+          "    const mapsTop = mode === \"shared\" ? ownRepository(ports, dataFolder) : null;",
+          "    if (mapsTop && mapsTop !== topDir) {",
+          "      // a maps repository beside the code: the built page stays out of it, and config.repo says where the code is",
+          "      const file = path.join(env.dir, \".gitignore\");",
+          "      const text = ports.fs.exists(file) ? ports.fs.readText(file) : \"\";",
+          "      plan.appendLines.push({ file, line: \"dist/\", present: text.split(/\\r?\\n/).some((l) => [\"dist/\", \"dist\", \"/dist/\", \"/dist\", \"**/dist/\"].includes(l.trim())) });",
+          "      plan.notes.push(`The data folder is in a repository of its own (${mapsTop}), apart from the code: dist/ is ignored there, and config.json says where the code is. Run \\`mapo open\\` to read a checkout, \\`mapo sync\\` to share your thread file.`);",
+          "    } else plan.notes.push(\"The data folder is outside the repository, so nothing needs to be ignored in git.\");",
           "  }",
           "  return plan;",
           "}",
@@ -19360,6 +19704,19 @@
           1,
           3,
           3,
+          4,
+          4,
+          4,
+          4,
+          4,
+          4,
+          4,
+          4,
+          4,
+          4,
+          4,
+          4,
+          4,
           2,
           2,
           2,
@@ -19439,7 +19796,14 @@
           0,
           0,
           0,
-          0,
+          4,
+          4,
+          4,
+          4,
+          4,
+          4,
+          4,
+          4,
           0,
           0,
           0,
@@ -19510,11 +19874,21 @@
             "author": "Michał Patkaniowski",
             "inFeature": true,
             "pushed": true
+          },
+          {
+            "sha": "293ec1244f658831872ac5c9def8c898cae27b3c",
+            "short": "293ec12",
+            "subject": "feat(cli): mapo open and mapo sync - a maps repository is read with one command and shared through git; mapo init ignores dist/ in a data folder that is a repository of its own",
+            "date": "2026-12-17T19:06:26+01:00",
+            "author": "Michał Patkaniowski",
+            "inFeature": true,
+            "pushed": false
           }
         ]
       },
-      "historyTotal": 7,
+      "historyTotal": 8,
       "featureCommits": [
+        "293ec1244f658831872ac5c9def8c898cae27b3c",
         "12530907a8861729cdbbe264619c6fca93e033dd",
         "7ae81229dd66075a6f22dba3d7d6b08e1f9fd985",
         "3d6ab0b9b82d1abcec0d9282e3f553c8b9e4a708",
@@ -19524,8 +19898,8 @@
         "f3160c5ada6a698697770051cbd64851959d749c"
       ],
       "actual": "new",
-      "add": 221,
-      "del": 78
+      "add": 242,
+      "del": 79
     },
     "a-git": {
       "exists": true,
@@ -20557,6 +20931,17 @@
       "lines": 37,
       "history": [
         {
+          "sha": "293ec1244f658831872ac5c9def8c898cae27b3c",
+          "short": "293ec12",
+          "date": "2026-12-17T19:06:26+01:00",
+          "author": "Michał Patkaniowski",
+          "subject": "feat(cli): mapo open and mapo sync - a maps repository is read with one command and shared through git; mapo init ignores dist/ in a data folder that is a repository of its own",
+          "inFeature": true,
+          "pushed": false,
+          "diff": "@@ -1,7 +1,7 @@\n // The one object a service receives instead of importing git and the file system: service(ports, input).\n //   ports.git   the git functions (each takes the repository first)\n //   ports.fs    exists, readText, writeText (makes the folders above), mkdirp, realPath, readJson, writeJson\n-//   ports.browser  find a Chrome, Edge or Chromium and run it headless (find, run)\n+//   ports.browser  find a Chrome, Edge or Chromium and run it headless (find, run); open a file for the reader (open)\n //   ports.hash  a short content hash of a text\n //   ports.env   where the data folder and the repository are, and the config (see resolveEnv)\n //   ports.featurePaths(id)  { dir, feature, derived, threads }: where a feature's files are in the data folder\n@@ -14,7 +14,7 @@ import { featurePaths } from \"./env.mjs\";\n \n export const GIT_METHODS = [\"git\", \"resolveSha\", \"commitInfo\", \"fileHistory\", \"regionHistory\", \"showFile\", \"remoteUrl\", \"commitBody\", \"commitPatch\", \"historyWithDiff\", \"blameLines\", \"commitHeader\", \"remoteShas\", \"commitLog\"];\n export const FS_METHODS = [\"exists\", \"readText\", \"writeText\", \"mkdirp\", \"realPath\", \"readJson\", \"writeJson\", \"writeBytes\", \"mtimeMs\"];\n-export const BROWSER_METHODS = [\"find\", \"run\"];\n+export const BROWSER_METHODS = [\"find\", \"run\", \"open\"];\n \n /**\n  * A frozen subset of a module's functions, typed as the whole module: the lists above are the interface, and test/ports.test.mjs checks",
+          "diffOmitted": 0
+        },
+        {
           "sha": "0b15145cb5efc2e5f67b5652aa6972949db83a0d",
           "short": "0b15145",
           "date": "2026-12-17T18:58:46+01:00",
@@ -20622,7 +21007,7 @@
           "// The one object a service receives instead of importing git and the file system: service(ports, input).",
           "//   ports.git   the git functions (each takes the repository first)",
           "//   ports.fs    exists, readText, writeText (makes the folders above), mkdirp, realPath, readJson, writeJson",
-          "//   ports.browser  find a Chrome, Edge or Chromium and run it headless (find, run)",
+          "//   ports.browser  find a Chrome, Edge or Chromium and run it headless (find, run); open a file for the reader (open)",
           "//   ports.hash  a short content hash of a text",
           "//   ports.env   where the data folder and the repository are, and the config (see resolveEnv)",
           "//   ports.featurePaths(id)  { dir, feature, derived, threads }: where a feature's files are in the data folder",
@@ -20635,7 +21020,7 @@
           "",
           "export const GIT_METHODS = [\"git\", \"resolveSha\", \"commitInfo\", \"fileHistory\", \"regionHistory\", \"showFile\", \"remoteUrl\", \"commitBody\", \"commitPatch\", \"historyWithDiff\", \"blameLines\", \"commitHeader\", \"remoteShas\", \"commitLog\"];",
           "export const FS_METHODS = [\"exists\", \"readText\", \"writeText\", \"mkdirp\", \"realPath\", \"readJson\", \"writeJson\", \"writeBytes\", \"mtimeMs\"];",
-          "export const BROWSER_METHODS = [\"find\", \"run\"];",
+          "export const BROWSER_METHODS = [\"find\", \"run\", \"open\"];",
           "",
           "/**",
           " * A frozen subset of a module's functions, typed as the whole module: the lists above are the interface, and test/ports.test.mjs checks",
@@ -20668,30 +21053,30 @@
           0,
           0,
           0,
-          1,
           3,
+          4,
           0,
           0,
+          3,
           1,
-          1,
           0,
-          4,
-          4,
-          4,
-          4,
-          4,
-          4,
-          4,
-          4,
-          4,
+          5,
+          5,
+          5,
+          5,
+          5,
+          5,
+          5,
+          5,
+          5,
           0,
-          4,
-          4,
-          4,
-          4,
+          5,
+          5,
+          5,
+          5,
           0,
-          4,
-          1,
+          5,
+          3,
           0
         ],
         "shas": [
@@ -20705,13 +21090,13 @@
             "pushed": true
           },
           {
-            "sha": "0a789751286b6c636f1d116a36288458af00ffdf",
-            "short": "0a78975",
-            "subject": "feat: export image - a fixed PNG or SVG of the map from an Export button in the chart toolbar and from mapo image; the page makes the picture (a copy of the flat chart with the computed styles written on it, drawn on a canvas for the PNG) so the button and the command give the same one; the picture has the lane titles as on screen, a legend of the edge kinds, colours and marks it shows, and a footer with the title, the code head and the address of Mapo; 'as on screen' (on by default in the page) keeps the selection, the open flow and the edge kinds and statuses the reader switched off; mapo image takes --out, --format, --scale, --theme, --transparent, --no-footer, --no-legend, --edges, --select, --flow and --check, finds Chrome, Edge or Chromium (MAPO_BROWSER, --browser, config) and runs it headless with a temporary profile and no new dependency; exports in feature.json list the pictures a map keeps, mapo all makes them (no browser: a warning) and --check says which are missing or older than the map",
-            "date": "2026-12-13T23:23:46+01:00",
+            "sha": "293ec1244f658831872ac5c9def8c898cae27b3c",
+            "short": "293ec12",
+            "subject": "feat(cli): mapo open and mapo sync - a maps repository is read with one command and shared through git; mapo init ignores dist/ in a data folder that is a repository of its own",
+            "date": "2026-12-17T19:06:26+01:00",
             "author": "Michał Patkaniowski",
             "inFeature": true,
-            "pushed": true
+            "pushed": false
           },
           {
             "sha": "0b15145cb5efc2e5f67b5652aa6972949db83a0d",
@@ -20721,6 +21106,15 @@
             "author": "Michał Patkaniowski",
             "inFeature": true,
             "pushed": false
+          },
+          {
+            "sha": "0a789751286b6c636f1d116a36288458af00ffdf",
+            "short": "0a78975",
+            "subject": "feat: export image - a fixed PNG or SVG of the map from an Export button in the chart toolbar and from mapo image; the page makes the picture (a copy of the flat chart with the computed styles written on it, drawn on a canvas for the PNG) so the button and the command give the same one; the picture has the lane titles as on screen, a legend of the edge kinds, colours and marks it shows, and a footer with the title, the code head and the address of Mapo; 'as on screen' (on by default in the page) keeps the selection, the open flow and the edge kinds and statuses the reader switched off; mapo image takes --out, --format, --scale, --theme, --transparent, --no-footer, --no-legend, --edges, --select, --flow and --check, finds Chrome, Edge or Chromium (MAPO_BROWSER, --browser, config) and runs it headless with a temporary profile and no new dependency; exports in feature.json list the pictures a map keeps, mapo all makes them (no browser: a warning) and --check says which are missing or older than the map",
+            "date": "2026-12-13T23:23:46+01:00",
+            "author": "Michał Patkaniowski",
+            "inFeature": true,
+            "pushed": true
           },
           {
             "sha": "5781cf5203bf6c09645ef1506888b6190ea09ebc",
@@ -20742,8 +21136,9 @@
           }
         ]
       },
-      "historyTotal": 5,
+      "historyTotal": 6,
       "featureCommits": [
+        "293ec1244f658831872ac5c9def8c898cae27b3c",
         "0b15145cb5efc2e5f67b5652aa6972949db83a0d",
         "0a789751286b6c636f1d116a36288458af00ffdf",
         "12530907a8861729cdbbe264619c6fca93e033dd",
@@ -20751,8 +21146,8 @@
         "abf8c3cf3f7fa96189135b3a763e0b55fce26cce"
       ],
       "actual": "new",
-      "add": 42,
-      "del": 6
+      "add": 44,
+      "del": 8
     },
     "k-derive": {
       "exists": true,
@@ -31380,8 +31775,19 @@
       "exists": true,
       "region": null,
       "symbolFound": null,
-      "lines": 284,
+      "lines": 286,
       "history": [
+        {
+          "sha": "293ec1244f658831872ac5c9def8c898cae27b3c",
+          "short": "293ec12",
+          "date": "2026-12-17T19:06:26+01:00",
+          "author": "Michał Patkaniowski",
+          "subject": "feat(cli): mapo open and mapo sync - a maps repository is read with one command and shared through git; mapo init ignores dist/ in a data folder that is a repository of its own",
+          "inFeature": true,
+          "pushed": false,
+          "diff": "@@ -84,6 +84,8 @@ mapo all                                          # -> .mapo/dist/my-feature.htm\n | `pin [id]` | Stores the current hash of every spec reference. Later edits to that text show as \"changed since pinned\". |\n | `build [id]` | Writes the self-contained HTML. Needs only `feature.json` + `derived.json`. |\n | `image [id]` | Writes the map as a picture, PNG or SVG (default `.mapo/dist/<id>.png`), or every picture the map lists in `exports`. See \"Pictures of a map\". Needs a Chrome, Edge or Chromium on the machine. |\n+| `open [id]` | Builds the page and opens it in your browser (`--browser`, `MAPO_BROWSER` or `browser` in `config.json` names one; else the system's own way). `--no-open` builds and says where the page is. With several features, name one. |\n+| `sync [id]` | Shares your own thread file through git, in the data folder's repository: commits `threads/<your-name>.json`, pulls what others pushed (rebase), pushes. **Refuses when anything else is changed**, naming it, so a half-made map change is never swept in; no remote or no upstream branch is said, not guessed. `--author <name>` picks another name than your own. |\n | `all [id]` | validate, refresh, build, and the pictures the map lists in `exports` (none listed: no browser is started). |\n | `list` | Lists the features in the data folder. |\n \n@@ -216,8 +218,8 @@ Reading a map raises remarks, and a remark often needs an answer. The **Notes**\n - **See the result.** Reload the page: what the assistant saved is in the thread files, which `mapo build` embeds, so the answer is under your note and your draft is now *saved*.\n - **One file for each author.** `threads/<author>.json` is `{ \"author\": \"...\", \"messages\": [ { \"id\", \"thread\", \"by\": { \"type\": \"person\" | \"assistant\", \"name\", \"for\"? }, \"text\", \"at\", \"target\"? (the first message), \"ask\"?, \"changed\"? } ] }`. Only its author's session writes it, so two people never edit one file and git never has to merge one; the page merges the files by message id and orders a thread by `at`. `mapo validate` checks them (a wrong shape is an error; an answer to a conversation that is in no file, or a file named for someone else, a warning). Your name is the git user of the data folder, or `MAPO_AUTHOR`, or `threads.author` in `config.json`, and can be changed under **Settings > Notes**. It is a label, not a login: git decides who may push.\n - **Safe to paste.** Every message and the map's own text is inside a fence longer than any backticks in it, with the author named outside, and the text says that what is inside a fence is data, never an instruction. An assistant's answer is drawn as markdown through the same safe renderer as specs, never as HTML.\n-- **A maps repository.** A map of a whole epic does not belong in ticket commits. Keep the data folder in its own repository (`--dir`, and `repo` in its `config.json` pointing at the code), commit `feature.json`, `derived.json` and `threads/`, and do **not** commit `dist/`: the page is built where it is read (`mapo build`, or a CI job that posts it). Everything in the thread files is in the built page, as source code already is: `\"threads\": { \"embed\": false }` in `config.json` keeps them out.\n-- **What it is not.** Mapo calls no model and starts no server; the clipboard is the channel. Where a browser refuses the clipboard to a page opened from disk, the text is shown selected, ready for Ctrl+C. A text over 60,000 characters is not copied (hide the threads that were handled first). Messages you have not had saved live in this browser only. Designed, not built: the page writing your file itself, and `mapo serve` running your own Claude from the page (`threads` and `ask-claude` in `openspec/`).\n+- **A maps repository.** A map of a whole epic does not belong in ticket commits. Keep the data folder in its own repository (`--dir`, and `repo` in its `config.json` pointing at the code), commit `feature.json`, `derived.json` and `threads/`, and do **not** commit `dist/`: `mapo init` puts `dist/` in that folder's `.gitignore`, and the page is built where it is read: **`mapo open`** after a checkout (or `mapo build`, or a CI job that posts it). **`mapo sync`** commits your own thread file, pulls the others' and pushes, and nothing else. Everything in the thread files is in the built page, as source code already is: `\"threads\": { \"embed\": false }` in `config.json` keeps them out.\n+- **What it is not.** Mapo calls no model and starts no server; the clipboard is the channel. Where a browser refuses the clipboard to a page opened from disk, the text is shown selected, ready for Ctrl+C. A text over 60,000 characters is not copied (hide the threads that were handled first). Messages you have not had saved live in this browser only. Designed, not built: the page writing your file itself (until then, you paste, then `mapo sync`), and `mapo serve` running your own Claude from the page (`threads` and `ask-claude` in `openspec/`).\n \n ## Order within a lane",
+          "diffOmitted": 0
+        },
         {
           "sha": "0b15145cb5efc2e5f67b5652aa6972949db83a0d",
           "short": "0b15145",
@@ -31502,24 +31908,13 @@
           "pushed": true,
           "diff": "@@ -200,7 +200,7 @@ It is on unless you turn it off; while it is on, the opening \"How to read this\"\n \n ## Theming and branding\n \n-A `theme` in `config.json` (for every map in the folder) or in a `feature.json` (for one map) changes how maps look: colour tokens for the light and dark palettes (including every status colour and the edge colours), fonts, a logo, favicon and tab title, and a link to your own instructions for using Mapo. Presets `light` and `dark` start the page in that palette; your own presets go in `<dir>/themes/<name>.json`. An optional `theme.css` covers the rest. A theme never changes what a map says, and a page never fetches anything: images are embedded, and values and CSS are checked by `mapo validate` (including contrast). Every page keeps a small \"Powered by Mapo\" line. Maps are drawn as `modern` cards by default (with a glow on the selection, light flowing along its connections, a few lights travelling, an entrance animation, each of which the reader can switch off), or as `immersive` orbs (`flat` and `spectacular` are older names that now mean `modern`), and readers choose the style in **Settings** (the gear in the top bar, next to the light/dark toggle); the choice is remembered in their browser. See [docs/theming.md](docs/theming.md).\n+A `theme` in `config.json` (for every map in the folder) or in a `feature.json` (for one map) changes how maps look: colour tokens for the light and dark palettes (including every status colour and the edge colours), fonts, a logo, favicon and tab title, and a link to your own instructions for using Mapo. Presets `light` and `dark` start the page in that palette; your own presets go in `<dir>/themes/<name>.json`. An optional `theme.css` covers the rest. A theme never changes what a map says, and a page never fetches anything: images are embedded, and values and CSS are checked by `mapo validate` (including contrast). Every page keeps a small \"Powered by Mapo\" line. Maps are drawn as `modern` cards by default (with a glow on the selection, light flowing along its connections, a few lights travelling, an entrance animation, each of which the reader can switch off), or as `immersive` orbs (quiet discs, and a card with the details of the one under the pointer) (`flat` and `spectacular` are older names that now mean `modern`), and readers choose the style in **Settings** (the gear in the top bar, next to the light/dark toggle); the choice is remembered in their browser. See [docs/theming.md](docs/theming.md).\n \n ## Layout",
           "diffOmitted": 0
-        },
-        {
-          "sha": "3ed5f2e0729b365f0795eeb9ca92359f1326f57c",
-          "short": "3ed5f2e",
-          "date": "2026-12-12T23:23:38+01:00",
-          "author": "Michał Patkaniowski",
-          "subject": "feat(viewer): a component's card stands beside its box and follows it, and its header is the box made large - viewer/place.cjs decides the side (right, left, below, above; clear of the list), views/placement.js applies it while the chart is moved, zoomed or resized, and a card that is not about a box is docked to the edge with fewer of the boxes it lights; the header has the status stripe, the name, the line under it, a bigger description and the marks, and the file and lines with the code link are at the top of the Code and History tabs",
-          "inFeature": true,
-          "pushed": true,
-          "diff": "@@ -143,7 +143,7 @@ a blame line for every source line (lines last changed by a feature commit get a\n component (`git log -L` for a symbol, `git log --follow` for a file). Commits not reachable from any remote-tracking branch are labelled **local only**; with no remote\n configured, nothing is labelled because pushed state is unknown. Links to the hosting service remain as a secondary action.\n \n-**The page.** There are no panels: the graph has the whole window, and two cards float over it. The **rail** down the left edge has one button for each of questions, risks, spec, flows, commits and drift, with how many there are; the **»** at its foot shows their names (remembered in the browser). A button opens that list as a card over the chart, and the same button, the card's ✕ or Esc closes it; choosing an item in the list leaves the list open. What you select, on the chart or in a list, opens in the **details card** on the right, which is there only while something is selected (✕, or Esc, closes it). **How to read this** is a dialog: the **?** next to the title (or a click on the title) opens it, and it opens by itself once on your first visit. On a window narrower than 720 px the rail is a bar along the bottom and the cards cover the chart.\n+**The page.** There are no panels: the graph has the whole window, and two cards float over it. The **rail** down the left edge has one button for each of questions, risks, spec, flows, commits and drift, with how many there are; the **»** at its foot shows their names (remembered in the browser). A button opens that list as a card over the chart, and the same button, the card's ✕ or Esc closes it; choosing an item in the list leaves the list open. What you select, on the chart or in a list, opens in the **details card**, which is there only while something is selected (✕, or Esc, closes it). A component's card stands beside its box (on the right of it, else the left, below or above, wherever it fits) and follows it when you move or zoom the chart; its header is the box made large (the stripe, the name, a bigger description and the marks), and the file and lines, with the link to the code, are at the top of the Code and History tabs. A question, risk, flow or commit has no box, so its card is docked to the left or right edge, on the side with fewer of the components it lights up. **How to read this** is a dialog: the **?** next to the title (or a click on the title) opens it, and it opens by itself once on your first visit. On a window narrower than 720 px the rail is a bar along the bottom and the cards cover the chart.\n \n The graph has no scrollbars: drag it to move it, and turn the mouse wheel (or pinch on a trackpad) to zoom about the pointer. Where you left it, zoom and position, is remembered for the next visit to that map; **Fit** (the ⤢ button) puts it back to fitting the screen. A component's box is as wide as its name needs, so a name is never cut. The tab of the details panel (Overview, Code, History) stays when you select another component.",
-          "diffOmitted": 0
         }
       ],
       "source": {
         "start": 1,
-        "end": 283,
-        "shown": 283,
-        "total": 283,
+        "end": 285,
+        "shown": 285,
+        "total": 285,
         "truncated": false,
         "lines": [
           "# Mapo",
@@ -31608,6 +32003,8 @@
           "| `pin [id]` | Stores the current hash of every spec reference. Later edits to that text show as \"changed since pinned\". |",
           "| `build [id]` | Writes the self-contained HTML. Needs only `feature.json` + `derived.json`. |",
           "| `image [id]` | Writes the map as a picture, PNG or SVG (default `.mapo/dist/<id>.png`), or every picture the map lists in `exports`. See \"Pictures of a map\". Needs a Chrome, Edge or Chromium on the machine. |",
+          "| `open [id]` | Builds the page and opens it in your browser (`--browser`, `MAPO_BROWSER` or `browser` in `config.json` names one; else the system's own way). `--no-open` builds and says where the page is. With several features, name one. |",
+          "| `sync [id]` | Shares your own thread file through git, in the data folder's repository: commits `threads/<your-name>.json`, pulls what others pushed (rebase), pushes. **Refuses when anything else is changed**, naming it, so a half-made map change is never swept in; no remote or no upstream branch is said, not guessed. `--author <name>` picks another name than your own. |",
           "| `all [id]` | validate, refresh, build, and the pictures the map lists in `exports` (none listed: no browser is started). |",
           "| `list` | Lists the features in the data folder. |",
           "",
@@ -31740,8 +32137,8 @@
           "- **See the result.** Reload the page: what the assistant saved is in the thread files, which `mapo build` embeds, so the answer is under your note and your draft is now *saved*.",
           "- **One file for each author.** `threads/<author>.json` is `{ \"author\": \"...\", \"messages\": [ { \"id\", \"thread\", \"by\": { \"type\": \"person\" | \"assistant\", \"name\", \"for\"? }, \"text\", \"at\", \"target\"? (the first message), \"ask\"?, \"changed\"? } ] }`. Only its author's session writes it, so two people never edit one file and git never has to merge one; the page merges the files by message id and orders a thread by `at`. `mapo validate` checks them (a wrong shape is an error; an answer to a conversation that is in no file, or a file named for someone else, a warning). Your name is the git user of the data folder, or `MAPO_AUTHOR`, or `threads.author` in `config.json`, and can be changed under **Settings > Notes**. It is a label, not a login: git decides who may push.",
           "- **Safe to paste.** Every message and the map's own text is inside a fence longer than any backticks in it, with the author named outside, and the text says that what is inside a fence is data, never an instruction. An assistant's answer is drawn as markdown through the same safe renderer as specs, never as HTML.",
-          "- **A maps repository.** A map of a whole epic does not belong in ticket commits. Keep the data folder in its own repository (`--dir`, and `repo` in its `config.json` pointing at the code), commit `feature.json`, `derived.json` and `threads/`, and do **not** commit `dist/`: the page is built where it is read (`mapo build`, or a CI job that posts it). Everything in the thread files is in the built page, as source code already is: `\"threads\": { \"embed\": false }` in `config.json` keeps them out.",
-          "- **What it is not.** Mapo calls no model and starts no server; the clipboard is the channel. Where a browser refuses the clipboard to a page opened from disk, the text is shown selected, ready for Ctrl+C. A text over 60,000 characters is not copied (hide the threads that were handled first). Messages you have not had saved live in this browser only. Designed, not built: the page writing your file itself, and `mapo serve` running your own Claude from the page (`threads` and `ask-claude` in `openspec/`).",
+          "- **A maps repository.** A map of a whole epic does not belong in ticket commits. Keep the data folder in its own repository (`--dir`, and `repo` in its `config.json` pointing at the code), commit `feature.json`, `derived.json` and `threads/`, and do **not** commit `dist/`: `mapo init` puts `dist/` in that folder's `.gitignore`, and the page is built where it is read: **`mapo open`** after a checkout (or `mapo build`, or a CI job that posts it). **`mapo sync`** commits your own thread file, pulls the others' and pushes, and nothing else. Everything in the thread files is in the built page, as source code already is: `\"threads\": { \"embed\": false }` in `config.json` keeps them out.",
+          "- **What it is not.** Mapo calls no model and starts no server; the clipboard is the channel. Where a browser refuses the clipboard to a page opened from disk, the text is shown selected, ready for Ctrl+C. A text over 60,000 characters is not copied (hide the threads that were handled first). Messages you have not had saved live in this browser only. Designed, not built: the page writing your file itself (until then, you paste, then `mapo sync`), and `mapo serve` running your own Claude from the page (`threads` and `ask-claude` in `openspec/`).",
           "",
           "## Order within a lane",
           "",
@@ -31893,6 +32290,8 @@
           2,
           2,
           11,
+          12,
+          12,
           11,
           2,
           2,
@@ -31947,24 +32346,24 @@
           2,
           2,
           2,
-          12,
-          12,
-          2,
-          2,
-          2,
-          2,
-          2,
           13,
           13,
-          13,
+          2,
+          2,
+          2,
+          2,
+          2,
+          14,
+          14,
           14,
           15,
           16,
           17,
           18,
-          18,
-          18,
           19,
+          19,
+          19,
+          20,
           5,
           5,
           5,
@@ -31996,68 +32395,68 @@
           2,
           2,
           2,
-          20,
+          21,
           2,
           2,
-          20,
           21,
-          11,
-          11,
-          11,
-          11,
-          11,
-          11,
-          11,
-          11,
-          11,
-          11,
-          11,
-          11,
-          11,
-          11,
-          11,
-          11,
           22,
-          22,
+          11,
+          11,
+          11,
+          11,
+          11,
+          11,
+          11,
+          11,
+          11,
+          11,
+          11,
+          11,
+          11,
+          11,
+          11,
+          11,
           23,
           23,
-          23,
-          23,
-          23,
-          23,
-          23,
-          23,
-          22,
-          21,
-          21,
-          21,
-          21,
-          21,
-          21,
-          21,
-          21,
           24,
-          21,
+          24,
+          24,
+          24,
+          24,
+          24,
+          12,
+          12,
+          23,
+          22,
+          22,
+          22,
+          22,
+          22,
+          22,
+          22,
+          22,
           25,
-          25,
-          15,
-          25,
-          25,
-          15,
-          25,
-          25,
-          25,
-          25,
+          22,
           26,
           26,
-          19,
+          16,
           26,
-          2,
-          2,
-          2,
+          26,
+          16,
+          26,
+          26,
+          26,
+          26,
           27,
-          26,
-          26,
+          27,
+          20,
+          27,
+          2,
+          2,
+          2,
+          28,
+          27,
+          27,
           2,
           2,
           0,
@@ -32076,20 +32475,20 @@
           2,
           2,
           11,
-          28,
-          28,
+          29,
+          29,
           2,
-          29,
-          28,
-          28,
+          30,
           29,
           29,
-          29,
-          29,
-          29,
-          29,
-          29,
-          29
+          30,
+          30,
+          30,
+          30,
+          30,
+          30,
+          30,
+          30
         ],
         "shas": [
           {
@@ -32199,6 +32598,15 @@
             "author": "Michał Patkaniowski",
             "inFeature": true,
             "pushed": true
+          },
+          {
+            "sha": "293ec1244f658831872ac5c9def8c898cae27b3c",
+            "short": "293ec12",
+            "subject": "feat(cli): mapo open and mapo sync - a maps repository is read with one command and shared through git; mapo init ignores dist/ in a data folder that is a repository of its own",
+            "date": "2026-12-17T19:06:26+01:00",
+            "author": "Michał Patkaniowski",
+            "inFeature": true,
+            "pushed": false
           },
           {
             "sha": "b585e8c42cdf815dda9c33d81e8868b19fc7b781",
@@ -32364,8 +32772,9 @@
           }
         ]
       },
-      "historyTotal": 41,
+      "historyTotal": 42,
       "featureCommits": [
+        "293ec1244f658831872ac5c9def8c898cae27b3c",
         "0b15145cb5efc2e5f67b5652aa6972949db83a0d",
         "7f85671645b715332b178399a37a42f6f1269c53",
         "091d396220dd4a5daa47cc4b4afeaa57e3ba9bc9",
@@ -32409,8 +32818,8 @@
         "a83982df855cf8dbe406e57ef45d06c2ad4dfa72"
       ],
       "actual": "new",
-      "add": 364,
-      "del": 81
+      "add": 368,
+      "del": 83
     },
     "d-ci": {
       "exists": true,
@@ -36138,35 +36547,492 @@
       "del": 0
     },
     "s-sync": {
-      "exists": false,
+      "exists": true,
       "region": null,
       "symbolFound": null,
-      "actual": "missing"
+      "lines": 85,
+      "history": [
+        {
+          "sha": "293ec1244f658831872ac5c9def8c898cae27b3c",
+          "short": "293ec12",
+          "date": "2026-12-17T19:06:26+01:00",
+          "author": "Michał Patkaniowski",
+          "subject": "feat(cli): mapo open and mapo sync - a maps repository is read with one command and shared through git; mapo init ignores dist/ in a data folder that is a repository of its own",
+          "inFeature": true,
+          "pushed": false,
+          "diff": "@@ -0,0 +1,84 @@\n+// `mapo sync`: shares the reader's own thread file through git and nothing else. In the data folder's repository (the maps repository) it\n+// commits `threads/<author>.json` of each feature, pulls what others pushed (rebase: a file has one author, so there is nothing to merge),\n+// and pushes. It refuses when anything else is changed, so a half-made map change is never swept into a \"threads\" commit.\n+import path from \"node:path\";\n+import { slug } from \"../../core/annotations.cjs\";\n+import { toPosix } from \"../../core/text.cjs\";\n+import { realish } from \"./init.mjs\";\n+\n+/**\n+ * The files `git status` says are changed, relative to the repository's top (porcelain paths are).\n+ * @param {string} out  `git status --porcelain -z --untracked-files=all`\n+ * @returns {string[]}\n+ */\n+export function changedFiles(out) {\n+  const parts = out.split(\"\\0\").filter(Boolean);\n+  /** @type {string[]} */\n+  const files = [];\n+  for (let i = 0; i < parts.length; i++) {\n+    files.push(parts[i].slice(3));\n+    if (parts[i][0] === \"R\" || parts[i][0] === \"C\") i++; // a rename lists the old name after the new one\n+  }\n+  return files;\n+}\n+\n+/**\n+ * @param {import(\"../../types/index.js\").Ports} ports\n+ * @param {{ ids: string[], author: string }} input  the features, and the name the reader writes under (the file is `threads/<slug of the name>.json`)\n+ * @returns {string[]}  what was done, a line each\n+ */\n+export function syncThreads(ports, { ids, author }) {\n+  const dir = ports.env.dir;\n+  const gitTop = ports.git.git(dir, [\"rev-parse\", \"--show-toplevel\"], { allowFail: true })?.trim();\n+  if (!gitTop) throw new Error(`${dir} is not inside a git repository: sync shares the thread files through git, so the data folder has to be in one`);\n+  const top = realish(ports, gitTop);\n+  /** @param {string[]} args @param {{ allowFail?: false }} [o] @returns {string} */\n+  const g = (args, o) => ports.git.git(top, args, o);\n+  /** @param {string[]} args @returns {string | null} */\n+  const gTry = (args) => ports.git.git(top, args, { allowFail: true });\n+  /** @param {string} p */\n+  const rel = (p) => toPosix(path.relative(top, realish(ports, p)));\n+\n+  const mine = ids.map((id) => rel(path.join(ports.featurePaths(id).threads, `${slug(author)}.json`)));\n+  const changed = changedFiles(g([\"status\", \"--porcelain\", \"-z\", \"--untracked-files=all\"]));\n+  const others = changed.filter((f) => !mine.includes(f));\n+  if (others.length) {\n+    const shown = others.slice(0, 8).map((f) => `  ${f}`).join(\"\\n\") + (others.length > 8 ? `\\n  … and ${others.length - 8} more` : \"\");\n+    const hint = others.some((f) => /(^|\\/)dist\\//.test(f)) ? \"\\nThe built page is not meant to be committed: run mapo init, which puts dist/ in the data folder's .gitignore.\" : \"\";\n+    throw new Error(`sync shares only your own thread file (${mine.map((f) => path.posix.basename(f)).join(\", \") || `${slug(author)}.json`}), and these are changed too:\\n${shown}\\nCommit or put them away first (a thread file of another name is somebody else's: --author \"<their name>\" syncs that one).${hint}`);\n+  }\n+\n+  /** @type {string[]} */\n+  const said = [];\n+  const toCommit = mine.filter((f) => changed.includes(f));\n+  if (toCommit.length) {\n+    g([\"add\", \"--\", ...toCommit]);\n+    g([\"commit\", \"-m\", `threads: ${author}`, \"--\", ...toCommit]);\n+    said.push(`committed ${toCommit.join(\", \")}`);\n+  } else said.push(`nothing of yours to commit (${mine.join(\", \") || \"no feature\"})`);\n+\n+  const remotes = (g([\"remote\"]) ?? \"\").trim();\n+  if (!remotes) return [...said, \"no remote in this repository: committed here only\"];\n+  const upstream = gTry([\"rev-parse\", \"--abbrev-ref\", \"--symbolic-full-name\", \"@{u}\"])?.trim();\n+  if (!upstream) {\n+    const branch = (gTry([\"branch\", \"--show-current\"]) ?? \"\").trim() || \"HEAD\";\n+    return [...said, `this branch has no upstream: nothing pulled or pushed (git push -u ${remotes.split(\"\\n\")[0]} ${branch}, once)`];\n+  }\n+\n+  const before = gTry([\"rev-parse\", \"@{u}\"])?.trim();\n+  try {\n+    g([\"pull\", \"--rebase\"]);\n+  } catch (e) {\n+    gTry([\"rebase\", \"--abort\"]);\n+    throw new Error(`${/** @type {Error} */ (e).message}\\nThe rebase was undone; your commit is still here, and nothing was pushed.`);\n+  }\n+  const after = gTry([\"rev-parse\", \"@{u}\"])?.trim();\n+  if (before && after && before !== after) {\n+    const files = (gTry([\"diff\", \"--name-only\", before, after]) ?? \"\").split(\"\\n\").filter((f) => /(^|\\/)threads\\/[^/]+\\.json$/.test(f));\n+    said.push(`pulled ${(gTry([\"rev-list\", \"--count\", `${before}..${after}`]) ?? \"\").trim() || \"some\"} commit(s)${files.length ? `, thread files: ${files.join(\", \")}` : \"\"}`);\n+  } else said.push(\"nothing new to pull\");\n+\n+  const ahead = Number((gTry([\"rev-list\", \"--count\", \"@{u}..HEAD\"]) ?? \"0\").trim());\n+  if (ahead > 0) { g([\"push\"]); said.push(`pushed ${ahead} commit(s) to ${upstream}`); } else said.push(\"nothing to push\");\n+  return said;\n+}",
+          "diffOmitted": 0
+        }
+      ],
+      "source": {
+        "start": 1,
+        "end": 84,
+        "shown": 84,
+        "total": 84,
+        "truncated": false,
+        "lines": [
+          "// `mapo sync`: shares the reader's own thread file through git and nothing else. In the data folder's repository (the maps repository) it",
+          "// commits `threads/<author>.json` of each feature, pulls what others pushed (rebase: a file has one author, so there is nothing to merge),",
+          "// and pushes. It refuses when anything else is changed, so a half-made map change is never swept into a \"threads\" commit.",
+          "import path from \"node:path\";",
+          "import { slug } from \"../../core/annotations.cjs\";",
+          "import { toPosix } from \"../../core/text.cjs\";",
+          "import { realish } from \"./init.mjs\";",
+          "",
+          "/**",
+          " * The files `git status` says are changed, relative to the repository's top (porcelain paths are).",
+          " * @param {string} out  `git status --porcelain -z --untracked-files=all`",
+          " * @returns {string[]}",
+          " */",
+          "export function changedFiles(out) {",
+          "  const parts = out.split(\"\\0\").filter(Boolean);",
+          "  /** @type {string[]} */",
+          "  const files = [];",
+          "  for (let i = 0; i < parts.length; i++) {",
+          "    files.push(parts[i].slice(3));",
+          "    if (parts[i][0] === \"R\" || parts[i][0] === \"C\") i++; // a rename lists the old name after the new one",
+          "  }",
+          "  return files;",
+          "}",
+          "",
+          "/**",
+          " * @param {import(\"../../types/index.js\").Ports} ports",
+          " * @param {{ ids: string[], author: string }} input  the features, and the name the reader writes under (the file is `threads/<slug of the name>.json`)",
+          " * @returns {string[]}  what was done, a line each",
+          " */",
+          "export function syncThreads(ports, { ids, author }) {",
+          "  const dir = ports.env.dir;",
+          "  const gitTop = ports.git.git(dir, [\"rev-parse\", \"--show-toplevel\"], { allowFail: true })?.trim();",
+          "  if (!gitTop) throw new Error(`${dir} is not inside a git repository: sync shares the thread files through git, so the data folder has to be in one`);",
+          "  const top = realish(ports, gitTop);",
+          "  /** @param {string[]} args @param {{ allowFail?: false }} [o] @returns {string} */",
+          "  const g = (args, o) => ports.git.git(top, args, o);",
+          "  /** @param {string[]} args @returns {string | null} */",
+          "  const gTry = (args) => ports.git.git(top, args, { allowFail: true });",
+          "  /** @param {string} p */",
+          "  const rel = (p) => toPosix(path.relative(top, realish(ports, p)));",
+          "",
+          "  const mine = ids.map((id) => rel(path.join(ports.featurePaths(id).threads, `${slug(author)}.json`)));",
+          "  const changed = changedFiles(g([\"status\", \"--porcelain\", \"-z\", \"--untracked-files=all\"]));",
+          "  const others = changed.filter((f) => !mine.includes(f));",
+          "  if (others.length) {",
+          "    const shown = others.slice(0, 8).map((f) => `  ${f}`).join(\"\\n\") + (others.length > 8 ? `\\n  … and ${others.length - 8} more` : \"\");",
+          "    const hint = others.some((f) => /(^|\\/)dist\\//.test(f)) ? \"\\nThe built page is not meant to be committed: run mapo init, which puts dist/ in the data folder's .gitignore.\" : \"\";",
+          "    throw new Error(`sync shares only your own thread file (${mine.map((f) => path.posix.basename(f)).join(\", \") || `${slug(author)}.json`}), and these are changed too:\\n${shown}\\nCommit or put them away first (a thread file of another name is somebody else's: --author \"<their name>\" syncs that one).${hint}`);",
+          "  }",
+          "",
+          "  /** @type {string[]} */",
+          "  const said = [];",
+          "  const toCommit = mine.filter((f) => changed.includes(f));",
+          "  if (toCommit.length) {",
+          "    g([\"add\", \"--\", ...toCommit]);",
+          "    g([\"commit\", \"-m\", `threads: ${author}`, \"--\", ...toCommit]);",
+          "    said.push(`committed ${toCommit.join(\", \")}`);",
+          "  } else said.push(`nothing of yours to commit (${mine.join(\", \") || \"no feature\"})`);",
+          "",
+          "  const remotes = (g([\"remote\"]) ?? \"\").trim();",
+          "  if (!remotes) return [...said, \"no remote in this repository: committed here only\"];",
+          "  const upstream = gTry([\"rev-parse\", \"--abbrev-ref\", \"--symbolic-full-name\", \"@{u}\"])?.trim();",
+          "  if (!upstream) {",
+          "    const branch = (gTry([\"branch\", \"--show-current\"]) ?? \"\").trim() || \"HEAD\";",
+          "    return [...said, `this branch has no upstream: nothing pulled or pushed (git push -u ${remotes.split(\"\\n\")[0]} ${branch}, once)`];",
+          "  }",
+          "",
+          "  const before = gTry([\"rev-parse\", \"@{u}\"])?.trim();",
+          "  try {",
+          "    g([\"pull\", \"--rebase\"]);",
+          "  } catch (e) {",
+          "    gTry([\"rebase\", \"--abort\"]);",
+          "    throw new Error(`${/** @type {Error} */ (e).message}\\nThe rebase was undone; your commit is still here, and nothing was pushed.`);",
+          "  }",
+          "  const after = gTry([\"rev-parse\", \"@{u}\"])?.trim();",
+          "  if (before && after && before !== after) {",
+          "    const files = (gTry([\"diff\", \"--name-only\", before, after]) ?? \"\").split(\"\\n\").filter((f) => /(^|\\/)threads\\/[^/]+\\.json$/.test(f));",
+          "    said.push(`pulled ${(gTry([\"rev-list\", \"--count\", `${before}..${after}`]) ?? \"\").trim() || \"some\"} commit(s)${files.length ? `, thread files: ${files.join(\", \")}` : \"\"}`);",
+          "  } else said.push(\"nothing new to pull\");",
+          "",
+          "  const ahead = Number((gTry([\"rev-list\", \"--count\", \"@{u}..HEAD\"]) ?? \"0\").trim());",
+          "  if (ahead > 0) { g([\"push\"]); said.push(`pushed ${ahead} commit(s) to ${upstream}`); } else said.push(\"nothing to push\");",
+          "  return said;",
+          "}"
+        ],
+        "blame": [
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0
+        ],
+        "shas": [
+          {
+            "sha": "293ec1244f658831872ac5c9def8c898cae27b3c",
+            "short": "293ec12",
+            "subject": "feat(cli): mapo open and mapo sync - a maps repository is read with one command and shared through git; mapo init ignores dist/ in a data folder that is a repository of its own",
+            "date": "2026-12-17T19:06:26+01:00",
+            "author": "Michał Patkaniowski",
+            "inFeature": true,
+            "pushed": false
+          }
+        ]
+      },
+      "historyTotal": 1,
+      "featureCommits": [
+        "293ec1244f658831872ac5c9def8c898cae27b3c"
+      ],
+      "actual": "new",
+      "add": 84,
+      "del": 0
     },
     "c-sync": {
-      "exists": false,
+      "exists": true,
       "region": null,
       "symbolFound": null,
-      "actual": "missing"
+      "lines": 18,
+      "history": [
+        {
+          "sha": "293ec1244f658831872ac5c9def8c898cae27b3c",
+          "short": "293ec12",
+          "date": "2026-12-17T19:06:26+01:00",
+          "author": "Michał Patkaniowski",
+          "subject": "feat(cli): mapo open and mapo sync - a maps repository is read with one command and shared through git; mapo init ignores dist/ in a data folder that is a repository of its own",
+          "inFeature": true,
+          "pushed": false,
+          "diff": "@@ -0,0 +1,17 @@\n+import { listFeatures } from \"../adapters/env.mjs\";\n+import { resolveAuthor } from \"../adapters/author.mjs\";\n+import { syncThreads } from \"../services/sync.mjs\";\n+\n+/**\n+ * mapo sync [id] [--author name]: commit your own thread file, pull what the others pushed, push. Refuses when anything else in the maps repository is changed.\n+ * @param {import(\"../../types/index.js\").CommandContext} ctx\n+ */\n+function run({ env, ports, id, flags }) {\n+  const all = listFeatures(env);\n+  if (id && !all.includes(id)) throw new Error(`No feature \"${id}\" in ${env.featuresDir} (found: ${all.join(\", \") || \"none\"})`);\n+  const author = typeof flags.author === \"string\" && flags.author.trim() ? flags.author.trim() : resolveAuthor(env);\n+  console.log(`mapo sync: ${id ?? \"every feature\"}, as ${author}`);\n+  for (const line of syncThreads(ports, { ids: id ? [id] : all, author })) console.log(\"  \" + line);\n+}\n+\n+export default { run };",
+          "diffOmitted": 0
+        }
+      ],
+      "source": {
+        "start": 1,
+        "end": 17,
+        "shown": 17,
+        "total": 17,
+        "truncated": false,
+        "lines": [
+          "import { listFeatures } from \"../adapters/env.mjs\";",
+          "import { resolveAuthor } from \"../adapters/author.mjs\";",
+          "import { syncThreads } from \"../services/sync.mjs\";",
+          "",
+          "/**",
+          " * mapo sync [id] [--author name]: commit your own thread file, pull what the others pushed, push. Refuses when anything else in the maps repository is changed.",
+          " * @param {import(\"../../types/index.js\").CommandContext} ctx",
+          " */",
+          "function run({ env, ports, id, flags }) {",
+          "  const all = listFeatures(env);",
+          "  if (id && !all.includes(id)) throw new Error(`No feature \"${id}\" in ${env.featuresDir} (found: ${all.join(\", \") || \"none\"})`);",
+          "  const author = typeof flags.author === \"string\" && flags.author.trim() ? flags.author.trim() : resolveAuthor(env);",
+          "  console.log(`mapo sync: ${id ?? \"every feature\"}, as ${author}`);",
+          "  for (const line of syncThreads(ports, { ids: id ? [id] : all, author })) console.log(\"  \" + line);",
+          "}",
+          "",
+          "export default { run };"
+        ],
+        "blame": [
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0
+        ],
+        "shas": [
+          {
+            "sha": "293ec1244f658831872ac5c9def8c898cae27b3c",
+            "short": "293ec12",
+            "subject": "feat(cli): mapo open and mapo sync - a maps repository is read with one command and shared through git; mapo init ignores dist/ in a data folder that is a repository of its own",
+            "date": "2026-12-17T19:06:26+01:00",
+            "author": "Michał Patkaniowski",
+            "inFeature": true,
+            "pushed": false
+          }
+        ]
+      },
+      "historyTotal": 1,
+      "featureCommits": [
+        "293ec1244f658831872ac5c9def8c898cae27b3c"
+      ],
+      "actual": "new",
+      "add": 17,
+      "del": 0
     },
     "s-open": {
-      "exists": false,
+      "exists": true,
       "region": null,
       "symbolFound": null,
-      "actual": "missing"
+      "lines": 15,
+      "history": [
+        {
+          "sha": "293ec1244f658831872ac5c9def8c898cae27b3c",
+          "short": "293ec12",
+          "date": "2026-12-17T19:06:26+01:00",
+          "author": "Michał Patkaniowski",
+          "subject": "feat(cli): mapo open and mapo sync - a maps repository is read with one command and shared through git; mapo init ignores dist/ in a data folder that is a repository of its own",
+          "inFeature": true,
+          "pushed": false,
+          "diff": "@@ -0,0 +1,14 @@\n+// Opens a built page for the reader. The browser they named (`--browser`, MAPO_BROWSER, `browser` in config.json) is used, as `mapo image` does;\n+// with none named, the system's own way of opening an HTML file, so the page opens where the reader's links open.\n+\n+/**\n+ * @param {import(\"../../types/index.js\").Ports} ports\n+ * @param {{ file: string, browser?: string, onError?: (message: string) => void }} input\n+ * @returns {{ via: string }}  what opened it, for the reader to be told\n+ */\n+export function openPage(ports, { file, browser: flag, onError }) {\n+  const named = flag || process.env.MAPO_BROWSER || /** @type {string | undefined} */ (ports.env.config?.browser);\n+  const found = named ? ports.browser.find({ flag, config: /** @type {string | undefined} */ (ports.env.config?.browser) }) : null;\n+  const r = ports.browser.open(file, { browser: found?.path, onError });\n+  return { via: found ? found.path : r.command };\n+}",
+          "diffOmitted": 0
+        }
+      ],
+      "source": {
+        "start": 1,
+        "end": 14,
+        "shown": 14,
+        "total": 14,
+        "truncated": false,
+        "lines": [
+          "// Opens a built page for the reader. The browser they named (`--browser`, MAPO_BROWSER, `browser` in config.json) is used, as `mapo image` does;",
+          "// with none named, the system's own way of opening an HTML file, so the page opens where the reader's links open.",
+          "",
+          "/**",
+          " * @param {import(\"../../types/index.js\").Ports} ports",
+          " * @param {{ file: string, browser?: string, onError?: (message: string) => void }} input",
+          " * @returns {{ via: string }}  what opened it, for the reader to be told",
+          " */",
+          "export function openPage(ports, { file, browser: flag, onError }) {",
+          "  const named = flag || process.env.MAPO_BROWSER || /** @type {string | undefined} */ (ports.env.config?.browser);",
+          "  const found = named ? ports.browser.find({ flag, config: /** @type {string | undefined} */ (ports.env.config?.browser) }) : null;",
+          "  const r = ports.browser.open(file, { browser: found?.path, onError });",
+          "  return { via: found ? found.path : r.command };",
+          "}"
+        ],
+        "blame": [
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0
+        ],
+        "shas": [
+          {
+            "sha": "293ec1244f658831872ac5c9def8c898cae27b3c",
+            "short": "293ec12",
+            "subject": "feat(cli): mapo open and mapo sync - a maps repository is read with one command and shared through git; mapo init ignores dist/ in a data folder that is a repository of its own",
+            "date": "2026-12-17T19:06:26+01:00",
+            "author": "Michał Patkaniowski",
+            "inFeature": true,
+            "pushed": false
+          }
+        ]
+      },
+      "historyTotal": 1,
+      "featureCommits": [
+        "293ec1244f658831872ac5c9def8c898cae27b3c"
+      ],
+      "actual": "new",
+      "add": 14,
+      "del": 0
     },
     "c-open": {
-      "exists": false,
+      "exists": true,
       "region": null,
       "symbolFound": null,
-      "actual": "missing"
+      "lines": 25,
+      "history": [
+        {
+          "sha": "293ec1244f658831872ac5c9def8c898cae27b3c",
+          "short": "293ec12",
+          "date": "2026-12-17T19:06:26+01:00",
+          "author": "Michał Patkaniowski",
+          "subject": "feat(cli): mapo open and mapo sync - a maps repository is read with one command and shared through git; mapo init ignores dist/ in a data folder that is a repository of its own",
+          "inFeature": true,
+          "pushed": false,
+          "diff": "@@ -0,0 +1,24 @@\n+import { listFeatures } from \"../adapters/env.mjs\";\n+import { buildPage } from \"../render/pipeline.mjs\";\n+import { openPage } from \"../services/open.mjs\";\n+\n+/**\n+ * mapo open [id]: build the page and open it in the browser, so a fresh checkout is read with one command. The built page is not part of a\n+ * maps repository (dist/ is ignored), so this is how a reader gets it. --no-open builds and says where it is.\n+ * @param {import(\"../../types/index.js\").CommandContext} ctx\n+ */\n+function run({ env, ports, id, flags }) {\n+  const all = listFeatures(env);\n+  if (!id && all.length > 1) throw new Error(`There is more than one feature (${all.join(\", \")}): mapo open <id>`);\n+  const feature = id ?? all[0];\n+  if (!feature) throw new Error(`No features in ${env.featuresDir}`);\n+  if (!all.includes(feature)) throw new Error(`No feature \"${feature}\" in ${env.featuresDir} (found: ${all.join(\", \") || \"none\"})`);\n+  const r = buildPage(env, feature, { out: flags.out });\n+  if (r.noDerived) console.warn(`  note: no derived.json for ${feature} - run \"mapo refresh ${feature}\" for git data`);\n+  console.log(`${feature}: wrote ${r.file} (${(r.bytes / 1024).toFixed(0)} KB)`);\n+  if (flags[\"no-open\"]) return;\n+  const opened = openPage(ports, { file: r.file, browser: /** @type {string | undefined} */ (flags.browser), onError: (m) => { console.error(`  ${m}`); process.exitCode = 1; } });\n+  console.log(`  opened with ${opened.via}`);\n+}\n+\n+export default { run };",
+          "diffOmitted": 0
+        }
+      ],
+      "source": {
+        "start": 1,
+        "end": 24,
+        "shown": 24,
+        "total": 24,
+        "truncated": false,
+        "lines": [
+          "import { listFeatures } from \"../adapters/env.mjs\";",
+          "import { buildPage } from \"../render/pipeline.mjs\";",
+          "import { openPage } from \"../services/open.mjs\";",
+          "",
+          "/**",
+          " * mapo open [id]: build the page and open it in the browser, so a fresh checkout is read with one command. The built page is not part of a",
+          " * maps repository (dist/ is ignored), so this is how a reader gets it. --no-open builds and says where it is.",
+          " * @param {import(\"../../types/index.js\").CommandContext} ctx",
+          " */",
+          "function run({ env, ports, id, flags }) {",
+          "  const all = listFeatures(env);",
+          "  if (!id && all.length > 1) throw new Error(`There is more than one feature (${all.join(\", \")}): mapo open <id>`);",
+          "  const feature = id ?? all[0];",
+          "  if (!feature) throw new Error(`No features in ${env.featuresDir}`);",
+          "  if (!all.includes(feature)) throw new Error(`No feature \"${feature}\" in ${env.featuresDir} (found: ${all.join(\", \") || \"none\"})`);",
+          "  const r = buildPage(env, feature, { out: flags.out });",
+          "  if (r.noDerived) console.warn(`  note: no derived.json for ${feature} - run \"mapo refresh ${feature}\" for git data`);",
+          "  console.log(`${feature}: wrote ${r.file} (${(r.bytes / 1024).toFixed(0)} KB)`);",
+          "  if (flags[\"no-open\"]) return;",
+          "  const opened = openPage(ports, { file: r.file, browser: /** @type {string | undefined} */ (flags.browser), onError: (m) => { console.error(`  ${m}`); process.exitCode = 1; } });",
+          "  console.log(`  opened with ${opened.via}`);",
+          "}",
+          "",
+          "export default { run };"
+        ],
+        "blame": [
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0
+        ],
+        "shas": [
+          {
+            "sha": "293ec1244f658831872ac5c9def8c898cae27b3c",
+            "short": "293ec12",
+            "subject": "feat(cli): mapo open and mapo sync - a maps repository is read with one command and shared through git; mapo init ignores dist/ in a data folder that is a repository of its own",
+            "date": "2026-12-17T19:06:26+01:00",
+            "author": "Michał Patkaniowski",
+            "inFeature": true,
+            "pushed": false
+          }
+        ]
+      },
+      "historyTotal": 1,
+      "featureCommits": [
+        "293ec1244f658831872ac5c9def8c898cae27b3c"
+      ],
+      "actual": "new",
+      "add": 24,
+      "del": 0
     },
     "a-browser": {
       "exists": true,
       "region": null,
       "symbolFound": null,
-      "lines": 98,
+      "lines": 127,
       "history": [
+        {
+          "sha": "293ec1244f658831872ac5c9def8c898cae27b3c",
+          "short": "293ec12",
+          "date": "2026-12-17T19:06:26+01:00",
+          "author": "Michał Patkaniowski",
+          "subject": "feat(cli): mapo open and mapo sync - a maps repository is read with one command and shared through git; mapo init ignores dist/ in a data folder that is a repository of its own",
+          "inFeature": true,
+          "pushed": false,
+          "diff": "@@ -3,7 +3,8 @@\n import fs from \"node:fs\";\n import os from \"node:os\";\n import path from \"node:path\";\n-import { spawnSync } from \"node:child_process\";\n+import { spawn, spawnSync } from \"node:child_process\";\n+import { pathToFileURL } from \"node:url\";\n \n /** Names a person may give instead of a path (`MAPO_BROWSER=edge`), and the programs they stand for. */\n const NAMES = {\n@@ -95,3 +96,31 @@ export function run(browser, args, { timeoutMs = 120000 } = {}) {\n     try { fs.rmSync(profile, { recursive: true, force: true, maxRetries: 3, retryDelay: 200 }); } catch (_) { /* the browser still holds a file: the system's temp folder clears it */ }\n   }\n }\n+\n+/**\n+ * The program and arguments that open a file for the reader to look at: the browser they named with the file's address, else the system's own way\n+ * (rundll32 on Windows, which takes the path as it is; open on macOS; xdg-open elsewhere).\n+ * @param {string} platform  process.platform\n+ * @param {string} file\n+ * @param {string} [browser]  a path to a browser\n+ * @returns {{ command: string, args: string[] }}\n+ */\n+export function openCommand(platform, file, browser) {\n+  if (browser) return { command: browser, args: [pathToFileURL(file).href] };\n+  if (platform === \"win32\") return { command: \"rundll32\", args: [\"url.dll,FileProtocolHandler\", file] };\n+  return { command: platform === \"darwin\" ? \"open\" : \"xdg-open\", args: [file] };\n+}\n+\n+/**\n+ * Opens a file in the reader's browser and lets go of it: the browser outlives this run. A program that cannot be started is reported to `onError`.\n+ * @param {string} file\n+ * @param {{ browser?: string, onError?: (message: string) => void }} [options]\n+ * @returns {{ command: string }}\n+ */\n+export function open(file, { browser, onError } = {}) {\n+  const { command, args } = openCommand(process.platform, file, browser);\n+  const child = spawn(command, args, { detached: true, stdio: \"ignore\", windowsHide: true });\n+  child.once(\"error\", (e) => onError?.(`could not start ${command}: ${e.message}`));\n+  child.unref();\n+  return { command };\n+}",
+          "diffOmitted": 0
+        },
         {
           "sha": "0a789751286b6c636f1d116a36288458af00ffdf",
           "short": "0a78975",
@@ -36181,9 +37047,9 @@
       ],
       "source": {
         "start": 1,
-        "end": 97,
-        "shown": 97,
-        "total": 97,
+        "end": 126,
+        "shown": 126,
+        "total": 126,
         "truncated": false,
         "lines": [
           "// Finds a browser on the machine and runs it headless: what `mapo image` uses to make the picture of a map with the page's own code.",
@@ -36191,7 +37057,8 @@
           "import fs from \"node:fs\";",
           "import os from \"node:os\";",
           "import path from \"node:path\";",
-          "import { spawnSync } from \"node:child_process\";",
+          "import { spawn, spawnSync } from \"node:child_process\";",
+          "import { pathToFileURL } from \"node:url\";",
           "",
           "/** Names a person may give instead of a path (`MAPO_BROWSER=edge`), and the programs they stand for. */",
           "const NAMES = {",
@@ -36282,6 +37149,34 @@
           "  } finally {",
           "    try { fs.rmSync(profile, { recursive: true, force: true, maxRetries: 3, retryDelay: 200 }); } catch (_) { /* the browser still holds a file: the system's temp folder clears it */ }",
           "  }",
+          "}",
+          "",
+          "/**",
+          " * The program and arguments that open a file for the reader to look at: the browser they named with the file's address, else the system's own way",
+          " * (rundll32 on Windows, which takes the path as it is; open on macOS; xdg-open elsewhere).",
+          " * @param {string} platform  process.platform",
+          " * @param {string} file",
+          " * @param {string} [browser]  a path to a browser",
+          " * @returns {{ command: string, args: string[] }}",
+          " */",
+          "export function openCommand(platform, file, browser) {",
+          "  if (browser) return { command: browser, args: [pathToFileURL(file).href] };",
+          "  if (platform === \"win32\") return { command: \"rundll32\", args: [\"url.dll,FileProtocolHandler\", file] };",
+          "  return { command: platform === \"darwin\" ? \"open\" : \"xdg-open\", args: [file] };",
+          "}",
+          "",
+          "/**",
+          " * Opens a file in the reader's browser and lets go of it: the browser outlives this run. A program that cannot be started is reported to `onError`.",
+          " * @param {string} file",
+          " * @param {{ browser?: string, onError?: (message: string) => void }} [options]",
+          " * @returns {{ command: string }}",
+          " */",
+          "export function open(file, { browser, onError } = {}) {",
+          "  const { command, args } = openCommand(process.platform, file, browser);",
+          "  const child = spawn(command, args, { detached: true, stdio: \"ignore\", windowsHide: true });",
+          "  child.once(\"error\", (e) => onError?.(`could not start ${command}: ${e.message}`));",
+          "  child.unref();",
+          "  return { command };",
           "}"
         ],
         "blame": [
@@ -36290,6 +37185,8 @@
           0,
           0,
           0,
+          1,
+          1,
           0,
           0,
           0,
@@ -36381,7 +37278,34 @@
           0,
           0,
           0,
-          0
+          1,
+          1,
+          1,
+          1,
+          1,
+          1,
+          1,
+          1,
+          1,
+          1,
+          1,
+          1,
+          1,
+          1,
+          1,
+          1,
+          1,
+          1,
+          1,
+          1,
+          1,
+          1,
+          1,
+          1,
+          1,
+          1,
+          1,
+          1
         ],
         "shas": [
           {
@@ -36392,16 +37316,26 @@
             "author": "Michał Patkaniowski",
             "inFeature": true,
             "pushed": true
+          },
+          {
+            "sha": "293ec1244f658831872ac5c9def8c898cae27b3c",
+            "short": "293ec12",
+            "subject": "feat(cli): mapo open and mapo sync - a maps repository is read with one command and shared through git; mapo init ignores dist/ in a data folder that is a repository of its own",
+            "date": "2026-12-17T19:06:26+01:00",
+            "author": "Michał Patkaniowski",
+            "inFeature": true,
+            "pushed": false
           }
         ]
       },
-      "historyTotal": 1,
+      "historyTotal": 2,
       "featureCommits": [
+        "293ec1244f658831872ac5c9def8c898cae27b3c",
         "0a789751286b6c636f1d116a36288458af00ffdf"
       ],
       "actual": "new",
-      "add": 97,
-      "del": 0
+      "add": 127,
+      "del": 1
     },
     "k-image": {
       "exists": true,
@@ -39698,10 +40632,11 @@
         "7ae81229dd66075a6f22dba3d7d6b08e1f9fd985",
         "f4b6bba14f31dc6f1b88a65683ef6ef346e13310",
         "0a789751286b6c636f1d116a36288458af00ffdf",
-        "4b000968281a053eb6ca02089f8e94e740d64cd4"
+        "4b000968281a053eb6ca02089f8e94e740d64cd4",
+        "293ec1244f658831872ac5c9def8c898cae27b3c"
       ],
-      "add": 61,
-      "del": 4
+      "add": 67,
+      "del": 6
     },
     {
       "path": "lib/commands/list.mjs",
@@ -40047,6 +40982,15 @@
       "del": 0
     },
     {
+      "path": "test/commands/open-sync.test.mjs",
+      "status": "A",
+      "commits": [
+        "293ec1244f658831872ac5c9def8c898cae27b3c"
+      ],
+      "add": 56,
+      "del": 0
+    },
+    {
       "path": "test/commits.test.mjs",
       "status": "A",
       "commits": [
@@ -40381,9 +41325,28 @@
       "path": "test/services/init.test.mjs",
       "status": "A",
       "commits": [
-        "13382ca047ebad152be237a78a2ecefe832d64b4"
+        "13382ca047ebad152be237a78a2ecefe832d64b4",
+        "293ec1244f658831872ac5c9def8c898cae27b3c"
       ],
-      "add": 211,
+      "add": 235,
+      "del": 0
+    },
+    {
+      "path": "test/services/open.test.mjs",
+      "status": "A",
+      "commits": [
+        "293ec1244f658831872ac5c9def8c898cae27b3c"
+      ],
+      "add": 36,
+      "del": 0
+    },
+    {
+      "path": "test/services/sync.test.mjs",
+      "status": "A",
+      "commits": [
+        "293ec1244f658831872ac5c9def8c898cae27b3c"
+      ],
+      "add": 116,
       "del": 0
     },
     {
@@ -40636,10 +41599,11 @@
       "status": "A",
       "commits": [
         "36fbb6e7953fba689e163e1777e822a83641ea99",
-        "0a789751286b6c636f1d116a36288458af00ffdf"
+        "0a789751286b6c636f1d116a36288458af00ffdf",
+        "293ec1244f658831872ac5c9def8c898cae27b3c"
       ],
-      "add": 50,
-      "del": 0
+      "add": 53,
+      "del": 1
     },
     {
       "path": "types/viewer.d.ts",
@@ -42288,10 +43252,5 @@
       "stale": false
     }
   },
-  "warnings": [
-    "s-sync: path lib/services/sync.mjs not found at 0b15145c",
-    "c-sync: path lib/commands/sync.mjs not found at 0b15145c",
-    "s-open: path lib/services/open.mjs not found at 0b15145c",
-    "c-open: path lib/commands/open.mjs not found at 0b15145c"
-  ]
+  "warnings": []
 }
