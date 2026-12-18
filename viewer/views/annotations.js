@@ -371,8 +371,8 @@ async function copy(again) {
 }
 
 /**
- * The one box a message is written in, for a new note and for a reply in every thread: the text, then on its right a button that sends in the chosen mode (answer only,
- * answer and edit the map, comment) and the choice itself; on its left, for a run, the model and the effort. What the reader chose is remembered in this browser.
+ * The one box a message is written in, for a new note and for a reply in every thread: the text, then one line with the choice of how to send (answer only, answer and edit the map, comment)
+ * and the button that sends so; under it, for a run, the model and the effort. The places do not change with the mode. What the reader chose is remembered in this browser.
  * Ctrl+Enter sends in the chosen mode, Ctrl+Shift+Enter leaves a comment.
  * @param {{ key: string, id?: string, rows: number, placeholder: string, label: string, value: string, onInput: (v: string) => void, send: (mode: "answer" | "change" | "comment") => void, editing?: boolean, cancel?: () => void }} o
  * @returns {HTMLElement}
@@ -406,15 +406,15 @@ function composer(o) {
   };
   const modeName = (/** @type {string} */ m) => (m === "answer" ? (asks ? `${MODES.answer} (private)` : "Ask Claude (copy it later)") : `${MODES[/** @type {"change"} */ (m)]}${asks ? (m === "comment" ? " (shared)" : " (private)") : ""}`);
   const level = mode === "change" ? "change" : "answer";
+  // the same places in every mode: the way of sending and the button on the first line, the model and the effort (only for a run) on the second
   return h("div", { class: "composer" }, box,
     h("div", { class: "composebar" },
-      asks && mode !== "comment" ? h("span", { class: "composeopts" },
-        pick("model", /** @type {[string, string][]} */ (MODELS), prefs.model, "Model for this run", (v) => { prefs.model = v; }),
-        pick("effort", /** @type {[string, string][]} */ (EFFORTS), prefs.effort, "Effort for this run", (v) => { prefs.effort = v; })) : null,
-      h("span", { class: "grow" }),
-      h("button", { class: "btn primary", id: o.id ? `${o.id}-send` : null, title: asks && mode !== "comment" ? tipOf(level) : "", onclick: () => o.send(mode),
-        text: mode === "comment" ? "Add comment" : mode === "change" ? "Ask and edit map" : asks ? "Ask Claude" : "Add and ask Claude" }),
-      pick("mode", modes.map((m) => /** @type {[string, string]} */ ([m, modeName(m)])), mode, "How to send", (v) => { prefs.mode = /** @type {"answer"} */ (v); })));
+      pick("mode", modes.map((m) => /** @type {[string, string]} */ ([m, modeName(m)])), mode, "How to send", (v) => { prefs.mode = /** @type {"answer"} */ (v); }),
+      h("button", { class: "btn primary send", id: o.id ? `${o.id}-send` : null, title: asks && mode !== "comment" ? tipOf(level) : "", onclick: () => o.send(mode),
+        text: mode === "comment" ? "Add comment" : mode === "change" ? "Ask and edit map" : asks ? "Ask Claude" : "Add and ask Claude" })),
+    asks && mode !== "comment" ? h("div", { class: "composeopts" },
+      pick("model", /** @type {[string, string][]} */ (MODELS), prefs.model, "Model for this run", (v) => { prefs.model = v; }),
+      pick("effort", /** @type {[string, string][]} */ (EFFORTS), prefs.effort, "Effort for this run", (v) => { prefs.effort = v; })) : null);
 }
 
 /** @param {import("../../core/annotations.cjs").Message} m @returns {string} */

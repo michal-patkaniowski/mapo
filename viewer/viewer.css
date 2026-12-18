@@ -175,7 +175,9 @@ h1 { margin: 0; font-size: 16px; font-weight: 650; white-space: nowrap; overflow
 #flyout { left: 10px; width: min(360px, calc(100% - 20px)); display: flex; flex-direction: column; overflow: hidden; }
 #flyout[hidden] { display: none; }
 /* the handle the reader pulls to make the list wider or narrower (viewer/views/placement.js) */
-.flygrip { position: absolute; top: 40px; bottom: 0; right: 0; width: 8px; cursor: ew-resize; touch-action: none; z-index: 2; }
+.flygrip { position: absolute; top: 40px; bottom: 0; width: 8px; cursor: ew-resize; touch-action: none; z-index: 2; }
+.flygrip.right { right: 0; }
+.flygrip.left { left: 0; }
 .flygrip:hover, .flygrip.on { background: color-mix(in srgb, var(--accent) 22%, transparent); }
 @media (max-width: 720px) { .flygrip { display: none; } }
 .fhead { display: flex; align-items: center; justify-content: space-between; padding: 7px 8px 7px 14px; border-bottom: 1px solid var(--line); font-weight: 650; }
@@ -442,9 +444,11 @@ details.hist summary .sha { font-family: var(--mono); font-size: 12px; color: va
 /* the one box a note or a reply is written in: the text, then the model and effort on the left, the send button and its mode on the right */
 .composer { display: flex; flex-direction: column; gap: 6px; margin-top: 8px; }
 .composebox { width: 100%; box-sizing: border-box; padding: 6px 8px; border: 1px solid var(--line); border-radius: 6px; background: var(--bg); color: var(--text); font: inherit; resize: vertical; }
-.composebar { display: flex; align-items: center; gap: 6px; flex-wrap: wrap; }
+.composebar { display: flex; align-items: center; gap: 6px; }
 .composebar .grow { flex: 1; }
-.composeopts { display: flex; gap: 4px; }
+.composebar select { flex: 1; min-width: 0; max-width: none; }
+.composebar .send { flex: none; white-space: nowrap; min-width: 104px; }
+.composeopts { display: flex; gap: 6px; }
 .composer select { font: inherit; font-size: 12px; color: var(--text); background: var(--panel2); border: 1px solid var(--line); border-radius: 6px; padding: 3px 4px; max-width: 150px; }
 .notecard.hid { opacity: .6; }
 
