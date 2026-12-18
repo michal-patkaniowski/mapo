@@ -212,7 +212,7 @@ test("an answer's ids lead to the map: a known id is a link that shows it in the
 test("the list beside the chart is pulled wider, narrower, kept, and put back by a double click", async ({ page }) => {
   await open(page, "beta");
   await tab(page, "Notes").click();
-  const fly = page.locator("#flyout"), grip = page.locator(".flygrip");
+  const fly = page.locator("#flyout"), grip = page.locator(".flygrip.right"), lgrip = page.locator(".flygrip.left");
   /** @param {import("@playwright/test").Locator} loc */
   const boxOf = async (loc) => /** @type {{ x: number, y: number, width: number, height: number }} */ (await loc.boundingBox());
   const w0 = (await boxOf(fly)).width;
@@ -225,6 +225,16 @@ test("the list beside the chart is pulled wider, narrower, kept, and put back by
   expect((await boxOf(fly)).width).toBeCloseTo(w1, 0);
   await grip.dblclick();
   expect((await boxOf(fly)).width).toBeCloseTo(w0, 0);
+  // its other side is pulled too, and the right side stays where it was
+  const before = await boxOf(fly);
+  const l = await boxOf(lgrip);
+  await page.mouse.move(l.x + 4, l.y + 60); await page.mouse.down(); await page.mouse.move(l.x + 4 + 60, l.y + 60, { steps: 6 }); await page.mouse.up();
+  const after = await boxOf(fly);
+  expect(after.width).toBeCloseTo(before.width - 60, 0);
+  expect(after.x + after.width).toBeCloseTo(before.x + before.width, 0);
+  await page.reload();
+  await tab(page, "Notes").click();
+  expect((await boxOf(fly)).x).toBeCloseTo(after.x, 0);
 });
 
 test("a run shows its words as they come, not only when it is done", async ({ page }) => {

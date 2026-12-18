@@ -239,28 +239,40 @@ function initList() {
 /** The widest the list may be: most of the chart, never past its edges. @param {number} chartW */
 const listMax = (chartW) => Math.max(LIST_MIN, Math.min(chartW - 20, Math.round(chartW * LIST_MAX_SHARE)));
 
-/** The handle on the list's inner (right) edge: pulled to make it wider or narrower, remembered, and a double click puts it back. */
+/** The handles on the list's two sides: pulled to make it wider or narrower (the left one keeps the right side where it is), remembered, and a double click puts the width back. */
 function initListGrip() {
   const w = recall(LIST_W_KEY);
   if (num(w)) listW = /** @type {number} */ (w);
   const fly = $("#flyout");
-  const g = document.createElement("div");
-  g.className = "flygrip"; g.title = "Make the list wider or narrower (double click: as it was)";
-  g.setAttribute("role", "separator"); g.setAttribute("aria-orientation", "vertical"); g.setAttribute("aria-label", "Resize the list");
-  fly.append(g);
-  const save = () => A.store.set(LIST_W_KEY, JSON.stringify(listW));
-  g.addEventListener("pointerdown", (ev) => {
-    if (ev.button !== 0) return;
-    ev.preventDefault();
-    g.setPointerCapture(ev.pointerId);
-    g.classList.add("on");
-    const cr = $("#chart").getBoundingClientRect(), left = fly.getBoundingClientRect().left;
-    /** @param {PointerEvent} e */
-    const move = (e) => { listW = Math.round(Math.max(LIST_MIN, Math.min(listMax(cr.width), e.clientX - left))); update(); };
-    const end = () => { g.classList.remove("on"); g.removeEventListener("pointermove", move); g.removeEventListener("pointerup", end); g.removeEventListener("pointercancel", end); save(); };
-    g.addEventListener("pointermove", move); g.addEventListener("pointerup", end); g.addEventListener("pointercancel", end);
-  });
-  g.addEventListener("dblclick", () => { listW = null; save(); update(); });
+  const saveWidth = () => A.store.set(LIST_W_KEY, JSON.stringify(listW));
+  const saveAt = () => A.store.set(LIST_KEY, JSON.stringify(listAt));
+  for (const side of /** @type {const} */ (["right", "left"])) {
+    const g = document.createElement("div");
+    g.className = "flygrip " + side; g.title = "Make the list wider or narrower (double click: as it was)";
+    g.setAttribute("role", "separator"); g.setAttribute("aria-orientation", "vertical"); g.setAttribute("aria-label", "Resize the list from its " + side + " side");
+    fly.append(g);
+    g.addEventListener("pointerdown", (ev) => {
+      if (ev.button !== 0) return;
+      ev.preventDefault();
+      g.setPointerCapture(ev.pointerId);
+      g.classList.add("on");
+      const cr = $("#chart").getBoundingClientRect(), box = fly.getBoundingClientRect(), top = fly.offsetTop;
+      const grab = side === "right" ? box.right - ev.clientX : ev.clientX - box.left;     // where on the handle it was taken: the edge does not jump to the pointer
+      /** @param {PointerEvent} e */
+      const move = (e) => {
+        const max = listMax(cr.width);
+        if (side === "right") { listW = Math.round(Math.max(LIST_MIN, Math.min(max, e.clientX + grab - box.left))); }
+        else {
+          listW = Math.round(Math.max(LIST_MIN, Math.min(max, box.right - e.clientX + grab, box.right - cr.left)));
+          listAt = { x: Math.round(box.right - cr.left - listW), y: top };     // the right side stays where it was
+        }
+        update();
+      };
+      const end = () => { g.classList.remove("on"); g.removeEventListener("pointermove", move); g.removeEventListener("pointerup", end); g.removeEventListener("pointercancel", end); saveWidth(); if (side === "left") saveAt(); };
+      g.addEventListener("pointermove", move); g.addEventListener("pointerup", end); g.addEventListener("pointercancel", end);
+    });
+    g.addEventListener("dblclick", () => { listW = null; saveWidth(); update(); });
+  }
 }
 
 /** Puts the list where the reader left it (kept inside the chart), or leaves it to the stylesheet. */
