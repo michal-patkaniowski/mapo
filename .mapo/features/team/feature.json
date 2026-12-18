@@ -552,7 +552,8 @@
   "questions": [
     {
       "id": "Q-codeowners",
-      "status": "open",
+      "status": "resolved",
+      "resolvedBy": "D-no-codeowners",
       "text": "Who in the team may change feature.json (the map itself), as against only writing notes? A CODEOWNERS entry and a protected branch on the maps repository would say so; should Mapo's setup guide propose one?",
       "affects": [
         "g-maps",
@@ -774,6 +775,16 @@
         "f-private",
         "f-threads",
         "m-page"
+      ]
+    },
+    {
+      "id": "D-no-codeowners",
+      "title": "No CODEOWNERS for the maps repository, for now",
+      "text": "Who may change feature.json is left to pull-request review and git history; no CODEOWNERS file is required. A CODEOWNERS entry may be added later if the team needs it.",
+      "rationale": "A small team that trusts its members can revert any map change like code (R-audit, F-change), and a CODEOWNERS file adds a step to every change and only works if the git host enforces it.",
+      "affects": [
+        "t-names",
+        "g-maps"
       ]
     }
   ],
