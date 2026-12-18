@@ -14,4 +14,4 @@
 - [x] 5.1 A handle on the flyout's inner edge, width kept with the layout, double click resets, limits 280 px / 70%
 ## 6. Close
 - [x] 6.1 README and `docs/team.md`
-- [ ] 6.2 The maps (`mapo`, `team`) refreshed: not done in this session
+- [x] 6.2 The maps (`mapo`, `team`) refreshed (18 Dec 2026)

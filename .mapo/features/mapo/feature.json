@@ -348,6 +348,42 @@
       },
       {
         "sha": "bbffddd"
+      },
+      {
+        "sha": "f69b526"
+      },
+      {
+        "sha": "1e9139e"
+      },
+      {
+        "sha": "8d04b1a"
+      },
+      {
+        "sha": "d3b6baa"
+      },
+      {
+        "sha": "b817834"
+      },
+      {
+        "sha": "dd0a441"
+      },
+      {
+        "sha": "6f57186"
+      },
+      {
+        "sha": "5d7795b"
+      },
+      {
+        "sha": "4b32058"
+      },
+      {
+        "sha": "52a7d0c"
+      },
+      {
+        "sha": "c4d3ab0"
+      },
+      {
+        "sha": "bad51ef"
       }
     ]
   },
@@ -727,7 +763,7 @@
       "name": "pipeline",
       "kind": "module",
       "group": "render",
-      "role": "Checks a feature and builds its page: the steps validate and build share.",
+      "role": "Checks a feature and builds its page: the steps validate and build share. A private thread file is checked but never embedded in a page.",
       "path": "lib/render/pipeline.mjs",
       "planned": "new"
     },
@@ -830,7 +866,7 @@
       "name": "rail and lists",
       "kind": "module",
       "group": "viewer",
-      "role": "The rail and the lists it opens (questions, risks, spec, flows, commits, structure, drift, notes); the header, the settings, the help and the controls of a flow (in the details card) are drawn beside it.",
+      "role": "The rail and the lists it opens (questions, risks, spec, flows, commits, structure, drift, notes); the header, the settings, the help and the controls of a flow (in the details card) are drawn beside it. The list a rail button opens can be pulled wider or narrower by its inner edge, and the width is kept in the browser.",
       "path": "viewer/views/tabs.js",
       "planned": "new",
       "refs": [
@@ -1001,7 +1037,7 @@
       "name": "sync service",
       "kind": "module",
       "group": "services",
-      "role": "In the data folder's repository: refuses when any file but the reader's own thread files is changed (naming it), commits those, pulls with rebase (undone on failure), pushes. Says what it did, and when there is no remote or no upstream.",
+      "role": "In the data folder's repository: tells git, once and in this clone only (.git/info/exclude), to ignore the reader's private thread files; refuses when any file but the reader's own thread files is changed (naming it; a private file is never in the way), commits the shared one, pulls with rebase (undone on failure), pushes. Says what it did, and when there is no remote or no upstream. Also says whether Sync can be offered and whether there is something to share.",
       "path": "lib/services/sync.mjs",
       "planned": "new",
       "refs": [
@@ -1039,7 +1075,7 @@
       "name": "agents install",
       "kind": "module",
       "group": "commands",
-      "role": "mapo agents install: copies Mapo's three agent definitions to the reader's own Claude Code agent folder, never over a file that is there.",
+      "role": "mapo agents install: copies Mapo's two agent definitions to the reader's own Claude Code agent folder, never over a file that is there.",
       "path": "lib/commands/agents.mjs",
       "planned": "new",
       "refs": [
@@ -1058,7 +1094,7 @@
       "name": "serve rules",
       "kind": "module",
       "group": "services",
-      "role": "The rules of the local process as plain data in and out: Host, Origin and token checks in that order, the fixed routes, saving a message into the reader's own thread file merged by id, reading everyone's files, a snapshot that changes when one does. Routes for Ask Claude: hello says whether an assistant exists, /api/ask (dry for the model and size), /api/stop, /api/undo; run events go to every page that listens.",
+      "role": "The rules of the local process as plain data in and out: Host, Origin and token checks in that order, the fixed routes, saving a message into the reader's own private or shared thread file merged by id (a thread that began private stays private), reading everyone's files (the private ones marked), a snapshot that changes when one does. Routes for the reader's own files: delete (their messages only, refused while a run is on the thread), share (a thread's private messages into the shared file) and sync (what mapo sync does, on their click). Routes for Ask Claude: hello says whether an assistant exists, /api/ask, /api/stop, /api/undo; run events go to every page that listens.",
       "path": "lib/services/serve.mjs",
       "planned": "new",
       "refs": [
@@ -1077,7 +1113,7 @@
       "name": "ask rules",
       "kind": "module",
       "group": "services",
-      "role": "One run on one thread, as plain data in and out: only the reader's own waiting ask, one run at a time, the same text as the copy in a run's words, the answer saved as a message, a change to feature.json copied first, validated after, put back if it fails, undone on request.",
+      "role": "One run on one thread, as plain data in and out: only the reader's own waiting ask, one run at a time, the same text as the copy in a run's words, the model and effort the page chose (refused unless plausible), the answer saved as a private message, a change to feature.json copied first, validated after, put back if it fails, undone on request. No confirm step: choosing the mode that may edit the map is the deliberate act.",
       "path": "lib/services/ask.mjs",
       "planned": "new",
       "refs": [
@@ -1187,7 +1223,7 @@
       "name": "assistant (Claude Code command)",
       "kind": "module",
       "group": "adapters",
-      "role": "The reader's own Claude Code command in print mode: finds it (--claude, MAPO_CLAUDE, the PATH, never config.json), the switches of each level (tools, folders, permissions, budget), the agent definitions, the stream and Stop (the whole process tree is ended). Holds no key and calls no model.",
+      "role": "The reader's own Claude Code command in print mode: finds it (--claude, MAPO_CLAUDE, the PATH, never config.json), the switches of each level (tools, folders, permissions, budget, and --model and --effort: the reader's choice for the run, else MAPO_CLAUDE_MODEL* / MAPO_CLAUDE_EFFORT* in the environment or .env), the agent definitions, the stream (its words, and a step for each tool it uses) and Stop (the whole process tree is ended). Holds no key and calls no model.",
       "path": "lib/adapters/claude.mjs",
       "planned": "new",
       "refs": [
@@ -1206,7 +1242,7 @@
       "name": "agent definitions",
       "kind": "module",
       "group": "adapters",
-      "role": "mapo-answer (read, search, list) and mapo-change (and edit the map's file): what is inside a fence is data, answer short, name what you relied on, say what you could not check. Shipped with Mapo and passed on the command line; the process also passes each level's tools itself.",
+      "role": "mapo-answer (read, search, list) and mapo-change (and edit the map's file): what is inside a fence is data, answer short, name what you relied on and write each id of the map alone in backticks (the page turns it into a link), say what you could not check. Shipped with Mapo and passed on the command line; the process also passes each level's tools itself.",
       "path": "agents/mapo-answer.md",
       "planned": "new",
       "refs": [
@@ -1263,7 +1299,7 @@
           "heading": "Notes on the map"
         }
       ],
-      "role": "What a note is and the one text that hands threads to an assistant, pure: a note is the first message of a thread, messages by people and assistants, the browser copy read back safely (old notes become one-message threads), the thread files read and checked, the merge by message id, where a thread stands (comment, waiting, answered), which threads a copy carries, fences longer than any backticks inside, the steps, and each thread with what the map holds about its piece. Both halves use it: the builder to read and check the thread files, the page to show and write them."
+      "role": "What a note is and the one text that hands threads to an assistant, pure: a note is the first message of a thread, messages by people and assistants, the browser copy read back safely (old notes become one-message threads), the thread files read and checked, the merge by message id, where a thread stands (comment, waiting, answered), which threads a copy carries, fences longer than any backticks inside, the steps, and each thread with what the map holds about its piece. Both halves use it: the builder to read and check the thread files, the page to show and write them. Also: a message read from the reader's private file carries private (never written), and the two small checks the process makes on what the page chooses for a run: a plausible model name and one of the five efforts."
     },
     {
       "id": "p-notes",
@@ -1278,14 +1314,14 @@
           "heading": "Notes on the map"
         }
       ],
-      "role": "The Notes list in the rail: one box that adds a note on what is selected, a Reply box in each thread (a question for Claude or a comment), messages from the thread files and drafts kept in the browser per map, the state of each thread, the copy for an assistant (the clipboard, or the text selected when it is refused), hiding handled threads, and the reader's name in Settings. In a served page, a thread that waits for the reader's own assistant offers Quick, Answer and Answer and change the map: the model and size first, the text as it streams, Stop, and what changed with Undo."
+      "role": "The Notes list in the rail. One composer for a new note and for a reply in every thread that is not hidden: a send button with a mode (answer only, answer and edit map, comment) and, for the runs, the model and the effort, all remembered in the browser; a send that asks saves the message and starts the run. Each thread says where a message of the reader's goes: asking Claude is private, a comment is shared, a thread that began private stays so; a private thread has Share, the reader's own messages and threads can be deleted (one question in the page, not a dialog), and Sync with the team does what mapo sync does. A run shows what Claude is doing, then its words as they come, with Stop and, for a change, Undo; ids in an answer lead to the map. Drafts stay in the browser, Copy for Claude only where the page cannot ask, hiding handled threads, the reader's name in Settings."
     },
     {
       "id": "p-serve",
       "name": "serve (page side)",
       "kind": "module",
       "group": "viewer",
-      "role": "Finds the process behind its own address (only on http://127.0.0.1 with the secret), saves messages through it, reads the thread files again on an event; from disk it does nothing. Also asks the process for a run, stops it, undoes a change, and passes the run's events to the Notes list.",
+      "role": "Finds the process behind its own address (only on http://127.0.0.1 with the secret), saves messages through it into the private or the shared file, reads the thread files again on an event and when the event stream connects; from disk it does nothing. Also asks the process for a run (with the model and effort the reader chose), stops it, undoes a change, deletes, shares, and syncs, and passes the run's events to the Notes list.",
       "path": "viewer/views/serve.js",
       "planned": "new",
       "refs": [
@@ -1920,7 +1956,7 @@
       "from": "t-lib",
       "to": "s-sync",
       "type": "tests",
-      "note": "test/services/sync.test.mjs, against two clones and a bare remote"
+      "note": "test/services/sync.test.mjs, against two clones and a bare remote; and that a private file is ignored, never committed and never in the way"
     },
     {
       "from": "t-lib",
@@ -2053,7 +2089,13 @@
       "from": "t-browser",
       "to": "s-ask",
       "type": "tests",
-      "note": "e2e/serve.spec.mjs: Ask Claude in one click, change and Undo, an invalid change, Stop"
+      "note": "e2e/serve.spec.mjs: Ask Claude in one action, the composer's mode, model and effort, change and Undo, an invalid change, Stop, ids that link, a private thread and Share, Delete, Sync, the resizable list"
+    },
+    {
+      "from": "s-serve",
+      "to": "s-sync",
+      "type": "calls",
+      "note": "the exclude line for private files, the Sync button's state, and Sync itself"
     }
   ],
   "requirements": [
@@ -2572,11 +2614,15 @@
     },
     {
       "id": "R-ask-claude",
-      "text": "A reader who runs mapo serve can ask their own Claude about a thread from the page, at two levels that are the same command with other switches: Ask Claude (read only, one click, nothing to confirm) and Answer and change the map (one file, copied, checked, undoable, with a confirm step); only their own waiting question starts a run, only by their click; every run has a spending limit, a time limit and a Stop; the command, the agents and the models never come from a committed file.",
+      "text": "A reader who runs mapo serve can ask their own Claude about a thread from the page with one action: one box for every note and reply, with a send button whose mode is answer only (read only), answer and edit map (one file, copied, checked, undoable, no second confirm) or comment, and the model and effort next to it, all remembered; only their own waiting question starts a run, only by their click; the run shows what Claude is doing and its words as they come; every run has a spending limit, a time limit and a Stop; the command, the agents and the models never come from a committed file.",
       "refs": [
         {
           "doc": "openspec/changes/ask-claude/proposal.md",
           "heading": "What Changes"
+        },
+        {
+          "doc": "openspec/changes/ask-claude-flow/proposal.md",
+          "heading": "What changes"
         }
       ],
       "satisfiedBy": [
@@ -2587,6 +2633,28 @@
         "p-serve",
         "p-notes",
         "c-serve"
+      ],
+      "verifiedBy": [
+        "t-lib",
+        "t-browser"
+      ]
+    },
+    {
+      "id": "R-private-threads",
+      "text": "What a reader asks their own Claude, and its answers, are theirs: kept in a file git ignores in their clone, never committed by sync, never embedded in a page, never on a colleague's machine, until the reader shares the thread. A comment is shared. The reader can delete their own messages, and share and sync from the page.",
+      "refs": [
+        {
+          "doc": "openspec/changes/private-threads/proposal.md",
+          "heading": "What changes"
+        }
+      ],
+      "satisfiedBy": [
+        "s-serve",
+        "s-sync",
+        "p-notes",
+        "p-serve",
+        "v-notes",
+        "r-pipeline"
       ],
       "verifiedBy": [
         "t-lib",
@@ -2786,6 +2854,16 @@
         "k-types"
       ],
       "refs": []
+    },
+    {
+      "id": "Q-old-asks-private",
+      "status": "open",
+      "text": "Questions asked before private threads are in the shared file. Should the page offer to move a reader's old conversations with Claude into the private file (and how does it tell them from comments)?",
+      "affects": [
+        "p-notes",
+        "s-serve"
+      ],
+      "refs": []
     }
   ],
   "risks": [
@@ -2858,6 +2936,19 @@
       ],
       "mitigatedBy": [
         "s-rule"
+      ],
+      "refs": []
+    },
+    {
+      "id": "RK-synced-stays",
+      "severity": "medium",
+      "status": "accepted",
+      "text": "Once a thread is shared and synced, git and the colleagues' clones keep it: deleting it from the page removes it from the reader's file, not from history, and a private thread cannot be made private again.",
+      "mitigation": "The page says so before a thread is shared and before a shared message is deleted; sharing is one deliberate act, never a side effect of asking.",
+      "affects": [
+        "s-serve",
+        "p-notes",
+        "s-sync"
       ],
       "refs": []
     }
@@ -3034,7 +3125,7 @@
     {
       "id": "D-levels-are-switches",
       "date": "2026-12-17",
-      "text": "The three levels of Ask Claude are the same command (claude -p) with other switches and a named agent each: no API client, no key, no second code path.",
+      "text": "The two levels of Ask Claude (answer, change) are the same command (claude -p) with other switches and a named agent each: no API client, no key, no second code path.",
       "rationale": "The command takes --model, --tools, --add-dir, --allowedTools and --agents, so a level is the same run with other switches. A level with no tools (Quick) was tried and dropped: it could not see the map's file or the code, so a question about the whole map got \"I can't see that\", and it saved only cents. The process passes each level's tools and folders itself, so a definition that is edited or replaced cannot give a run more than its level.",
       "refs": [
         {
@@ -3046,13 +3137,63 @@
     {
       "id": "D-command-never-from-config",
       "date": "2026-12-17",
-      "text": "The assistant's command, its agent definitions and its models are never read from config.json or from a folder the repository supplies; the repository may only lower the limits.",
-      "rationale": "Those files are committed and shared: a colleague's commit that named a program, widened an agent's tools or chose the dearest model would act on the next pull. The command is --claude, MAPO_CLAUDE or the PATH; the models are flags and the environment; the definitions are Mapo's own or the reader's own folder. validate warns about such a key and says it is ignored.",
+      "text": "The assistant's command, its agent definitions, its models and its effort are never read from config.json or from a folder the repository supplies; the repository may only lower the limits.",
+      "rationale": "Those files are committed and shared: a colleague's commit that named a program, widened an agent's tools or chose the dearest model would act on the next pull. The command is --claude, MAPO_CLAUDE or the PATH; the models are flags and the environment; the definitions are Mapo's own or the reader's own folder. validate warns about such a key and says it is ignored. The reader's own choice of model and effort in the page is theirs (kept in their browser), and the process refuses a model name that could be read as a switch.",
       "refs": [
         {
           "doc": "openspec/changes/ask-claude/proposal.md",
           "heading": "What Changes"
         }
+      ]
+    },
+    {
+      "id": "D-private-by-default",
+      "date": "2026-12-18",
+      "text": "A conversation with the reader's own Claude is private by default and shared only by the reader's act: Share on the thread, then Sync.",
+      "rationale": "Every file in threads/ was meant for the team, so a reader's questions to their Claude (\"what do I start with?\") went out with the comments, and there was no way to keep one back. Two files per reader, one git never holds, make the safe thing the default and the sharing a choice. Once a thread is synced, git keeps it: the page says so before it is shared and before a shared message is deleted.",
+      "refs": [
+        {
+          "doc": "openspec/changes/private-threads/proposal.md",
+          "heading": "What changes"
+        }
+      ],
+      "affects": [
+        "s-serve",
+        "s-sync",
+        "p-notes"
+      ]
+    },
+    {
+      "id": "D-no-confirm-edit-map",
+      "date": "2026-12-18",
+      "text": "Choosing the mode that may edit the map is the deliberate act: there is no second confirm before the run.",
+      "rationale": "As in the editor's own plugin, the mode is chosen beforehand and shown on the button. What protects the map is not a question but the checks: the file is copied first, validated after, put back if it does not validate, and undone on request.",
+      "refs": [
+        {
+          "doc": "openspec/changes/ask-claude-flow/proposal.md",
+          "heading": "What changes"
+        }
+      ],
+      "affects": [
+        "p-notes",
+        "s-ask"
+      ]
+    },
+    {
+      "id": "D-model-effort-in-composer",
+      "date": "2026-12-18",
+      "text": "The model and the effort of a run are chosen in the box the message is written in, and remembered in the browser; the environment and .env are only the defaults.",
+      "rationale": "It is the reader's choice for their own run and costs nothing to pass with the call. The process accepts only a plausible model name and one of low, medium, high, xhigh or max, and never reads them from a committed file.",
+      "refs": [
+        {
+          "doc": "openspec/changes/ask-claude-flow/proposal.md",
+          "heading": "What changes"
+        }
+      ],
+      "affects": [
+        "p-notes",
+        "s-ask",
+        "a-claude"
       ]
     }
   ]

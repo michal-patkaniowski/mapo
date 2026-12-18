@@ -11,4 +11,4 @@
 - [x] 3.3 e2e: private by default, share, delete, sync
 ## 4. Close
 - [x] 4.1 README, `docs/team.md`
-- [ ] 4.2 The maps (`mapo`, `team`) refreshed: not done in this session
+- [x] 4.2 The maps (`mapo`, `team`) refreshed (18 Dec 2026)
