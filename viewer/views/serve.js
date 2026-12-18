@@ -37,12 +37,13 @@ async function threads() {
 }
 
 /**
- * Saves one message of the reader's into their thread file; resolves to every saved message after it.
+ * Saves one message of the reader's into one of their thread files (private: only theirs, never committed; shared: the team's); resolves to every saved message after it.
  * @param {import("../../core/annotations.cjs").Draft} m
+ * @param {"private" | "shared"} scope
  * @returns {Promise<import("../../core/annotations.cjs").Message[]>}
  */
-async function saveMessage(m) {
-  const { files } = await call("/api/message", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ message: AN.forFile(m) }) });
+async function saveMessage(m, scope) {
+  const { files } = await call("/api/message", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ message: AN.forFile(m), scope }) });
   return AN.combine(files);
 }
 
@@ -53,6 +54,14 @@ const ask = (o) => post("/api/ask", o);
 const stop = () => post("/api/stop", {});
 /** @param {string} run */
 const undo = (run) => post("/api/undo", { run });
+/** The reader's own message, or their part of a thread, gone from their files. @param {{ id?: string, thread?: string }} o @returns {Promise<import("../../core/annotations.cjs").Message[]>} */
+const remove = async (o) => AN.combine((await post("/api/delete", o)).files);
+/** The thread's private messages into the shared file. @param {string} thread @returns {Promise<import("../../core/annotations.cjs").Message[]>} */
+const share = async (thread) => AN.combine((await post("/api/share", { thread })).files);
+/** Whether there is a git repository to sync with, and something to share. @returns {Promise<{ available: boolean, pending: boolean }>} */
+const syncState = () => call("/api/sync");
+/** What `mapo sync` does, for this map and reader. @returns {Promise<{ lines: string[] }>} */
+const syncNow = () => post("/api/sync", {});
 
 /** Looks for the process; when it answers, the notes use it. */
 async function start() {
@@ -65,8 +74,9 @@ async function start() {
   await A.views.notes.serveOn(info);
   events = new EventSource(`/api/events?t=${encodeURIComponent(token)}`);
   events.addEventListener("threads", () => { void A.views.notes.reload(); });
+  events.addEventListener("open", () => { void A.views.notes.reload(); });   // what changed between the first read and this connection (or while it was dropped) is read now
   events.addEventListener("run", (/** @type {MessageEvent} */ ev) => { try { A.views.notes.onRun(JSON.parse(ev.data)); } catch (_) { /* a line that is not JSON is not ours */ } });
 }
 
-A.views.serve = { start, threads, saveMessage, ask, stop, undo, get info() { return info; } };
+A.views.serve = { start, threads, saveMessage, ask, stop, undo, remove, share, syncState, syncNow, get info() { return info; } };
 })();

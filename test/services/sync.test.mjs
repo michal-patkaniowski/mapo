@@ -5,7 +5,7 @@ import fs from "node:fs";
 import os from "node:os";
 import path from "node:path";
 import { execFileSync } from "node:child_process";
-import { syncThreads, changedFiles } from "../../lib/services/sync.mjs";
+import { syncThreads, changedFiles, ensurePrivateIgnored, syncState } from "../../lib/services/sync.mjs";
 import { createPorts } from "../../lib/adapters/ports.mjs";
 
 /** @param {string} cwd @param {...string} args */
@@ -113,4 +113,33 @@ test("sync: a data folder that is not in a repository is an error that says so",
 test("changedFiles: reads git's null-separated status, with renames", () => {
   assert.deepEqual(changedFiles(" M a/b.json\0?? c d.txt\0R  new.txt\0old.txt\0A  e.txt\0"), ["a/b.json", "c d.txt", "new.txt", "e.txt"]);
   assert.deepEqual(changedFiles(""), []);
+});
+
+test("private files: git is told to ignore them in this clone only, sync neither commits nor refuses because of one, and the state says when there is something to share", () => {
+  const w = world("Michal");
+  const { Michal: a } = w.people;
+  const priv = path.join(a.dir, "features", "e", "threads", "michal.private.json");
+  put(priv, thread("Michal"));
+  assert.equal(ensurePrivateIgnored(a.ports), true);
+  assert.equal(ensurePrivateIgnored(a.ports), true, "twice is once");
+  const exclude = fs.readFileSync(path.join(a.repo, ".git", "info", "exclude"), "utf8");
+  assert.equal(exclude.split("**/threads/*.private.json").length, 2);
+  assert.equal(git(a.repo, "status", "--porcelain", "--untracked-files=all"), "", "git does not see it");
+  assert.deepEqual(syncState(a.ports, { id: "e", author: "Michal" }), { available: true, pending: false });
+  const said = syncThreads(a.ports, { ids: ["e"], author: "Michal" });
+  assert.ok(said.some((l) => /nothing of yours to commit/.test(l)), said.join("\n"));
+  assert.equal(git(a.repo, "ls-files", "--", "*.private.json"), "", "never committed");
+  put(mine(a, "Michal"), thread("Michal"));
+  assert.deepEqual(syncState(a.ports, { id: "e", author: "Michal" }), { available: true, pending: true });
+  syncThreads(a.ports, { ids: ["e"], author: "Michal" });
+  assert.deepEqual(syncState(a.ports, { id: "e", author: "Michal" }), { available: true, pending: false });
+});
+
+test("private files: outside a git repository there is nothing to ignore and no Sync", () => {
+  const root = fs.mkdtempSync(path.join(os.tmpdir(), "mapo-nogit-"));
+  const dir = path.join(root, ".mapo");
+  fs.mkdirSync(path.join(dir, "features", "e"), { recursive: true });
+  const ports = createPorts({ env: /** @type {any} */ ({ cwd: root, dir, repo: root, config: {}, featuresDir: path.join(dir, "features") }) });
+  assert.equal(ensurePrivateIgnored(ports), false);
+  assert.deepEqual(syncState(ports, { id: "e", author: "x" }), { available: false, pending: false });
 });

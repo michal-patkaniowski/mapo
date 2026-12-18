@@ -59,6 +59,8 @@ function setup({ author = "Reader One", assistant, problems = [] } = {}) {
   const person = (name) => ({ type: "person", name });
   return { root, feature, threads, serve, events, lastEvent, call, write, read, person, state };
 }
+/** The reader's messages in both of their files: the question where it was written, and the assistant's answers in the private one. */
+const everything = (s) => [...(fs.existsSync(path.join(s.threads, "reader-one.json")) ? s.read("reader-one.json").messages : []), ...(fs.existsSync(path.join(s.threads, "reader-one.private.json")) ? s.read("reader-one.private.json").messages : [])];
 const nextTick = () => new Promise((r) => setTimeout(r, 20));
 const asked = (s, extra = {}) => s.write("reader-one.json", { author: "Reader One", messages: [{ id: "t1", thread: "t1", by: s.person("Reader One"), text: "Why does alpha call beta?", at: "2026-12-17T10:00:00Z", ask: true, target: { type: "component", id: "alpha" }, label: "alpha", ...extra }] });
 
@@ -129,7 +131,7 @@ test("ask: the answer is a message from the assistant for the reader, with the l
   f.runs[0].onText("answer.");
   f.runs[0].finish({ text: "An answer." });
   await nextTick();
-  const message = s.read("reader-one.json").messages[1];
+  const message = everything(s)[1];
   assert.deepEqual({ id: message.id, thread: message.thread, by: message.by, text: message.text, changed: message.changed, level: message.level }, { id: "t1.a2", thread: "t1", by: { type: "assistant", name: "claude", for: "Reader One" }, text: "An answer.", changed: false, level: "answer" });
   assert.match(message.at, /^\d{4}-\d\d-\d\dT/);
   const kinds = s.events.filter((e) => e.name === "run").map((e) => e.data.kind + (e.data.delta ?? ""));
@@ -147,7 +149,7 @@ test("ask: a budget stop, a failure and a stop leave no empty message and say wh
   s.call("/api/ask", { thread: "t1", level: "answer" });
   f.runs[0].finish({ ok: false, kind: "budget", text: "", cost: 0.0123 });
   await nextTick();
-  assert.equal(s.read("reader-one.json").messages.length, 1, "no message");
+  assert.equal(everything(s).length, 1, "no message");
   assert.match(s.lastEvent().data.error, /stopped at its budget, after \$0\.0123/);
   s.call("/api/ask", { thread: "t1", level: "answer" });
   f.runs[1].finish({ ok: false, kind: "failed", text: "", error: "the command ended without an answer (exit 1)" });
@@ -159,7 +161,7 @@ test("ask: a budget stop, a failure and a stop leave no empty message and say wh
   assert.equal(f.runs[2].stopped, true);
   assert.equal(s.lastEvent().data.error, "stopped");
   assert.equal(s.call("/api/stop", {}).status, 409, "nothing to stop now");
-  assert.equal(s.read("reader-one.json").messages.length, 1);
+  assert.equal(everything(s).length, 1);
 });
 
 test("ask: Answer cannot change the map; if its file changed anyway it is put back", async () => {
@@ -186,8 +188,8 @@ test("ask: a change that validates is kept, said in words, and can be undone whi
   const end = s.lastEvent().data;
   assert.equal(end.changed, true);
   assert.equal(end.undo.summary, "1 component added, 1 component changed");
-  assert.equal(s.read("reader-one.json").messages[1].changed, true);
-  assert.equal(s.read("reader-one.json").messages[1].level, "change");
+  assert.equal(everything(s)[1].changed, true);
+  assert.equal(everything(s)[1].level, "change");
   assert.deepEqual(s.call("/api/hello", undefined, "GET").body.ask.undo, { run: end.id, thread: "t1", summary: "1 component added, 1 component changed" });
   assert.equal(s.call("/api/undo", { run: end.id }).status, 200);
   assert.equal(fs.readFileSync(s.feature, "utf8"), before, "the file is the copy again");
@@ -213,7 +215,7 @@ test("ask: a change that does not validate is put back, the thread says why, and
   f.runs[0].finish({ text: "I added the edge." });
   await nextTick();
   assert.equal(fs.readFileSync(s.feature, "utf8"), before);
-  const m = s.read("reader-one.json").messages[1];
+  const m = everything(s)[1];
   assert.equal(m.changed, false);
   assert.match(m.text, /I added the edge\.\n\n_The change I made to the map did not validate, so it was undone: edge alpha -> nowhere: no such component\._/);
   assert.equal(s.lastEvent().data.undo, undefined);
@@ -229,7 +231,7 @@ test("ask: stopping a change puts the file back and saves no answer", async () =
   s.call("/api/stop", {});
   await nextTick();
   assert.equal(fs.readFileSync(s.feature, "utf8"), before);
-  assert.equal(s.read("reader-one.json").messages.length, 1);
+  assert.equal(everything(s).length, 1);
 });
 
 test("ask: the answer id follows the thread, and an answer already in the file is not written twice", async () => {
@@ -241,7 +243,7 @@ test("ask: the answer id follows the thread, and an answer already in the file i
   s.call("/api/ask", { thread: "t1", level: "answer" });
   f.runs[0].finish({});
   await nextTick();
-  assert.deepEqual(s.read("reader-one.json").messages.map((m) => m.id), ["t1", "t1.b", "t1.a3"]);
+  assert.deepEqual(everything(s).map((m) => m.id), ["t1", "t1.b", "t1.a3"]);
 });
 
 test("summarize: counts what was added, removed and changed, by kind", () => {
@@ -271,4 +273,61 @@ test("ask: no choice from the page leaves the model and the effort to what is co
   assert.equal(s.call("/api/ask", { thread: "t1", level: "answer", described: {}, model: "", effort: "" }).status, 202);
   assert.deepEqual([f.runs[0].model, f.runs[0].effort], [undefined, undefined]);
   f.runs[0].finish({});
+});
+
+// ── private threads: a reader's conversations with their own assistant are in a file git never holds ──
+const msg = (s, id, text, extra = {}) => ({ message: { id, thread: id, by: s.person("Reader One"), text, at: "2026-12-18T10:00:00Z", target: null, ...extra } });
+
+test("private: a question for the assistant is private, a comment is shared, and a thread that began private stays private", () => {
+  const s = setup({ assistant: fakeAssistant().assistant });
+  assert.equal(s.call("/api/message", { ...msg(s, "q1", "what do I do first?", { ask: true }), scope: "private" }).status, 200);
+  assert.equal(s.call("/api/message", msg(s, "c1", "a remark for the team")).status, 200);
+  assert.equal(s.call("/api/message", msg(s, "c2", "a remark on my private question", { thread: "q1" })).status, 200);
+  assert.deepEqual(s.read("reader-one.json").messages.map((m) => m.id), ["c1"]);
+  assert.deepEqual(s.read("reader-one.private.json").messages.map((m) => m.id), ["q1", "c2"]);
+  const files = s.call("/api/threads", undefined, "GET").body.files;
+  const priv = files.find((f) => f.name === "reader-one.private.json");
+  assert.ok(priv.messages.every((m) => m.private === true), "the page is told which messages are private");
+  assert.ok(!files.find((f) => f.name === "reader-one.json").messages.some((m) => m.private));
+});
+
+test("private: Claude's answer is written to the private file", async () => {
+  const f = fakeAssistant();
+  const s = setup({ assistant: f.assistant });
+  s.call("/api/message", { ...msg(s, "q1", "why?", { ask: true }), scope: "private" });
+  assert.equal(s.call("/api/ask", { thread: "q1", level: "answer", described: {} }).status, 202);
+  f.runs[0].finish({});
+  await nextTick();
+  assert.ok(s.read("reader-one.private.json").messages.some((m) => m.by.type === "assistant"));
+  assert.equal(fs.existsSync(path.join(s.threads, "reader-one.json")), false, "nothing shared was made");
+});
+
+test("private: share moves the thread's private messages, Claude's answers too, into the shared file, and only that way", () => {
+  const s = setup({ assistant: fakeAssistant().assistant });
+  s.call("/api/message", { ...msg(s, "q1", "why?", { ask: true }), scope: "private" });
+  s.call("/api/message", { ...msg(s, "q2", "another", { ask: true }), scope: "private" });
+  assert.equal(s.call("/api/share", { thread: "nothing" }).status, 404);
+  assert.equal(s.call("/api/share", { thread: "q1" }).status, 200);
+  assert.deepEqual(s.read("reader-one.json").messages.map((m) => m.id), ["q1"]);
+  assert.deepEqual(s.read("reader-one.private.json").messages.map((m) => m.id), ["q2"]);
+});
+
+test("private: delete removes the reader's own message, or a thread's messages with its first; it never reaches a colleague's file, and is refused while a run works on the thread", () => {
+  const f = fakeAssistant();
+  const s = setup({ assistant: f.assistant });
+  s.write("ola.json", { author: "Ola", messages: [{ id: "o1", thread: "o1", by: s.person("Ola"), text: "hers", at: "2026-12-18T09:00:00Z", target: null }] });
+  s.call("/api/message", { ...msg(s, "q1", "mine", { ask: true }), scope: "private" });
+  s.call("/api/message", msg(s, "q1b", "reply", { thread: "q1" }));
+  assert.equal(s.call("/api/delete", { id: "o1" }).status, 404, "a colleague's message is not the reader's to delete");
+  assert.equal(s.call("/api/delete", { id: "q1b" }).status, 200);
+  assert.deepEqual(s.read("reader-one.private.json").messages.map((m) => m.id), ["q1"]);
+  assert.ok(fs.existsSync(path.join(s.threads, "ola.json")) && s.read("ola.json").messages.length === 1);
+  s.call("/api/message", msg(s, "q1c", "reply again", { thread: "q1" }));
+  assert.equal(s.call("/api/ask", { thread: "q1", level: "answer", described: {} }).status, 202);
+  assert.equal(s.call("/api/delete", { thread: "q1" }).status, 409, "a run is going");
+  f.runs[0].finish({});
+  return nextTick().then(() => {
+    assert.equal(s.call("/api/delete", { id: "q1" }).status, 200, "the first message takes the thread's messages with it");
+    assert.deepEqual(s.read("reader-one.private.json").messages, []);
+  });
 });

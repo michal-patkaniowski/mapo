@@ -97,3 +97,13 @@ test("the author: config.json, then MAPO_AUTHOR, then the git user of the data f
   execFileSync("git", ["-C", dir, "config", "user.name", "Repo User"]); // the folder's own setting wins over the machine's
   assert.equal(resolveAuthor({ dir, config: {} }, {}), "Repo User");
 });
+
+test("build: a private thread file is checked but never embedded in a page, and its name is not told to be wrong", () => {
+  const env = setup({
+    "michal.json": { author: "Michal", messages: [msg()] },
+    "michal.private.json": { author: "Michal", messages: [msg({ id: "p1", thread: "p1", text: "only mine" })] },
+  });
+  assert.deepEqual(withAuthor(() => modelOf(env)).threads.map((x) => x.id), ["n1"]);
+  const { warnings } = withAuthor(() => checkFeature(env, "f"));
+  assert.ok(!warnings.some((w) => /michal\.private\.json/.test(w)), warnings.join("\n"));
+});

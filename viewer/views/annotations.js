@@ -46,6 +46,11 @@ let editing = null;
 /** @type {Map<string, string>} what is written and not sent in the box of each thread */
 const replyDrafts = new Map();
 let message = "";
+/** @type {{ kind: "message" | "thread" | "share", id: string } | null} what the reader is asked to confirm, in the card it concerns (never a browser dialog) */
+let confirming = null;
+/** @type {{ available: boolean, pending: boolean } | null} whether there is a git repository to sync with, and something to share */
+let syncInfo = null;
+let syncing = false;
 /** @type {string | null} the text, when the browser would not put it on the clipboard: it is shown selected, to copy by hand */
 let manual = null;
 let wantFocus = false;
@@ -116,13 +121,21 @@ function add({ text, ask, thread }) {
     if (target) m.label = targetName(target);
   }
   drafts.push(m);
-  return { thread: m.thread, saved: persist(m) };
+  return { thread: m.thread, saved: persist(m, scopeOf(m)) };
 }
 
-/** When served: saves a message through the process, so it is in the reader's thread file at once; it stays a draft (and says so) if that fails. @param {import("../../core/annotations.cjs").Draft} m @returns {Promise<boolean>} whether it is saved */
-function persist(m) {
+/** Whether a thread's first message is in the reader's private file. @param {string} id */
+const privateThread = (id) => SAVED.some((x) => x.id === id && x.private === true);
+/** Where a message of the reader's goes: a question for their own assistant is private, a comment is shared, and a thread that began private stays so. @param {{ ask?: boolean, thread: string }} m @returns {"private" | "shared"} */
+const scopeOf = (m) => (m.ask || privateThread(m.thread) ? "private" : "shared");
+/** A message in the reader's own files (not a draft, not a colleague's). @param {import("../../core/annotations.cjs").Message} m */
+const ownSaved = (m) => !!served && !drafts.some((d) => d.id === m.id)
+  && ((m.by.type === "person" && AN.sameName(m.by.name, author())) || (m.by.type === "assistant" && !!m.by.for && AN.sameName(m.by.for, author())));
+
+/** When served: saves a message through the process, so it is in the reader's thread file at once; it stays a draft (and says so) if that fails. @param {import("../../core/annotations.cjs").Draft} m @param {"private" | "shared"} scope @returns {Promise<boolean>} whether it is saved */
+function persist(m, scope) {
   if (!served) return Promise.resolve(false);
-  return A.views.serve.saveMessage(m).then((messages) => { SAVED = messages; forget(); save(); redraw(); return true; },
+  return A.views.serve.saveMessage(m, scope).then((messages) => { SAVED = messages; forget(); save(); redraw(); return true; },
     (/** @type {Error} */ e) => { message = `Not saved to your file (${e.message}): it stays in this browser${canAsk() ? "" : ', and "Copy for Claude" still carries it'}.`; redraw(); return false; });
 }
 
@@ -150,6 +163,16 @@ async function serveOn(info) {
     else if (askState.undo) runUi = { thread: askState.undo.thread, level: "change", phase: "ended", text: "", status: "done", changed: true, undo: { run: askState.undo.run, summary: askState.undo.summary } };
   }
   await reload();
+  void refreshSync();
+}
+
+/** Asks the process whether Sync is possible and whether there is something to share; the button follows. */
+async function refreshSync() {
+  if (!served) return;
+  try {
+    const next = await A.views.serve.syncState();
+    if (!syncInfo || syncInfo.available !== next.available || syncInfo.pending !== next.pending) { syncInfo = next; redraw(); }
+  } catch (_) { /* the process is busy or gone: the button stays as it was */ }
 }
 
 /** What the map holds about the piece a thread is on, for the run's text: the same lines the copy carries. @param {import("../../core/annotations.cjs").Thread} t @returns {Record<string, string>} */
@@ -243,6 +266,30 @@ async function reload() {
   forget();
   if (drafts.length !== before) save();
   redraw();
+  void refreshSync();
+}
+
+/** Sync with the team, on the reader's click: what `mapo sync` does for this map. */
+async function syncNow() {
+  if (syncing) return;
+  syncing = true; message = "Syncing…"; redraw();
+  try { message = (await A.views.serve.syncNow()).lines.join("\n"); } catch (/** @type {any} */ e) { message = e.message; }
+  syncing = false;
+  await reload();
+}
+
+/** Does what the reader confirmed: deletes a message or their part of a thread from their files, or moves a thread's private messages into the shared file. */
+async function doConfirmed() {
+  const c = confirming;
+  if (!c || !served) return;
+  confirming = null;
+  try {
+    SAVED = c.kind === "share" ? await A.views.serve.share(c.id) : await A.views.serve.remove(c.kind === "thread" ? { thread: c.id } : { id: c.id });
+    message = c.kind === "share" ? "Shared: it is in your shared file now. Sync sends it to the team." : "Deleted.";
+    forget(); save();
+  } catch (/** @type {any} */ e) { message = e.message; }
+  redraw();
+  void refreshSync();
 }
 
 /** Adds the note in the box (sent in the mode the reader chose: asked of Claude, at a level, or only a comment), or saves the edit. @param {"answer" | "change" | "comment"} mode */
@@ -357,7 +404,7 @@ function composer(o) {
     sel.value = value;
     return sel;
   };
-  const modeName = (/** @type {string} */ m) => (m === "answer" ? (asks ? MODES.answer : "Ask Claude (copy it later)") : MODES[/** @type {"change"} */ (m)]);
+  const modeName = (/** @type {string} */ m) => (m === "answer" ? (asks ? `${MODES.answer} (private)` : "Ask Claude (copy it later)") : `${MODES[/** @type {"change"} */ (m)]}${asks ? (m === "comment" ? " (shared)" : " (private)") : ""}`);
   const level = mode === "change" ? "change" : "answer";
   return h("div", { class: "composer" }, box,
     h("div", { class: "composebar" },
@@ -397,7 +444,8 @@ function messageEl(m, root) {
     mine && mine.copiedAt ? h("span", { class: "tag ok", text: "copied" }) : null,
     mine ? h("span", { class: "msgacts" },
       h("button", { class: "icon-btn", "aria-label": `Edit this ${kind}`, title: "Edit", onclick: () => { editing = m.id; draft = m.text; wantFocus = true; redraw(); }, text: "✎" }),
-      h("button", { class: "icon-btn", "aria-label": `Delete this ${kind}`, title: "Delete", onclick: () => remove(m.id), text: "✕" })) : null);
+      h("button", { class: "icon-btn", "aria-label": `Delete this ${kind}`, title: "Delete", onclick: () => remove(m.id), text: "✕" }))
+      : ownSaved(m) ? h("span", { class: "msgacts" }, h("button", { class: "icon-btn", "aria-label": `Delete this ${kind}`, title: "Delete", onclick: () => { confirming = { kind: root ? "thread" : "message", id: root ? m.thread : m.id }; redraw(); }, text: "✕" })) : null);
   const body = m.by.type === "assistant" ? h("div", { class: "md notemd" }, ...A.views.detail.markdown(m.text, idLink)) : h("div", { class: "txt notetext", text: m.text });
   return h("div", { class: `msg ${m.by.type}`, "data-msg": m.id }, meta, body);
 }
@@ -409,15 +457,34 @@ function threadCard(t) {
   const st = AN.stateOf(t);
   const mine = AN.sameName(st.kind === "waiting" ? st.by : "", author());
   const isHidden = hidden.has(t.id);
-  return h("div", { class: `card notecard thread${isHidden ? " hid" : ""}`, "data-note": t.id },
+  const privateN = t.messages.filter((m) => m.private === true).length;
+  const ownN = t.messages.filter(ownSaved).length;
+  const sharedOwn = t.messages.filter((m) => ownSaved(m) && m.private !== true).length;
+  const others = [...new Set(t.messages.filter((m) => !ownSaved(m) && !drafts.some((d) => d.id === m.id)).map((m) => m.by.name))];
+  const sure = confirming && (confirming.id === t.id || t.messages.some((m) => m.id === confirming?.id)) ? confirming : null;
+  /** What the reader is asked before it is done: said in the card it concerns. */
+  const confirmRow = !sure ? null : h("div", { class: "confirmrow", role: "alert" },
+    h("div", { class: "note", text: sure.kind === "share"
+      ? `Share this thread with the team? Its ${count(privateN, "private message", "private messages")}, Claude's answers included, go into your shared file, and Sync sends them. It cannot be made private again once it has been synced.`
+      : sure.kind === "thread"
+        ? `Delete this thread from your files (${count(ownN, "message", "messages")} of yours)?${sharedOwn ? " Some of it is in your shared file: if it was synced, git and your colleagues' clones may still have a copy." : " It is only in your private file."}${others.length ? ` ${others.join(", ")}'s messages stay in their files.` : ""}`
+        : `Delete this message from your files?${t.messages.find((m) => m.id === sure.id)?.private ? " It is only in your private file." : " If it was synced, git and your colleagues' clones may still have a copy."}` }),
+    h("div", { class: "row" },
+      h("button", { class: "btn primary", id: "confirm-yes", onclick: () => void doConfirmed(), text: sure.kind === "share" ? "Share" : "Delete" }),
+      h("button", { class: "btn", id: "confirm-no", onclick: () => { confirming = null; redraw(); }, text: "Keep" })));
+  return h("div", { class: `card notecard thread${isHidden ? " hid" : ""}${privateN ? " private" : ""}`, "data-note": t.id },
     h("div", { class: "row" },
       h("div", { class: "chiprow notetags" },
         target && !gone ? h("button", { class: "tag goes", title: "Go to it", onclick: () => A.actions.select(target.type, target.id), text: trunc(targetName(target), 36) })
           : h("span", { class: "tag", text: target ? `${trunc(t.root.label || target.id, 30)} (not in the map now)` : "whole map" }),
+        privateN ? h("span", { class: "tag", title: "In your private file: git never holds it, Sync never sends it, and no colleague has it.", text: t.root.private ? "private" : "private reply" }) : null,
         st.kind === "waiting" ? h("span", { class: "tag warn", text: mine ? "waiting for Claude" : `waiting for ${st.by}'s Claude` }) : st.kind === "answered" ? h("span", { class: "tag ok", text: "answered" }) : null),
+      privateN && served ? h("button", { class: "btn share", title: "Move this thread's private messages into your shared file", onclick: () => { confirming = { kind: "share", id: t.id }; redraw(); }, text: "Share" }) : null,
+      ownN && served ? h("button", { class: "icon-btn", "aria-label": "Delete this thread", title: "Delete this thread from your files", onclick: () => { confirming = { kind: "thread", id: t.id }; redraw(); }, text: "🗑" }) : null,
       h("button", { class: "icon-btn", "aria-label": isHidden ? "Show this thread again" : "Hide this thread", title: isHidden ? "Show again" : "Hide: it stays in the files, only your list changes",
         onclick: () => { if (isHidden) hidden.delete(t.id); else hidden.add(t.id); save(); redraw(); }, text: isHidden ? "↺" : "▴" })),
     h("div", { class: "msgs" }, ...t.messages.map((m, i) => messageEl(m, i === 0))),
+    confirmRow,
     askRow(t),
     isHidden ? null : composer({ key: t.id, rows: 2, placeholder: "Reply. Ctrl+Enter sends.", label: "Reply in this thread", value: replyDrafts.get(t.id) || "", onInput: (v) => { replyDrafts.set(t.id, v); }, send: (mode) => reply(t.id, mode) }));
 }
@@ -446,6 +513,8 @@ function panel() {
       canAsk() ? null : h("button", { class: "btn primary", id: "note-copy", disabled: !copyNew, onclick: () => void copy(false),
         text: copyNew ? `Copy ${count(copyNew, "thread", "threads")} for Claude` : "Nothing new to copy" }),
       !canAsk() && copyAgain > copyNew ? h("button", { class: "btn", id: "note-again", onclick: () => void copy(true), text: "Copy all again" }) : null,
+      served && syncInfo && syncInfo.available ? h("button", { class: "btn", id: "note-sync", disabled: syncing, title: "Commit your shared thread file, pull your colleagues' and push (what mapo sync does). Your private conversations are never sent.", onclick: () => void syncNow(),
+        text: syncInfo.pending ? "Sync with the team (something to share)" : "Sync with the team" }) : null,
       answered.length ? h("button", { class: "btn", id: "note-hide", onclick: () => { for (const t of answered) hidden.add(t.id); save(); message = ""; manual = null; redraw(); }, text: `Hide ${count(answered.length, "answered thread", "answered threads")}` }) : null,
       hiddenCount ? h("button", { class: "btn", id: "note-showhidden", onclick: () => { showHidden = !showHidden; redraw(); }, text: showHidden ? "Hide the hidden again" : `Show hidden (${hiddenCount})` }) : null),
   ];

@@ -14,7 +14,7 @@
 
 /** @typedef {{ type: string, id: string }} Target the piece a thread is about */
 /** @typedef {{ type: "person" | "assistant", name: string, for?: string }} By who wrote a message; for an assistant, `for` is the person whose session wrote it */
-/** @typedef {{ id: string, thread: string, by: By, text: string, at: string, target?: Target | null, label?: string, ask?: boolean, changed?: boolean, level?: Level }} Message the first message of a thread (id equal to thread) carries the target */
+/** @typedef {{ id: string, thread: string, by: By, text: string, at: string, target?: Target | null, label?: string, ask?: boolean, changed?: boolean, level?: Level, private?: boolean }} Message the first message of a thread (id equal to thread) carries the target */
 /** @typedef {"quick" | "answer" | "change"} Level how an assistant's answer was made by `mapo serve`: read-only (answer), or allowed to change the map's file (change); "quick" (no tools, no repository) is no longer offered and is read only from messages saved earlier */
 /** @typedef {Message & { copiedAt?: string }} Draft a message that is in the browser only: the time it was copied for an assistant, if it was */
 /** @typedef {{ id: string, root: Message, messages: Message[] }} Thread messages oldest first; root is the first of them */

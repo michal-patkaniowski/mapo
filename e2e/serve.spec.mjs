@@ -3,7 +3,7 @@
 import fs from "node:fs";
 import os from "node:os";
 import path from "node:path";
-import { spawn } from "node:child_process";
+import { spawn, execFileSync } from "node:child_process";
 import { fileURLToPath } from "node:url";
 import { test as base, expect } from "@playwright/test";
 import { skipHelp, open, tab } from "./helpers.mjs";
@@ -23,6 +23,11 @@ base.beforeAll(async () => {
   const repo = fs.mkdtempSync(path.join(os.tmpdir(), "mapo-e2e-serve-"));
   fs.cpSync(/** @type {string} */ (process.env.MAPO_E2E_REPO), repo, { recursive: true });
   repoDir = repo;
+  // a git repository, so that Sync is offered (there is no remote: it commits here only)
+  /** @param {...string} a */
+  const git = (...a) => execFileSync("git", ["-c", "commit.gpgsign=false", "-c", "user.name=Reader One", "-c", "user.email=reader@example.com", ...a], { cwd: repo, stdio: "ignore" });
+  fs.writeFileSync(path.join(repo, ".gitignore"), ".mapo/dist/\ncalls.jsonl\nfake-claude-mode.txt\n.mapo/features/fx/threads/ola.json\n");   // what the tests make, apart from the reader's own thread file
+  git("init", "-q", "-b", "main"); git("add", "-A"); git("commit", "-qm", "the map");
   threads = path.join(repo, ".mapo", "features", "fx", "threads");
   control = path.join(repo, "fake-claude-mode.txt");
   const fake = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "fake-claude.mjs");
@@ -52,7 +57,8 @@ const test = base.extend({
 
 const box = (page) => page.locator("#note-box");
 const cards = (page) => page.locator("#tabpanel .notecard");
-const mine = () => path.join(threads, "reader-one.json");
+const mine = () => path.join(threads, "reader-one.private.json");     // what the reader asks of their assistant, and its answers, are private
+const shared = () => path.join(threads, "reader-one.json");
 const read = () => JSON.parse(fs.readFileSync(mine(), "utf8"));
 
 test("a note written in a served page is in the reader's own file at once, no longer a draft, and Add and ask Claude is one action", async ({ page }) => {
@@ -71,7 +77,8 @@ test("a note written in a served page is in the reader's own file at once, no lo
   expect(read().messages[1]).toMatchObject({ by: { name: "claude", for: "Reader One" }, level: "answer" });
   await expect(cards(page).first().locator("#ask-now")).toHaveCount(0);
   await expect(cards(page).first().locator(".tag", { hasText: "not saved" })).toHaveCount(0);
-  await expect(cards(page).first().getByRole("button", { name: "Delete this note" })).toHaveCount(0); // it is saved: the file is the reader's to change
+  await expect(cards(page).first().locator(".tag", { hasText: /^private$/ })).toHaveCount(1);     // a question for their own assistant is the reader's alone
+  expect(fs.existsSync(shared())).toBe(false);
   // the page can ask, so it has no Copy for Claude
   await expect(page.locator("#note-copy")).toHaveCount(0);
   await expect(page.locator("#note-again")).toHaveCount(0);
@@ -238,7 +245,7 @@ test("the composer: the mode, the model and the effort are chosen in it, go with
   await open(page, "beta");
   await tab(page, "Notes").click();
   const m = page.locator("#tabpanel select.compose-mode").first();
-  await expect(m.locator("option")).toHaveText(["Answer only", "Answer and edit map", "Comment"]);
+  await expect(m.locator("option")).toHaveText(["Answer only (private)", "Answer and edit map (private)", "Comment (shared)"]);
   await m.selectOption("answer");
   await page.locator("#tabpanel select.compose-model").first().selectOption("haiku");
   await page.locator("#tabpanel select.compose-effort").first().selectOption("low");
@@ -256,4 +263,58 @@ test("the composer: the mode, the model and the effort are chosen in it, go with
   const args = fs.readFileSync(log, "utf8").trim().split("\n").map((l) => JSON.parse(l)).pop().args;
   expect(args.slice(args.indexOf("--model"), args.indexOf("--model") + 2)).toEqual(["--model", "haiku"]);
   expect(args.slice(args.indexOf("--effort"), args.indexOf("--effort") + 2)).toEqual(["--effort", "low"]);
+});
+
+test("a conversation with Claude is private until the reader shares it; Share asks first, moves it into the shared file, and the private tag goes", async ({ page }) => {
+  fs.writeFileSync(control, "answer");
+  await open(page, "beta");
+  await page.keyboard.press("n");
+  await box(page).fill("Is this one private?");
+  await box(page).press("Control+Enter");
+  const c = card(page, "Is this one private?");
+  await expect(c).toContainText("Because it answers.");
+  await expect(c.locator(".tag", { hasText: /^private$/ })).toHaveCount(1);
+  expect(read().messages.map((m) => m.text)).toContain("Is this one private?");
+  expect(fs.existsSync(shared()) && JSON.parse(fs.readFileSync(shared(), "utf8")).messages.some((m) => m.text === "Is this one private?")).toBe(false);
+  await c.getByRole("button", { name: "Share", exact: true }).click();
+  await expect(c.locator(".confirmrow")).toContainText("cannot be made private again");
+  await c.locator("#confirm-yes").click();
+  await expect(c.locator(".tag", { hasText: /^private$/ })).toHaveCount(0);
+  const sharedMessages = JSON.parse(fs.readFileSync(shared(), "utf8")).messages;
+  expect(sharedMessages.map((m) => m.text)).toContain("Is this one private?");
+  expect(sharedMessages.some((m) => m.by.type === "assistant")).toBe(true);                      // Claude's answer went with it
+  expect(read().messages.some((m) => m.text === "Is this one private?")).toBe(false);
+});
+
+test("a thread of the reader's own is deleted after one question in the page, from their files; a colleague's is not theirs to delete", async ({ page }) => {
+  await tab(page, "Notes").click();
+  await box(page).fill("A remark for the team");
+  await box(page).press("Control+Shift+Enter");                                                   // a comment: shared
+  const c = card(page, "A remark for the team");
+  await expect(c).toBeVisible();
+  await expect.poll(() => fs.existsSync(shared()) && JSON.parse(fs.readFileSync(shared(), "utf8")).messages.some((m) => m.text === "A remark for the team")).toBe(true);
+  await expect(c.locator(".tag", { hasText: /^private$/ })).toHaveCount(0);
+  await c.getByRole("button", { name: "Delete this thread" }).click();
+  await expect(c.locator(".confirmrow")).toContainText("may still have a copy");
+  await c.locator("#confirm-no").click();
+  await expect(c.locator(".confirmrow")).toHaveCount(0);
+  await expect(c).toBeVisible();                                                                  // kept
+  await c.getByRole("button", { name: "Delete this thread" }).click();
+  await c.locator("#confirm-yes").click();
+  await expect(card(page, "A remark for the team")).toHaveCount(0);
+  expect(JSON.parse(fs.readFileSync(shared(), "utf8")).messages.some((m) => m.text === "A remark for the team")).toBe(false);
+  await expect(cards(page).filter({ hasText: "Is there a cache?" }).getByRole("button", { name: "Delete this thread" })).toHaveCount(0);   // Ola's
+});
+
+test("Sync is offered in a git repository, says when there is something to share, and does what mapo sync does", async ({ page }) => {
+  await tab(page, "Notes").click();
+  await box(page).fill("To be committed");
+  await box(page).press("Control+Shift+Enter");
+  await expect(card(page, "To be committed")).toBeVisible();
+  await expect(page.locator("#note-sync")).toContainText("something to share");
+  await page.locator("#note-sync").click();
+  await expect(page.locator(".notemsg")).toContainText("committed");
+  await expect(page.locator("#note-sync")).not.toContainText("something to share");
+  expect(execFileSync("git", ["log", "--format=%s", "-1"], { cwd: repoDir, encoding: "utf8" })).toContain("threads: Reader One");
+  expect(execFileSync("git", ["ls-files", "--", "*.private.json"], { cwd: repoDir, encoding: "utf8" }).trim()).toBe("");   // a private file is never committed
 });
