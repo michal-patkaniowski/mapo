@@ -159,14 +159,22 @@ test("Ask Claude, change: the map's file is edited, said in words, and Undo puts
   const c = card(page, "Please rename alpha");
   await c.locator("select.compose-mode").first().selectOption("change");            // the reader's choice of how to send, kept in the browser
   await expect(c.locator("#ask-now")).toHaveAttribute("title", /may use Read, Grep, Glob, Edit \(the map's file only\)/);
+  // the first visit's welcome dialog would open on a page that comes back by itself, if it were not told it is the same visit
+  await page.addInitScript(() => { if (sessionStorage.getItem("mapo-after-change")) localStorage.removeItem("mapo-help-seen"); });
   await c.locator("#ask-now").click();                                              // no confirm step: choosing the mode was the deliberate act
-  await expect(c.locator(".runbox")).toContainText("The map changed: 1 component added, 1 component changed.");
+  // the page reads the changed map by itself (nothing was left unsent), comes back with the list of notes open and the change to undo, and no welcome dialog
+  await expect(page.locator("#flyout")).toBeVisible();
+  const back = card(page, "Please rename alpha");
+  await expect(back.locator(".runbox")).toContainText("The map changed: 1 component added, 1 component changed.");
+  await expect(page.locator("#help")).not.toHaveAttribute("open", "");
+  await expect(back.locator("#ask-reload")).toHaveCount(0);
+  await expect(page.locator("g.node", { hasText: "Renamed by the fake" }).first()).toBeAttached();       // the chart shows the changed map
   expect(fs.readFileSync(file, "utf8")).not.toBe(before);
   expect(JSON.parse(fs.readFileSync(file, "utf8")).components.map((x) => x.id)).toContain("added");
-  await c.locator("#ask-undo").click();
-  await expect(c.locator(".runbox")).toContainText("Undone");
+  await back.locator("#ask-undo").click();
+  await expect(back.locator(".runbox")).toContainText("Undone");
   expect(fs.readFileSync(file, "utf8")).toBe(before);
-  await expect(c.locator(".tag", { hasText: "changed the map" })).toBeVisible();   // the answer says it did, as it did when it was given
+  await expect(back.locator(".tag", { hasText: "changed the map" })).toBeVisible();   // the answer says it did, as it did when it was given
 });
 
 test("Ask Claude: a change that does not validate is put back and the thread says so; Stop ends a run", async ({ page }) => {
@@ -298,10 +306,20 @@ test("the composer: the mode, the model and the effort are chosen in it, go with
   await open(page, "beta");
   await tab(page, "Notes").click();
   const m = page.locator("#tabpanel select.compose-mode").first();
-  await expect(m.locator("option")).toHaveText(["Answer only (private)", "Answer and edit map (private)", "Comment (shared)"]);
+  await expect(m.locator("option")).toHaveText(["Answer only", "Answer + edit map", "Comment"]);
   await m.selectOption("answer");
   await page.locator("#tabpanel select.compose-model").first().selectOption("haiku");
   await page.locator("#tabpanel select.compose-effort").first().selectOption("low");
+  // the whole line is inside the frame of the box and on one row: the way of sending, the model, the effort, and the button
+  const frame = /** @type {{ x: number, y: number, width: number, height: number }} */ (await page.locator("#tabpanel .composer").first().boundingBox());
+  const centres = [];
+  for (const sel of ["select.compose-mode", "select.compose-model", "select.compose-effort", "button.send"]) {
+    const b = /** @type {{ x: number, y: number, width: number, height: number }} */ (await page.locator(`#tabpanel .composer ${sel}`).first().boundingBox());
+    expect(b.x).toBeGreaterThanOrEqual(frame.x); expect(b.x + b.width).toBeLessThanOrEqual(frame.x + frame.width);
+    expect(b.y).toBeGreaterThanOrEqual(frame.y); expect(b.y + b.height).toBeLessThanOrEqual(frame.y + frame.height);
+    centres.push(b.y + b.height / 2);
+  }
+  expect(Math.max(...centres) - Math.min(...centres)).toBeLessThan(4);
   await page.reload();
   await tab(page, "Notes").click();
   await expect(page.locator("#tabpanel select.compose-model").first()).toHaveValue("haiku");

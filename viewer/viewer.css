@@ -451,17 +451,18 @@ details.hist summary .sha { font-family: var(--mono); font-size: 12px; color: va
 .msgmeta .msgacts { margin-left: auto; display: inline-flex; flex: none; }
 .notemd { overflow-wrap: anywhere; }
 .notemd p { margin: 4px 0; }
-/* the one box a note or a reply is written in: the text, then the model and effort on the left, the send button and its mode on the right */
-.composer { display: flex; flex-direction: column; gap: 6px; margin-top: 8px; }
-.composebox { width: 100%; box-sizing: border-box; padding: 6px 8px; border: 1px solid var(--line); border-radius: 6px; background: var(--bg); color: var(--text); font: inherit; resize: vertical; }
-.composebar { display: flex; align-items: center; gap: 6px; }
+/* the one box a note or a reply is written in, as in Claude's own input box: one frame round the text and, under it on one line, the way of sending, the model, the effort and the send button */
+.composer { display: flex; flex-direction: column; margin-top: 8px; border: 1px solid var(--line); border-radius: 10px; background: var(--bg); }
+.composer:focus-within { border-color: var(--accent); }
+.composebox { width: 100%; box-sizing: border-box; padding: 8px 10px 4px; border: 0; border-radius: 10px 10px 0 0; background: transparent; color: var(--text); font: inherit; resize: none; outline: none; }
+.composebar { display: flex; align-items: center; gap: 0; padding: 2px 6px 6px; }
 .composebar .grow { flex: 1; }
-.composebar select { flex: 0 1 auto; min-width: 0; max-width: none; }
+.composebar select { flex: none; max-width: none; }
+.composebar select.compose-mode { flex: 0 1 auto; min-width: 0; text-overflow: ellipsis; }     /* in a narrow box only the way of sending gives way */
 /* the send button is a round arrow, as in Claude's input box; the dropdown beside it already says what sending does */
 .composebar .send { flex: none; margin-left: auto; width: 30px; height: 30px; padding: 0; border-radius: 50%; font-size: 17px; font-weight: 700; line-height: 1; display: inline-flex; align-items: center; justify-content: center; background: var(--accent); color: var(--on-color); }
 .composebar .send:hover:not(:disabled), .composebar .send:focus-visible { background: var(--accent); filter: brightness(1.12); }
-.composeopts { display: flex; gap: 6px; }
-.composer select { font: inherit; font-size: 12px; color: var(--muted); background: transparent; border: 1px solid transparent; border-radius: 6px; padding: 3px 4px; max-width: 220px; cursor: pointer; }
+.composer select { font: inherit; font-size: 12px; color: var(--muted); background: transparent; border: 1px solid transparent; border-radius: 6px; padding: 3px 2px; max-width: 220px; cursor: pointer; }
 .composer select:hover, .composer select:focus-visible { color: var(--text); border-color: var(--line); background: var(--panel2); }
 .notecard.hid { opacity: .6; }
 

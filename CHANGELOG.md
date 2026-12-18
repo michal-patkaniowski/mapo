@@ -4,6 +4,11 @@ What changed in each release, for the people who use Mapo. The format follows [K
 
 ## [Unreleased]
 
+### Changed
+- **Sync with the team** (the page's button and `mapo sync`) now commits and pushes the map too (`feature.json` and `derived.json`, a commit of its own), not only your thread file, so nothing has to be pushed by hand. Any other changed file still stops it.
+- After Claude changes the map from the page, the page reloads by itself to show it (unless something you wrote is not sent yet, then the Reload button stays), with the list of notes open again and the Undo in place, and without the first-visit welcome dialog.
+- The composer is one frame, as in Claude's own input box: the text, and under it on one line the way of sending, the model, the effort and a round send arrow. The list beside the chart is also pulled by its bottom edge and corners.
+
 ## [0.1.0] - 2026-12-18
 
 The first tagged version, made of what was built from 10 to 18 December 2026.

@@ -27,9 +27,12 @@ let askInfo = null;
 let askState = null;
 /**
  * The one run the page shows, if any: a question about to be sent (the model and the size are shown first), a run going (its text as it arrives), or how the last ended.
- * @type {null | { thread: string, level: string, phase: "running" | "ended", text: string, step?: string, status?: string, error?: string, undo?: { run: string, summary: string } | null, changed?: boolean }}
+ * `fresh`: the run ended in this page, so the page does not hold its change yet (a page that opens after one has it).
+ * @type {null | { thread: string, level: string, phase: "running" | "ended", text: string, step?: string, status?: string, error?: string, undo?: { run: string, summary: string } | null, changed?: boolean, fresh?: boolean }}
  */
 let runUi = null;
+/** What is kept for the one reload that a change of the map asks for (sessionStorage, so it lasts only for this tab): that the page came back by itself, so the welcome dialog stays shut and the list of notes is open again. */
+const AFTER_CHANGE = "mapo-after-change";
 const LEVEL_NAME = { quick: "Quick", answer: "Answer", change: "Answer and change the map" };
 
 const stored = AN.parseStored(store.get(KEY), M.author || "reader");
@@ -59,8 +62,8 @@ let focusBack = null;
 /** The reader's way of sending, kept in this browser: what the send button does, and the model and effort a run is given ("" is the configured one or the command's own). */
 const PREFS_KEY = "mapo-compose";
 const MODES = { answer: "Answer only", change: "Answer and edit map", comment: "Comment" };
-const MODELS = [["", "Default model"], ["fable", "Fable"], ["opus", "Opus"], ["sonnet", "Sonnet"], ["haiku", "Haiku"]];
-const EFFORTS = [["", "Default effort"], ["low", "Low"], ["medium", "Medium"], ["high", "High"], ["xhigh", "Extra high"], ["max", "Max"]];
+const MODELS = [["", "Model"], ["fable", "Fable"], ["opus", "Opus"], ["sonnet", "Sonnet"], ["haiku", "Haiku"]];
+const EFFORTS = [["", "Effort"], ["low", "Low"], ["medium", "Medium"], ["high", "High"], ["xhigh", "X-high"], ["max", "Max"]];     // "" is the configured one: the short words keep the whole line on one row
 /** @type {{ mode: "answer" | "change" | "comment", model: string, effort: string }} */
 const prefs = (() => {
   /** @type {any} */ let o = {};
@@ -163,6 +166,10 @@ async function serveOn(info) {
     else if (askState.undo) runUi = { thread: askState.undo.thread, level: "change", phase: "ended", text: "", status: "done", changed: true, undo: { run: askState.undo.run, summary: askState.undo.summary } };
   }
   await reload();
+  // the page came back by itself after Claude changed the map: the list of notes is open again, at the thread that asked
+  let back = null;
+  try { back = sessionStorage.getItem(AFTER_CHANGE); sessionStorage.removeItem(AFTER_CHANGE); } catch (_) { /* no storage: nothing to come back to */ }
+  if (back) { open(); setTimeout(() => document.querySelector(`.notecard[data-note="${CSS.escape(back)}"]`)?.scrollIntoView({ block: "nearest" }), 0); }
   void refreshSync();
 }
 
@@ -207,12 +214,19 @@ function onRun(e) {
     return;
   }
   if (e.kind === "end") {
-    runUi = { thread: e.thread, level: e.level, phase: "ended", text: runUi && runUi.thread === e.thread ? runUi.text : "", status: e.status, error: e.error, changed: !!e.changed, undo: e.undo || null };
+    runUi = { thread: e.thread, level: e.level, phase: "ended", text: runUi && runUi.thread === e.thread ? runUi.text : "", status: e.status, error: e.error, changed: !!e.changed, undo: e.undo || null, fresh: true };
+    // the map's file changed: the page shows the old map until it is read again, so it is, by itself, unless the reader has written something that is not sent (a reload would lose it)
+    if (e.changed && e.undo && !hasUnsent()) { try { sessionStorage.setItem(AFTER_CHANGE, String(e.thread)); } catch (_) { /* no storage: the page still reloads, and the welcome dialog may show */ } location.reload(); return; }
     void reload();
     redraw();
     return;
   }
   if (e.kind === "undone" && runUi) { runUi.undo = null; runUi.changed = false; runUi.error = "Undone: the map's file is as it was. Reload to see it."; redraw(); }
+}
+
+/** Whether the reader has text written in a box that is not sent yet, or a message open for editing. @returns {boolean} */
+function hasUnsent() {
+  return editing !== null || !!draft.trim() || [...replyDrafts.values()].some((v) => v.trim()) || [...document.querySelectorAll("textarea.composebox")].some((t) => /** @type {HTMLTextAreaElement} */ (t).value.trim());
 }
 
 /** @param {() => Promise<unknown>} call */
@@ -253,7 +267,7 @@ function askRow(t) {
     h("div", { class: "row" }, own.error && !ok ? h("span", { class: "tag warn", text: own.error }) : h("span", { class: "tag ok", text: `${lvl}: answered` }),
       h("button", { class: "icon-btn", "aria-label": "Close this", title: "Close", onclick: () => { runUi = null; redraw(); }, text: "✕" })),
     own.changed && own.undo ? h("div", { class: "note" }, `The map changed: ${own.undo.summary}. `,
-      h("button", { class: "btn", id: "ask-reload", onclick: () => location.reload(), text: "Reload to see it" }),
+      own.fresh ? h("button", { class: "btn", id: "ask-reload", onclick: () => location.reload(), text: "Reload to see it" }) : null,       // shown only while there is something unsent that a reload would lose
       h("button", { class: "btn", id: "ask-undo", onclick: () => void runAction(() => A.views.serve.undo(own.undo ? own.undo.run : "")), text: "Undo" })) : null,
     own.error && ok ? h("div", { class: "note", text: own.error }) : null);
 }
@@ -371,8 +385,9 @@ async function copy(again) {
 }
 
 /**
- * The one box a message is written in, for a new note and for a reply in every thread: the text, then one line with the choice of how to send (answer only, answer and edit the map, comment)
- * and the button that sends so; under it, for a run, the model and the effort. The places do not change with the mode. What the reader chose is remembered in this browser.
+ * The one box a message is written in, for a new note and for a reply in every thread: the text, and inside the same frame, under it, one line with the choice of how to send
+ * (answer only, answer and edit the map, comment), for a run the model and the effort, and at the right the button that sends so. The places do not change with the mode.
+ * What the reader chose is remembered in this browser.
  * Ctrl+Enter sends in the chosen mode, Ctrl+Shift+Enter leaves a comment.
  * @param {{ key: string, id?: string, rows: number, placeholder: string, label: string, value: string, onInput: (v: string) => void, send: (mode: "answer" | "change" | "comment") => void, editing?: boolean, cancel?: () => void }} o
  * @returns {HTMLElement}
@@ -404,18 +419,18 @@ function composer(o) {
     sel.value = value;
     return sel;
   };
-  const modeName = (/** @type {string} */ m) => (m === "answer" ? (asks ? `${MODES.answer} (private)` : "Ask Claude (copy it later)") : `${MODES[/** @type {"change"} */ (m)]}${asks ? (m === "comment" ? " (shared)" : " (private)") : ""}`);
+  const modeName = (/** @type {string} */ m) => (m === "answer" && !asks ? "Ask Claude (copy later)" : m === "change" ? "Answer + edit map" : MODES[/** @type {"answer"} */ (m)]);     // short: the line has to fit in a reply box
   const level = mode === "change" ? "change" : "answer";
-  // the same places in every mode: the way of sending and the button on the first line, the model and the effort (only for a run) on the second;
+  // the same places in every mode, on one line inside the frame of the box: the way of sending, the model and the effort (only for a run), and the button;
   // the choice is said once, by the dropdown: the button is a round arrow (as in Claude's own input box) whose name is for the tooltip and for screen readers
   const sendName = mode === "comment" ? "Add comment" : mode === "change" ? "Ask and edit map" : asks ? "Ask Claude" : "Add and ask Claude";
   return h("div", { class: "composer" }, box,
     h("div", { class: "composebar" },
-      pick("mode", modes.map((m) => /** @type {[string, string]} */ ([m, modeName(m)])), mode, "How to send", (v) => { prefs.mode = /** @type {"answer"} */ (v); }),
-      h("button", { class: "btn primary send", id: o.id ? `${o.id}-send` : null, "aria-label": sendName, title: asks && mode !== "comment" ? `${sendName}: ${tipOf(level)}` : sendName, onclick: () => o.send(mode), text: "↑" })),
-    asks && mode !== "comment" ? h("div", { class: "composeopts" },
-      pick("model", /** @type {[string, string][]} */ (MODELS), prefs.model, "Model for this run", (v) => { prefs.model = v; }),
-      pick("effort", /** @type {[string, string][]} */ (EFFORTS), prefs.effort, "Effort for this run", (v) => { prefs.effort = v; })) : null);
+      pick("mode", modes.map((m) => /** @type {[string, string]} */ ([m, modeName(m)])), mode, asks ? "How to send (an answer stays private to you; a comment is shared)" : "How to send", (v) => { prefs.mode = /** @type {"answer"} */ (v); }),
+      ...(asks && mode !== "comment" ? [
+        pick("model", /** @type {[string, string][]} */ (MODELS), prefs.model, "Model for this run (Model: the configured one)", (v) => { prefs.model = v; }),
+        pick("effort", /** @type {[string, string][]} */ (EFFORTS), prefs.effort, "Effort for this run (Effort: the configured one)", (v) => { prefs.effort = v; })] : []),
+      h("button", { class: "btn primary send", id: o.id ? `${o.id}-send` : null, "aria-label": sendName, title: asks && mode !== "comment" ? `${sendName}: ${tipOf(level)}` : sendName, onclick: () => o.send(mode), text: "↑" })));
 }
 
 /** @param {import("../../core/annotations.cjs").Message} m @returns {string} */
@@ -514,7 +529,7 @@ function panel() {
       canAsk() ? null : h("button", { class: "btn primary", id: "note-copy", disabled: !copyNew, onclick: () => void copy(false),
         text: copyNew ? `Copy ${count(copyNew, "thread", "threads")} for Claude` : "Nothing new to copy" }),
       !canAsk() && copyAgain > copyNew ? h("button", { class: "btn", id: "note-again", onclick: () => void copy(true), text: "Copy all again" }) : null,
-      served && syncInfo && syncInfo.available ? h("button", { class: "btn", id: "note-sync", disabled: syncing, title: "Commit your shared thread file, pull your colleagues' and push (what mapo sync does). Your private conversations are never sent.", onclick: () => void syncNow(),
+      served && syncInfo && syncInfo.available ? h("button", { class: "btn", id: "note-sync", disabled: syncing, title: "Commit the map and your shared thread file, pull your colleagues' and push (what mapo sync does). Your private conversations are never sent.", onclick: () => void syncNow(),
         text: syncInfo.pending ? "Sync with the team (something to share)" : "Sync with the team" }) : null,
       answered.length ? h("button", { class: "btn", id: "note-hide", onclick: () => { for (const t of answered) hidden.add(t.id); save(); message = ""; manual = null; redraw(); }, text: `Hide ${count(answered.length, "answered thread", "answered threads")}` }) : null,
       hiddenCount ? h("button", { class: "btn", id: "note-showhidden", onclick: () => { showHidden = !showHidden; redraw(); }, text: showHidden ? "Hide the hidden again" : `Show hidden (${hiddenCount})` }) : null),

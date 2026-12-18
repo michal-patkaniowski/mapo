@@ -28,7 +28,10 @@ function init() {
   $("#title").addEventListener("click", (e) => open(/** @type {HTMLElement} */ ($("#help-btn")) || /** @type {HTMLElement} */ (e.currentTarget)));
   dlg.addEventListener("click", (e) => { if (e.target === dlg) dlg.close(); });       // a click on the dimmed page outside the card
   dlg.addEventListener("close", () => { if (opener && opener.isConnected) opener.focus(); });
-  if (store.get(SEEN) !== "1") open($("#help-btn"));
+  // not when the page came back by itself after Claude changed the map (the reader has seen it: it is the same visit)
+  let again = false;
+  try { again = sessionStorage.getItem("mapo-after-change") !== null; } catch (_) { /* no storage: the first-visit rule alone */ }
+  if (store.get(SEEN) !== "1" && !again) open($("#help-btn"));
 }
 
 A.views.help = { open, init };
