@@ -1,0 +1,244 @@
+{
+  "schemaVersion": "0.1",
+  "id": "thursday",
+  "title": "Thursday: three projects, an overdue invoice run, and the tomatoes",
+  "summary": "Everything that has to happen before 17:30, when she is back. The hard part is not any one thing; it is what blocks what.",
+  "status": "design",
+  "commits": {
+    "items": []
+  },
+  "groups": [
+    {
+      "id": "home",
+      "label": "At home"
+    },
+    {
+      "id": "phone",
+      "label": "Phone calls"
+    },
+    {
+      "id": "desk",
+      "label": "At the desk"
+    },
+    {
+      "id": "out",
+      "label": "Out of the house"
+    }
+  ],
+  "components": [
+    {
+      "id": "t-tomatoes",
+      "name": "Peel the tomatoes",
+      "kind": "concept",
+      "group": "home",
+      "role": "Promised. Boil, cool, peel. Takes about 40 minutes. Must be finished before 17:30.",
+      "planned": "new"
+    },
+    {
+      "id": "t-cook",
+      "name": "Lunch",
+      "kind": "concept",
+      "group": "home",
+      "role": "Simple, needs the shopping.",
+      "planned": "new"
+    },
+    {
+      "id": "t-shop",
+      "name": "Shop: tomatoes + lunch",
+      "kind": "concept",
+      "group": "out",
+      "role": "Twenty minutes to the shop and back. Nothing at home can start before this.",
+      "planned": "new"
+    },
+    {
+      "id": "t-call-acc",
+      "name": "Call the accountant",
+      "kind": "concept",
+      "group": "phone",
+      "role": "The overdue invoices. Needs the three invoice numbers in hand.",
+      "planned": "new"
+    },
+    {
+      "id": "t-call-client",
+      "name": "Call the client (Project B)",
+      "kind": "concept",
+      "group": "phone",
+      "role": "Fixed at 14:00. Decides the scope question.",
+      "planned": "new"
+    },
+    {
+      "id": "t-invoices",
+      "name": "Find the three overdue invoices",
+      "kind": "concept",
+      "group": "desk",
+      "role": "In email and in the old folder.",
+      "planned": "new"
+    },
+    {
+      "id": "p-a",
+      "name": "Project A: finish the draft",
+      "kind": "concept",
+      "group": "desk",
+      "role": "Two focused hours, no calls.",
+      "planned": "new"
+    },
+    {
+      "id": "p-b",
+      "name": "Project B: prepare for 14:00",
+      "kind": "concept",
+      "group": "desk",
+      "role": "One page: scope options.",
+      "planned": "new"
+    },
+    {
+      "id": "p-c",
+      "name": "Project C: reply to Ola",
+      "kind": "concept",
+      "group": "desk",
+      "role": "Waiting for her answer; only a short reply needed.",
+      "planned": "new",
+      "deferred": true
+    }
+  ],
+  "edges": [
+    {
+      "from": "t-tomatoes",
+      "to": "t-shop",
+      "type": "waits_on"
+    },
+    {
+      "from": "t-cook",
+      "to": "t-shop",
+      "type": "waits_on"
+    },
+    {
+      "from": "t-call-acc",
+      "to": "t-invoices",
+      "type": "waits_on"
+    },
+    {
+      "from": "t-call-client",
+      "to": "p-b",
+      "type": "waits_on"
+    }
+  ],
+  "requirements": [
+    {
+      "id": "R-tomatoes",
+      "text": "Tomatoes peeled before 17:30",
+      "satisfiedBy": [
+        "t-tomatoes"
+      ],
+      "verifiedBy": []
+    },
+    {
+      "id": "R-accounting",
+      "text": "Overdue invoices settled with the accountant today",
+      "satisfiedBy": [
+        "t-call-acc",
+        "t-invoices"
+      ],
+      "verifiedBy": []
+    }
+  ],
+  "questions": [
+    {
+      "id": "Q-scope",
+      "status": "open",
+      "text": "Does the client at 14:00 want option 1 or 2? It decides what Project B needs from Project A.",
+      "affects": [
+        "t-call-client",
+        "p-a"
+      ],
+      "refs": []
+    },
+    {
+      "id": "Q-ola",
+      "status": "open",
+      "text": "Can Ola's reply wait until tomorrow?",
+      "affects": [
+        "p-c"
+      ],
+      "refs": []
+    }
+  ],
+  "risks": [
+    {
+      "id": "RK-time",
+      "severity": "high",
+      "status": "open",
+      "text": "Shopping first costs an hour and the tomatoes take 40 minutes at the end: if the 14:00 call runs long, the peeling is squeezed against 17:30.",
+      "affects": [
+        "t-tomatoes",
+        "t-shop"
+      ],
+      "refs": []
+    }
+  ],
+  "decisions": [
+    {
+      "id": "D-order",
+      "date": "2026-12-17",
+      "text": "Shop first, accountant before lunch, Project A after the 14:00 call.",
+      "rationale": "Shopping blocks two things at home; the invoice hunt blocks the accountant; Project A is the only one that can absorb an overrun.",
+      "refs": []
+    }
+  ],
+  "flows": [
+    {
+      "id": "F-day",
+      "title": "The order of the day",
+      "summary": "What to do, in the order that nothing blocks.",
+      "steps": [
+        {
+          "id": "s1",
+          "component": "t-shop",
+          "label": "09:00 Shop for tomatoes and lunch",
+          "data": "tomatoes, lunch things"
+        },
+        {
+          "id": "s2",
+          "component": "t-invoices",
+          "label": "10:00 Find the three invoices",
+          "data": "three invoice numbers"
+        },
+        {
+          "id": "s3",
+          "component": "t-call-acc",
+          "label": "10:30 Call the accountant",
+          "data": "invoices settled"
+        },
+        {
+          "id": "s4",
+          "component": "t-cook",
+          "label": "12:00 Lunch",
+          "data": ""
+        },
+        {
+          "id": "s5",
+          "component": "p-b",
+          "label": "13:00 One page for the client",
+          "data": "scope options"
+        },
+        {
+          "id": "s6",
+          "component": "t-call-client",
+          "label": "14:00 The call",
+          "data": "the scope decision"
+        },
+        {
+          "id": "s7",
+          "component": "p-a",
+          "label": "15:00 Project A, two hours",
+          "data": "draft"
+        },
+        {
+          "id": "s8",
+          "component": "t-tomatoes",
+          "label": "16:30 Peel the tomatoes",
+          "data": "peeled tomatoes"
+        }
+      ]
+    }
+  ]
+}

@@ -1,0 +1,84 @@
+{
+  "schemaVersion": "0.1",
+  "id": "three-projects",
+  "title": "Anna's January: a CRM migration, the Q1 budget and two new hires",
+  "summary": "Three projects, four people, and the same two of them are in all of it. The deadlines are not the hard part; the shared people are.",
+  "status": "design",
+  "commits": { "items": [] },
+  "groups": [
+    { "id": "crm", "label": "A · CRM migration (due 25 Jan)" },
+    { "id": "budget", "label": "B · Q1 budget (CFO review 14 Jan)" },
+    { "id": "hires", "label": "C · Two new hires (start 13 Jan)" },
+    { "id": "people", "label": "The people everything waits on" }
+  ],
+  "components": [
+    { "id": "a-contract", "name": "Sign the Nova contract", "kind": "concept", "group": "crm", "role": "Legal has reviewed it. Waiting for the budget line to be approved before anyone signs. Owner: Anna. Due 10 Jan.", "planned": "new" },
+    { "id": "a-data", "name": "Clean the customer data", "kind": "concept", "group": "crm", "role": "Duplicates, and the finance codes have to match Kasia's. Owner: sales ops. Due 20 Jan.", "planned": "new" },
+    { "id": "a-cutover", "name": "Cutover weekend", "kind": "concept", "group": "crm", "role": "Old CRM off, Nova on. Needs the data clean and Marek on call. 24-25 Jan.", "planned": "new" },
+    { "id": "a-training", "name": "Train the sales team", "kind": "concept", "group": "crm", "role": "Two sessions. Before or after the cutover is undecided. Owner: Anna.", "planned": "new" },
+
+    { "id": "b-headcount", "name": "Headcount numbers", "kind": "concept", "group": "budget", "role": "From HR. Needed for the draft. Asked on 2 Jan, no answer yet.", "planned": "new" },
+    { "id": "b-nova", "name": "Nova line in the budget", "kind": "concept", "group": "budget", "role": "Depends on whether the contract is signed this quarter or next.", "planned": "new" },
+    { "id": "b-draft", "name": "Write the budget draft", "kind": "concept", "group": "budget", "role": "Owner: Anna, with Kasia. Due 10 Jan.", "planned": "new" },
+    { "id": "b-review", "name": "CFO review", "kind": "concept", "group": "budget", "role": "Tomasz, 14 Jan, 30 minutes. If the draft is late the slot goes.", "planned": "new" },
+
+    { "id": "c-laptops", "name": "Two laptops ready", "kind": "concept", "group": "hires", "role": "IT has to order, image and hand them over. Day 1 is 13 Jan.", "planned": "new" },
+    { "id": "c-access", "name": "Accounts and access", "kind": "concept", "group": "hires", "role": "Email, CRM, shared drive. IT again.", "planned": "new" },
+    { "id": "c-plan", "name": "First-week plan", "kind": "concept", "group": "hires", "role": "Who they meet, what they read. Owner: Anna, with HR.", "planned": "new" },
+    { "id": "c-buddies", "name": "Assign buddies", "kind": "concept", "group": "hires", "role": "Two people from the team. Not asked yet.", "planned": "new" },
+
+    { "id": "x-marek", "name": "Marek (IT)", "kind": "person", "group": "people", "role": "One person. Needed for the cutover, the laptops and the access, all in the same fortnight.", "planned": "untouched" },
+    { "id": "x-kasia", "name": "Kasia (finance)", "kind": "person", "group": "people", "role": "Finance codes for the data, the budget draft, the budget line for the contract.", "planned": "untouched" },
+    { "id": "x-tomasz", "name": "Tomasz (CFO)", "kind": "person", "group": "people", "role": "Approves the contract line and reviews the budget on 14 Jan.", "planned": "untouched" },
+    { "id": "x-ewa", "name": "Ewa (HR)", "kind": "person", "group": "people", "role": "Headcount numbers and the first-week plan.", "planned": "untouched" }
+  ],
+  "edges": [
+    { "from": "a-cutover", "to": "a-data", "type": "waits_on" },
+    { "from": "a-cutover", "to": "a-contract", "type": "waits_on" },
+    { "from": "a-cutover", "to": "x-marek", "type": "waits_on" },
+    { "from": "a-data", "to": "x-kasia", "type": "waits_on" },
+    { "from": "a-contract", "to": "x-tomasz", "type": "waits_on" },
+    { "from": "a-training", "to": "a-cutover", "type": "waits_on" },
+
+    { "from": "b-nova", "to": "a-contract", "type": "waits_on" },
+    { "from": "b-draft", "to": "b-nova", "type": "waits_on" },
+    { "from": "b-draft", "to": "b-headcount", "type": "waits_on" },
+    { "from": "b-draft", "to": "x-kasia", "type": "waits_on" },
+    { "from": "b-headcount", "to": "x-ewa", "type": "waits_on" },
+    { "from": "b-review", "to": "b-draft", "type": "waits_on" },
+    { "from": "b-review", "to": "x-tomasz", "type": "waits_on" },
+
+    { "from": "c-laptops", "to": "x-marek", "type": "waits_on" },
+    { "from": "c-access", "to": "x-marek", "type": "waits_on" },
+    { "from": "c-plan", "to": "x-ewa", "type": "waits_on" },
+    { "from": "c-plan", "to": "c-buddies", "type": "waits_on" }
+  ],
+  "requirements": [
+    { "id": "R-budget", "text": "The Q1 budget has been reviewed by the CFO on 14 January", "satisfiedBy": ["b-draft", "b-review"], "verifiedBy": [] },
+    { "id": "R-hires", "text": "Both new hires can work on their first day, 13 January", "satisfiedBy": ["c-laptops", "c-access", "c-plan"], "verifiedBy": [] },
+    { "id": "R-crm", "text": "Sales works in Nova from Monday 26 January", "satisfiedBy": ["a-cutover", "a-training", "a-data"], "verifiedBy": [] }
+  ],
+  "questions": [
+    { "id": "Q-marek", "status": "open", "text": "Marek is needed for the laptops and access in the week of 12 January and for the cutover on 24 January. Does he have the time for both, or does one of them need a second person?", "affects": ["a-cutover", "c-laptops", "c-access"], "refs": [] },
+    { "id": "Q-training", "status": "open", "text": "Train the sales team before the cutover (on the old system's data, confusing) or after it (a Monday with no training)?", "affects": ["a-training", "a-cutover"], "refs": [] },
+    { "id": "Q-nova-quarter", "status": "open", "text": "Does the Nova contract fit into the Q1 budget, or does it move to Q2? The answer changes the budget line and the cutover date.", "affects": ["b-nova", "a-contract"], "refs": [] },
+    { "id": "Q-headcount", "status": "open", "text": "Waiting for Ewa: the headcount numbers. Asked on 2 January.", "affects": ["b-headcount", "b-draft"], "refs": [] }
+  ],
+  "risks": [
+    { "id": "RK-week", "severity": "high", "status": "open", "text": "Three things are due in the week of 6-14 January (contract, budget draft, laptops) and they all wait on Kasia, Marek or Tomasz.", "affects": ["a-contract", "b-draft", "c-laptops"], "refs": [] },
+    { "id": "RK-chain", "severity": "high", "status": "open", "text": "If the contract slips, the budget line is wrong and the cutover date moves: one late signature moves two projects.", "affects": ["a-contract", "b-nova", "a-cutover"], "refs": [] }
+  ],
+  "decisions": [
+    { "id": "D-contract-first", "date": "2026-12-17", "text": "Get the contract line approved by Tomasz before the budget draft, not in it.", "rationale": "Both the budget and the cutover wait on the contract; settling it first removes the one dependency that touches two projects.", "refs": [] }
+  ],
+  "flows": [
+    { "id": "F-week", "title": "The week of 12 January", "summary": "What has to happen, in what order, if the two new hires are to work on Tuesday.", "steps": [
+      { "id": "s1", "component": "c-laptops", "label": "Mon 12 Jan: laptops with Marek", "data": "two laptops, imaged" },
+      { "id": "s2", "component": "c-access", "label": "Mon 12 Jan: accounts", "data": "email, CRM, drive" },
+      { "id": "s3", "component": "b-draft", "label": "Tue: the draft goes to Kasia", "data": "draft" },
+      { "id": "s4", "component": "b-review", "label": "Wed 14 Jan: CFO review", "data": "approval or changes" },
+      { "id": "s5", "component": "a-contract", "label": "Thu: sign with Nova", "data": "signed contract" },
+      { "id": "s6", "component": "c-plan", "label": "Fri: first-week plan for Monday", "data": "plan" }
+    ] }
+  ]
+}

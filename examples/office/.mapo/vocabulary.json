@@ -1,0 +1,8 @@
+{
+  "componentKinds": [
+    { "id": "person", "label": "Person", "glyph": "☺" }
+  ],
+  "edgeTypes": [
+    { "id": "waits_on", "dimension": "dependency", "description": "A cannot move until B is done", "orders": "up" }
+  ]
+}

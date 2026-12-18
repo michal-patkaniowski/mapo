@@ -1,0 +1,57 @@
+{
+  "schemaVersion": "0.1",
+  "generatedAt": "2026-12-17T20:22:47.942Z",
+  "repo": {
+    "head": "1e9139e2dc0c1305bafe2acd9e65c034f78cf02d",
+    "headShort": "1e9139e2",
+    "remote": "git@github.com:michal-patkaniowski/mapo.git",
+    "hasRemoteRefs": true,
+    "name": "day",
+    "links": {
+      "blob": "https://github.com/michal-patkaniowski/mapo/blob/{sha}/{path}#L{line}",
+      "commit": "https://github.com/michal-patkaniowski/mapo/commit/{sha}"
+    }
+  },
+  "commits": [],
+  "components": {
+    "t-tomatoes": {
+      "actual": "unbuilt",
+      "exists": false
+    },
+    "t-cook": {
+      "actual": "unbuilt",
+      "exists": false
+    },
+    "t-shop": {
+      "actual": "unbuilt",
+      "exists": false
+    },
+    "t-call-acc": {
+      "actual": "unbuilt",
+      "exists": false
+    },
+    "t-call-client": {
+      "actual": "unbuilt",
+      "exists": false
+    },
+    "t-invoices": {
+      "actual": "unbuilt",
+      "exists": false
+    },
+    "p-a": {
+      "actual": "unbuilt",
+      "exists": false
+    },
+    "p-b": {
+      "actual": "unbuilt",
+      "exists": false
+    },
+    "p-c": {
+      "actual": "unbuilt",
+      "exists": false
+    }
+  },
+  "unmapped": [],
+  "refs": {},
+  "warnings": []
+}

@@ -1,0 +1,85 @@
+{
+  "schemaVersion": "0.1",
+  "generatedAt": "2026-12-17T20:22:17.176Z",
+  "repo": {
+    "head": "1e9139e2dc0c1305bafe2acd9e65c034f78cf02d",
+    "headShort": "1e9139e2",
+    "remote": "git@github.com:michal-patkaniowski/mapo.git",
+    "hasRemoteRefs": true,
+    "name": "office",
+    "links": {
+      "blob": "https://github.com/michal-patkaniowski/mapo/blob/{sha}/{path}#L{line}",
+      "commit": "https://github.com/michal-patkaniowski/mapo/commit/{sha}"
+    }
+  },
+  "commits": [],
+  "components": {
+    "a-contract": {
+      "actual": "unbuilt",
+      "exists": false
+    },
+    "a-data": {
+      "actual": "unbuilt",
+      "exists": false
+    },
+    "a-cutover": {
+      "actual": "unbuilt",
+      "exists": false
+    },
+    "a-training": {
+      "actual": "unbuilt",
+      "exists": false
+    },
+    "b-headcount": {
+      "actual": "unbuilt",
+      "exists": false
+    },
+    "b-nova": {
+      "actual": "unbuilt",
+      "exists": false
+    },
+    "b-draft": {
+      "actual": "unbuilt",
+      "exists": false
+    },
+    "b-review": {
+      "actual": "unbuilt",
+      "exists": false
+    },
+    "c-laptops": {
+      "actual": "unbuilt",
+      "exists": false
+    },
+    "c-access": {
+      "actual": "unbuilt",
+      "exists": false
+    },
+    "c-plan": {
+      "actual": "unbuilt",
+      "exists": false
+    },
+    "c-buddies": {
+      "actual": "unbuilt",
+      "exists": false
+    },
+    "x-marek": {
+      "actual": "unbuilt",
+      "exists": false
+    },
+    "x-kasia": {
+      "actual": "unbuilt",
+      "exists": false
+    },
+    "x-tomasz": {
+      "actual": "unbuilt",
+      "exists": false
+    },
+    "x-ewa": {
+      "actual": "unbuilt",
+      "exists": false
+    }
+  },
+  "unmapped": [],
+  "refs": {},
+  "warnings": []
+}
