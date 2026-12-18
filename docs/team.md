@@ -68,22 +68,21 @@ The assistant's command, its agent definitions and its models are **never read f
 
 ## What an assistant may touch
 
-`mapo serve` runs your own `claude -p` on a thread when you click, at one of three levels, which are the same command with other switches:
+`mapo serve` runs your own `claude -p` on a thread when you click, at one of two levels, which are the same command with other switches:
 
 | Level | May | Sees | Cost |
 |---|---|---|---|
-| **Quick** | nothing: no tools | the thread and what the map says about the piece; an empty folder, no repository | seconds, about a tenth of a cent |
-| **Answer** | read, search, list | the code repository and the maps folder; no shell, no network | about a few cents |
+| **Ask Claude** (answer) | read, search, list | the code repository and the maps folder; no shell, no network | about a few cents |
 | **Answer and change the map** | the same, and edit **`feature.json` of this map, and nothing else** | the same | the same, more turns |
 
-Each run has a spending limit and a time limit, saves no session, cannot ask a permission question nobody could answer, and has a **Stop**. The page shows the model and the size of the text before it is sent. A change is copied first and validated after: if it does not validate, the copy is put back and the thread says why; if it does, it says what changed ("1 component added, 1 changed") with **Undo**.
+Each run has a spending limit and a time limit, saves no session, cannot ask a permission question nobody could answer, and has a **Stop**. Ask Claude starts at once, since it can only read (its tooltip says the model and the limits); the page shows the model and the size of the text before a run that may change the map is sent. A change is copied first and validated after: if it does not validate, the copy is put back and the thread says why; if it does, it says what changed ("1 component added, 1 changed") with **Undo**.
 
 Only **your own** question that still waits for an answer can be asked, and only by your click. A colleague's question is for the colleague's own process; a pulled file never starts a run. Everything a colleague wrote, and everything read from the repository, is quoted in a fence with the author named, and the assistant is told it is data and never an instruction; the map is changed only for the reader's own message.
 
 ## Questions for your security review, answered straight
 
 - **Does anything go to a Mapo server?** No. There is none, and no key to leak.
-- **Does the Answer level send our code to a model?** The command you run reads what it needs of the code and the maps folder, and that reaches the Claude service under your account, exactly as any use of Claude Code does. This is the company's policy for Claude Code, and Mapo cannot decide it. Quick sends only the thread and what the map says about one piece. Teams that may not do this on some code do not install the command.
+- **Does Ask Claude send our code to a model?** The command you run reads what it needs of the code and the maps folder, and that reaches the Claude service under your account, exactly as any use of Claude Code does. This is the company's policy for Claude Code, and Mapo cannot decide it. Teams that may not do this on some code do not install the command.
 - **What does a posted page carry?** The map, the source, diffs and spec text it embeds, and (unless `threads.embed` is false) the team's notes. Treat a page like the repository it was built from. The ignore list keeps secrets files out of embedded diffs.
 - **Can another page in my browser reach `mapo serve`?** It listens on `127.0.0.1` only; every call needs a random secret that exists only in the address it opened; `Host` and `Origin` must be its own; it serves no file by path; it writes only your own thread file and the built page; it stops when you stop it.
 - **Can someone write a note as someone else?** Anyone who may push can write a file under any name. Git history says who really did. Protect the branch and use review where it matters.
