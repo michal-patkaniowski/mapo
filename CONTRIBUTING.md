@@ -86,6 +86,7 @@ Run `npm link` once if you want the `mapo` command on your PATH while you work.
 
 - Small, focused commits with a message that says what and why (`feat(viewer): ...`, `fix(refresh): ...`, `docs: ...`).
 - Fill in the pull request template. Explain how you verified the change; for viewer changes, say which browser you looked at it in.
+- A change a user would notice (a `feat`, a `fix`, a changed behaviour) adds a line under `## [Unreleased]` in [CHANGELOG.md](CHANGELOG.md), written for the people who use Mapo. Releases are tags; see `.github/MAINTAINING.md`.
 - CI must be green. A maintainer may ask for changes or close a pull request that is out of scope.
 
 ## Licence

@@ -23,3 +23,13 @@ Notes
 - Never use `pull_request_target` in a workflow here: it would run fork code with repository secrets.
 - A feature map names commits by hash. "Rebase and merge" and "Squash" on GitHub create new commits, so write (or re-point) the map after merging, or the hashes will not exist on `main`. A fast-forward or a plain merge commit keeps them.
 - Do not give write access to people you do not want merging; contributors work from forks.
+
+## Releasing
+
+A release is a git tag `vX.Y.Z` on a commit whose `package.json` says `X.Y.Z`, and a heading with the same number and date in `CHANGELOG.md`.
+
+1. Move what is under `## [Unreleased]` in `CHANGELOG.md` to a new `## [X.Y.Z] - date` heading, written for the people who use Mapo (what they can now do, what behaves differently), not as a list of commits.
+2. Set `version` in `package.json` (and `package-lock.json`) to `X.Y.Z`; commit as `chore(release): vX.Y.Z`.
+3. `git tag -a vX.Y.Z -m "Mapo X.Y.Z"`, then `git push` and `git push origin vX.Y.Z`.
+
+Until `mapo update` is built (OpenSpec change `update`) nothing reads the tags; they mark what was released and are what an install can be pinned to (`npm install -g github:michal-patkaniowski/mapo#vX.Y.Z`).
