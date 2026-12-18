@@ -175,9 +175,19 @@ h1 { margin: 0; font-size: 16px; font-weight: 650; white-space: nowrap; overflow
 #flyout { left: 10px; width: min(360px, calc(100% - 20px)); display: flex; flex-direction: column; overflow: hidden; }
 #flyout[hidden] { display: none; }
 /* the handle the reader pulls to make the list wider or narrower (viewer/views/placement.js) */
-.flygrip { position: absolute; top: 40px; bottom: 0; width: 8px; cursor: ew-resize; touch-action: none; z-index: 2; }
+.flygrip { position: absolute; touch-action: none; z-index: 2; }
+.flygrip.right, .flygrip.left { top: 40px; bottom: 18px; width: 8px; cursor: ew-resize; }
 .flygrip.right { right: 0; }
 .flygrip.left { left: 0; }
+.flygrip.bottom { left: 18px; right: 18px; bottom: 0; height: 8px; cursor: ns-resize; }
+/* the two bottom corners pull both ways, and show the same mark as the details card's */
+.flygrip.br, .flygrip.bl { bottom: 0; width: 18px; height: 18px; z-index: 3; }
+.flygrip.br { right: 0; cursor: nwse-resize; }
+.flygrip.bl { left: 0; cursor: nesw-resize; }
+.flygrip.br::after, .flygrip.bl::after { content: ""; position: absolute; bottom: 5px; width: 9px; height: 9px; border: 0 solid var(--muted); opacity: .55; }
+.flygrip.br::after { right: 5px; border-right-width: 2px; border-bottom-width: 2px; border-bottom-right-radius: 5px; }
+.flygrip.bl::after { left: 5px; border-left-width: 2px; border-bottom-width: 2px; border-bottom-left-radius: 5px; }
+.flygrip:hover::after, .flygrip.on::after { opacity: 1; }
 .flygrip:hover, .flygrip.on { background: color-mix(in srgb, var(--accent) 22%, transparent); }
 @media (max-width: 720px) { .flygrip { display: none; } }
 .fhead { display: flex; align-items: center; justify-content: space-between; padding: 7px 8px 7px 14px; border-bottom: 1px solid var(--line); font-weight: 650; }
@@ -446,10 +456,13 @@ details.hist summary .sha { font-family: var(--mono); font-size: 12px; color: va
 .composebox { width: 100%; box-sizing: border-box; padding: 6px 8px; border: 1px solid var(--line); border-radius: 6px; background: var(--bg); color: var(--text); font: inherit; resize: vertical; }
 .composebar { display: flex; align-items: center; gap: 6px; }
 .composebar .grow { flex: 1; }
-.composebar select { flex: 1; min-width: 0; max-width: none; }
-.composebar .send { flex: none; white-space: nowrap; min-width: 104px; }
+.composebar select { flex: 0 1 auto; min-width: 0; max-width: none; }
+/* the send button is a round arrow, as in Claude's input box; the dropdown beside it already says what sending does */
+.composebar .send { flex: none; margin-left: auto; width: 30px; height: 30px; padding: 0; border-radius: 50%; font-size: 17px; font-weight: 700; line-height: 1; display: inline-flex; align-items: center; justify-content: center; background: var(--accent); color: var(--on-color); }
+.composebar .send:hover:not(:disabled), .composebar .send:focus-visible { background: var(--accent); filter: brightness(1.12); }
 .composeopts { display: flex; gap: 6px; }
-.composer select { font: inherit; font-size: 12px; color: var(--text); background: var(--panel2); border: 1px solid var(--line); border-radius: 6px; padding: 3px 4px; max-width: 150px; }
+.composer select { font: inherit; font-size: 12px; color: var(--muted); background: transparent; border: 1px solid transparent; border-radius: 6px; padding: 3px 4px; max-width: 220px; cursor: pointer; }
+.composer select:hover, .composer select:focus-visible { color: var(--text); border-color: var(--line); background: var(--panel2); }
 .notecard.hid { opacity: .6; }
 
 /* Ask Claude, in a thread that waits for the reader's own assistant (served pages only) */

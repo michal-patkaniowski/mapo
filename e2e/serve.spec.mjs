@@ -237,6 +237,49 @@ test("the list beside the chart is pulled wider, narrower, kept, and put back by
   expect((await boxOf(fly)).x).toBeCloseTo(after.x, 0);
 });
 
+test("the list is pulled taller and shorter by its bottom edge and by its bottom corners, kept, and put back by a double click", async ({ page }) => {
+  await open(page, "beta");
+  await tab(page, "Notes").click();
+  const fly = page.locator("#flyout");
+  /** @param {import("@playwright/test").Locator} loc */
+  const boxOf = async (loc) => /** @type {{ x: number, y: number, width: number, height: number }} */ (await loc.boundingBox());
+  const h0 = (await boxOf(fly)).height;
+  const bottom = await boxOf(page.locator(".flygrip.bottom"));
+  await page.mouse.move(bottom.x + bottom.width / 2, bottom.y + 4); await page.mouse.down(); await page.mouse.move(bottom.x + bottom.width / 2, bottom.y + 4 - 150, { steps: 6 }); await page.mouse.up();
+  const h1 = (await boxOf(fly)).height;
+  expect(h1).toBeLessThan(h0 - 100);
+  await page.reload();
+  await tab(page, "Notes").click();
+  expect((await boxOf(fly)).height).toBeCloseTo(h1, 0);
+  // a corner pulls both ways: the right one makes it wider and taller
+  const before = await boxOf(fly);
+  const corner = await boxOf(page.locator(".flygrip.br"));
+  await page.mouse.move(corner.x + 9, corner.y + 9); await page.mouse.down(); await page.mouse.move(corner.x + 9 + 80, corner.y + 9 + 70, { steps: 6 }); await page.mouse.up();
+  const after = await boxOf(fly);
+  expect(after.width).toBeGreaterThan(before.width + 60);
+  expect(after.height).toBeGreaterThan(before.height + 50);
+  expect(after.x).toBeCloseTo(before.x, 0);
+  // the left corner keeps the right side where it is
+  const l = await boxOf(page.locator(".flygrip.bl"));
+  await page.mouse.move(l.x + 9, l.y + 9); await page.mouse.down(); await page.mouse.move(l.x + 9 + 50, l.y + 9 - 40, { steps: 6 }); await page.mouse.up();
+  const last = await boxOf(fly);
+  expect(last.width).toBeCloseTo(after.width - 50, 0);
+  expect(last.x + last.width).toBeCloseTo(after.x + after.width, 0);
+  expect(last.height).toBeLessThan(after.height - 30);
+  await page.locator(".flygrip.bottom").dblclick();
+  expect((await boxOf(fly)).height).toBeCloseTo(h0, 0);
+});
+
+test("the send button is a round arrow named for what it does, and the dropdown says it once", async ({ page }) => {
+  await tab(page, "Notes").click();
+  const send = page.locator("#note-box-send");
+  await expect(send).toHaveText("↑");
+  await expect(send).toHaveAccessibleName("Ask Claude");
+  await expect(page.locator(".composebar .compose-mode").first()).toContainText("Answer only");
+  await page.locator(".composebar .compose-mode").first().selectOption("comment");
+  await expect(page.locator("#note-box-send")).toHaveAccessibleName("Add comment");
+});
+
 test("a run shows its words as they come, not only when it is done", async ({ page }) => {
   fs.writeFileSync(control, "stream");
   await tab(page, "Notes").click();

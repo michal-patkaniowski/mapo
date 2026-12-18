@@ -29,7 +29,11 @@ const LIST_KEY = "mapo-list";
 /** @type {number | null} */
 let listW = null;
 const LIST_W_KEY = "mapo-list-width";
-const LIST_MIN = 280, LIST_MAX_SHARE = 0.7;
+/** The height the reader gave the list, in pixels, or null while the stylesheet gives it the chart's height. */
+/** @type {number | null} */
+let listH = null;
+const LIST_H_KEY = "mapo-list-height";
+const LIST_MIN = 280, LIST_MAX_SHARE = 0.7, LIST_MIN_H = 160, LIST_MARGIN = 10;
 /** @type {HTMLElement[]} the edges and corners of the card that are pulled to resize it */
 let grips = [];
 /** What takes hold of the card: its header, not what is clickable in it. */
@@ -239,17 +243,23 @@ function initList() {
 /** The widest the list may be: most of the chart, never past its edges. @param {number} chartW */
 const listMax = (chartW) => Math.max(LIST_MIN, Math.min(chartW - 20, Math.round(chartW * LIST_MAX_SHARE)));
 
-/** The handles on the list's two sides: pulled to make it wider or narrower (the left one keeps the right side where it is), remembered, and a double click puts the width back. */
+/**
+ * The handles on the list's edges, as the details card has them: the right, the left (it keeps the right side where it is), the bottom and the two bottom corners.
+ * Pulled to make it wider, narrower, taller or shorter; remembered; a double click puts back what that handle pulls (a corner: both).
+ */
 function initListGrip() {
-  const w = recall(LIST_W_KEY);
+  const w = recall(LIST_W_KEY), hh = recall(LIST_H_KEY);
   if (num(w)) listW = /** @type {number} */ (w);
+  if (num(hh)) listH = /** @type {number} */ (hh);
   const fly = $("#flyout");
-  const saveWidth = () => A.store.set(LIST_W_KEY, JSON.stringify(listW));
-  const saveAt = () => A.store.set(LIST_KEY, JSON.stringify(listAt));
-  for (const side of /** @type {const} */ (["right", "left"])) {
+  const save = () => { A.store.set(LIST_W_KEY, JSON.stringify(listW)); A.store.set(LIST_H_KEY, JSON.stringify(listH)); A.store.set(LIST_KEY, JSON.stringify(listAt)); };
+  /** @type {[string, boolean, boolean, boolean, string][]} name, left, right, bottom, what it is for */
+  const defs = [["right", false, true, false, "Make the list wider or narrower"], ["left", true, false, false, "Make the list wider or narrower"], ["bottom", false, false, true, "Make the list taller or shorter"],
+    ["br", false, true, true, "Resize the list"], ["bl", true, false, true, "Resize the list"]];
+  for (const [name, left, right, bottom, what] of defs) {
     const g = document.createElement("div");
-    g.className = "flygrip " + side; g.title = "Make the list wider or narrower (double click: as it was)";
-    g.setAttribute("role", "separator"); g.setAttribute("aria-orientation", "vertical"); g.setAttribute("aria-label", "Resize the list from its " + side + " side");
+    g.className = "flygrip " + name; g.title = what + " (double click: as it was)";
+    g.setAttribute("role", "separator"); g.setAttribute("aria-orientation", bottom && !left && !right ? "horizontal" : "vertical"); g.setAttribute("aria-label", "Resize the list from its " + (name === "br" ? "bottom right corner" : name === "bl" ? "bottom left corner" : name + (bottom ? "" : " side")));
     fly.append(g);
     g.addEventListener("pointerdown", (ev) => {
       if (ev.button !== 0) return;
@@ -257,32 +267,38 @@ function initListGrip() {
       g.setPointerCapture(ev.pointerId);
       g.classList.add("on");
       const cr = $("#chart").getBoundingClientRect(), box = fly.getBoundingClientRect(), top = fly.offsetTop;
-      const grab = side === "right" ? box.right - ev.clientX : ev.clientX - box.left;     // where on the handle it was taken: the edge does not jump to the pointer
+      // where on the handle it was taken: the edge does not jump to the pointer
+      const grabX = right ? box.right - ev.clientX : ev.clientX - box.left, grabY = box.bottom - ev.clientY;
       /** @param {PointerEvent} e */
       const move = (e) => {
         const max = listMax(cr.width);
-        if (side === "right") { listW = Math.round(Math.max(LIST_MIN, Math.min(max, e.clientX + grab - box.left))); }
-        else {
-          listW = Math.round(Math.max(LIST_MIN, Math.min(max, box.right - e.clientX + grab, box.right - cr.left)));
+        if (right) listW = Math.round(Math.max(LIST_MIN, Math.min(max, e.clientX + grabX - box.left)));
+        if (left) {
+          listW = Math.round(Math.max(LIST_MIN, Math.min(max, box.right - e.clientX + grabX, box.right - cr.left - PL.MARGIN)));     // never past the chart's margin, or the right side would move
           listAt = { x: Math.round(box.right - cr.left - listW), y: top };     // the right side stays where it was
         }
+        if (bottom) listH = Math.round(Math.max(LIST_MIN_H, Math.min(cr.height - top - LIST_MARGIN, e.clientY + grabY - box.top)));
         update();
       };
-      const end = () => { g.classList.remove("on"); g.removeEventListener("pointermove", move); g.removeEventListener("pointerup", end); g.removeEventListener("pointercancel", end); saveWidth(); if (side === "left") saveAt(); };
+      const end = () => { g.classList.remove("on"); g.removeEventListener("pointermove", move); g.removeEventListener("pointerup", end); g.removeEventListener("pointercancel", end); save(); };
       g.addEventListener("pointermove", move); g.addEventListener("pointerup", end); g.addEventListener("pointercancel", end);
     });
-    g.addEventListener("dblclick", () => { listW = null; saveWidth(); update(); });
+    g.addEventListener("dblclick", () => { if (left || right) listW = null; if (bottom) listH = null; save(); update(); });
   }
 }
 
 /** Puts the list where the reader left it (kept inside the chart), or leaves it to the stylesheet. */
 function placeList() {
   const fly = $("#flyout");
+  const chart = $("#chart").getBoundingClientRect();
   if (listW === null || isPhone()) fly.style.removeProperty("width");
-  else fly.style.width = Math.min(listW, listMax($("#chart").getBoundingClientRect().width)) + "px";
+  else fly.style.width = Math.min(listW, listMax(chart.width)) + "px";
+  // a height the reader gave: the list is that tall (and not past the chart's bottom, from wherever its top is); otherwise the stylesheet stretches it from top to bottom
+  if (listH === null || isPhone()) { fly.style.removeProperty("height"); fly.style.removeProperty("bottom"); }
+  else Object.assign(fly.style, { bottom: "auto", height: Math.min(listH, Math.max(LIST_MIN_H, chart.height - (listAt ? listAt.y : LIST_MARGIN) - LIST_MARGIN)) + "px" });
   if (!listAt || isPhone()) { fly.style.removeProperty("left"); fly.style.removeProperty("top"); return; }
   if (fly.hidden) return;
-  const cr = $("#chart").getBoundingClientRect();
+  const cr = chart;
   const { x, y } = PL.keepInside(listAt, { w: fly.offsetWidth, h: fly.offsetHeight }, { w: cr.width, h: cr.height });
   Object.assign(fly.style, { left: x + "px", top: y + "px" });
 }

@@ -406,12 +406,13 @@ function composer(o) {
   };
   const modeName = (/** @type {string} */ m) => (m === "answer" ? (asks ? `${MODES.answer} (private)` : "Ask Claude (copy it later)") : `${MODES[/** @type {"change"} */ (m)]}${asks ? (m === "comment" ? " (shared)" : " (private)") : ""}`);
   const level = mode === "change" ? "change" : "answer";
-  // the same places in every mode: the way of sending and the button on the first line, the model and the effort (only for a run) on the second
+  // the same places in every mode: the way of sending and the button on the first line, the model and the effort (only for a run) on the second;
+  // the choice is said once, by the dropdown: the button is a round arrow (as in Claude's own input box) whose name is for the tooltip and for screen readers
+  const sendName = mode === "comment" ? "Add comment" : mode === "change" ? "Ask and edit map" : asks ? "Ask Claude" : "Add and ask Claude";
   return h("div", { class: "composer" }, box,
     h("div", { class: "composebar" },
       pick("mode", modes.map((m) => /** @type {[string, string]} */ ([m, modeName(m)])), mode, "How to send", (v) => { prefs.mode = /** @type {"answer"} */ (v); }),
-      h("button", { class: "btn primary send", id: o.id ? `${o.id}-send` : null, title: asks && mode !== "comment" ? tipOf(level) : "", onclick: () => o.send(mode),
-        text: mode === "comment" ? "Add comment" : mode === "change" ? "Ask and edit map" : asks ? "Ask Claude" : "Add and ask Claude" })),
+      h("button", { class: "btn primary send", id: o.id ? `${o.id}-send` : null, "aria-label": sendName, title: asks && mode !== "comment" ? `${sendName}: ${tipOf(level)}` : sendName, onclick: () => o.send(mode), text: "↑" })),
     asks && mode !== "comment" ? h("div", { class: "composeopts" },
       pick("model", /** @type {[string, string][]} */ (MODELS), prefs.model, "Model for this run", (v) => { prefs.model = v; }),
       pick("effort", /** @type {[string, string][]} */ (EFFORTS), prefs.effort, "Effort for this run", (v) => { prefs.effort = v; })) : null);
