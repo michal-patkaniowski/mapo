@@ -62,11 +62,11 @@ export interface ServeResponse { status: number; type?: string; body?: string; h
 export interface ServeApi { handle(req: ServeRequest, port: number): ServeResponse; snapshot(): string; subscribe(listener: (name: string, data: unknown) => void): () => void }
 
 // ── mapo serve, Ask Claude: the reader's own assistant, as the rules in lib/services/ask.mjs see it ──
-export interface AssistantPlan { model: string | null; usd: number; minutes: number; tools: string[] }
+export interface AssistantPlan { model: string | null; effort: string | null; usd: number; minutes: number; tools: string[] }
 export interface AssistantResult { ok: boolean; kind: "done" | "stopped" | "time" | "budget" | "failed" | "start"; text: string; error: string; cost: number; turns: number }
 /** What a run is given by the rules, and what the command that starts the real assistant answers. */
 export interface Assistant {
   available(): { ok: true; command: string } | { ok: false; why: string };
   plan(level: "answer" | "change"): AssistantPlan;
-  start(run: { level: "answer" | "change"; text: string; featureFile: string; onText: (delta: string) => void; onStep: (step: string) => void }): { stop(): void; done: Promise<AssistantResult> };
+  start(run: { level: "answer" | "change"; text: string; featureFile: string; model?: string; effort?: string; onText: (delta: string) => void; onStep: (step: string) => void }): { stop(): void; done: Promise<AssistantResult> };
 }

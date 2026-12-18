@@ -415,7 +415,7 @@ details.hist summary .sha { font-family: var(--mono); font-size: 12px; color: va
 .notebox { margin: 10px 0 8px; display: flex; flex-direction: column; gap: 6px; }
 .notebox .row { display: flex; gap: 6px; align-items: center; color: var(--muted); }
 .notebox .on { color: var(--text); font-weight: 600; overflow-wrap: anywhere; }
-.notebox textarea, .notemanual { width: 100%; box-sizing: border-box; padding: 6px 8px; border: 1px solid var(--line); border-radius: 6px; background: var(--bg); color: var(--text); font: inherit; resize: vertical; }
+.notemanual { width: 100%; box-sizing: border-box; padding: 6px 8px; border: 1px solid var(--line); border-radius: 6px; background: var(--bg); color: var(--text); font: inherit; resize: vertical; }
 .notemanual { font-family: var(--mono); font-size: 11px; margin-top: 6px; }
 .noteacts { display: flex; flex-wrap: wrap; gap: 6px; }
 .btn { border: 1px solid var(--line); border-radius: 6px; background: var(--panel); color: var(--text); padding: 4px 10px; font: inherit; }
@@ -439,10 +439,13 @@ details.hist summary .sha { font-family: var(--mono); font-size: 12px; color: va
 .msgmeta .msgacts { margin-left: auto; display: inline-flex; flex: none; }
 .notemd { overflow-wrap: anywhere; }
 .notemd p { margin: 4px 0; }
-.replyarea { margin-top: 8px; display: flex; flex-direction: column; gap: 6px; }
-.replyarea .row { display: flex; gap: 6px; flex-wrap: wrap; }
-.replybox { width: 100%; box-sizing: border-box; padding: 6px 8px; border: 1px solid var(--line); border-radius: 6px; background: var(--bg); color: var(--text); font: inherit; resize: vertical; }
-.replybtn { margin-top: 8px; }
+/* the one box a note or a reply is written in: the text, then the model and effort on the left, the send button and its mode on the right */
+.composer { display: flex; flex-direction: column; gap: 6px; margin-top: 8px; }
+.composebox { width: 100%; box-sizing: border-box; padding: 6px 8px; border: 1px solid var(--line); border-radius: 6px; background: var(--bg); color: var(--text); font: inherit; resize: vertical; }
+.composebar { display: flex; align-items: center; gap: 6px; flex-wrap: wrap; }
+.composebar .grow { flex: 1; }
+.composeopts { display: flex; gap: 4px; }
+.composer select { font: inherit; font-size: 12px; color: var(--text); background: var(--panel2); border: 1px solid var(--line); border-radius: 6px; padding: 3px 4px; max-width: 150px; }
 .notecard.hid { opacity: .6; }
 
 /* Ask Claude, in a thread that waits for the reader's own assistant (served pages only) */

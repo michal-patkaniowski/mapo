@@ -26,7 +26,7 @@ base.beforeAll(async () => {
   threads = path.join(repo, ".mapo", "features", "fx", "threads");
   control = path.join(repo, "fake-claude-mode.txt");
   const fake = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "fake-claude.mjs");
-  child = spawn(process.execPath, [bin, "serve", "fx", "--no-open", "--claude", fake, "--dir", path.join(repo, ".mapo"), "--repo", repo], { cwd: repo, env: { ...process.env, MAPO_AUTHOR: "Reader One", FAKE_CLAUDE_CONTROL: control }, stdio: ["ignore", "pipe", "pipe"] });
+  child = spawn(process.execPath, [bin, "serve", "fx", "--no-open", "--claude", fake, "--dir", path.join(repo, ".mapo"), "--repo", repo], { cwd: repo, env: { ...process.env, FAKE_CLAUDE_LOG: path.join(repo, "calls.jsonl"), MAPO_AUTHOR: "Reader One", FAKE_CLAUDE_CONTROL: control }, stdio: ["ignore", "pipe", "pipe"] });
   address = await new Promise((resolve, reject) => {
     let out = "";
     child?.stdout?.on("data", (c) => { out += c; const m = /(http:\/\/127\.0\.0\.1:\d+\/\?t=[\w-]+)/.exec(out); if (m) resolve(m[1]); });
@@ -69,7 +69,7 @@ test("a note written in a served page is in the reader's own file at once, no lo
   expect(file.messages[0].copiedAt).toBeUndefined();
   await expect(cards(page).first()).toContainText("Because it answers.");     // no second click: the run started when the note was saved
   expect(read().messages[1]).toMatchObject({ by: { name: "claude", for: "Reader One" }, level: "answer" });
-  await expect(cards(page).first().getByRole("button", { name: "Ask Claude" })).toHaveCount(0);
+  await expect(cards(page).first().locator("#ask-now")).toHaveCount(0);
   await expect(cards(page).first().locator(".tag", { hasText: "not saved" })).toHaveCount(0);
   await expect(cards(page).first().getByRole("button", { name: "Delete this note" })).toHaveCount(0); // it is saved: the file is the reader's to change
   // the page can ask, so it has no Copy for Claude
@@ -80,9 +80,8 @@ test("a note written in a served page is in the reader's own file at once, no lo
 test("a reply is saved too, and the answer the reader's assistant writes into the file shows without a reload", async ({ page }) => {
   await tab(page, "Notes").click();
   await expect(cards(page)).toHaveCount(1);                                  // the note from the first test is read back from the file
-  await cards(page).first().getByRole("button", { name: "Reply" }).click();
-  await page.locator(".replybox").fill("And what about beta?");
-  await page.locator(".replybox").press("Control+Shift+Enter");
+  await cards(page).first().getByLabel("Reply in this thread").fill("And what about beta?");
+  await cards(page).first().getByLabel("Reply in this thread").press("Control+Shift+Enter");
   await expect.poll(() => read().messages.length).toBe(3);
   expect(read().messages[2]).toMatchObject({ text: "And what about beta?", by: { type: "person", name: "Reader One" } });
   expect(read().messages[2].ask).toBeUndefined();
@@ -134,16 +133,14 @@ test("Ask Claude: one click answers at once (no step to confirm), read-only, and
   await tab(page, "Notes").click();
   await note(page, "What is beta for?");
   const c = card(page, "What is beta for?");
-  await expect(c.getByRole("button", { name: "Quick" })).toHaveCount(0);
-  await expect(c.getByRole("button", { name: "Ask Claude" })).toHaveAttribute("title", /may use Read, Grep, Glob; at most \$0\.3 and 5 min/);
-  await expect(c.getByRole("button", { name: "Answer and change the map" })).toBeVisible();
-  await c.getByRole("button", { name: "Ask Claude" }).click();
-  await expect(c.locator("#ask-send")).toHaveCount(0);                              // nothing to confirm: it can only read
+  await expect(c.locator("#ask-now")).toHaveAttribute("title", /may use Read, Grep, Glob; at most \$0\.3 and 5 min/);
+  await c.locator("#ask-now").click();
+  await expect(c.locator("#ask-send")).toHaveCount(0);                              // nothing to confirm
   await expect(c).toContainText("Because it answers.");                           // the answer, read from the file the process wrote
   await expect(c.locator(".tag", { hasText: "answered without looking at the code" })).toHaveCount(0);
   const m = read().messages.find((x) => x.by.type === "assistant" && x.thread === read().messages.find((y) => y.text === "What is beta for?").id);
   expect(m).toMatchObject({ level: "answer", changed: false, by: { name: "claude", for: "Reader One" } });
-  await expect(c.getByRole("button", { name: "Ask Claude" })).toHaveCount(0);      // nothing waits any more
+  await expect(c.locator("#ask-now")).toHaveCount(0);      // nothing waits any more
 });
 
 test("Ask Claude, change: the map's file is edited, said in words, and Undo puts it back", async ({ page }) => {
@@ -153,9 +150,9 @@ test("Ask Claude, change: the map's file is edited, said in words, and Undo puts
   await tab(page, "Notes").click();
   await note(page, "Please rename alpha");
   const c = card(page, "Please rename alpha");
-  await c.getByRole("button", { name: "Answer and change the map" }).click();
-  await expect(c.locator(".runbox")).toContainText(/may use Read, Grep, Glob, Edit \(the map's file only\)/);
-  await c.locator("#ask-send").click();
+  await c.locator("select.compose-mode").first().selectOption("change");            // the reader's choice of how to send, kept in the browser
+  await expect(c.locator("#ask-now")).toHaveAttribute("title", /may use Read, Grep, Glob, Edit \(the map's file only\)/);
+  await c.locator("#ask-now").click();                                              // no confirm step: choosing the mode was the deliberate act
   await expect(c.locator(".runbox")).toContainText("The map changed: 1 component added, 1 component changed.");
   expect(fs.readFileSync(file, "utf8")).not.toBe(before);
   expect(JSON.parse(fs.readFileSync(file, "utf8")).components.map((x) => x.id)).toContain("added");
@@ -172,8 +169,8 @@ test("Ask Claude: a change that does not validate is put back and the thread say
   await tab(page, "Notes").click();
   await note(page, "Break the map");
   const c = card(page, "Break the map");
-  await c.getByRole("button", { name: "Answer and change the map" }).click();
-  await c.locator("#ask-send").click();
+  await c.locator("select.compose-mode").first().selectOption("change");
+  await c.locator("#ask-now").click();
   await expect(c).toContainText("did not validate, so it was undone");
   expect(fs.readFileSync(file, "utf8")).toBe(before);
   await expect(c.locator("#ask-undo")).toHaveCount(0);
@@ -181,7 +178,8 @@ test("Ask Claude: a change that does not validate is put back and the thread say
   fs.writeFileSync(control, "slow");
   await note(page, "Take your time");
   const d = card(page, "Take your time");
-  await d.getByRole("button", { name: "Ask Claude" }).click();
+  await d.locator("select.compose-mode").first().selectOption("answer");
+  await d.locator("#ask-now").click();
   await expect(d.locator("#ask-stop")).toBeVisible();
   await expect(d.locator(".runstep")).toHaveText("Reading lib/services/ask.mjs");   // what it is doing, before it has any words
   await d.locator("#ask-stop").click();
@@ -227,9 +225,35 @@ test("a run shows its words as they come, not only when it is done", async ({ pa
   await tab(page, "Notes").click();
   await note(page, "Say it slowly");
   const c = card(page, "Say it slowly");
-  await c.getByRole("button", { name: "Ask Claude" }).click();
+  await c.locator("#ask-now").click();
   await expect(c.locator(".runtext")).toContainText("One");
   await expect(c.locator("#ask-stop")).toBeVisible();                              // still going
   await expect(c.locator(".runtext")).not.toContainText("three");                  // and the rest is not here yet
   await expect(c).toContainText("One two three.");                                 // the saved answer
+});
+
+test("the composer: the mode, the model and the effort are chosen in it, go with the run, and are remembered after a reload", async ({ page }) => {
+  const log = path.join(repoDir, "calls.jsonl");
+  fs.writeFileSync(control, "answer");
+  await open(page, "beta");
+  await tab(page, "Notes").click();
+  const m = page.locator("#tabpanel select.compose-mode").first();
+  await expect(m.locator("option")).toHaveText(["Answer only", "Answer and edit map", "Comment"]);
+  await m.selectOption("answer");
+  await page.locator("#tabpanel select.compose-model").first().selectOption("haiku");
+  await page.locator("#tabpanel select.compose-effort").first().selectOption("low");
+  await page.reload();
+  await tab(page, "Notes").click();
+  await expect(page.locator("#tabpanel select.compose-model").first()).toHaveValue("haiku");
+  await expect(page.locator("#tabpanel select.compose-effort").first()).toHaveValue("low");
+  await page.locator("#tabpanel select.compose-mode").first().selectOption("comment");
+  await expect(page.locator("#tabpanel select.compose-model")).toHaveCount(0);       // a comment starts no run: nothing to choose
+  await page.locator("#tabpanel select.compose-mode").first().selectOption("answer");
+  await expect(page.locator("#note-box-send")).toHaveAttribute("title", /model haiku, effort low/);
+  await note(page, "Which model answers this?");
+  await card(page, "Which model answers this?").locator("#ask-now").click();
+  await expect(card(page, "Which model answers this?")).toContainText("Because it answers.");
+  const args = fs.readFileSync(log, "utf8").trim().split("\n").map((l) => JSON.parse(l)).pop().args;
+  expect(args.slice(args.indexOf("--model"), args.indexOf("--model") + 2)).toEqual(["--model", "haiku"]);
+  expect(args.slice(args.indexOf("--effort"), args.indexOf("--effort") + 2)).toEqual(["--effort", "low"]);
 });

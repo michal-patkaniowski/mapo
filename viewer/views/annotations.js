@@ -20,14 +20,14 @@ const SOURCE = M.source || { id: M.feature.id, featureFile: `.mapo/features/${M.
 let SAVED = M.threads || [];
 /** @type {{ author: string, file: string } | null} the process of `mapo serve`, when this page is served by one: it saves the reader's messages and says when a file changes */
 let served = null;
-/** @typedef {{ id: string, model: string | null, usd: number, minutes: number, tools: string[] }} LevelInfo */
+/** @typedef {{ id: string, model: string | null, effort?: string | null, usd: number, minutes: number, tools: string[] }} LevelInfo */
 /** What Ask Claude can do on this page: from the process's hello. @type {{ available: boolean, why?: string, command?: string, levels?: LevelInfo[] } | null} */
 let askInfo = null;
 /** Where the process says a run stands, as hello told it: a run going, or a change that can still be undone. @type {{ run?: { thread: string, level: string, status: string } | null, undo?: { run: string, thread: string, summary: string } | null } | null} */
 let askState = null;
 /**
  * The one run the page shows, if any: a question about to be sent (the model and the size are shown first), a run going (its text as it arrives), or how the last ended.
- * @type {null | { thread: string, level: string, phase: "confirm" | "running" | "ended", plan?: any, size?: number, text: string, step?: string, status?: string, error?: string, undo?: { run: string, summary: string } | null, changed?: boolean, busy?: boolean }}
+ * @type {null | { thread: string, level: string, phase: "running" | "ended", text: string, step?: string, status?: string, error?: string, undo?: { run: string, summary: string } | null, changed?: boolean }}
  */
 let runUi = null;
 const LEVEL_NAME = { quick: "Quick", answer: "Answer", change: "Answer and change the map" };
@@ -43,21 +43,36 @@ let showHidden = false;
 let draft = "";
 /** @type {string | null} the message being edited, if any */
 let editing = null;
-/** @type {string | null} the thread with a reply box open */
-let replying = null;
-let replyDraft = "";
+/** @type {Map<string, string>} what is written and not sent in the box of each thread */
+const replyDrafts = new Map();
 let message = "";
 /** @type {string | null} the text, when the browser would not put it on the clipboard: it is shown selected, to copy by hand */
 let manual = null;
 let wantFocus = false;
-/** @type {string | null} a reply box wants the cursor */
-let wantReplyFocus = null;
+/** @type {{ key: string, start: number, end: number } | null} the box that had the cursor when the list was drawn again, to give it back */
+let focusBack = null;
+/** The reader's way of sending, kept in this browser: what the send button does, and the model and effort a run is given ("" is the configured one or the command's own). */
+const PREFS_KEY = "mapo-compose";
+const MODES = { answer: "Answer only", change: "Answer and edit map", comment: "Comment" };
+const MODELS = [["", "Default model"], ["fable", "Fable"], ["opus", "Opus"], ["sonnet", "Sonnet"], ["haiku", "Haiku"]];
+const EFFORTS = [["", "Default effort"], ["low", "Low"], ["medium", "Medium"], ["high", "High"], ["xhigh", "Extra high"], ["max", "Max"]];
+/** @type {{ mode: "answer" | "change" | "comment", model: string, effort: string }} */
+const prefs = (() => {
+  /** @type {any} */ let o = {};
+  try { o = JSON.parse(store.get(PREFS_KEY) || "{}") || {}; } catch (_) { /* none yet */ }
+  return { mode: o.mode === "change" || o.mode === "comment" ? o.mode : "answer", model: MODELS.some((m) => m[0] === o.model) ? o.model : "", effort: EFFORTS.some((m) => m[0] === o.effort) ? o.effort : "" };
+})();
+const savePrefs = () => store.set(PREFS_KEY, JSON.stringify(prefs));
 /** @type {HTMLElement | null} */
 let onLabel = null;
 
 const author = () => (served ? served.author : authorChoice || M.author || "reader");
 function save() { store.set(KEY, AN.serialize({ drafts, hidden: [...hidden], author: authorChoice })); }
-function redraw() { A.views.tabs.render(); }
+function redraw() {
+  const a = /** @type {HTMLTextAreaElement | null} */ (document.activeElement);
+  if (a && a.dataset && a.dataset.compose) focusBack = { key: a.dataset.compose, start: a.selectionStart, end: a.selectionEnd };   // a list drawn again is not a reason to lose the cursor
+  A.views.tabs.render();
+}
 const forget = () => { drafts = AN.threadsOf(SAVED, drafts).pending; }; // a draft that a file now holds is saved: the browser's copy is not needed
 { const before = drafts.length; forget(); if (drafts.length !== before) save(); }
 
@@ -114,12 +129,12 @@ function persist(m) {
 /** Whether this page can ask the reader's own assistant: it is served, and the command was found. */
 const canAsk = () => !!(served && askInfo && askInfo.available);
 
-/** After a message that asks is saved: the read-only run starts on its thread, so that asking is one action. When a run is going the message waits, and the page says so. @param {{ thread: string, saved: Promise<boolean> }} sent */
-async function askWhenSaved({ thread, saved }) {
-  if (!canAsk() || !(askInfo?.levels || []).some((l) => l.id === "answer") || !(await saved)) return;
+/** After a message that asks is saved: the run starts on its thread, so that asking is one action. When a run is going the message waits, and the page says so. @param {{ thread: string, saved: Promise<boolean> }} sent @param {"answer" | "change"} level */
+async function askWhenSaved({ thread, saved }, level) {
+  if (!canAsk() || !(askInfo?.levels || []).some((l) => l.id === level) || !(await saved)) return;
   if (runUi && runUi.phase === "running") { message = "Saved. Another run is going: press Ask Claude on this thread when it ends."; redraw(); return; }
   const t = AN.threadsOf(SAVED, drafts).threads.find((x) => x.id === thread);
-  if (t) await askNow(t, "answer");
+  if (t) await askNow(t, level);
 }
 
 /**
@@ -144,36 +159,12 @@ function describedFor(t) {
   return target && text ? { [`${target.type}:${target.id}`]: text } : {};
 }
 
-/** The reader pressed Ask Claude: the run starts at once (it can only read), its text comes by events. @param {import("../../core/annotations.cjs").Thread} t @param {string} level */
+/** The reader asked: the run starts at once, whatever its level (the reader chose the level when choosing how to send), its text comes by events. @param {import("../../core/annotations.cjs").Thread} t @param {string} level */
 async function askNow(t, level) {
   if (runUi && runUi.phase === "running") return;
   runUi = { thread: t.id, level, phase: "running", text: "" };
   redraw();
-  try { await A.views.serve.ask({ thread: t.id, level, described: describedFor(t) }); } catch (/** @type {any} */ e) { runUi = { thread: t.id, level, phase: "ended", text: "", status: "failed", error: e.message }; redraw(); }
-}
-
-/** The reader pressed a level that writes: asks the process what it would send (nothing starts), and shows the model and the size first. @param {import("../../core/annotations.cjs").Thread} t @param {string} level */
-async function askPreview(t, level) {
-  if (runUi && runUi.phase === "running") return;
-  runUi = { thread: t.id, level, phase: "confirm", text: "" };
-  redraw();
-  try {
-    const p = await A.views.serve.ask({ thread: t.id, level, described: describedFor(t), dry: true });
-    if (runUi && runUi.thread === t.id && runUi.phase === "confirm") { runUi.plan = p; runUi.size = p.size; }
-  } catch (/** @type {any} */ e) { runUi = { thread: t.id, level, phase: "ended", text: "", status: "failed", error: e.message }; }
-  redraw();
-}
-
-/** The reader pressed Send: the run starts; its text comes by events. @param {import("../../core/annotations.cjs").Thread} t */
-async function askSend(t) {
-  if (!runUi || runUi.thread !== t.id || runUi.busy) return;
-  const level = runUi.level;
-  runUi.busy = true;
-  try {
-    await A.views.serve.ask({ thread: t.id, level, described: describedFor(t) });
-    if (!runUi || runUi.phase !== "running") runUi = { thread: t.id, level, phase: "running", text: "" };  // the process may have said so, and sent words, before this answer came
-  } catch (/** @type {any} */ e) { runUi = { thread: t.id, level, phase: "ended", text: "", status: "failed", error: e.message }; }
-  redraw();
+  try { await A.views.serve.ask({ thread: t.id, level, described: describedFor(t), ...(prefs.model ? { model: prefs.model } : {}), ...(prefs.effort ? { effort: prefs.effort } : {}) }); } catch (/** @type {any} */ e) { runUi = { thread: t.id, level, phase: "ended", text: "", status: "failed", error: e.message }; redraw(); }
 }
 
 /** A run's news from the process: its text as it arrives, how it ended, an undo done. @param {any} e */
@@ -206,30 +197,28 @@ async function runAction(call) {
   try { await call(); } catch (/** @type {any} */ e) { if (runUi) { runUi.error = e.message; redraw(); } }
 }
 
-/** What Ask Claude shows under a thread that waits for the reader's own assistant: Ask Claude (it answers at once) and Answer and change the map (it shows what it would send first), then the run going, or how it ended. @param {import("../../core/annotations.cjs").Thread} t @returns {HTMLElement | null} */
+/** What a send in a level would use, for a tooltip: the model (the reader's choice, else the configured one), the effort, the tools and the limits. @param {"answer" | "change"} id @returns {string} */
+function tipOf(id) {
+  const l = (askInfo?.levels || []).find((x) => x.id === id);
+  if (!l) return "";
+  const model = prefs.model || l.model, effort = prefs.effort || l.effort;
+  return `${model ? `model ${model}` : "the command's own model"}${effort ? `, effort ${effort}` : ""}; may use ${l.tools.join(", ")}; at most $${l.usd} and ${l.minutes} min`;
+}
+
+/** What Ask Claude shows under a thread: when it waits for the reader's own assistant and nothing has asked yet, a button to ask now (as the composer's mode says); then the run going, or how it ended. @param {import("../../core/annotations.cjs").Thread} t @returns {HTMLElement | null} */
 function askRow(t) {
-  if (!served || !askInfo || !askInfo.available) return null;
+  if (!canAsk()) return null;
   const waiting = AN.stateOf(t);
   const mineWaiting = waiting.kind === "waiting" && AN.sameName(waiting.by, author());
   const own = runUi && runUi.thread === t.id ? runUi : null;
   if (!own && !mineWaiting) return null;
   const busy = !!runUi && runUi.phase === "running";
   if (!own) {
-    const tip = (/** @type {string} */ id) => { const l = (askInfo?.levels || []).find((x) => x.id === id); return l ? `${l.model ? `model ${l.model}` : "the command's own model"}; may use ${l.tools.join(", ")}; at most $${l.usd} and ${l.minutes} min` : ""; };
-    const has = (/** @type {string} */ id) => (askInfo?.levels || []).some((x) => x.id === id);
+    const level = prefs.mode === "change" && (askInfo?.levels || []).some((x) => x.id === "change") ? "change" : "answer";
     return h("div", { class: "askrow" },
-      has("answer") ? h("button", { class: "btn", disabled: busy, "data-level": "answer", title: tip("answer"), onclick: () => void askNow(t, "answer"), text: "Ask Claude" }) : null,
-      has("change") ? h("button", { class: "btn", disabled: busy, "data-level": "change", title: tip("change"), onclick: () => void askPreview(t, "change"), text: LEVEL_NAME.change }) : null);
+      h("button", { class: "btn", id: "ask-now", disabled: busy, "data-level": level, title: tipOf(level), onclick: () => void askNow(t, level), text: level === "change" ? "Ask now, and edit the map" : "Ask now" }));
   }
   const lvl = LEVEL_NAME[/** @type {"quick"} */ (own.level)] || own.level;
-  if (own.phase === "confirm") {
-    const p = own.plan;
-    return h("div", { class: "runbox" },
-      h("div", { class: "note", text: p ? `${lvl}: ${p.model ? `model ${p.model}` : "the command's own model"}, ${p.size.toLocaleString("en")} characters, ${p.tools.length ? `may use ${p.tools.join(", ")}` : "no tools, no repository"}, at most $${p.usd} and ${p.minutes} min.` : "Asking what would be sent…" }),
-      h("div", { class: "row" },
-        h("button", { class: "btn primary", id: "ask-send", disabled: !p || !!own.busy, onclick: () => void askSend(t), text: "Send" }),
-        h("button", { class: "btn", onclick: () => { runUi = null; redraw(); }, text: "Cancel" })));
-  }
   if (own.phase === "running") {
     return h("div", { class: "runbox", role: "status" },
       h("div", { class: "row" }, h("span", { class: "tag warn", text: `${lvl}: Claude is answering…` }), h("button", { class: "btn", id: "ask-stop", onclick: () => void runAction(() => A.views.serve.stop()), text: "Stop" })),
@@ -256,10 +245,11 @@ async function reload() {
   redraw();
 }
 
-/** Adds the note in the box (asked of Claude or only a comment), or saves the edit. @param {boolean} ask */
-function commit(ask) {
+/** Adds the note in the box (sent in the mode the reader chose: asked of Claude, at a level, or only a comment), or saves the edit. @param {"answer" | "change" | "comment"} mode */
+function commit(mode) {
   const text = draft.trim();
   if (!text) return;
+  const ask = mode !== "comment";
   /** @type {{ thread: string, saved: Promise<boolean> } | null} */
   let sent = null;
   if (editing) {
@@ -268,17 +258,18 @@ function commit(ask) {
   } else sent = add({ text, ask });
   draft = ""; editing = null; message = ""; manual = null; wantFocus = true;
   save(); redraw();
-  if (sent && ask) void askWhenSaved(sent);
+  if (sent && ask) void askWhenSaved(sent, mode === "change" ? "change" : "answer");
 }
 
-/** Adds the reply in a thread's box. @param {string} thread @param {boolean} ask */
-function reply(thread, ask) {
-  const text = replyDraft.trim();
+/** Adds the reply in a thread's box. @param {string} thread @param {"answer" | "change" | "comment"} mode */
+function reply(thread, mode) {
+  const text = (replyDrafts.get(thread) || "").trim();
   if (!text) return;
+  const ask = mode !== "comment";
   const sent = add({ text, ask, thread });
-  replyDraft = ""; replying = null; message = ""; manual = null;
+  replyDrafts.delete(thread); message = ""; manual = null;
   save(); redraw();
-  if (ask) void askWhenSaved(sent);
+  if (ask) void askWhenSaved(sent, mode === "change" ? "change" : "answer");
 }
 
 /** Deletes a draft; the first message of a thread that was never saved takes the thread's other drafts with it. @param {string} id */
@@ -332,13 +323,51 @@ async function copy(again) {
   redraw();
 }
 
-/** @param {HTMLTextAreaElement} box @param {() => void} ask @param {() => void} comment */
-function keysOf(box, ask, comment) {
+/**
+ * The one box a message is written in, for a new note and for a reply in every thread: the text, then on its right a button that sends in the chosen mode (answer only,
+ * answer and edit the map, comment) and the choice itself; on its left, for a run, the model and the effort. What the reader chose is remembered in this browser.
+ * Ctrl+Enter sends in the chosen mode, Ctrl+Shift+Enter leaves a comment.
+ * @param {{ key: string, id?: string, rows: number, placeholder: string, label: string, value: string, onInput: (v: string) => void, send: (mode: "answer" | "change" | "comment") => void, editing?: boolean, cancel?: () => void }} o
+ * @returns {HTMLElement}
+ */
+function composer(o) {
+  const asks = canAsk();
+  /** @type {("answer" | "change" | "comment")[]} */
+  const modes = asks ? ["answer", ...((askInfo?.levels || []).some((l) => l.id === "change") ? /** @type {const} */ (["change"]) : []), "comment"] : ["answer", "comment"];
+  const mode = modes.includes(prefs.mode) ? prefs.mode : "answer";
+  const box = /** @type {HTMLTextAreaElement} */ (h("textarea", { ...(o.id ? { id: o.id } : {}), class: "composebox", rows: String(o.rows), placeholder: o.placeholder, "aria-label": o.label, "data-compose": o.key,
+    oninput: (/** @type {any} */ ev) => o.onInput(ev.target.value) }));
+  box.value = o.value;
   box.addEventListener("keydown", (ev) => {
     if (ev.key !== "Enter" || !(ev.ctrlKey || ev.metaKey)) return;
     ev.preventDefault();
-    if (ev.shiftKey) comment(); else ask();
+    o.send(ev.shiftKey ? "comment" : mode);
   });
+  if (focusBack && focusBack.key === o.key) { const f = focusBack; focusBack = null; queueMicrotask(() => { box.focus(); box.setSelectionRange(f.start, f.end); }); }
+  if (o.editing) {
+    return h("div", { class: "composer" }, box,
+      h("div", { class: "composebar" }, h("span", { class: "grow" }),
+        h("button", { class: "btn primary", id: o.id ? `${o.id}-send` : null, onclick: () => o.send(mode), text: "Save" }),
+        h("button", { class: "btn", onclick: () => o.cancel && o.cancel(), text: "Cancel" })));
+  }
+  /** @param {string} id @param {[string, string][]} list @param {string} value @param {string} name @param {(v: string) => void} set */
+  const pick = (id, list, value, name, set) => {
+    const sel = /** @type {HTMLSelectElement} */ (h("select", { class: `compose-${id}`, "aria-label": name, title: name, onchange: (/** @type {any} */ ev) => { set(ev.target.value); savePrefs(); redraw(); } },
+      ...list.map(([v, t]) => h("option", { value: v, text: t }))));
+    sel.value = value;
+    return sel;
+  };
+  const modeName = (/** @type {string} */ m) => (m === "answer" ? (asks ? MODES.answer : "Ask Claude (copy it later)") : MODES[/** @type {"change"} */ (m)]);
+  const level = mode === "change" ? "change" : "answer";
+  return h("div", { class: "composer" }, box,
+    h("div", { class: "composebar" },
+      asks && mode !== "comment" ? h("span", { class: "composeopts" },
+        pick("model", /** @type {[string, string][]} */ (MODELS), prefs.model, "Model for this run", (v) => { prefs.model = v; }),
+        pick("effort", /** @type {[string, string][]} */ (EFFORTS), prefs.effort, "Effort for this run", (v) => { prefs.effort = v; })) : null,
+      h("span", { class: "grow" }),
+      h("button", { class: "btn primary", id: o.id ? `${o.id}-send` : null, title: asks && mode !== "comment" ? tipOf(level) : "", onclick: () => o.send(mode),
+        text: mode === "comment" ? "Add comment" : mode === "change" ? "Ask and edit map" : asks ? "Ask Claude" : "Add and ask Claude" }),
+      pick("mode", modes.map((m) => /** @type {[string, string]} */ ([m, modeName(m)])), mode, "How to send", (v) => { prefs.mode = /** @type {"answer"} */ (v); })));
 }
 
 /** @param {import("../../core/annotations.cjs").Message} m @returns {string} */
@@ -380,11 +409,6 @@ function threadCard(t) {
   const st = AN.stateOf(t);
   const mine = AN.sameName(st.kind === "waiting" ? st.by : "", author());
   const isHidden = hidden.has(t.id);
-  const box = h("textarea", { class: "replybox", rows: "2", placeholder: "Reply. Ctrl+Enter asks Claude, Ctrl+Shift+Enter leaves a comment.", "aria-label": "Reply in this thread",
-    oninput: (/** @type {any} */ ev) => { replyDraft = ev.target.value; } });
-  box.value = replyDraft;
-  keysOf(box, () => reply(t.id, true), () => reply(t.id, false));
-  if (wantReplyFocus === t.id) { wantReplyFocus = null; queueMicrotask(() => { box.focus(); box.setSelectionRange(box.value.length, box.value.length); }); }
   return h("div", { class: `card notecard thread${isHidden ? " hid" : ""}`, "data-note": t.id },
     h("div", { class: "row" },
       h("div", { class: "chiprow notetags" },
@@ -395,12 +419,7 @@ function threadCard(t) {
         onclick: () => { if (isHidden) hidden.delete(t.id); else hidden.add(t.id); save(); redraw(); }, text: isHidden ? "↺" : "▴" })),
     h("div", { class: "msgs" }, ...t.messages.map((m, i) => messageEl(m, i === 0))),
     askRow(t),
-    replying === t.id ? h("div", { class: "replyarea" }, box,
-      h("div", { class: "row" },
-        h("button", { class: "btn primary", onclick: () => reply(t.id, true), text: "Add and ask Claude" }),
-        h("button", { class: "btn", onclick: () => reply(t.id, false), text: "Add comment" }),
-        h("button", { class: "btn", onclick: () => { replying = null; replyDraft = ""; redraw(); }, text: "Cancel" })))
-      : h("button", { class: "btn replybtn", onclick: () => { replying = t.id; replyDraft = ""; wantReplyFocus = t.id; redraw(); }, text: "Reply" }));
+    isHidden ? null : composer({ key: t.id, rows: 2, placeholder: "Reply. Ctrl+Enter sends.", label: "Reply in this thread", value: replyDrafts.get(t.id) || "", onInput: (v) => { replyDrafts.set(t.id, v); }, send: (mode) => reply(t.id, mode) }));
 }
 
 /** The list the rail opens. @returns {HTMLElement[]} */
@@ -415,20 +434,14 @@ function panel() {
   const answered = sorted.filter((t) => !hidden.has(t.id) && AN.stateOf(t).kind === "answered" && !pendingIds.has(t.id));
   const target = currentTarget();
   onLabel = h("span", { class: "on", text: targetName(target) });
-  const box = h("textarea", { id: "note-box", rows: "3", placeholder: "What do you think about this? Ctrl+Enter asks Claude, Ctrl+Shift+Enter leaves a comment.", "aria-label": "Write a note",
-    oninput: (/** @type {any} */ ev) => { draft = ev.target.value; } });
-  box.value = draft;
-  keysOf(box, () => commit(true), () => commit(false));
+  const box = composer({ key: "new", id: "note-box", rows: 3, placeholder: "What do you think about this? Ctrl+Enter sends.", label: "Write a note", value: draft, onInput: (v) => { draft = v; }, send: commit,
+    editing: !!editing, cancel: () => { draft = ""; editing = null; redraw(); } });
   /** @type {HTMLElement[]} */
   const out = [
     h("div", { class: "note", text: canAsk() ? "Write down what you notice as you read, and ask Claude about it or leave a comment for the people who read this map. Claude answers here, as you watch." : "Write down what you notice as you read, and ask Claude about it or leave a comment for the people who read this map. Copy the threads that have something new to Claude: it saves your messages, answers them, and changes the map's file when you ask. Then reload." }),
     h("div", { class: "notebox" },
       h("div", { class: "row" }, editing ? h("span", { class: "tag warn", text: "editing" }) : "On: ", editing ? "" : onLabel),
-      box,
-      h("div", { class: "row" },
-        h("button", { class: "btn primary", id: "note-ask", onclick: () => commit(true), text: editing ? "Save" : "Add and ask Claude" }),
-        editing ? null : h("button", { class: "btn", id: "note-comment", onclick: () => commit(false), text: "Add comment" }),
-        editing ? h("button", { class: "btn", onclick: () => { draft = ""; editing = null; redraw(); }, text: "Cancel" }) : null)),
+      box),
     h("div", { class: "noteacts" },
       canAsk() ? null : h("button", { class: "btn primary", id: "note-copy", disabled: !copyNew, onclick: () => void copy(false),
         text: copyNew ? `Copy ${count(copyNew, "thread", "threads")} for Claude` : "Nothing new to copy" }),
@@ -447,7 +460,7 @@ function panel() {
   out.push(h("div", { class: "sect", text: `Notes (${count(shown.length, "thread", "threads")})` }));
   if (!shown.length) out.push(h("div", { class: "empty", text: "No notes yet. Select something and write one." }));
   for (const t of shown) out.push(threadCard(t));
-  if (wantFocus) { wantFocus = false; queueMicrotask(() => { box.focus(); box.setSelectionRange(box.value.length, box.value.length); }); }
+  if (wantFocus) { wantFocus = false; queueMicrotask(() => { const t = /** @type {HTMLTextAreaElement} */ (box.querySelector("textarea")); t.focus(); t.setSelectionRange(t.value.length, t.value.length); }); }
   return out;
 }
 

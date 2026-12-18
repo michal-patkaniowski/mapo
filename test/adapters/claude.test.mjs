@@ -5,7 +5,7 @@ import fs from "node:fs";
 import os from "node:os";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
-import { LEVELS, limitsFor, find, modelFor, parseAgent, loadAgents, writeAgentsFile, buildArgs, run, stepOf } from "../../lib/adapters/claude.mjs";
+import { LEVELS, limitsFor, find, modelFor, parseAgent, loadAgents, writeAgentsFile, buildArgs, run, stepOf, effortFor } from "../../lib/adapters/claude.mjs";
 
 const fake = path.join(path.dirname(fileURLToPath(import.meta.url)), "..", "..", "e2e", "fake-claude.mjs");
 const tmp = () => fs.mkdtempSync(path.join(os.tmpdir(), "mapo-claude-test-"));
@@ -121,4 +121,15 @@ test("stepOf: a tool call is a few words the reader can follow, and a path or a 
   assert.equal(stepOf("Glob", { pattern: "**/*.mjs" }), "Listing **/*.mjs");
   assert.equal(stepOf("Something", null), "Something");
   assert.ok(stepOf("Read", { file_path: "x".repeat(500) }).length < 140);
+});
+
+test("effort: from the environment or the .env, never a word the command does not take; --effort is passed when there is one", () => {
+  assert.equal(effortFor("answer", { env: { MAPO_CLAUDE_EFFORT: "low" } }), "low");
+  assert.equal(effortFor("change", { env: { MAPO_CLAUDE_EFFORT: "low", MAPO_CLAUDE_EFFORT_CHANGE: "High" } }), "high");
+  assert.equal(effortFor("answer", { env: {}, dotenv: { MAPO_CLAUDE_EFFORT_ANSWER: "max" } }), "max");
+  assert.equal(effortFor("answer", { env: { MAPO_CLAUDE_EFFORT: "extreme" } }), undefined);
+  const base = { level: /** @type {const} */ ("answer"), agentsFile: "a.json", usd: 0.1, mapsDir: "/m", featureFile: "/m/f.json" };
+  assert.ok(!buildArgs(base).includes("--effort"));
+  const args = buildArgs({ ...base, effort: "low", model: "haiku" });
+  assert.deepEqual(args.slice(args.indexOf("--effort"), args.indexOf("--effort") + 2), ["--effort", "low"]);
 });

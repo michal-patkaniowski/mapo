@@ -409,4 +409,13 @@ function buildPrompt({ title, source, author, now, threads, pending = [], descri
   return out.join("\n") + "\n";
 }
 
-module.exports = { MAX_CHARS, MAX_SENT, MAX_EMBEDDED, newId, fenceFor, buildPrompt, slug, readMessage, parseStored, serialize, parseFile, checkFile, combine, orphans, threadsOf, stateOf, sameName, toCopy, cut, forFile };
+/** The effort levels the command takes (`--effort`). */
+const EFFORTS = ["low", "medium", "high", "xhigh", "max"];
+
+/** What a model name may look like when it comes from the page: an alias or a full name, nothing that could be read as a switch. @param {unknown} v @returns {string | undefined} */
+const cleanModel = (v) => (typeof v === "string" && /^[A-Za-z0-9][A-Za-z0-9._:[\]-]{0,59}$/.test(v.trim()) ? v.trim() : undefined);
+
+/** @param {unknown} v @returns {string | undefined} */
+const cleanEffort = (v) => (typeof v === "string" && EFFORTS.includes(v.trim().toLowerCase()) ? v.trim().toLowerCase() : undefined);
+
+module.exports = { EFFORTS, cleanModel, cleanEffort, MAX_CHARS, MAX_SENT, MAX_EMBEDDED, newId, fenceFor, buildPrompt, slug, readMessage, parseStored, serialize, parseFile, checkFile, combine, orphans, threadsOf, stateOf, sameName, toCopy, cut, forFile };

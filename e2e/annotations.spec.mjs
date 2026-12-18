@@ -85,9 +85,7 @@ test("a reply adds a message to the thread: a question for Claude waits for the 
   await write(page, "Why is alpha first?");
   const card = cards(page).first();
   await expect(card.locator(".tag.warn")).toHaveText("waiting for Claude");
-  await card.getByRole("button", { name: "Reply", exact: true }).click();
-  const reply = card.getByLabel("Reply in this thread");
-  await expect(reply).toBeFocused();
+  const reply = card.getByLabel("Reply in this thread");                      // always there: no button to open it
   await reply.fill("And beta?");
   await reply.press("Control+Shift+Enter");                                 // a comment, for the people who read the map
   await expect(card.locator(".msg")).toHaveCount(2);
@@ -96,7 +94,6 @@ test("a reply adds a message to the thread: a question for Claude waits for the 
   await expect(card.locator(".msg").nth(0).locator(".tag", { hasText: "asked Claude" })).toHaveCount(1);
   await expect(card.locator(".msg .tag", { hasText: "not saved" })).toHaveCount(2);
 
-  await card.getByRole("button", { name: "Reply", exact: true }).click();
   await card.getByLabel("Reply in this thread").fill("Why not gamma?");
   await card.getByRole("button", { name: "Add and ask Claude" }).click();
   await expect(card.locator(".msg")).toHaveCount(3);

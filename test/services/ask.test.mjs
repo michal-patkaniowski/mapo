@@ -16,7 +16,7 @@ const MAP = { title: "The map", components: [{ id: "alpha", name: "Alpha" }, { i
 /** A fake assistant: every start is kept in `runs`, and the test finishes it (or not). */
 /** @param {{ available?: { ok: boolean, command?: string, why?: string } }} [o] */
 function fakeAssistant({ available = { ok: true, command: "/fake/claude" } } = {}) {
-  /** @type {{ level: string, text: string, featureFile: string, onText: (d: string) => void, finish: (r: object) => void, stopped: boolean }[]} */
+  /** @type {{ level: string, text: string, featureFile: string, model?: string, effort?: string, onText: (d: string) => void, finish: (r: object) => void, stopped: boolean }[]} */
   const runs = [];
   const assistant = {
     available: () => available,
@@ -250,4 +250,25 @@ test("summarize: counts what was added, removed and changed, by kind", () => {
   assert.equal(summarize(a, b), "1 component removed, 1 component changed, 1 edge added, 1 question added, title changed");
   assert.equal(summarize(a, a), "the file changed");
   assert.equal(summarize("{", b), "the file changed");
+});
+
+test("ask: the model and the effort the page chooses go to the run; a name that could be a switch, or an effort that is not one, is refused", () => {
+  const f = fakeAssistant();
+  const s = setup({ assistant: f.assistant });
+  asked(s);
+  assert.equal(s.call("/api/ask", { thread: "t1", level: "answer", described: {}, model: "--dangerously-skip-permissions" }).status, 400);
+  assert.equal(s.call("/api/ask", { thread: "t1", level: "answer", described: {}, model: "opus", effort: "extreme" }).status, 400);
+  assert.equal(f.runs.length, 0, "a refused call starts nothing");
+  assert.equal(s.call("/api/ask", { thread: "t1", level: "answer", described: {}, model: "opus", effort: "HIGH" }).status, 202);
+  assert.deepEqual([f.runs[0].model, f.runs[0].effort], ["opus", "high"]);
+  f.runs[0].finish({});
+});
+
+test("ask: no choice from the page leaves the model and the effort to what is configured", () => {
+  const f = fakeAssistant();
+  const s = setup({ assistant: f.assistant });
+  asked(s);
+  assert.equal(s.call("/api/ask", { thread: "t1", level: "answer", described: {}, model: "", effort: "" }).status, 202);
+  assert.deepEqual([f.runs[0].model, f.runs[0].effort], [undefined, undefined]);
+  f.runs[0].finish({});
 });

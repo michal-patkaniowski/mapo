@@ -60,7 +60,6 @@ test("the copy carries the reader's own unanswered ask with its whole conversati
 test("a reply is a draft until a file holds it; the copy asks the assistant to save it, and a message that is in a file is not a draft any more", async ({ page }) => {
   await clipboard(page);
   await tab(page, "Notes").click();
-  await thread(page, "t2").getByRole("button", { name: "Reply", exact: true }).click();
   await thread(page, "t2").getByLabel("Reply in this thread").fill("Thanks, and what about gamma?");
   await thread(page, "t2").getByRole("button", { name: "Add and ask Claude" }).click();
   await expect(thread(page, "t2").locator(".msg .tag", { hasText: "not saved" })).toHaveCount(1);
