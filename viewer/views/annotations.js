@@ -27,7 +27,7 @@ let askInfo = null;
 let askState = null;
 /**
  * The one run the page shows, if any: a question about to be sent (the model and the size are shown first), a run going (its text as it arrives), or how the last ended.
- * @type {null | { thread: string, level: string, phase: "confirm" | "running" | "ended", plan?: any, size?: number, text: string, status?: string, error?: string, undo?: { run: string, summary: string } | null, changed?: boolean, busy?: boolean }}
+ * @type {null | { thread: string, level: string, phase: "confirm" | "running" | "ended", plan?: any, size?: number, text: string, step?: string, status?: string, error?: string, undo?: { run: string, summary: string } | null, changed?: boolean, busy?: boolean }}
  */
 let runUi = null;
 const LEVEL_NAME = { quick: "Quick", answer: "Answer", change: "Answer and change the map" };
@@ -90,7 +90,7 @@ function describe(t) {
   return null;
 }
 
-/** Adds a message from the reader: the first of a new thread on what is open (no `thread`), or a reply to one. @param {{ text: string, ask: boolean, thread?: string }} o */
+/** Adds a message from the reader: the first of a new thread on what is open (no `thread`), or a reply to one. @param {{ text: string, ask: boolean, thread?: string }} o @returns {{ thread: string, saved: Promise<boolean> }} the thread, and whether the process has it in the reader's file */
 function add({ text, ask, thread }) {
   const id = AN.newId();
   /** @type {import("../../core/annotations.cjs").Draft} */
@@ -101,14 +101,25 @@ function add({ text, ask, thread }) {
     if (target) m.label = targetName(target);
   }
   drafts.push(m);
-  persist(m);
+  return { thread: m.thread, saved: persist(m) };
 }
 
-/** When served: saves a message through the process, so it is in the reader's thread file at once; it stays a draft (and says so) if that fails. @param {import("../../core/annotations.cjs").Draft} m */
+/** When served: saves a message through the process, so it is in the reader's thread file at once; it stays a draft (and says so) if that fails. @param {import("../../core/annotations.cjs").Draft} m @returns {Promise<boolean>} whether it is saved */
 function persist(m) {
-  if (!served) return;
-  A.views.serve.saveMessage(m).then((messages) => { SAVED = messages; forget(); save(); redraw(); },
-    (/** @type {Error} */ e) => { message = `Not saved to your file (${e.message}): it stays in this browser, and "Copy for Claude" still carries it.`; redraw(); });
+  if (!served) return Promise.resolve(false);
+  return A.views.serve.saveMessage(m).then((messages) => { SAVED = messages; forget(); save(); redraw(); return true; },
+    (/** @type {Error} */ e) => { message = `Not saved to your file (${e.message}): it stays in this browser${canAsk() ? "" : ', and "Copy for Claude" still carries it'}.`; redraw(); return false; });
+}
+
+/** Whether this page can ask the reader's own assistant: it is served, and the command was found. */
+const canAsk = () => !!(served && askInfo && askInfo.available);
+
+/** After a message that asks is saved: the read-only run starts on its thread, so that asking is one action. When a run is going the message waits, and the page says so. @param {{ thread: string, saved: Promise<boolean> }} sent */
+async function askWhenSaved({ thread, saved }) {
+  if (!canAsk() || !(askInfo?.levels || []).some((l) => l.id === "answer") || !(await saved)) return;
+  if (runUi && runUi.phase === "running") { message = "Saved. Another run is going: press Ask Claude on this thread when it ends."; redraw(); return; }
+  const t = AN.threadsOf(SAVED, drafts).threads.find((x) => x.id === thread);
+  if (t) await askNow(t, "answer");
 }
 
 /**
@@ -160,7 +171,7 @@ async function askSend(t) {
   runUi.busy = true;
   try {
     await A.views.serve.ask({ thread: t.id, level, described: describedFor(t) });
-    runUi = { thread: t.id, level, phase: "running", text: "" };
+    if (!runUi || runUi.phase !== "running") runUi = { thread: t.id, level, phase: "running", text: "" };  // the process may have said so, and sent words, before this answer came
   } catch (/** @type {any} */ e) { runUi = { thread: t.id, level, phase: "ended", text: "", status: "failed", error: e.message }; }
   redraw();
 }
@@ -169,6 +180,12 @@ async function askSend(t) {
 function onRun(e) {
   if (!e || typeof e !== "object") return;
   if (e.kind === "status" && e.status === "running") { runUi = { thread: e.thread, level: e.level, phase: "running", text: "" }; redraw(); return; }
+  if (e.kind === "step" && runUi && runUi.phase === "running") {
+    runUi.step = String(e.step || "");
+    const el = document.querySelector("[data-run-step]");
+    if (el) el.textContent = runUi.step; else redraw();
+    return;
+  }
   if (e.kind === "text" && runUi && runUi.phase === "running") {
     runUi.text += String(e.delta || "");
     const el = document.querySelector("[data-run-text]"); // the text grows in place: the whole list is not drawn again for each word
@@ -216,6 +233,7 @@ function askRow(t) {
   if (own.phase === "running") {
     return h("div", { class: "runbox", role: "status" },
       h("div", { class: "row" }, h("span", { class: "tag warn", text: `${lvl}: Claude is answering…` }), h("button", { class: "btn", id: "ask-stop", onclick: () => void runAction(() => A.views.serve.stop()), text: "Stop" })),
+      h("div", { class: "runstep note", "data-run-step": "", text: own.step || "Starting…" }),
       h("pre", { class: "runtext", "data-run-text": "", text: own.text }));
   }
   const ok = own.status === "done";
@@ -242,21 +260,25 @@ async function reload() {
 function commit(ask) {
   const text = draft.trim();
   if (!text) return;
+  /** @type {{ thread: string, saved: Promise<boolean> } | null} */
+  let sent = null;
   if (editing) {
     const m = drafts.find((x) => x.id === editing);
     if (m) { m.text = text; delete m.copiedAt; }
-  } else add({ text, ask });
+  } else sent = add({ text, ask });
   draft = ""; editing = null; message = ""; manual = null; wantFocus = true;
   save(); redraw();
+  if (sent && ask) void askWhenSaved(sent);
 }
 
 /** Adds the reply in a thread's box. @param {string} thread @param {boolean} ask */
 function reply(thread, ask) {
   const text = replyDraft.trim();
   if (!text) return;
-  add({ text, ask, thread });
+  const sent = add({ text, ask, thread });
   replyDraft = ""; replying = null; message = ""; manual = null;
   save(); redraw();
+  if (ask) void askWhenSaved(sent);
 }
 
 /** Deletes a draft; the first message of a thread that was never saved takes the thread's other drafts with it. @param {string} id */
@@ -322,6 +344,16 @@ function keysOf(box, ask, comment) {
 /** @param {import("../../core/annotations.cjs").Message} m @returns {string} */
 const whoText = (m) => (m.by.type === "assistant" ? `${m.by.name}${m.by.for ? `, for ${m.by.for}` : ""}` : m.by.name);
 
+/** The kinds of the map that an answer may lead to: what the details panel can show. */
+const LINKED = new Set(["component", "requirement", "question", "risk", "decision", "flow"]);
+
+/** An id an assistant wrote in backticks, when it names a piece of this map: a control that selects it (its name, the id in the tooltip); null leaves it as code. @param {string} code @returns {HTMLElement | null} */
+function idLink(code) {
+  const id = code.trim(), kind = kindOf(id);
+  if (!kind || !LINKED.has(kind)) return null;
+  return h("button", { class: "tag goes idlink", title: `${id}: ${targetName({ type: kind, id })}`, onclick: () => A.actions.select(kind, id), text: kind === "component" ? targetName({ type: kind, id }) : id });
+}
+
 /** One message of a thread. @param {import("../../core/annotations.cjs").Message} m @param {boolean} root @returns {HTMLElement} */
 function messageEl(m, root) {
   const mine = drafts.find((d) => d.id === m.id);
@@ -337,7 +369,7 @@ function messageEl(m, root) {
     mine ? h("span", { class: "msgacts" },
       h("button", { class: "icon-btn", "aria-label": `Edit this ${kind}`, title: "Edit", onclick: () => { editing = m.id; draft = m.text; wantFocus = true; redraw(); }, text: "✎" }),
       h("button", { class: "icon-btn", "aria-label": `Delete this ${kind}`, title: "Delete", onclick: () => remove(m.id), text: "✕" })) : null);
-  const body = m.by.type === "assistant" ? h("div", { class: "md notemd" }, ...A.views.detail.markdown(m.text)) : h("div", { class: "txt notetext", text: m.text });
+  const body = m.by.type === "assistant" ? h("div", { class: "md notemd" }, ...A.views.detail.markdown(m.text, idLink)) : h("div", { class: "txt notetext", text: m.text });
   return h("div", { class: `msg ${m.by.type}`, "data-msg": m.id }, meta, body);
 }
 
@@ -389,7 +421,7 @@ function panel() {
   keysOf(box, () => commit(true), () => commit(false));
   /** @type {HTMLElement[]} */
   const out = [
-    h("div", { class: "note", text: "Write down what you notice as you read, and ask Claude about it or leave a comment for the people who read this map. Copy the threads that have something new to Claude: it saves your messages, answers them, and changes the map's file when you ask. Then reload." }),
+    h("div", { class: "note", text: canAsk() ? "Write down what you notice as you read, and ask Claude about it or leave a comment for the people who read this map. Claude answers here, as you watch." : "Write down what you notice as you read, and ask Claude about it or leave a comment for the people who read this map. Copy the threads that have something new to Claude: it saves your messages, answers them, and changes the map's file when you ask. Then reload." }),
     h("div", { class: "notebox" },
       h("div", { class: "row" }, editing ? h("span", { class: "tag warn", text: "editing" }) : "On: ", editing ? "" : onLabel),
       box,
@@ -398,9 +430,9 @@ function panel() {
         editing ? null : h("button", { class: "btn", id: "note-comment", onclick: () => commit(false), text: "Add comment" }),
         editing ? h("button", { class: "btn", onclick: () => { draft = ""; editing = null; redraw(); }, text: "Cancel" }) : null)),
     h("div", { class: "noteacts" },
-      h("button", { class: "btn primary", id: "note-copy", disabled: !copyNew, onclick: () => void copy(false),
+      canAsk() ? null : h("button", { class: "btn primary", id: "note-copy", disabled: !copyNew, onclick: () => void copy(false),
         text: copyNew ? `Copy ${count(copyNew, "thread", "threads")} for Claude` : "Nothing new to copy" }),
-      copyAgain > copyNew ? h("button", { class: "btn", id: "note-again", onclick: () => void copy(true), text: "Copy all again" }) : null,
+      !canAsk() && copyAgain > copyNew ? h("button", { class: "btn", id: "note-again", onclick: () => void copy(true), text: "Copy all again" }) : null,
       answered.length ? h("button", { class: "btn", id: "note-hide", onclick: () => { for (const t of answered) hidden.add(t.id); save(); message = ""; manual = null; redraw(); }, text: `Hide ${count(answered.length, "answered thread", "answered threads")}` }) : null,
       hiddenCount ? h("button", { class: "btn", id: "note-showhidden", onclick: () => { showHidden = !showHidden; redraw(); }, text: showHidden ? "Hide the hidden again" : `Show hidden (${hiddenCount})` }) : null),
   ];

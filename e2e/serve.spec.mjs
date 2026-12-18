@@ -55,7 +55,8 @@ const cards = (page) => page.locator("#tabpanel .notecard");
 const mine = () => path.join(threads, "reader-one.json");
 const read = () => JSON.parse(fs.readFileSync(mine(), "utf8"));
 
-test("a note written in a served page is in the reader's own file at once, and no longer a draft", async ({ page }) => {
+test("a note written in a served page is in the reader's own file at once, no longer a draft, and Add and ask Claude is one action", async ({ page }) => {
+  fs.writeFileSync(control, "answer");
   await open(page, "alpha");
   await page.keyboard.press("n");
   await box(page).fill("Why is alpha here?");
@@ -64,12 +65,15 @@ test("a note written in a served page is in the reader's own file at once, and n
   await expect.poll(() => fs.existsSync(mine())).toBe(true);
   const file = read();
   expect(file.author).toBe("Reader One");
-  expect(file.messages.map((m) => [m.text, m.by.name, m.ask, m.target?.id])).toEqual([["Why is alpha here?", "Reader One", true, "alpha"]]);
+  expect(file.messages[0]).toMatchObject({ text: "Why is alpha here?", by: { name: "Reader One" }, ask: true, target: { id: "alpha" } });
   expect(file.messages[0].copiedAt).toBeUndefined();
+  await expect(cards(page).first()).toContainText("Because it answers.");     // no second click: the run started when the note was saved
+  expect(read().messages[1]).toMatchObject({ by: { name: "claude", for: "Reader One" }, level: "answer" });
+  await expect(cards(page).first().getByRole("button", { name: "Ask Claude" })).toHaveCount(0);
   await expect(cards(page).first().locator(".tag", { hasText: "not saved" })).toHaveCount(0);
   await expect(cards(page).first().getByRole("button", { name: "Delete this note" })).toHaveCount(0); // it is saved: the file is the reader's to change
-  // a waiting ask is what the copy carries, with nothing "new" in the browser
-  await expect(page.locator("#note-copy")).toHaveText("Copy 1 thread for Claude");
+  // the page can ask, so it has no Copy for Claude
+  await expect(page.locator("#note-copy")).toHaveCount(0);
   await expect(page.locator("#note-again")).toHaveCount(0);
 });
 
@@ -79,16 +83,16 @@ test("a reply is saved too, and the answer the reader's assistant writes into th
   await cards(page).first().getByRole("button", { name: "Reply" }).click();
   await page.locator(".replybox").fill("And what about beta?");
   await page.locator(".replybox").press("Control+Shift+Enter");
-  await expect.poll(() => read().messages.length).toBe(2);
-  expect(read().messages[1]).toMatchObject({ text: "And what about beta?", by: { type: "person", name: "Reader One" } });
-  expect(read().messages[1].ask).toBeUndefined();
+  await expect.poll(() => read().messages.length).toBe(3);
+  expect(read().messages[2]).toMatchObject({ text: "And what about beta?", by: { type: "person", name: "Reader One" } });
+  expect(read().messages[2].ask).toBeUndefined();
   // the assistant, in the reader's session, writes its answer into the file
   const data = read();
   data.messages.push({ id: `${data.messages[0].id}.a3`, thread: data.messages[0].thread, by: { type: "assistant", name: "claude", for: "Reader One" }, text: "Because it **answers** requests.", at: new Date().toISOString(), changed: false });
   fs.writeFileSync(mine(), JSON.stringify(data, null, 2));
   await expect(cards(page).first()).toContainText("Because it answers requests.");
-  await expect(cards(page).first().locator(".tag", { hasText: "no change" })).toBeVisible();
-  await expect(page.locator("#note-copy")).toHaveText("Nothing new to copy");   // answered: nothing waits any more
+  await expect(cards(page).first().locator(".tag", { hasText: "no change" }).first()).toBeVisible();
+  await expect(page.locator("#note-copy")).toHaveCount(0);
 });
 
 test("a colleague's file that arrives (a git pull) shows too, and the reader's name is the process's, in Settings", async ({ page }) => {
@@ -115,19 +119,19 @@ test("a page opened from disk finds no process and works as before", async ({ pa
   await page.close();
 });
 
-/** Writes a note with Ctrl+Enter (asks Claude) in the open list. */
+/** A question of the reader's that waits for an answer and has not been asked (as one left by an earlier session, or while a run was going), written into their file. */
 async function note(page, text) {
-  await box(page).fill(text);
-  await box(page).press("Control+Enter");
+  const data = read();
+  const id = `w${data.messages.length}x${Math.random().toString(36).slice(2, 7)}`;
+  data.messages.push({ id, thread: id, by: { type: "person", name: "Reader One" }, text, at: new Date().toISOString(), target: null, ask: true });
+  fs.writeFileSync(mine(), JSON.stringify(data, null, 2));
   await expect(cards(page).filter({ hasText: text })).toHaveCount(1);
-  await expect.poll(() => fs.existsSync(mine()) && read().messages.some((m) => m.text === text)).toBe(true);
 }
 const card = (page, text) => cards(page).filter({ hasText: text });
 
 test("Ask Claude: one click answers at once (no step to confirm), read-only, and the answer is in the file", async ({ page }) => {
   fs.writeFileSync(control, "answer");
-  await open(page, "beta");
-  await page.keyboard.press("n");
+  await tab(page, "Notes").click();
   await note(page, "What is beta for?");
   const c = card(page, "What is beta for?");
   await expect(c.getByRole("button", { name: "Quick" })).toHaveCount(0);
@@ -179,7 +183,53 @@ test("Ask Claude: a change that does not validate is put back and the thread say
   const d = card(page, "Take your time");
   await d.getByRole("button", { name: "Ask Claude" }).click();
   await expect(d.locator("#ask-stop")).toBeVisible();
+  await expect(d.locator(".runstep")).toHaveText("Reading lib/services/ask.mjs");   // what it is doing, before it has any words
   await d.locator("#ask-stop").click();
   await expect(d.locator(".runbox")).toContainText("stopped");
   expect(read().messages.some((m) => m.by.type === "assistant" && m.thread === read().messages.find((y) => y.text === "Take your time").id)).toBe(false);
+});
+
+test("an answer's ids lead to the map: a known id is a link that shows it in the details, an unknown one stays code", async ({ page }) => {
+  fs.writeFileSync(control, "link");
+  await open(page, "beta");
+  await page.keyboard.press("n");
+  await box(page).fill("Which piece matters?");
+  await box(page).press("Control+Enter");
+  const c = card(page, "Which piece matters?");
+  await expect(c.locator("button.idlink")).toHaveCount(1);
+  await expect(c.locator("code", { hasText: "nope" })).toHaveCount(1);
+  await expect(c.locator("button.idlink")).toHaveAttribute("title", /^alpha: /);
+  await c.locator("button.idlink").click();
+  await expect(page.locator("#detail")).toContainText("alpha");
+  await expect(page.locator("#app")).toHaveClass(/has-sel/);
+});
+
+test("the list beside the chart is pulled wider, narrower, kept, and put back by a double click", async ({ page }) => {
+  await open(page, "beta");
+  await tab(page, "Notes").click();
+  const fly = page.locator("#flyout"), grip = page.locator(".flygrip");
+  /** @param {import("@playwright/test").Locator} loc */
+  const boxOf = async (loc) => /** @type {{ x: number, y: number, width: number, height: number }} */ (await loc.boundingBox());
+  const w0 = (await boxOf(fly)).width;
+  const g = await boxOf(grip);
+  await page.mouse.move(g.x + 4, g.y + 60); await page.mouse.down(); await page.mouse.move(g.x + 204, g.y + 60, { steps: 6 }); await page.mouse.up();
+  const w1 = (await boxOf(fly)).width;
+  expect(w1).toBeGreaterThan(w0 + 150);
+  await page.reload();
+  await tab(page, "Notes").click();
+  expect((await boxOf(fly)).width).toBeCloseTo(w1, 0);
+  await grip.dblclick();
+  expect((await boxOf(fly)).width).toBeCloseTo(w0, 0);
+});
+
+test("a run shows its words as they come, not only when it is done", async ({ page }) => {
+  fs.writeFileSync(control, "stream");
+  await tab(page, "Notes").click();
+  await note(page, "Say it slowly");
+  const c = card(page, "Say it slowly");
+  await c.getByRole("button", { name: "Ask Claude" }).click();
+  await expect(c.locator(".runtext")).toContainText("One");
+  await expect(c.locator("#ask-stop")).toBeVisible();                              // still going
+  await expect(c.locator(".runtext")).not.toContainText("three");                  // and the rest is not here yet
+  await expect(c).toContainText("One two three.");                                 // the saved answer
 });

@@ -68,5 +68,5 @@ export interface AssistantResult { ok: boolean; kind: "done" | "stopped" | "time
 export interface Assistant {
   available(): { ok: true; command: string } | { ok: false; why: string };
   plan(level: "answer" | "change"): AssistantPlan;
-  start(run: { level: "answer" | "change"; text: string; featureFile: string; onText: (delta: string) => void }): { stop(): void; done: Promise<AssistantResult> };
+  start(run: { level: "answer" | "change"; text: string; featureFile: string; onText: (delta: string) => void; onStep: (step: string) => void }): { stop(): void; done: Promise<AssistantResult> };
 }

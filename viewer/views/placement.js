@@ -25,6 +25,11 @@ const SIZE_KEY = "mapo-card-size";
 /** @type {{ x: number, y: number } | null} */
 let listAt = null;
 const LIST_KEY = "mapo-list";
+/** The width the reader gave the list, in pixels, or null while the stylesheet decides. */
+/** @type {number | null} */
+let listW = null;
+const LIST_W_KEY = "mapo-list-width";
+const LIST_MIN = 280, LIST_MAX_SHARE = 0.7;
 /** @type {HTMLElement[]} the edges and corners of the card that are pulled to resize it */
 let grips = [];
 /** What takes hold of the card: its header, not what is clickable in it. */
@@ -228,11 +233,41 @@ function initList() {
   if (at && num(at.x) && num(at.y)) listAt = { x: /** @type {number} */ (at.x), y: /** @type {number} */ (at.y) };
   const save = () => A.store.set(LIST_KEY, JSON.stringify(listAt));
   movable({ el: $("#flyout"), handle: ".fhead", move: (p) => { listAt = p; update(); }, drop: save, reset: () => { listAt = null; save(); update(); } });
+  initListGrip();
+}
+
+/** The widest the list may be: most of the chart, never past its edges. @param {number} chartW */
+const listMax = (chartW) => Math.max(LIST_MIN, Math.min(chartW - 20, Math.round(chartW * LIST_MAX_SHARE)));
+
+/** The handle on the list's inner (right) edge: pulled to make it wider or narrower, remembered, and a double click puts it back. */
+function initListGrip() {
+  const w = recall(LIST_W_KEY);
+  if (num(w)) listW = /** @type {number} */ (w);
+  const fly = $("#flyout");
+  const g = document.createElement("div");
+  g.className = "flygrip"; g.title = "Make the list wider or narrower (double click: as it was)";
+  g.setAttribute("role", "separator"); g.setAttribute("aria-orientation", "vertical"); g.setAttribute("aria-label", "Resize the list");
+  fly.append(g);
+  const save = () => A.store.set(LIST_W_KEY, JSON.stringify(listW));
+  g.addEventListener("pointerdown", (ev) => {
+    if (ev.button !== 0) return;
+    ev.preventDefault();
+    g.setPointerCapture(ev.pointerId);
+    g.classList.add("on");
+    const cr = $("#chart").getBoundingClientRect(), left = fly.getBoundingClientRect().left;
+    /** @param {PointerEvent} e */
+    const move = (e) => { listW = Math.round(Math.max(LIST_MIN, Math.min(listMax(cr.width), e.clientX - left))); update(); };
+    const end = () => { g.classList.remove("on"); g.removeEventListener("pointermove", move); g.removeEventListener("pointerup", end); g.removeEventListener("pointercancel", end); save(); };
+    g.addEventListener("pointermove", move); g.addEventListener("pointerup", end); g.addEventListener("pointercancel", end);
+  });
+  g.addEventListener("dblclick", () => { listW = null; save(); update(); });
 }
 
 /** Puts the list where the reader left it (kept inside the chart), or leaves it to the stylesheet. */
 function placeList() {
   const fly = $("#flyout");
+  if (listW === null || isPhone()) fly.style.removeProperty("width");
+  else fly.style.width = Math.min(listW, listMax($("#chart").getBoundingClientRect().width)) + "px";
   if (!listAt || isPhone()) { fly.style.removeProperty("left"); fly.style.removeProperty("top"); return; }
   if (fly.hidden) return;
   const cr = $("#chart").getBoundingClientRect();

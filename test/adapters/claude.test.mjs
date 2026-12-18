@@ -5,7 +5,7 @@ import fs from "node:fs";
 import os from "node:os";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
-import { LEVELS, limitsFor, find, modelFor, parseAgent, loadAgents, writeAgentsFile, buildArgs, run } from "../../lib/adapters/claude.mjs";
+import { LEVELS, limitsFor, find, modelFor, parseAgent, loadAgents, writeAgentsFile, buildArgs, run, stepOf } from "../../lib/adapters/claude.mjs";
 
 const fake = path.join(path.dirname(fileURLToPath(import.meta.url)), "..", "..", "e2e", "fake-claude.mjs");
 const tmp = () => fs.mkdtempSync(path.join(os.tmpdir(), "mapo-claude-test-"));
@@ -113,4 +113,12 @@ test("run: stop ends it, and so does the time limit", async () => {
   const ended = await b.done;
   assert.equal(ended.kind, "time");
   assert.equal(ended.error, "stopped at its time limit");
+});
+
+test("stepOf: a tool call is a few words the reader can follow, and a path or a pattern is cut short", () => {
+  assert.equal(stepOf("Read", { file_path: "lib/services/ask.mjs" }), "Reading lib/services/ask.mjs");
+  assert.equal(stepOf("Grep", { pattern: "runUi" }), "Searching for runUi");
+  assert.equal(stepOf("Glob", { pattern: "**/*.mjs" }), "Listing **/*.mjs");
+  assert.equal(stepOf("Something", null), "Something");
+  assert.ok(stepOf("Read", { file_path: "x".repeat(500) }).length < 140);
 });

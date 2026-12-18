@@ -15,6 +15,15 @@ process.stdin.on("end", () => {
   const result = (/** @type {object} */ extra) => out({ type: "result", subtype: "success", is_error: false, num_turns: 1, total_cost_usd: 0.001, ...extra });
   // the one file the run may edit, as the switches name it: Edit(<path>)
   const editable = args.map((a) => /^Edit\((.*)\)$/.exec(a)?.[1]).find(Boolean);
+  out({ type: "assistant", message: { content: [{ type: "tool_use", name: "Read", input: { file_path: "lib/services/ask.mjs" } }] } });   // what the real one prints when it reads a file
+  if (mode === "link") { delta("See `alpha` and "); delta("`nope`."); result({ result: "See `alpha` and `nope`." }); return; }
+  if (mode === "stream") {   // words that come a little apart, as the real command's do
+    const words = ["One ", "two ", "three."];
+    let i = 0;
+    const next = () => { if (i < words.length) { delta(words[i++]); setTimeout(next, 700); } else result({ result: words.join("") }); };
+    next();
+    return;
+  }
   if (mode === "slow") { setInterval(() => {}, 1000); return; }
   if (mode === "nothing") { process.stderr.write("something went wrong\n"); process.exit(1); }
   if (mode === "budget") { out({ type: "system", subtype: "init" }); result({ subtype: "error_max_budget_usd", is_error: true, total_cost_usd: 0.0012, num_turns: 3 }); process.exit(1); }

@@ -174,6 +174,10 @@ h1 { margin: 0; font-size: 16px; font-weight: 650; white-space: nowrap; overflow
 #flyout, #detail { position: absolute; top: 10px; bottom: 10px; z-index: 4; border: 1px solid var(--line); border-radius: 14px; box-shadow: var(--float); background: color-mix(in srgb, var(--panel) 97%, transparent); backdrop-filter: blur(10px); }
 #flyout { left: 10px; width: min(360px, calc(100% - 20px)); display: flex; flex-direction: column; overflow: hidden; }
 #flyout[hidden] { display: none; }
+/* the handle the reader pulls to make the list wider or narrower (viewer/views/placement.js) */
+.flygrip { position: absolute; top: 40px; bottom: 0; right: 0; width: 8px; cursor: ew-resize; touch-action: none; z-index: 2; }
+.flygrip:hover, .flygrip.on { background: color-mix(in srgb, var(--accent) 22%, transparent); }
+@media (max-width: 720px) { .flygrip { display: none; } }
 .fhead { display: flex; align-items: center; justify-content: space-between; padding: 7px 8px 7px 14px; border-bottom: 1px solid var(--line); font-weight: 650; }
 .fhead .icon-btn { width: 28px; border: 0; background: none; }
 /* the list is taken by its header and put anywhere over the chart (viewer/views/placement.js); a double click puts it back */
@@ -446,4 +450,6 @@ details.hist summary .sha { font-family: var(--mono); font-size: 12px; color: va
 .askrow .lbl { font-size: 12px; color: var(--muted); }
 .runbox { margin-top: 8px; padding: 8px; border: 1px solid var(--line); border-radius: 6px; display: flex; flex-direction: column; gap: 6px; }
 .runbox .row { display: flex; gap: 6px; flex-wrap: wrap; align-items: center; }
+.runstep { margin: 4px 0; font-style: italic; }
+.idlink { font: inherit; cursor: pointer; }
 .runtext { margin: 0; max-height: 160px; overflow: auto; white-space: pre-wrap; overflow-wrap: anywhere; font: inherit; font-size: 12.5px; }

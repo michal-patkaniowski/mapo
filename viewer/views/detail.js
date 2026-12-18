@@ -37,6 +37,9 @@ function chip(id, cls) {
 function chips(ids, cls) { return ids && ids.length ? h("div", { class: "chiprow" }, ids.map((i) => chip(i, cls))) : h("div", { class: "note", text: "none" }); }
 
 // ───────────────────────── spec excerpts: markdown and code ─────────────────────────
+/** @type {((code: string) => Kid | null) | null} what to draw for a piece of inline code instead of code, while a markdown text is built (see markdown) */
+let codeHook = null;
+
 /**
  * @param {import("../markdown.cjs").Inline[]} nodes
  * @returns {Kid[]}
@@ -44,7 +47,7 @@ function chips(ids, cls) { return ids && ids.length ? h("div", { class: "chiprow
 function inlineNodes(nodes) {
   return nodes.map((n) => {
     if (n.t === "text") return n.v;
-    if (n.t === "code") return h("code", { class: "md-ic", text: n.v });
+    if (n.t === "code") return (codeHook && codeHook(n.v)) || h("code", { class: "md-ic", text: n.v });
     if (n.t === "b") return h("strong", {}, ...inlineNodes(n.c));
     if (n.t === "i") return h("em", {}, ...inlineNodes(n.c));
     if (n.t === "del") return h("del", {}, ...inlineNodes(n.c));
@@ -643,8 +646,16 @@ function intro() {
     h("p", { class: "note", text: "Drift = the design (planned) compared with git (actual). Status comes from the feature's commit list, not from tests." }));
 }
 
-/** Markdown as page nodes, built with text nodes only (the notes draw an assistant's answers with it). @param {string} text @returns {Kid[]} */
-const markdown = (text) => blockNodes(MDP.parse(text));
+/**
+ * Markdown as page nodes, built with text nodes only (the notes draw an assistant's answers with it).
+ * @param {string} text
+ * @param {(code: string) => Kid | null} [onCode] draws a piece of inline code as something else (a link to the map), or returns null to leave it code
+ * @returns {Kid[]}
+ */
+function markdown(text, onCode) {
+  codeHook = onCode || null;
+  try { return blockNodes(MDP.parse(text)); } finally { codeHook = null; }
+}
 
 A.views.detail = { render: renderDetail, chip, statusChip, localTag, intro, markdown };
 })();
