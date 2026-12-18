@@ -28,3 +28,9 @@ Five things got in the way when asking Claude from the page:
 
 ## Not changed
 The levels, the limits, who may ask (only the reader's own waiting question, only by their click: **Add and ask** is that click), the safe rendering of answers.
+
+## Added after the first build (18 Dec 2026)
+- **One composer.** The same box for a new note and for a reply in every thread that is not hidden (no Reply button, none of the buttons that were under it). On the right a send button with a dropdown of three modes: Answer only (default), Answer and edit map, Comment. Ctrl+Enter sends in the mode; Ctrl+Shift+Enter comments. A thread that waits and was not asked (a stopped run, a run that was going) shows **Ask now**, which uses the mode.
+- **No confirm for editing the map.** Choosing the mode is the deliberate act (as in the editor's own plugin); validation and Undo stay. This replaces "a run that may change the map shows what it would send first".
+- **Model and effort in the composer**, remembered in the browser, sent with each run (`model`, `effort` in the call), refused unless the model is a plausible name and the effort one of low, medium, high, xhigh, max. Environment and `.env` (`MAPO_CLAUDE_EFFORT[_ANSWER|_CHANGE]`) are the defaults, as for the model; never `config.json`.
+- A hidden thread is a collapsed row with no box; un-hiding gives the box back.

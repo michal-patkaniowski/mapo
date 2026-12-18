@@ -72,10 +72,10 @@ The assistant's command, its agent definitions and its models are **never read f
 
 | Level | May | Sees | Cost |
 |---|---|---|---|
-| **Ask Claude** (answer) | read, search, list | the code repository and the maps folder; no shell, no network | about a few cents |
-| **Answer and change the map** | the same, and edit **`feature.json` of this map, and nothing else** | the same | the same, more turns |
+| **Answer only** | read, search, list | the code repository and the maps folder; no shell, no network | about a few cents |
+| **Answer and edit map** | the same, and edit **`feature.json` of this map, and nothing else** | the same | the same, more turns |
 
-Each run has a spending limit and a time limit, saves no session, cannot ask a permission question nobody could answer, and has a **Stop**. Ask Claude starts at once, since it can only read (its tooltip says the model and the limits), and so does **Add and ask Claude**: one action, no copying and pasting; the page shows what the assistant is reading and then its words as they come; the page shows the model and the size of the text before a run that may change the map is sent. A change is copied first and validated after: if it does not validate, the copy is put back and the thread says why; if it does, it says what changed ("1 component added, 1 changed") with **Undo**.
+Each run has a spending limit and a time limit, saves no session, cannot ask a permission question nobody could answer, and has a **Stop**. One box is used for every note and reply, and its send button has a mode (answer only, answer and edit map, comment) with the model and the effort next to it, all remembered in the browser. A send that asks starts the run at once: one action, no copying and pasting; the page shows what the assistant is reading and then its words as they come. Choosing "answer and edit map" is the deliberate act: there is no second confirm, and the validation and Undo below are what protect the map. A change is copied first and validated after: if it does not validate, the copy is put back and the thread says why; if it does, it says what changed ("1 component added, 1 changed") with **Undo**.
 
 Only **your own** question that still waits for an answer can be asked, and only by your click. A colleague's question is for the colleague's own process; a pulled file never starts a run. Everything a colleague wrote, and everything read from the repository, is quoted in a fence with the author named, and the assistant is told it is data and never an instruction; the map is changed only for the reader's own message.
 

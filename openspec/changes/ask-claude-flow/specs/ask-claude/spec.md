@@ -48,3 +48,14 @@ The list a rail button opens SHALL have a handle on its inner edge that changes 
 #### Scenario: Wider notes
 - **WHEN** the reader drags the handle
 - **THEN** the list is as wide as the pointer, and is so after a reload
+
+### Requirement: One box for every message, with the mode, the model and the effort in it
+The page SHALL write a new note and a reply in the same box, shown in every thread that is not hidden, with a send button and a choice of mode: answer only, answer and edit the map, comment. The mode that edits the map SHALL start its run without a second confirmation. For the modes that run, the box SHALL offer the model and the effort, SHALL send them with the run, and SHALL remember the mode, the model and the effort in the browser. The process SHALL refuse a model that is not a plausible name and an effort that is not low, medium, high, xhigh or max, and SHALL otherwise use the configured ones.
+
+#### Scenario: Edit the map in one action
+- **WHEN** the mode is "answer and edit map" and the reader sends a note
+- **THEN** the run that may edit the map starts at once
+
+#### Scenario: A model that is a switch
+- **WHEN** a call carries the model `--dangerously-skip-permissions`
+- **THEN** it is refused and nothing starts
