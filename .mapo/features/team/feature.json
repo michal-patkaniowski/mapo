@@ -63,7 +63,7 @@
       "name": "The page",
       "kind": "ui",
       "group": "machine",
-      "role": "One HTML file with the map inside. Opened from disk it works on its own: read, select, walk the flows, write notes, copy a thread for your own assistant. Served by mapo serve it also saves each note into your own file and shows answers as they arrive.",
+      "role": "One HTML file with the map inside. Opened from disk it works on its own: read, select, walk the flows, write notes, copy a thread for your own assistant. Served by mapo serve it also saves each note into your own file and shows answers as they arrive. One box writes every note and reply; what it asks of your Claude is private, a comment is shared, and a thread has Share, Delete, and Sync with the team.",
       "planned": "untouched",
       "path": "viewer/views/annotations.js",
       "refs": [
@@ -78,7 +78,7 @@
       "name": "mapo serve",
       "kind": "tool",
       "group": "machine",
-      "role": "A small process on your machine, only on 127.0.0.1, behind a secret in the address it opens. It writes your own thread file, tells the page when a file changes, and runs your own Claude when you click. It is not a server for the team: it stops when you press Ctrl+C.",
+      "role": "A small process on your machine, only on 127.0.0.1, behind a secret in the address it opens. It writes your own thread file, tells the page when a file changes, and runs your own Claude when you click. It is not a server for the team: it stops when you press Ctrl+C. It also writes your private file (git ignores it), moves a thread into your shared file when you share it, and runs what mapo sync runs when you press Sync.",
       "planned": "untouched",
       "path": "lib/commands/serve.mjs",
       "refs": [
@@ -108,16 +108,16 @@
       "name": "Your Claude Code command",
       "kind": "external",
       "group": "machine",
-      "role": "The command you already use, run in its print mode by mapo serve with the reader's own login, plan and settings. Mapo holds no key and calls no model itself. Without it everything else works, and the clipboard still carries a thread to any assistant.",
+      "role": "The command you already use, run in its print mode by mapo serve with the reader's own login, plan and settings. Mapo holds no key and calls no model itself. Without it everything else works, and the clipboard still carries a thread to any assistant. The model and the effort are your choice in the box (or MAPO_CLAUDE_MODEL / MAPO_CLAUDE_EFFORT in your environment).",
       "planned": "untouched",
       "path": "lib/adapters/claude.mjs"
     },
     {
       "id": "m-levels",
-      "name": "Three levels of asking",
+      "name": "Modes of sending",
       "kind": "doc",
       "group": "machine",
-      "role": "Ask Claude: read, search and list the code and the maps folder, write nothing; one click, nothing to confirm. Answer and change the map: may edit the map's own file only, checked afterwards and undone if it does not validate. Each has a spending limit, a time limit and a Stop.",
+      "role": "Answer only (private): read, search and list the code and the maps folder, write nothing. Answer and edit map (private): may edit the map's own file only, checked afterwards and undone if it does not validate; no second confirm, the mode is the deliberate act. Comment (shared): no run. The model and effort are chosen in the same box. Each run has a spending limit, a time limit and a Stop.",
       "planned": "untouched",
       "path": "agents/mapo-answer.md",
       "refs": [
@@ -186,10 +186,10 @@
     },
     {
       "id": "f-threads",
-      "name": "threads/<name>.json",
+      "name": "threads/<name>.json (shared)",
       "kind": "doc",
       "group": "files",
-      "role": "The conversations. One file for each author, written only by that author's own session, so two people never edit one file and git never has to merge one. The page merges the files by message id.",
+      "role": "The shared conversations: comments, and the threads a reader has shared. One file for each author, written only by that author's own session, so two people never edit the same file. Everything in it is in git and in a posted page unless threads.embed is false.",
       "planned": "untouched",
       "refs": [
         {
@@ -291,7 +291,7 @@
       "name": "Checked by tests, with no model",
       "kind": "test",
       "group": "trust",
-      "role": "The rules are tried with a fake assistant and real files: who may start a run, what each level is given, a change kept, put back or undone, the locks of the local door against a wrong secret, Host, Origin and a path, two clones and a bare remote for sync, and a real browser for the whole path.",
+      "role": "The rules are tried with a fake assistant and real files: who may start a run, what each level is given, a change kept, put back or undone, the locks of the local door against a wrong secret, Host, Origin and a path, two clones and a bare remote for sync, and a real browser for the whole path. Private files are tried with real clones: never committed, never in the way of a sync.",
       "planned": "untouched",
       "path": "test/services/ask.test.mjs"
     },
@@ -309,7 +309,7 @@
       "name": "On your machine (never committed)",
       "kind": "config",
       "group": "config",
-      "role": "MAPO_DIR and MAPO_REPO (or --dir, --repo), MAPO_AUTHOR (your name on notes), MAPO_CLAUDE or --claude (the Claude Code command), MAPO_CLAUDE_MODEL and _ANSWER / _CHANGE or --model, MAPO_BROWSER; in the environment or in a .env of the working folder. Your own agent definitions: ~/.mapo/agents.",
+      "role": "MAPO_DIR and MAPO_REPO (or --dir, --repo), MAPO_AUTHOR (your name on notes), MAPO_CLAUDE or --claude (the Claude Code command), MAPO_CLAUDE_MODEL and _ANSWER / _CHANGE or --model, MAPO_CLAUDE_EFFORT (and the model and effort you choose in the box), MAPO_BROWSER; in the environment or in a .env of the working folder. Your own agent definitions: ~/.mapo/agents.",
       "planned": "untouched",
       "path": "lib/adapters/claude.mjs"
     },
@@ -327,6 +327,15 @@
         }
       ],
       "path": "core/ignore.cjs"
+    },
+    {
+      "id": "f-private",
+      "name": "threads/<name>.private.json (yours alone)",
+      "kind": "module",
+      "group": "files",
+      "role": "What you ask your own Claude, and its answers. Git ignores it in your clone (a line in .git/info/exclude, so no tracked file changes), sync never commits it, a built page never embeds it, and no colleague has it. Share on a thread moves its messages into the shared file; only then can Sync send them.",
+      "planned": "untouched",
+      "path": "lib/services/serve.mjs"
     }
   ],
   "edges": [
@@ -423,12 +432,18 @@
       "from": "g-maps",
       "to": "f-threads",
       "type": "depends_on"
+    },
+    {
+      "from": "m-serve",
+      "to": "f-private",
+      "type": "writes",
+      "note": "what you ask Claude, and its answers"
     }
   ],
   "requirements": [
     {
       "id": "R-private",
-      "text": "Nothing a team writes about its code goes anywhere that is not already trusted with the code: notes and maps move through the company's own git host, and a model is reached only through each reader's own, already approved, Claude account.",
+      "text": "Nothing a team writes about its code goes anywhere that is not already trusted with the code: notes and maps move through the company's own git host, and a model is reached only through each reader's own, already approved, Claude account. What a reader asks their own Claude stays on their machine until they share the thread.",
       "refs": [
         {
           "doc": "README.md",
@@ -510,6 +525,24 @@
         "g-maps",
         "m-levels",
         "f-map"
+      ],
+      "verifiedBy": [
+        "x-tests"
+      ]
+    },
+    {
+      "id": "R-yours",
+      "text": "A reader's conversations with their own assistant are theirs: not committed, not synced, not in a posted page and not on a colleague's machine until the reader shares the thread; their own messages can be deleted.",
+      "refs": [
+        {
+          "doc": "openspec/changes/private-threads/proposal.md",
+          "heading": "What changes"
+        }
+      ],
+      "satisfiedBy": [
+        "f-private",
+        "m-serve",
+        "t-nonet"
       ],
       "verifiedBy": [
         "x-tests"
@@ -615,6 +648,18 @@
         "m-levels",
         "m-claude"
       ]
+    },
+    {
+      "id": "RK-shared-stays",
+      "severity": "medium",
+      "status": "accepted",
+      "text": "A thread that was shared and synced stays in git history and in colleagues' clones, whatever the reader deletes afterwards.",
+      "mitigation": "The page says so before a thread is shared and before a shared message is deleted; nothing is shared by asking, only by Share and Sync.",
+      "affects": [
+        "f-threads",
+        "g-remote",
+        "m-page"
+      ]
     }
   ],
   "decisions": [
@@ -713,6 +758,23 @@
         "t-fence",
         "t-small"
       ]
+    },
+    {
+      "id": "D-private-default",
+      "title": "Conversations with Claude are private until shared",
+      "text": "What a reader asks their own Claude, and the answers, are in a file that git ignores; only Share, then Sync, sends a thread to the team. Comments are shared from the start.",
+      "rationale": "A team that adopts Mapo should not find its members' working questions in the shared history. The safe thing is the default; sharing is one deliberate act, said before it is done.",
+      "refs": [
+        {
+          "doc": "openspec/changes/private-threads/proposal.md",
+          "heading": "What changes"
+        }
+      ],
+      "affects": [
+        "f-private",
+        "f-threads",
+        "m-page"
+      ]
     }
   ],
   "flows": [
@@ -774,49 +836,61 @@
           "id": "s1",
           "component": "w-reader",
           "label": "A reader walks the map, selects a component and writes a note: Why does alpha call beta?",
-          "data": "the note"
+          "data": "a note"
         },
         {
           "id": "s2",
           "component": "m-page",
           "label": "The page shows it as the first message of a thread about that component",
-          "data": "a thread"
+          "data": "the thread"
         },
         {
           "id": "s3",
           "component": "m-serve",
-          "label": "mapo serve saves it into the reader's own file the moment it is written",
-          "data": "threads/<name>.json"
+          "label": "mapo serve saves it the moment it is written: in your private file when you ask Claude, in the shared file when it is a comment",
+          "data": "a message"
         },
         {
           "id": "s4",
           "component": "m-levels",
-          "label": "The reader presses Ask Claude (it answers at once) or Answer and change the map (the page shows the model and size first)",
-          "data": "the choice"
+          "label": "Sending in the mode you chose (answer only or answer and edit map) starts the run at once: one action",
+          "data": "the mode"
         },
         {
           "id": "s5",
           "component": "m-claude",
-          "label": "Their own Claude command answers; the text streams into the page",
+          "label": "Their own Claude command answers; what it is reading and then its words appear as they come",
           "data": "the answer"
         },
         {
           "id": "s6",
-          "component": "f-threads",
-          "label": "The answer is written into the reader's file as a message from claude, for the reader",
-          "data": "threads/<name>.json"
+          "component": "f-private",
+          "label": "The answer is written into your private file, as a message from claude, for the reader",
+          "data": "the answer, saved"
         },
         {
           "id": "s7",
-          "component": "m-cli",
-          "label": "mapo sync commits only that file, pulls the others' and pushes",
-          "data": "one commit"
+          "component": "m-page",
+          "label": "To bring a colleague in, you press Share on the thread, and the page says what that does",
+          "data": "the choice to share"
         },
         {
           "id": "s8",
+          "component": "f-threads",
+          "label": "The thread moves into your shared file",
+          "data": "the thread, shared"
+        },
+        {
+          "id": "s9",
+          "component": "m-cli",
+          "label": "Sync with the team (or mapo sync) commits only that file, pulls the others' and pushes",
+          "data": "the commit"
+        },
+        {
+          "id": "s10",
           "component": "w-colleague",
           "label": "A colleague pulls, and sees the question and the answer in the same thread, live if they run mapo serve",
-          "data": "their page"
+          "data": "the thread"
         }
       ]
     },
@@ -829,37 +903,43 @@
           "id": "s1",
           "component": "m-page",
           "label": "You type a note in a page that lives on your machine",
-          "data": "your text"
+          "data": "a note"
         },
         {
           "id": "s2",
           "component": "t-door",
           "label": "It goes to a process on 127.0.0.1 behind a secret; no other page in your browser can reach it",
-          "data": "localhost only"
+          "data": "a message"
         },
         {
           "id": "s3",
-          "component": "f-threads",
-          "label": "It is saved as a file in your own clone",
-          "data": "a file on your disk"
+          "component": "f-private",
+          "label": "A question for your Claude is saved in your private file, which git ignores in your clone",
+          "data": "a file on your machine"
         },
         {
           "id": "s4",
           "component": "m-claude",
-          "label": "Only if you press Ask Claude: your own command sends the thread, and at the read levels what it reads, to your own Claude account",
-          "data": "your account, your policy"
+          "label": "Only if you ask: your own command sends the thread, and what it read, to the Claude service under your account",
+          "data": "the thread, and what it read"
         },
         {
           "id": "s5",
-          "component": "g-maps",
-          "label": "Only if you run mapo sync: the file is committed and pushed to your company's git host",
-          "data": "the host the company chose"
+          "component": "f-threads",
+          "label": "Only if you press Share on a thread: its messages move into your shared file",
+          "data": "the thread"
         },
         {
           "id": "s6",
+          "component": "g-maps",
+          "label": "Only if you then press Sync (or run mapo sync): the shared file is committed and pushed to your company's git host",
+          "data": "a commit"
+        },
+        {
+          "id": "s7",
           "component": "t-nonet",
           "label": "At no step does anything go to a server of Mapo, and there is no key to leak",
-          "data": "nothing else"
+          "data": "nothing"
         }
       ]
     },
@@ -871,7 +951,7 @@
         {
           "id": "s1",
           "component": "w-reader",
-          "label": "The reader's own note says the map is wrong about something, and they press Answer and change the map",
+          "label": "The reader's own note says the map is wrong about something, and they press Answer and edit map",
           "data": "their message"
         },
         {
