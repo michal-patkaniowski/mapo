@@ -67,6 +67,6 @@ export interface AssistantResult { ok: boolean; kind: "done" | "stopped" | "time
 /** What a run is given by the rules, and what the command that starts the real assistant answers. */
 export interface Assistant {
   available(): { ok: true; command: string } | { ok: false; why: string };
-  plan(level: "quick" | "answer" | "change"): AssistantPlan;
-  start(run: { level: "quick" | "answer" | "change"; text: string; featureFile: string; onText: (delta: string) => void }): { stop(): void; done: Promise<AssistantResult> };
+  plan(level: "answer" | "change"): AssistantPlan;
+  start(run: { level: "answer" | "change"; text: string; featureFile: string; onText: (delta: string) => void }): { stop(): void; done: Promise<AssistantResult> };
 }

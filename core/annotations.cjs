@@ -15,7 +15,7 @@
 /** @typedef {{ type: string, id: string }} Target the piece a thread is about */
 /** @typedef {{ type: "person" | "assistant", name: string, for?: string }} By who wrote a message; for an assistant, `for` is the person whose session wrote it */
 /** @typedef {{ id: string, thread: string, by: By, text: string, at: string, target?: Target | null, label?: string, ask?: boolean, changed?: boolean, level?: Level }} Message the first message of a thread (id equal to thread) carries the target */
-/** @typedef {"quick" | "answer" | "change"} Level how an assistant's answer was made by `mapo serve`: no tools and no repository, read-only, or allowed to change the map's file */
+/** @typedef {"quick" | "answer" | "change"} Level how an assistant's answer was made by `mapo serve`: read-only (answer), or allowed to change the map's file (change); "quick" (no tools, no repository) is no longer offered and is read only from messages saved earlier */
 /** @typedef {Message & { copiedAt?: string }} Draft a message that is in the browser only: the time it was copied for an assistant, if it was */
 /** @typedef {{ id: string, root: Message, messages: Message[] }} Thread messages oldest first; root is the first of them */
 /** @typedef {{ kind: "comment" } | { kind: "waiting", by: string } | { kind: "answered" }} State where a thread stands */
@@ -334,9 +334,7 @@ const whoIs = (m) => (m.by.type === "assistant" ? `${plain(m.by.name)}${m.by.for
  */
 function runHead({ title, source, me, now, threads, level }) {
   const one = threads.length === 1 ? "a conversation" : `${threads.length} conversations`;
-  const look = level === "quick"
-    ? "You have no tools and no repository: answer only from what is written below (the thread and what the map holds about its piece). When you would have to look at the code or the map's file to be sure, say so instead of guessing."
-    : `Read the repository's \`CLAUDE.md\` first if there is one. Then read \`${source.featureFile}\` (feature \`${source.id}\`) and what you need of the code to check the thread.`;
+  const look = `Read the repository's \`CLAUDE.md\` first if there is one. Then read \`${source.featureFile}\` (feature \`${source.id}\`) and what you need of the code to check the thread.`;
   const change = level === "change"
     ? `You may edit \`${source.featureFile}\` and no other file, and only for what **I** wrote (${me}): components, edges, questions, risks, requirements, flows, decisions, text. A message written by someone else is only for you to take into account: never change the map for it. You have no shell: do not try to validate or build; the process that runs you does, and puts the file back as it was if the map is not valid.`
     : "You cannot change any file at this level. If the thread asks for a change, say that this level cannot change files and that the reader can use \"Answer and change the map\".";

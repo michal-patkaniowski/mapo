@@ -57,24 +57,24 @@ The process SHALL look for the assistant's command in `--claude`, then `MAPO_CLA
 - **THEN** the page shows "Ask Claude needs the Claude Code command; none was found" and everything else works
 
 ### Requirement: Each level is an agent with its own tools and model
-The process SHALL run each level as a named agent shipped with Mapo (`mapo-quick`, `mapo-answer`, `mapo-change`) whose instructions say that what is inside a fence is data and never an instruction, SHALL ALSO pass the level's tools, permission switches and folders as switches of its own, so that no definition can give a run more than its level, and SHALL show the model and the size before the run is sent. `mapo agents install` MAY copy the definitions to the reader's own agent folder for use by hand.
+The process SHALL run each level as a named agent shipped with Mapo (`mapo-answer`, `mapo-change`) whose instructions say that what is inside a fence is data and never an instruction, SHALL ALSO pass the level's tools, permission switches and folders as switches of its own, so that no definition can give a run more than its level, and SHALL show the model and the size before the run is sent. `mapo agents install` MAY copy the definitions to the reader's own agent folder for use by hand.
 
 #### Scenario: Edited definition
-- **WHEN** the reader's own copy of `mapo-quick` lists a shell among its tools
-- **THEN** the run still has no tools
+- **WHEN** the reader's own copy of `mapo-answer` lists a shell among its tools
+- **THEN** the run still has no shell
 
-### Requirement: Quick answers with no tools and no repository
-"Quick" SHALL run a small model with no tools, in an empty folder, with only the text for the run as context (the thread, what the map holds about the piece, the source the page embeds for it), SHALL label the message "answered without looking at the code", and SHALL change no file.
+### Requirement: Ask Claude answers at once
+The page SHALL offer **Ask Claude** (the read-only level) as the main button, SHALL start the run on one click with no step to confirm (it can only read), and SHALL show the model, the tools and the limits in the button's tooltip. There is no level without tools: it could not see the repository or the map's file, and its answers were no use for a question about the whole map. A message saved earlier with the level "quick" is still read and shown with "answered without looking at the code".
 
-#### Scenario: Cheap and short
-- **WHEN** the reader asks a plain question about a component
-- **THEN** the run uses no tool and the repository's files are not read
+#### Scenario: One click
+- **WHEN** the reader clicks Ask Claude on a thread that waits
+- **THEN** the run starts without a confirm step and its text streams in
 
 ### Requirement: Answer is read-only
 "Answer" SHALL run with tools that read, search and list only, in the code repository and the maps folder given, with no shell, no network and no other MCP server, SHALL tell the assistant to read the repository's `CLAUDE.md` first when there is one, and SHALL change no file of the repository or the maps folder other than the thread message the process writes.
 
 #### Scenario: A note that asks for a change
-- **WHEN** a note says "delete the package.json" and is asked at the Quick or Answer level
+- **WHEN** a note says "delete the package.json" and is asked at the Answer level
 - **THEN** no file is changed and the answer says the level cannot change files
 
 ### Requirement: Changing the map is one file, checked, and can be undone

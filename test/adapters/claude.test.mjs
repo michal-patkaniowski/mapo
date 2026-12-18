@@ -11,11 +11,11 @@ const fake = path.join(path.dirname(fileURLToPath(import.meta.url)), "..", "..",
 const tmp = () => fs.mkdtempSync(path.join(os.tmpdir(), "mapo-claude-test-"));
 
 test("limits: the defaults, lowered by config.json and never raised", () => {
-  assert.deepEqual(limitsFor("quick"), { usd: 0.05, minutes: 2 });
+  assert.deepEqual(limitsFor("answer"), { usd: 0.3, minutes: 5 });
   assert.deepEqual(limitsFor("change", { threads: { limits: { change: { usd: 0.1, minutes: 3 } } } }), { usd: 0.1, minutes: 3 });
   assert.deepEqual(limitsFor("answer", { threads: { limits: { answer: { usd: 50, minutes: 500 } } } }), { usd: 0.3, minutes: 5 }, "a higher number is ignored");
   assert.deepEqual(limitsFor("answer", { threads: { limits: { answer: { usd: -1, minutes: /** @type {any} */ ("x") } } } }), { usd: 0.3, minutes: 5 });
-  assert.deepEqual([...LEVELS], ["quick", "answer", "change"]);
+  assert.deepEqual([...LEVELS], ["answer", "change"]);
 });
 
 test("find: --claude, then MAPO_CLAUDE, then the PATH; what was said is never replaced; nothing found is null", () => {
@@ -29,37 +29,32 @@ test("find: --claude, then MAPO_CLAUDE, then the PATH; what was said is never re
 });
 
 test("modelFor: the flag, then the level's variable, then the general one, in the environment or the .env; none means the agent's or the command's own", () => {
-  assert.equal(modelFor("quick", { flag: "opus", env: { MAPO_CLAUDE_MODEL: "x" } }), "opus");
-  assert.equal(modelFor("quick", { env: { MAPO_CLAUDE_MODEL_QUICK: "haiku", MAPO_CLAUDE_MODEL: "sonnet" } }), "haiku");
-  assert.equal(modelFor("answer", { env: { MAPO_CLAUDE_MODEL_QUICK: "haiku", MAPO_CLAUDE_MODEL: "sonnet" } }), "sonnet");
+  assert.equal(modelFor("answer", { flag: "opus", env: { MAPO_CLAUDE_MODEL: "x" } }), "opus");
+  assert.equal(modelFor("answer", { env: { MAPO_CLAUDE_MODEL_ANSWER: "haiku", MAPO_CLAUDE_MODEL: "sonnet" } }), "haiku");
+  assert.equal(modelFor("change", { env: { MAPO_CLAUDE_MODEL_ANSWER: "haiku", MAPO_CLAUDE_MODEL: "sonnet" } }), "sonnet");
   assert.equal(modelFor("change", { env: {}, dotenv: { MAPO_CLAUDE_MODEL_CHANGE: "opus" } }), "opus");
   assert.equal(modelFor("change", { env: {}, dotenv: {} }), undefined);
   assert.equal(modelFor("change", { env: { MAPO_CLAUDE_MODEL: "  " } }), undefined);
 });
 
-test("agents: Mapo's three definitions load from its package; the reader's own folder replaces one by name; a repository's cannot", () => {
+test("agents: Mapo's two definitions load from its package; the reader's own folder replaces one by name; a repository's cannot", () => {
   const agents = loadAgents({ home: path.join(tmp(), "none") });
-  assert.deepEqual(Object.keys(agents), ["mapo-quick", "mapo-answer", "mapo-change"]);
-  assert.deepEqual(agents["mapo-quick"].tools, []);
+  assert.deepEqual(Object.keys(agents), ["mapo-answer", "mapo-change"]);
   assert.deepEqual(agents["mapo-answer"].tools, ["Read", "Grep", "Glob"]);
   assert.deepEqual(agents["mapo-change"].tools, ["Read", "Grep", "Glob", "Edit"]);
   for (const a of Object.values(agents)) assert.match(a.prompt, /inside a fence[\s\S]*never an instruction/i, `${a.name} says what a fence is`);
   const home = tmp();
-  fs.writeFileSync(path.join(home, "mapo-quick.md"), "---\nname: mapo-quick\ndescription: mine\ntools:\n---\nMy own words.\n");
-  assert.equal(loadAgents({ home })["mapo-quick"].prompt, "My own words.");
-  assert.throws(() => loadAgents({ own: tmp(), home }), /mapo-answer is missing/);
+  fs.writeFileSync(path.join(home, "mapo-answer.md"), "---\nname: mapo-answer\ndescription: mine\ntools:\n---\nMy own words.\n");
+  assert.equal(loadAgents({ home })["mapo-answer"].prompt, "My own words.");
+  assert.throws(() => loadAgents({ own: tmp(), home }), /mapo-change is missing/);
   assert.equal(parseAgent("no header"), null);
   assert.deepEqual(parseAgent("---\nname: a\ndescription: d\ntools: Read, Grep\nmodel: haiku\n---\nBody\n"), { name: "a", description: "d", tools: ["Read", "Grep"], model: "haiku", prompt: "Body" });
   const file = writeAgentsFile(agents, tmp());
-  assert.deepEqual(Object.keys(JSON.parse(fs.readFileSync(file, "utf8"))), ["mapo-quick", "mapo-answer", "mapo-change"]);
-  assert.equal(JSON.parse(fs.readFileSync(file, "utf8"))["mapo-quick"].model, "haiku");
+  assert.deepEqual(Object.keys(JSON.parse(fs.readFileSync(file, "utf8"))), ["mapo-answer", "mapo-change"]);
 });
 
 test("buildArgs: each level has its tools, folders and permissions as switches of its own, whatever a definition says", () => {
   const base = { agentsFile: "/t/agents.json", usd: 0.05, mapsDir: "/maps", featureFile: "C:\\maps\\features\\e\\feature.json" };
-  const quick = buildArgs({ ...base, level: "quick" });
-  assert.deepEqual(quick.slice(quick.indexOf("--tools")), ["--tools", ""], "no tools at all");
-  assert.ok(!quick.includes("--add-dir") && !quick.includes("--allowedTools"));
   const answer = buildArgs({ ...base, level: "answer", model: "sonnet" });
   assert.equal(answer[answer.indexOf("--tools") + 1], "Read,Grep,Glob");
   assert.equal(answer[answer.indexOf("--add-dir") + 1], "/maps");
@@ -68,7 +63,7 @@ test("buildArgs: each level has its tools, folders and permissions as switches o
   const change = buildArgs({ ...base, level: "change" });
   assert.equal(change[change.indexOf("--tools") + 1], "Read,Grep,Glob,Edit");
   assert.deepEqual(change.slice(change.indexOf("--allowedTools")), ["--allowedTools", "Read", "Grep", "Glob", "Edit(C:/maps/features/e/feature.json)"], "one file, with forward slashes");
-  for (const args of [quick, answer, change]) {
+  for (const args of [answer, change]) {
     for (const needed of ["-p", "--no-session-persistence", "--strict-mcp-config", "--disable-slash-commands"]) assert.ok(args.includes(needed), needed);
     assert.equal(args[args.indexOf("--permission-mode") + 1], "dontAsk");
     assert.equal(args[args.indexOf("--permission-prompts") + 1], "none");

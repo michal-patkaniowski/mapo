@@ -133,7 +133,15 @@ function describedFor(t) {
   return target && text ? { [`${target.type}:${target.id}`]: text } : {};
 }
 
-/** The reader pressed a level: asks the process what it would send (nothing starts), and shows the model and the size first. @param {import("../../core/annotations.cjs").Thread} t @param {string} level */
+/** The reader pressed Ask Claude: the run starts at once (it can only read), its text comes by events. @param {import("../../core/annotations.cjs").Thread} t @param {string} level */
+async function askNow(t, level) {
+  if (runUi && runUi.phase === "running") return;
+  runUi = { thread: t.id, level, phase: "running", text: "" };
+  redraw();
+  try { await A.views.serve.ask({ thread: t.id, level, described: describedFor(t) }); } catch (/** @type {any} */ e) { runUi = { thread: t.id, level, phase: "ended", text: "", status: "failed", error: e.message }; redraw(); }
+}
+
+/** The reader pressed a level that writes: asks the process what it would send (nothing starts), and shows the model and the size first. @param {import("../../core/annotations.cjs").Thread} t @param {string} level */
 async function askPreview(t, level) {
   if (runUi && runUi.phase === "running") return;
   runUi = { thread: t.id, level, phase: "confirm", text: "" };
@@ -181,7 +189,7 @@ async function runAction(call) {
   try { await call(); } catch (/** @type {any} */ e) { if (runUi) { runUi.error = e.message; redraw(); } }
 }
 
-/** What Ask Claude shows under a thread that waits for the reader's own assistant: the three levels, then the question about to be sent, the run going, or how it ended. @param {import("../../core/annotations.cjs").Thread} t @returns {HTMLElement | null} */
+/** What Ask Claude shows under a thread that waits for the reader's own assistant: Ask Claude (it answers at once) and Answer and change the map (it shows what it would send first), then the run going, or how it ended. @param {import("../../core/annotations.cjs").Thread} t @returns {HTMLElement | null} */
 function askRow(t) {
   if (!served || !askInfo || !askInfo.available) return null;
   const waiting = AN.stateOf(t);
@@ -190,9 +198,11 @@ function askRow(t) {
   if (!own && !mineWaiting) return null;
   const busy = !!runUi && runUi.phase === "running";
   if (!own) {
+    const tip = (/** @type {string} */ id) => { const l = (askInfo?.levels || []).find((x) => x.id === id); return l ? `${l.model ? `model ${l.model}` : "the command's own model"}; may use ${l.tools.join(", ")}; at most $${l.usd} and ${l.minutes} min` : ""; };
+    const has = (/** @type {string} */ id) => (askInfo?.levels || []).some((x) => x.id === id);
     return h("div", { class: "askrow" },
-      h("span", { class: "lbl", text: "Ask Claude:" }),
-      ...(askInfo.levels || []).map((l) => h("button", { class: "btn", disabled: busy, "data-level": l.id, onclick: () => void askPreview(t, l.id), text: LEVEL_NAME[/** @type {"quick"} */ (l.id)] || l.id })));
+      has("answer") ? h("button", { class: "btn", disabled: busy, "data-level": "answer", title: tip("answer"), onclick: () => void askNow(t, "answer"), text: "Ask Claude" }) : null,
+      has("change") ? h("button", { class: "btn", disabled: busy, "data-level": "change", title: tip("change"), onclick: () => void askPreview(t, "change"), text: LEVEL_NAME.change }) : null);
   }
   const lvl = LEVEL_NAME[/** @type {"quick"} */ (own.level)] || own.level;
   if (own.phase === "confirm") {

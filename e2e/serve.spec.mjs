@@ -124,23 +124,22 @@ async function note(page, text) {
 }
 const card = (page, text) => cards(page).filter({ hasText: text });
 
-test("Ask Claude, Quick: the model and the size are shown first, the text streams, and the answer is in the file with a tag that says it did not look at the code", async ({ page }) => {
+test("Ask Claude: one click answers at once (no step to confirm), read-only, and the answer is in the file", async ({ page }) => {
   fs.writeFileSync(control, "answer");
   await open(page, "beta");
   await page.keyboard.press("n");
   await note(page, "What is beta for?");
   const c = card(page, "What is beta for?");
-  await expect(c.getByRole("button", { name: "Quick" })).toBeVisible();
-  await expect(c.getByRole("button", { name: "Answer", exact: true })).toBeVisible();
+  await expect(c.getByRole("button", { name: "Quick" })).toHaveCount(0);
+  await expect(c.getByRole("button", { name: "Ask Claude" })).toHaveAttribute("title", /may use Read, Grep, Glob; at most \$0\.3 and 5 min/);
   await expect(c.getByRole("button", { name: "Answer and change the map" })).toBeVisible();
-  await c.getByRole("button", { name: "Quick" }).click();
-  await expect(c.locator(".runbox")).toContainText(/Quick: model haiku.*characters, no tools, no repository, at most \$0\.05 and 2 min/);
-  await c.locator("#ask-send").click();
+  await c.getByRole("button", { name: "Ask Claude" }).click();
+  await expect(c.locator("#ask-send")).toHaveCount(0);                              // nothing to confirm: it can only read
   await expect(c).toContainText("Because it answers.");                           // the answer, read from the file the process wrote
-  await expect(c.locator(".tag", { hasText: "answered without looking at the code" })).toBeVisible();
+  await expect(c.locator(".tag", { hasText: "answered without looking at the code" })).toHaveCount(0);
   const m = read().messages.find((x) => x.by.type === "assistant" && x.thread === read().messages.find((y) => y.text === "What is beta for?").id);
-  expect(m).toMatchObject({ level: "quick", changed: false, by: { name: "claude", for: "Reader One" } });
-  await expect(c.getByRole("button", { name: "Quick" })).toHaveCount(0);           // nothing waits any more
+  expect(m).toMatchObject({ level: "answer", changed: false, by: { name: "claude", for: "Reader One" } });
+  await expect(c.getByRole("button", { name: "Ask Claude" })).toHaveCount(0);      // nothing waits any more
 });
 
 test("Ask Claude, change: the map's file is edited, said in words, and Undo puts it back", async ({ page }) => {
@@ -178,8 +177,7 @@ test("Ask Claude: a change that does not validate is put back and the thread say
   fs.writeFileSync(control, "slow");
   await note(page, "Take your time");
   const d = card(page, "Take your time");
-  await d.getByRole("button", { name: "Answer", exact: true }).click();
-  await d.locator("#ask-send").click();
+  await d.getByRole("button", { name: "Ask Claude" }).click();
   await expect(d.locator("#ask-stop")).toBeVisible();
   await d.locator("#ask-stop").click();
   await expect(d.locator(".runbox")).toContainText("stopped");
