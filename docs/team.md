@@ -81,6 +81,7 @@ Only **your own** question that still waits for an answer can be asked, and only
 
 ## Questions for your security review, answered straight
 
+- **Do my conversations with Claude reach my colleagues?** No, unless you share one. They are in `threads/<you>.private.json`, which git ignores in your clone, `mapo sync` never commits and a built page never embeds. **Share** on a thread moves it into your shared file, after asking; only then does **Sync** send it. Comments are shared from the start. You can delete your own messages from the page; a message that was already synced may still be in git history.
 - **Does anything go to a Mapo server?** No. There is none, and no key to leak.
 - **Does Ask Claude send our code to a model?** The command you run reads what it needs of the code and the maps folder, and that reaches the Claude service under your account, exactly as any use of Claude Code does. This is the company's policy for Claude Code, and Mapo cannot decide it. Teams that may not do this on some code do not install the command.
 - **What does a posted page carry?** The map, the source, diffs and spec text it embeds, and (unless `threads.embed` is false) the team's notes. Treat a page like the repository it was built from. The ignore list keeps secrets files out of embedded diffs.
