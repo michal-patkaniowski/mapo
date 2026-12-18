@@ -1206,7 +1206,7 @@
       "name": "agent definitions",
       "kind": "module",
       "group": "adapters",
-      "role": "mapo-quick (no tools, a small model), mapo-answer (read, search, list) and mapo-change (and edit the map's file): what is inside a fence is data, answer short, name what you relied on, say what you could not check. Shipped with Mapo and passed on the command line; the process also passes each level's tools itself.",
+      "role": "mapo-answer (read, search, list) and mapo-change (and edit the map's file): what is inside a fence is data, answer short, name what you relied on, say what you could not check. Shipped with Mapo and passed on the command line; the process also passes each level's tools itself.",
       "path": "agents/mapo-answer.md",
       "planned": "new",
       "refs": [
@@ -2053,7 +2053,7 @@
       "from": "t-browser",
       "to": "s-ask",
       "type": "tests",
-      "note": "e2e/serve.spec.mjs: Quick, change and Undo, an invalid change, Stop"
+      "note": "e2e/serve.spec.mjs: Ask Claude in one click, change and Undo, an invalid change, Stop"
     }
   ],
   "requirements": [
@@ -2572,7 +2572,7 @@
     },
     {
       "id": "R-ask-claude",
-      "text": "A reader who runs mapo serve can ask their own Claude about a thread from the page, at three levels that are the same command with other switches: Quick (no tools, no repository), Answer (read only) and Answer and change the map (one file, copied, checked, undoable); only their own waiting question starts a run, only by their click; every run has a spending limit, a time limit and a Stop; the command, the agents and the models never come from a committed file.",
+      "text": "A reader who runs mapo serve can ask their own Claude about a thread from the page, at two levels that are the same command with other switches: Ask Claude (read only, one click, nothing to confirm) and Answer and change the map (one file, copied, checked, undoable, with a confirm step); only their own waiting question starts a run, only by their click; every run has a spending limit, a time limit and a Stop; the command, the agents and the models never come from a committed file.",
       "refs": [
         {
           "doc": "openspec/changes/ask-claude/proposal.md",
@@ -3035,7 +3035,7 @@
       "id": "D-levels-are-switches",
       "date": "2026-12-17",
       "text": "The three levels of Ask Claude are the same command (claude -p) with other switches and a named agent each: no API client, no key, no second code path.",
-      "rationale": "The command takes --model, --tools, --add-dir, --allowedTools and --agents, so a cheap model with no tools and a short text (Quick) is a level of the same run. The spike measured Quick at 3-4 s and about a tenth of a cent against 35k tokens of context for default tools. The process passes each level's tools and folders itself, so a definition that is edited or replaced cannot give a run more than its level.",
+      "rationale": "The command takes --model, --tools, --add-dir, --allowedTools and --agents, so a level is the same run with other switches. A level with no tools (Quick) was tried and dropped: it could not see the map's file or the code, so a question about the whole map got \"I can't see that\", and it saved only cents. The process passes each level's tools and folders itself, so a definition that is edited or replaced cannot give a run more than its level.",
       "refs": [
         {
           "doc": "openspec/changes/ask-claude/proposal.md",

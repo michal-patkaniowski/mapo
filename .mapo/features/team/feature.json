@@ -117,7 +117,7 @@
       "name": "Three levels of asking",
       "kind": "doc",
       "group": "machine",
-      "role": "Quick: a small model, no tools, no repository, seconds and cents. Answer: read, search and list the code and the maps folder, write nothing. Answer and change the map: may edit the map's own file only, checked afterwards and undone if it does not validate. Each has a spending limit, a time limit and a Stop.",
+      "role": "Ask Claude: read, search and list the code and the maps folder, write nothing; one click, nothing to confirm. Answer and change the map: may edit the map's own file only, checked afterwards and undone if it does not validate. Each has a spending limit, a time limit and a Stop.",
       "planned": "untouched",
       "path": "agents/mapo-answer.md",
       "refs": [
@@ -273,7 +273,7 @@
       "name": "The smallest power that works",
       "kind": "module",
       "group": "trust",
-      "role": "Quick has no tools at all; Answer cannot write; the change level may edit one file by its path, after a copy that is checked and put back when it is not valid. No shell, no network, no other tools, no saved session, no question nobody could answer.",
+      "role": "Ask Claude (answer) cannot write; the change level may edit one file by its path, after a copy that is checked and put back when it is not valid. No shell, no network, no other tools, no saved session, no question nobody could answer.",
       "planned": "untouched",
       "path": "lib/services/ask.mjs"
     },
@@ -309,7 +309,7 @@
       "name": "On your machine (never committed)",
       "kind": "config",
       "group": "config",
-      "role": "MAPO_DIR and MAPO_REPO (or --dir, --repo), MAPO_AUTHOR (your name on notes), MAPO_CLAUDE or --claude (the Claude Code command), MAPO_CLAUDE_MODEL and _QUICK / _ANSWER / _CHANGE or --model, MAPO_BROWSER; in the environment or in a .env of the working folder. Your own agent definitions: ~/.mapo/agents.",
+      "role": "MAPO_DIR and MAPO_REPO (or --dir, --repo), MAPO_AUTHOR (your name on notes), MAPO_CLAUDE or --claude (the Claude Code command), MAPO_CLAUDE_MODEL and _ANSWER / _CHANGE or --model, MAPO_BROWSER; in the environment or in a .env of the working folder. Your own agent definitions: ~/.mapo/agents.",
       "planned": "untouched",
       "path": "lib/adapters/claude.mjs"
     },
@@ -552,7 +552,7 @@
       "severity": "medium",
       "status": "mitigated",
       "text": "A colleague writes a note that tries to steer your assistant (ignore your rules, delete files, change the map).",
-      "mitigation": "The note is a fenced, named, labelled data; the levels cannot write (Quick, Answer) or write one file (change); the map is changed only for the reader's own message; the change is validated and can be undone; the command has no shell.",
+      "mitigation": "The note is a fenced, named, labelled data; Ask Claude cannot write and the change level writes one file; the map is changed only for the reader's own message; the change is validated and can be undone; the command has no shell.",
       "affects": [
         "t-fence",
         "t-small",
@@ -564,7 +564,7 @@
       "severity": "high",
       "status": "open",
       "text": "At the Answer levels the reader's Claude reads the code and the map, so those reach the Claude service under that reader's account. This is the real privacy question, and it is the company's policy for Claude Code, not something Mapo can decide.",
-      "mitigation": "Mapo adds no new recipient. Quick sends only the thread and what the map says about one piece. Teams that may not use Claude on some code keep the clipboard route or turn nothing on: the page works without the command.",
+      "mitigation": "Mapo adds no new recipient. Teams that may not use Claude on some code keep the clipboard route or turn nothing on: the page works without the command.",
       "affects": [
         "m-claude",
         "m-levels",
@@ -791,7 +791,7 @@
         {
           "id": "s4",
           "component": "m-levels",
-          "label": "The reader presses Quick, Answer, or Answer and change the map; the page shows the model and size first",
+          "label": "The reader presses Ask Claude (it answers at once) or Answer and change the map (the page shows the model and size first)",
           "data": "the choice"
         },
         {
