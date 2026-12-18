@@ -85,3 +85,28 @@ test("a reply is a draft until a file holds it; the copy asks the assistant to s
   expect(await page.evaluate(() => JSON.parse(localStorage.getItem("mapo-notes:fx") || "{}").drafts.map((d) => d.id))).toHaveLength(1);
   await thread(page, "t2").getByRole("button", { name: "Delete this message" }).click();
 });
+
+test("a ticket and a pull request in a note are links that open in a new tab", async ({ page }) => {
+  await tab(page, "Notes").click();
+  const note = thread(page, "t1").locator(".msg", { hasText: "I agree with the answer" });
+  const links = note.locator("a.ticket");
+  await expect(links).toHaveText(["PROJ-123", "#55", "acme/billing#9"]);
+  for (const i of [0, 1, 2]) {
+    await expect(links.nth(i)).toHaveAttribute("target", "_blank");
+    await expect(links.nth(i)).toHaveAttribute("rel", "noopener noreferrer");
+  }
+  await expect(links.nth(0)).toHaveAttribute("href", "https://acme.atlassian.net/browse/PROJ-123");
+  await expect(links.nth(1)).toHaveAttribute("href", "https://github.com/acme/shop/pull/55");
+  await expect(links.nth(2)).toHaveAttribute("href", "https://github.com/acme/billing/pull/9");
+});
+
+test("in an answer, a symbol in code or in a link is left as it is", async ({ page }) => {
+  await tab(page, "Notes").click();
+  const answer = thread(page, "t2").locator(".msg.assistant");
+  await expect(answer.locator("a.ticket")).toHaveText("#58");
+  await expect(answer.locator("a.ticket")).toHaveAttribute("href", "https://github.com/acme/shop/pull/58");
+  await expect(answer.locator("code a, a a")).toHaveCount(0);
+  await expect(answer.locator("code")).toHaveText("#59");
+  await expect(answer.locator("a", { hasText: "#60" })).toHaveAttribute("href", "https://example.com/x");
+  await expect(answer.locator("a")).toHaveCount(2);
+});

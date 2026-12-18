@@ -17,6 +17,7 @@
     "viewer/state.cjs",
     "core/style-rules.cjs",
     "core/lane-order.cjs",
+    "core/tickets.cjs",
     "viewer/styles.js",
     "viewer/modern.js",
     "viewer/app.js",

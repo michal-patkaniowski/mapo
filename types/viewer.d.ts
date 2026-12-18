@@ -93,6 +93,8 @@ interface MapoApp extends Omit<StateIndex, "store"> {
   NS: string;
   MDP: Window["MapoMarkdown"]; // (these two are in the manifest, so always loaded)
   HL: Window["MapoHighlight"];
+  /** A text as nodes, with the ticket and pull request symbols in it as links that open in a new tab (core/tickets.cjs); the text itself when there are none. */
+  linkText(text: string): Kid[];
   BG: Window["MapoBadges"];
   /** The element the page's template has for this selector (every id the scripts ask for is in the template, so it is never null). */
   $<E extends HTMLElement = HTMLElement>(selector: string): E;
@@ -155,6 +157,7 @@ interface Window {
   MapoPlace: typeof import("../viewer/place.cjs");
   MapoState: typeof import("../viewer/state.cjs");
   MapoStyleRules: typeof import("../core/style-rules.cjs");
+  MapoTickets: typeof import("../core/tickets.cjs");
   MapoApp: MapoApp;
   MapoStyles: StyleRegistry; // (set by viewer/styles.js, which is loaded before the styles and the boot)
 }

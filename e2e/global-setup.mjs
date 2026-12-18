@@ -12,7 +12,7 @@ export default function globalSetup() {
   // The default style moves nodes under the pointer (depth), which makes a click land beside its target. The tests that are not about
   // styles use the flat style, which stands still; the style tests switch in Settings, as a reader does.
   const config = path.join(repo, ".mapo", "config.json");
-  fs.writeFileSync(config, JSON.stringify({ ...JSON.parse(fs.readFileSync(config, "utf8")), theme: { graph: { style: "flat" } } }, null, 2) + "\n");
+  fs.writeFileSync(config, JSON.stringify({ ...JSON.parse(fs.readFileSync(config, "utf8")), theme: { graph: { style: "flat" } }, links: { tickets: { github: "https://github.com/acme/shop", jira: "https://acme.atlassian.net" } } }, null, 2) + "\n");
   // the name the reader writes under does not depend on the machine's git setting
   const mapo = (...args) => execFileSync("node", [path.join(root, "bin", "mapo.mjs"), "--dir", path.join(repo, ".mapo"), "--repo", repo, ...args], { cwd: repo, stdio: "pipe", env: { ...process.env, MAPO_AUTHOR: "Reader One" } });
   mapo("all", "fx");
@@ -30,10 +30,10 @@ export default function globalSetup() {
     { id: "t1.a2", thread: "t1", by: claude("Reader One"), text: "Because it **answers** requests: see `src/api.js`.\n\n- one\n- two", at: "2026-12-10T10:05:00Z", changed: false },
     { id: "t1.b", thread: "t1", by: person("Reader One"), text: "But beta answers too.", at: "2026-12-10T10:20:00Z", ask: true },
     { id: "t2", thread: "t2", by: person("Reader One"), text: "A note about beta for the team.", at: "2026-12-10T09:00:00Z", ask: true, target: { type: "component", id: "beta" }, label: "beta" },
-    { id: "t2.a2", thread: "t2", by: claude("Reader One"), text: "<img src=x onerror=\"window.__pwned = 1\"> **bold** stays bold", at: "2026-12-10T09:05:00Z", changed: true },
+    { id: "t2.a2", thread: "t2", by: claude("Reader One"), text: "<img src=x onerror=\"window.__pwned = 1\"> **bold** stays bold. Fixed in #58, not in `#59` and not in [#60](https://example.com/x).", at: "2026-12-10T09:05:00Z", changed: true },
   ] });
   write("ola.json", { author: "Ola", messages: [
-    { id: "t1.c", thread: "t1", by: person("Ola"), text: "I agree with the answer.", at: "2026-12-10T10:10:00Z" },
+    { id: "t1.c", thread: "t1", by: person("Ola"), text: "I agree with the answer. It is PROJ-123 (see #55, also acme/billing#9).", at: "2026-12-10T10:10:00Z" },
     { id: "o1", thread: "o1", by: person("Ola"), text: "Claude, is there a cache anywhere?", at: "2026-12-10T08:00:00Z", ask: true, target: null },
   ] });
   mapo("build", "fx", "--out", path.join(repo, ".mapo", "dist", "fx-threads.html"));

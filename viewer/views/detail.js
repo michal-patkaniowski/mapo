@@ -6,7 +6,7 @@
 (() => {
 "use strict";
 const A = window.MapoApp;
-const { M, MDP, HL, BG, $, h, s, markIcon, markTag, fill, fmtDate, S, setState, comp, reqs, qs, rks, decs, flows, commitsBySha, kindOf, edgesFor, isBuilt, testState, affecting, coverage, kindGlyph, links, headSha, STATUS_LABEL, statusVar, dimCss } = A;
+const { M, MDP, HL, BG, linkText, $, h, s, markIcon, markTag, fill, fmtDate, S, setState, comp, reqs, qs, rks, decs, flows, commitsBySha, kindOf, edgesFor, isBuilt, testState, affecting, coverage, kindGlyph, links, headSha, STATUS_LABEL, statusVar, dimCss } = A;
 // the page moves through these; they are set by viewer/events.js after this file has run
 /** @type {Actions["select"]} */
 const select = (...a) => A.actions.select(...a);
@@ -42,19 +42,20 @@ let codeHook = null;
 
 /**
  * @param {import("../markdown.cjs").Inline[]} nodes
+ * @param {boolean} [inLink] inside a link, where a ticket symbol is not made a second one
  * @returns {Kid[]}
  */
-function inlineNodes(nodes) {
-  return nodes.map((n) => {
-    if (n.t === "text") return n.v;
+function inlineNodes(nodes, inLink) {
+  return nodes.flatMap((n) => {
+    if (n.t === "text") return inLink ? [n.v] : linkText(n.v);
     if (n.t === "code") return (codeHook && codeHook(n.v)) || h("code", { class: "md-ic", text: n.v });
-    if (n.t === "b") return h("strong", {}, ...inlineNodes(n.c));
-    if (n.t === "i") return h("em", {}, ...inlineNodes(n.c));
-    if (n.t === "del") return h("del", {}, ...inlineNodes(n.c));
+    if (n.t === "b") return h("strong", {}, ...inlineNodes(n.c, inLink));
+    if (n.t === "i") return h("em", {}, ...inlineNodes(n.c, inLink));
+    if (n.t === "del") return h("del", {}, ...inlineNodes(n.c, inLink));
     if (n.t === "a") {
       const href = MDP.safeHref(n.href);
-      return href ? h("a", { href, target: "_blank", rel: "noopener noreferrer" }, ...inlineNodes(n.c))
-        : h("span", { class: "md-dead", title: `link not followed: ${n.href}` }, ...inlineNodes(n.c));
+      return href ? h("a", { href, target: "_blank", rel: "noopener noreferrer" }, ...inlineNodes(n.c, true))
+        : h("span", { class: "md-dead", title: `link not followed: ${n.href}` }, ...inlineNodes(n.c, true));
     }
     return null;
   });
@@ -471,12 +472,12 @@ function detailCommit(sha) {
     f.ignored ? h("div", { class: "note", text: "Diff left out: path matches the ignore list in config.json." }) : diffView(f.diff, f.omitted, f.path),
     chipsRow(M.components.filter((c) => c.path === f.path).map((c) => c.id))));
   return [
-    h("h2", { text: k.subject }),
+    h("h2", {}, ...linkText(k.subject)),
     h("div", { class: "chiprow" }, h("span", { class: "tag", text: k.short }), h("span", { class: "tag", text: fmtDate(k.date) }), h("span", { class: "tag", text: k.author }),
       h("span", { class: "tag ok", text: "this feature" }), localTag(k.pushed), k.pushed === true ? h("span", { class: "tag", text: "pushed" }) : null),
     url ? h("p", { class: "note" }, h("a", { href: url, target: "_blank", rel: "noopener", text: "open on the hosting service" })) : null,
     k.note ? h("p", { class: "lede", text: k.note }) : null,
-    k.body ? h("div", { class: "excerpt", text: k.body }) : null,
+    k.body ? h("div", { class: "excerpt" }, ...linkText(k.body)) : null,
     h("h3", { text: `Files (${(k.patch || []).length})` }), ...files,
     h("h3", { text: "Components touched" }), chipsRow(touched),
   ];

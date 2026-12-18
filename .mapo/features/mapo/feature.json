@@ -384,6 +384,15 @@
       },
       {
         "sha": "bad51ef"
+      },
+      {
+        "sha": "0c899d8"
+      },
+      {
+        "sha": "95f9a1e"
+      },
+      {
+        "sha": "d612b9d"
       }
     ]
   },
@@ -718,6 +727,25 @@
         {
           "doc": "openspec/changes/lane-order/design.md",
           "heading": "The setting: `layout.orderByFlow`, a boolean, true by default"
+        }
+      ]
+    },
+    {
+      "id": "k-tickets",
+      "name": "ticket links",
+      "kind": "module",
+      "group": "shared",
+      "role": "Where #55, !12 and PROJ-123 point (origin, and links.tickets of config.json) and the function that turns a text into pieces and links. The build resolves the addresses, the page makes the links; nothing is fetched.",
+      "path": "core/tickets.cjs",
+      "planned": "new",
+      "refs": [
+        {
+          "doc": "openspec/changes/ticket-links/design.md",
+          "heading": "Decisions"
+        },
+        {
+          "doc": "README.md",
+          "heading": "Spec references"
         }
       ]
     },
@@ -2096,6 +2124,26 @@
       "to": "s-sync",
       "type": "calls",
       "note": "the exclude line for private files, the Sync button's state, and Sync itself"
+    },
+    {
+      "from": "p-app",
+      "to": "k-tickets",
+      "type": "calls"
+    },
+    {
+      "from": "r-pipeline",
+      "to": "k-tickets",
+      "type": "calls"
+    },
+    {
+      "from": "t-core",
+      "to": "k-tickets",
+      "type": "tests"
+    },
+    {
+      "from": "t-browser",
+      "to": "k-tickets",
+      "type": "tests"
     }
   ],
   "requirements": [

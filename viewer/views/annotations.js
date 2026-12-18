@@ -446,7 +446,7 @@ function messageEl(m, root) {
       h("button", { class: "icon-btn", "aria-label": `Edit this ${kind}`, title: "Edit", onclick: () => { editing = m.id; draft = m.text; wantFocus = true; redraw(); }, text: "✎" }),
       h("button", { class: "icon-btn", "aria-label": `Delete this ${kind}`, title: "Delete", onclick: () => remove(m.id), text: "✕" }))
       : ownSaved(m) ? h("span", { class: "msgacts" }, h("button", { class: "icon-btn", "aria-label": `Delete this ${kind}`, title: "Delete", onclick: () => { confirming = { kind: root ? "thread" : "message", id: root ? m.thread : m.id }; redraw(); }, text: "✕" })) : null);
-  const body = m.by.type === "assistant" ? h("div", { class: "md notemd" }, ...A.views.detail.markdown(m.text, idLink)) : h("div", { class: "txt notetext", text: m.text });
+  const body = m.by.type === "assistant" ? h("div", { class: "md notemd" }, ...A.views.detail.markdown(m.text, idLink)) : h("div", { class: "txt notetext" }, ...A.linkText(m.text));
   return h("div", { class: `msg ${m.by.type}`, "data-msg": m.id }, meta, body);
 }
 

@@ -5,6 +5,9 @@
 // ── configuration and where things are ───────────────────────────────────────
 export interface LinkTemplates { blob?: string | null; commit?: string | null }
 
+/** `links.tickets` of config.json: the address of each system; GitHub and GitLab are found from `origin` when not given, `false` turns the links off. */
+export interface TicketsConfig { jira?: string | { url: string; keys?: string[] }; github?: string; gitlab?: string }
+
 /** config.json of the data folder. */
 export interface Config {
   repo?: string;
@@ -14,7 +17,8 @@ export interface Config {
   maxCommitDiffLines?: number;
   maxHistoryDiffLines?: number;
   maxSourceLines?: number;
-  links?: LinkTemplates;
+  /** Where a source line and a commit are on the hosting service (from `origin` by default), and where the tickets and pull requests quoted in text point (core/tickets.cjs). */
+  links?: LinkTemplates & { tickets?: false | TicketsConfig };
   theme?: ThemeInput;
   /** How the folder's maps are laid out (core/lane-order.cjs); a map's own `layout` wins key by key. */
   layout?: Partial<Layout>;
@@ -189,6 +193,8 @@ export interface Model {
   /** The messages of every file in the feature's `threads/` folder (core/annotations.cjs), and the name the reader is written under unless they change it in Settings. */
   threads?: import("../core/annotations.cjs").Message[];
   author?: string;
+  /** Where `#55`, `!12` and `PROJ-123` in the text point; absent when there is nowhere to point. */
+  tickets?: import("../core/tickets.cjs").TicketAddresses;
 }
 
 // ── themes ───────────────────────────────────────────────────────────────────

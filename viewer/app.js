@@ -100,6 +100,15 @@ const dimCss = (id) => (/^[A-Za-z][A-Za-z0-9_-]*$/.test(id || "") ? `var(--dim-$
 // where the reader has been (viewer/nav.cjs decides what a stop is); the events change it, the trail row draws it
 const trail = window.MapoNav.create();
 
+// `#55`, `!12` and `PROJ-123` in a text, as links to the ticket or pull request (core/tickets.cjs; the addresses are the model's, from origin and config.json)
+const tickets = window.MapoTickets.linker(M.tickets);
+/**
+ * A text as nodes: the text itself, or with its ticket and pull request symbols as links that open in a new tab. Use it on text nodes only (never inside code or a link).
+ * @param {string} text
+ * @returns {Kid[]}
+ */
+const linkText = (text) => (!tickets ? [text] : tickets(text).map((p) => (p.t === "a" ? h("a", { href: p.href, target: "_blank", rel: "noopener noreferrer", class: "ticket" }, p.v) : p.v)));
+
 // localStorage that never throws: where the page keeps what the reader chose (wrap, layout, theme)
 /** @type {MapoApp["store"]} */
 const store = {
@@ -110,7 +119,7 @@ const store = {
 
 /** @type {MapoApp} */
 const app = {
-  M, NS, MDP, HL, BG, $, h, s, markIcon, markTag, trunc, fill, fmtDate, store, trail,
+  M, NS, MDP, HL, BG, linkText, $, h, s, markIcon, markTag, trunc, fill, fmtDate, store, trail,
   appState, S, setState, comp, reqs, qs, rks, decs, flows, commitsBySha, stepComp, kindOf, compsOf, edgesFor, UNBUILT, isBuilt, testState,
   affecting, openQ, openR, coverage, dimLabel, kindGlyph, links, headSha, STATUS_LABEL, statusVar, dimCss,
   views: /** @type {Views} */ ({}),      // each file in views/ registers what it draws: views.detail = { render, ... }

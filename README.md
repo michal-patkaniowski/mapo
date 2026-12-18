@@ -173,7 +173,15 @@ Embedded text is capped, and a cut is always announced. Defaults can be changed 
 | `maxSourceLines` | 400 | lines of source (and blame) per component |
 | `historyLimit` | 12 | history entries per component |
 | `ignore` | `[]` | globs; matching files are listed but their diff is not embedded, and they are not reported as unmapped |
-| `links` | from `origin` | `{ "blob": ".../{sha}/{path}#L{line}", "commit": ".../{sha}" }` templates |
+| `links` | from `origin` | `{ "blob": ".../{sha}/{path}#L{line}", "commit": ".../{sha}" }` templates, and `tickets` (below) |
+
+**Tickets and pull requests in text.** `#55`, `!12`, `owner/repo#55` and Jira keys like `PROJ-123` in a spec, a note, Claude's answer or a commit message are links that open in a new tab (never inside code or another link). The symbols are fixed: `#55` is a pull request on GitHub (which sends it on to the issue if it is one) and an issue on GitLab, `!12` a GitLab merge request, `owner/repo#55` a pull request of another GitHub repository, and `PROJ-123` a Jira ticket. GitHub and GitLab are found from `origin`, so most repositories write nothing; Jira cannot be found, so it is the one to write (a key with no Jira address is left as text, so `UTF-8` and `SHA-256` stay text):
+
+```json
+"links": { "tickets": { "jira": "https://acme.atlassian.net", "github": "https://github.com/acme/shop", "gitlab": "https://gitlab.com/acme/shop" } }
+```
+
+`github` and `gitlab` are only for a repository `origin` does not show (a fork, an enterprise server); `"jira": { "url": "...", "keys": ["PROJ", "OPS"] }` links only those projects; `"tickets": false` turns all of it off. Only `http(s)` addresses are taken. The page makes no request until a link is clicked, and it shows no title or status (that is the roadmap's Work tab).
 
 > **The built HTML and `derived.json` contain source code, diffs and commit messages.** Treat them like the repository itself: do not publish them for a private codebase.
 > Use `ignore` to keep sensitive paths out, and keep private examples in a git-ignored folder.
