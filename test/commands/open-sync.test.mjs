@@ -49,8 +49,15 @@ test("mapo sync: commits the reader's file under their name, and refuses another
   assert.equal(ok.status, 0, ok.stderr);
   assert.match(ok.stdout, /as Reader One[\s\S]*committed .*reader-one\.json[\s\S]*no remote/);
   assert.match(git("log", "-1", "--format=%s").stdout, /^threads: Reader One/);
+  // the map's own file is shared too, in a commit of its own
   fs.appendFileSync(path.join(repo, ".mapo", "features", "fx", "feature.json"), " ");
+  const withMap = mapo(repo, "sync", "fx");
+  assert.equal(withMap.status, 0, withMap.stderr);
+  assert.match(withMap.stdout, /committed the map: .*feature\.json/);
+  assert.match(git("log", "-1", "--format=%s").stdout, /^map: fx/);
+  // any other file stops it, named
+  fs.writeFileSync(path.join(repo, ".mapo", "features", "fx", "scratch.txt"), "x");
   const no = mapo(repo, "sync");
   assert.equal(no.status, 1);
-  assert.match(no.stderr, /feature\.json/);
+  assert.match(no.stderr, /scratch\.txt/);
 });

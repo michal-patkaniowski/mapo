@@ -51,7 +51,7 @@ Why one file for each author: two people never edit one file, so git never has t
 3. To have notes saved as they are written and to ask Claude: `mapo serve my-epic` instead (the page opens at a local address with a secret in it).
 4. Only if git has no `user.name`: set `MAPO_AUTHOR` (your name on notes). Only to ask Claude: have the Claude Code command signed in with your own account; Mapo finds `claude` on the PATH, or use `--claude <path>` or `MAPO_CLAUDE`.
 
-**Every day:** write notes, ask, reply; then `mapo sync` commits only your own thread file, pulls what the others pushed and pushes. It refuses, naming the file, if anything else in the maps repository is changed.
+**Every day:** write notes, ask, reply; then **Sync with the team** in the page (or `mapo sync`) commits the map (`feature.json`, `derived.json`) and your own thread file as two commits, pulls what the others pushed and pushes: the map is shared without leaving Mapo. It refuses, naming the file, if anything else in the maps repository is changed.
 
 **For people who do not use Mapo:** a CI job runs `mapo build` on a checkout of the maps repository and posts `dist/<id>.html`. They read; they need nothing installed.
 

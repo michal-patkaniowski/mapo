@@ -1,4 +1,4 @@
-// `mapo sync` on real repositories: a bare remote and two clones, one for each reader. Only the reader's own thread file is ever committed.
+// `mapo sync` on real repositories: a bare remote and two clones, one for each reader. Only the reader's own thread file and the map's own files (feature.json, derived.json) are ever committed.
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import fs from "node:fs";
@@ -62,11 +62,34 @@ test("sync: refuses when another file is changed, names it, and commits nothing"
   const w = world("Michal");
   const { repo, dir, ports } = w.people.Michal;
   put(mine(w.people.Michal, "Michal"), thread("Michal"));
+  put(path.join(dir, "features", "e", "notes.txt"), "not a map file\n");
   put(path.join(dir, "features", "e", "feature.json"), '{"changed":true}\n');
   const before = count(repo);
-  assert.throws(() => syncThreads(ports, { ids: ["e"], author: "Michal" }), (/** @type {Error} */ e) => /features\/e\/feature\.json/.test(e.message));
+  assert.throws(() => syncThreads(ports, { ids: ["e"], author: "Michal" }), (/** @type {Error} */ e) => /features\/e\/notes\.txt/.test(e.message) && !/feature\.json,? /.test(e.message.split("\n").slice(1).join("\n")));
   assert.equal(count(repo), before, "no commit");
   assert.equal(git(repo, "diff", "--cached", "--name-only"), "", "nothing staged");
+});
+
+test("sync: the map's own files go too, in a commit of their own, and the other gets them", () => {
+  const w = world("Michal", "Ola");
+  const { Michal: a, Ola: b } = w.people;
+  put(path.join(a.dir, "features", "e", "feature.json"), '{"title":"edited by Claude"}\n');
+  put(path.join(a.dir, "features", "e", "derived.json"), '{"generatedAt":"now"}\n');
+  put(mine(a, "Michal"), thread("Michal"));
+  assert.deepEqual(syncState(a.ports, { id: "e", author: "Michal" }), { available: true, pending: true });
+  const said = syncThreads(a.ports, { ids: ["e"], author: "Michal" });
+  assert.ok(said.some((l) => /committed the map: .*feature\.json, .*derived\.json/.test(l)), said.join("\n"));
+  assert.ok(said.some((l) => /pushed 2 commit/.test(l)), said.join("\n"));
+  assert.equal(git(w.remote, "log", "--format=%s", "-2"), "threads: Michal\nmap: e");
+  assert.equal(git(a.repo, "show", "--name-only", "--format=", "HEAD~1"), ".mapo/features/e/derived.json\n.mapo/features/e/feature.json");
+  assert.equal(git(a.repo, "status", "--porcelain"), "");
+  assert.deepEqual(syncState(a.ports, { id: "e", author: "Michal" }), { available: true, pending: false });
+  syncThreads(b.ports, { ids: ["e"], author: "Ola" });
+  assert.match(fs.readFileSync(path.join(b.dir, "features", "e", "feature.json"), "utf8"), /edited by Claude/);
+  // only the map changed: that alone is a sync
+  put(path.join(b.dir, "features", "e", "feature.json"), '{"title":"again"}\n');
+  const alone = syncThreads(b.ports, { ids: ["e"], author: "Ola" });
+  assert.ok(alone.some((l) => /committed the map/.test(l)) && alone.some((l) => /pushed 1 commit/.test(l)), alone.join("\n"));
 });
 
 test("sync: a thread file of another name is somebody else's, and the built page says it should be ignored", () => {
